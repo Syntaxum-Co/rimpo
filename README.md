@@ -4,7 +4,7 @@ Cliente Matrix open source baseado no Cinny. O mesmo frontend atende Web/PWA e s
 
 ## Desenvolvimento
 
-Use a versão de Node em `.node-version`. Execute `npm ci` e `npm start` (porta 1420). Para mudar o homeserver padrão e a lista apresentada no login, edite `config.json`. Em produção, sirva por HTTPS. O homeserver precisa expor a API Client-Server e permitir CORS para o cliente.
+Use a versão de Node em `.node-version`. Execute `npm ci` e `npm start` (porta 1420). Em produção, sirva por HTTPS. O homeserver precisa expor a API Client-Server e permitir CORS para o cliente.
 
 Para self-hosting, execute `docker compose up --build`. No Dokploy, use o Dockerfile na raiz e direcione o domínio para a porta 80 do contêiner. Defina o `config.json` antes do build ou monte seu arquivo em `/app/config.json`.
 
@@ -13,6 +13,22 @@ Para experimentar o wrapper, instale os [pré-requisitos do Tauri 2](https://v2.
 O teste de integração em `tests/matrix_smoke.py` requer Python, Playwright e duas contas descartáveis em um homeserver de teste. Defina `MATRIX_TEST_HOMESERVER`, `MATRIX_TEST_USER_1`, `MATRIX_TEST_USER_2` e as senhas em `MATRIX_TEST_PASSWORD_1` e `MATRIX_TEST_PASSWORD_2`. O cliente compilado deve estar em `http://127.0.0.1:3000` ou na URL indicada por `MATRIX_TEST_CLIENT`. O teste cria salas e publica mensagens de teste.
 
 Consulte [ARCHITECTURE.md](ARCHITECTURE.md) e [AGENTS.md](AGENTS.md). O código derivado mantém a licença [AGPL-3.0-only](LICENSE) e as atribuições do Cinny e do Cinny Desktop.
+
+## Acesso corporativo
+
+O build padrão abre sem servidores públicos predefinidos. Quem usa a prévia pode informar o endereço que recebeu da sua organização. Para um deployment de empresa, configure seu domínio Matrix no `config.json`.
+
+```json
+{
+  "homeserverList": ["matrix.empresa.example"],
+  "allowCustomHomeservers": false,
+  "allowRegistration": false
+}
+```
+
+Com um único homeserver e servidores personalizados desativados, o login mostra o servidor da empresa sem seletor. O domínio pode usar a descoberta padrão do Matrix via `.well-known/matrix/client`. A configuração controla o acesso pelo rimpo. A criação de contas, o SSO, a federação e as permissões de salas continuam sob controle do homeserver.
+
+O fluxo padrão usa contas criadas pela administração ou provisionadas pelo provedor de identidade para SSO. Se a empresa oferecer autocadastro, defina `allowRegistration: true` e configure a política correspondente no homeserver. Um token de cadastro pode servir para inscrições por convite. Quando houver mais de um fluxo Matrix compatível, o rimpo prefere aquele que atende aos dados fornecidos sem reCAPTCHA. Se o homeserver exigir reCAPTCHA, o cliente apresenta o desafio.
 
 ## Agent Gateway
 
@@ -81,7 +97,7 @@ webserver. Alternatively, you can just pull the docker image from
 - You need to set up redirects to serve the assests. Example configurations;
   [netlify](netlify.toml), [nginx](contrib/nginx/cinny.domain.tld.conf),
   [caddy](contrib/caddy/caddyfile). \* If you have trouble configuring redirects you can
-  [enable hash routing](config.json#L35) — the url in the browser will have
+  [enable hash routing](config.json) — the url in the browser will have
   a `/#/` between the domain and open channel (ie. `app.cinny.in/#/home/`
   instead of `app.cinny.in/home/`) but you won't have to configure your webserver.
 

@@ -69,14 +69,11 @@ type FormData = {
   clientSecret: string;
 };
 
-const pickStages = (uiaFlows: UIAFlow[], formData: FormData): string[] => {
+const pickStages = (formData: FormData): string[] => {
   const pickedStages: string[] = [];
   if (formData.token) pickedStages.push(AuthType.RegistrationToken);
   if (formData.email) pickedStages.push(AuthType.Email);
   if (formData.terms) pickedStages.push(AuthType.Terms);
-  if (hasStageInFlows(uiaFlows, AuthType.Recaptcha)) {
-    pickedStages.push(AuthType.Recaptcha);
-  }
 
   return pickedStages;
 };
@@ -240,8 +237,10 @@ export function PasswordRegisterForm({
       terms,
       clientSecret: mx.generateClientSecret(),
     };
-    const pickedStages = pickStages(uiaFlows, fData);
-    const pickedFlow = getUIAFlowForStages(uiaFlows, pickedStages);
+    const pickedStages = pickStages(fData);
+    const pickedFlow =
+      getUIAFlowForStages(uiaFlows, pickedStages) ??
+      getUIAFlowForStages(uiaFlows, [...pickedStages, AuthType.Recaptcha]);
     setOngoingFlow(pickedFlow);
     setFormData(fData);
     handleRegister({

@@ -102,7 +102,11 @@ export const createRouter = (clientConfig: ClientConfig, screenSize: ScreenSize)
         }
       >
         <Route path={LOGIN_PATH} element={<Login />} />
-        <Route path={REGISTER_PATH} element={<Register />} />
+        <Route
+          path={REGISTER_PATH}
+          loader={() => (clientConfig.allowRegistration === true ? null : redirect(getLoginPath()))}
+          element={<Register />}
+        />
         <Route path={RESET_PASSWORD_PATH} element={<ResetPassword />} />
       </Route>
 

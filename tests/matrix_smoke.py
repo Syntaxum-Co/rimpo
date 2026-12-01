@@ -77,19 +77,97 @@ def exercise_agent_request(page, room, user, agent):
     print("Agent request, trusted report and fallback verified", flush=True)
 
 
+def exercise_registration_policy(browser, requires_captcha):
+    context = browser.new_context()
+
+    def configure(route):
+        original = route.fetch()
+        route.fulfill(response=original, json={
+            **original.json(), "homeserverList": [hs],
+            "allowCustomHomeservers": False, "allowRegistration": True,
+        })
+
+    submitted_stages = []
+    flows = [{"stages": ["m.login.recaptcha"]}]
+    if not requires_captcha:
+        flows.append({"stages": ["m.login.dummy"]})
+
+    def registration_response(route):
+        # Test only the UIA selection. A real registration request is never forwarded.
+        cors = {"access-control-allow-origin": "*", "access-control-allow-headers": "content-type"}
+        if route.request.method == "OPTIONS":
+            route.fulfill(status=204, headers={**cors, "access-control-allow-methods": "POST"})
+            return
+        stage = (route.request.post_data_json.get("auth") or {}).get("type")
+        if stage:
+            submitted_stages.append(stage)
+            route.fulfill(status=403, headers=cors, json={"errcode": "M_FORBIDDEN"})
+            return
+        route.fulfill(status=401, headers=cors, json={"flows": flows, "session": "test-session"})
+
+    context.route(web + "/config.json", configure)
+    context.route("**/_matrix/client/v3/register", registration_response)
+    page = context.new_page()
+    try:
+        page.goto(web + "/register/")
+        page.locator('input[name=usernameInput]').fill("registration-smoke")
+        page.locator('input[name=passwordInput]').fill("temporary-fixture-password")
+        page.locator('input[name=confirmPasswordInput]').fill("temporary-fixture-password")
+        submit = page.get_by_role("button", name="Register", exact=True)
+        if requires_captcha:
+            submit.click()
+            expect(page.get_by_text("No valid data found to proceed with ReCAPTCHA.")).to_be_visible()
+            assert submitted_stages == []
+        else:
+            with page.expect_request(lambda request: request.post_data_json is not None
+                                     and "/register" in request.url
+                                     and (request.post_data_json.get("auth") or {}).get("type") == "m.login.dummy"):
+                submit.click()
+            expect(page.get_by_text("No valid data found to proceed with ReCAPTCHA.")).to_have_count(0)
+    finally:
+        context.close()
+
+
 with sync_playwright() as p:
     browser = p.chromium.launch(executable_path=os.environ.get("MATRIX_TEST_CHROMIUM"))
+    manual = browser.new_context()
+    manual_page = manual.new_page()
+    auth_requests = []
+    manual_page.on("request", lambda request: auth_requests.append(request.url))
+    manual_page.goto(web + "/")
+    field = manual_page.get_by_label("Workspace server", exact=True)
+    expect(field).to_have_value("")
+    expect(manual_page.get_by_text("Enter the server address provided", exact=False)).to_be_visible()
+    assert not any("/_matrix/" in url or "matrix.org" in url for url in auth_requests)
+    field.fill(hs)
+    manual_page.get_by_role("button", name="Connect to workspace server").click()
+    expect(manual_page.get_by_role("button", name="Login", exact=True)).to_be_visible()
+    assert not any("/register" in url for url in auth_requests)
+    manual.close()
+    exercise_registration_policy(browser, requires_captcha=False)
+    exercise_registration_policy(browser, requires_captcha=True)
+
     clients = []
     directory = []
     def configure_agents(route):
         original = route.fetch()
-        route.fulfill(response=original, json={**original.json(), "agents": directory})
+        route.fulfill(response=original, json={
+            **original.json(), "agents": directory, "homeserverList": [hs],
+            "allowCustomHomeservers": False, "allowRegistration": False,
+        })
     for user, password, viewport in test_users:
         context = browser.new_context(viewport=viewport)
         context.route(web + '/config.json', configure_agents)
         page = context.new_page()
         page.on('pageerror', lambda error: print('page error:', error, flush=True))
-        page.goto(web + '/login/' + quote(hs, safe='') + '/')
+        auth_requests = []
+        page.on("request", lambda request: auth_requests.append(request.url))
+        page.goto(web + "/register/" + quote("unconfigured.invalid", safe="") + "/")
+        expect(page.get_by_text("Workspace server: " + hs, exact=True)).to_be_visible()
+        expect(page.get_by_label("Workspace server", exact=True)).to_have_count(0)
+        expect(page.get_by_role("link", name="Register")).to_have_count(0)
+        assert not any("unconfigured.invalid" in url and "/_matrix/" in url for url in auth_requests)
+        assert not any("/_matrix/client/v3/register" in url for url in auth_requests)
         page.locator('input[name=usernameInput]').fill(user, timeout=30000)
         page.locator('input[name=passwordInput]').fill(password)
         with page.expect_response(lambda response: response.url == hs + '/_matrix/client/v3/login' and response.request.method == 'POST') as result:

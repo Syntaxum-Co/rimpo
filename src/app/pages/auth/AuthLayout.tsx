@@ -73,7 +73,8 @@ export function AuthLayout() {
   const clientConfig = useClientConfig();
 
   const defaultServer = clientDefaultServer(clientConfig);
-  let server: string = urlEncodedServer ? tryDecodeURIComponent(urlEncodedServer) : defaultServer;
+  const requestedServer = urlEncodedServer ? tryDecodeURIComponent(urlEncodedServer) : '';
+  let server = requestedServer || defaultServer;
 
   if (!clientAllowedServer(clientConfig, server)) {
     server = defaultServer;
@@ -93,17 +94,17 @@ export function AuthLayout() {
     if (server) discoverServer(server);
   }, [discoverServer, server]);
 
-  // if server is mismatches with path server, update path
   useEffect(() => {
-    if (!urlEncodedServer || tryDecodeURIComponent(urlEncodedServer) !== server) {
-      navigate(
-        generatePath(currentAuthPath(location.pathname), {
-          server: encodeURIComponent(server),
-        }),
-        { replace: true }
-      );
-    }
-  }, [urlEncodedServer, navigate, location, server]);
+    if (requestedServer === server) return;
+    const authPath = currentAuthPath(location.pathname);
+    navigate(
+      {
+        pathname: generatePath(authPath, { server: server ? encodeURIComponent(server) : null }),
+        search: requestedServer ? '' : location.search,
+      },
+      { replace: true }
+    );
+  }, [requestedServer, navigate, location.pathname, location.search, server]);
 
   const selectServer = useCallback(
     (newServer: string) => {
@@ -120,7 +121,11 @@ export function AuthLayout() {
   );
 
   const [autoDiscoveryError, autoDiscoveryInfo] =
-    discoveryState.status === AsyncStatus.Success ? discoveryState.data.response : [];
+    discoveryState.status === AsyncStatus.Success && discoveryState.data.serverName === server
+      ? discoveryState.data.response
+      : [];
+  const showServerPicker =
+    clientConfig.allowCustomHomeservers || (clientConfig.homeserverList?.length ?? 0) > 1;
 
   return (
     <Scroll variant="Background" visibility="Hover" size="300" hideTrack>
@@ -139,17 +144,26 @@ export function AuthLayout() {
             </Box>
           </Header>
           <Box className={css.AuthCardContent} direction="Column">
-            <Box direction="Column" gap="100">
-              <Text as="label" size="L400" priority="300">
-                Homeserver
-              </Text>
-              <ServerPicker
-                server={server}
-                serverList={clientConfig.homeserverList ?? []}
-                allowCustomServer={clientConfig.allowCustomHomeservers}
-                onServerChange={selectServer}
-              />
-            </Box>
+            {showServerPicker && (
+              <Box direction="Column" gap="100">
+                <Text as="label" htmlFor="workspace-server" size="L400" priority="300">
+                  Workspace server
+                </Text>
+                <ServerPicker
+                  server={server}
+                  serverList={clientConfig.homeserverList ?? []}
+                  allowCustomServer={clientConfig.allowCustomHomeservers}
+                  onServerChange={selectServer}
+                />
+                {!server && (
+                  <Text size="T300">Enter the server address provided by your organization.</Text>
+                )}
+              </Box>
+            )}
+            {!showServerPicker && server && <Text size="T300">Workspace server: {server}</Text>}
+            {!showServerPicker && !server && (
+              <AuthLayoutError message="No workspace server has been configured. Contact your administrator." />
+            )}
             {discoveryState.status === AsyncStatus.Loading && (
               <AuthLayoutLoading message="Looking for homeserver..." />
             )}
@@ -181,6 +195,7 @@ export function AuthLayout() {
                     {(specVersions) => (
                       <SpecVersionsProvider value={specVersions}>
                         <AuthFlowsLoader
+                          allowRegistration={clientConfig.allowRegistration === true}
                           fallback={() => (
                             <AuthLayoutLoading message="Loading authentication flow..." />
                           )}

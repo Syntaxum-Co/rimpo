@@ -11,11 +11,17 @@ import {
 } from '../hooks/useAuthFlows';
 
 type AuthFlowsLoaderProps = {
+  allowRegistration: boolean;
   fallback?: () => ReactNode;
   error?: (err: unknown) => ReactNode;
   children: (authFlows: AuthFlows) => ReactNode;
 };
-export function AuthFlowsLoader({ fallback, error, children }: AuthFlowsLoaderProps) {
+export function AuthFlowsLoader({
+  allowRegistration,
+  fallback,
+  error,
+  children,
+}: AuthFlowsLoaderProps) {
   const autoDiscoveryInfo = useAutoDiscoveryInfo();
   const baseUrl = autoDiscoveryInfo['m.homeserver'].base_url;
 
@@ -23,10 +29,17 @@ export function AuthFlowsLoader({ fallback, error, children }: AuthFlowsLoaderPr
 
   const [state, load] = useAsyncCallback(
     useCallback(async () => {
-      const result = await Promise.allSettled([mx.loginFlows(), mx.registerRequest({})]);
+      const result = await Promise.allSettled([
+        mx.loginFlows(),
+        allowRegistration ? mx.registerRequest({}) : undefined,
+      ]);
       const loginFlows = promiseFulfilledResult(result[0]);
       const registerResp = promiseRejectedResult(result[1]) as MatrixError | undefined;
-      let registerFlows: RegisterFlowsResponse = { status: RegisterFlowStatus.InvalidRequest };
+      let registerFlows: RegisterFlowsResponse = {
+        status: allowRegistration
+          ? RegisterFlowStatus.InvalidRequest
+          : RegisterFlowStatus.RegistrationDisabled,
+      };
 
       if (typeof registerResp === 'object' && registerResp.httpStatus) {
         registerFlows = parseRegisterErrResp(registerResp);
@@ -45,7 +58,7 @@ export function AuthFlowsLoader({ fallback, error, children }: AuthFlowsLoaderPr
       };
 
       return authFlows;
-    }, [mx])
+    }, [mx, allowRegistration])
   );
 
   useEffect(() => {
