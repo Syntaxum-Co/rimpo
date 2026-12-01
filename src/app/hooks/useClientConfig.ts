@@ -21,6 +21,7 @@ export type ClientConfig = {
 
   hashRouter?: HashRouterConfig;
   agents?: RoomAgent[];
+  agentManager?: { homeserverUrl: string };
 };
 
 const ClientConfigContext = createContext<ClientConfig | null>(null);

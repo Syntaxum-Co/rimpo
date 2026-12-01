@@ -60,6 +60,28 @@ Para mostrar **Ask an agent** na sala, acrescente `agents` ao `config.json` púb
 
 A ação fica oculta quando a conta do agente está fora da sala ou a sala usa E2EE. O diálogo mostra que o texto será publicado na sala e poderá seguir para OpenRouter e o provedor do modelo. Para respostas, o cliente reconhece relatórios versão 1 enviados por uma conta configurada naquela sala. A mensagem Matrix convencional continua visível.
 
+## Agent Manager Web
+
+Para habilitar a gestão em **Settings → Agents**, defina `RIMPO_MATRIX_ADMINS` com os IDs Matrix completos dos administradores permitidos, separados por vírgula. O Gateway verifica a sessão de cada requisição com o endpoint `whoami` do homeserver configurado. Informe no `config.json` a URL Client-Server exata usada no login e em `MATRIX_HOMESERVER`.
+
+```json
+{
+  "agentManager": {
+    "homeserverUrl": "https://matrix.empresa.example"
+  }
+}
+```
+
+Inclua o proxy de mesma origem no deployment Web. Ao usar Docker Compose, ative os três arquivos juntos.
+
+```sh
+docker compose -f compose.yaml -f compose.agents.yaml -f compose.workspace.yaml up --build -d
+```
+
+Sirva o cliente por HTTPS. O proxy encaminha somente o namespace `/rimpo-gateway/v1/workspace/`. Em Dokploy ou outro proxy, encaminhe esse namespace para `/v1/workspace/` no Gateway, preserve o cabeçalho `Authorization` e desative cache de respostas. A interface usa a sessão Matrix atual. O token administrativo de CLI, a chave OpenRouter e os tokens das contas dos agentes continuam no servidor.
+
+A interface permite cadastrar, editar, ativar e desativar agentes e consultar as últimas execuções. Para ativar um agente, provisione a conta e o arquivo de token conforme o guia acima. A lista de agentes mostrada no botão da sala ainda vem de `agents` no `config.json`. A gestão via WebViews nativas fica para uma próxima etapa.
+
 ## Atualização de implantações anteriores
 
 Para reutilizar os volumes existentes, execute o Compose com o mesmo nome de projeto usado no deploy anterior, por exemplo `docker compose -p syntaxum -f compose.agents.yaml up --build -d`. Renomeie as variáveis de caminhos de segredo para os nomes `RIMPO_*` acima. Use `RIMPO_MONGODB_URI=mongodb://mongo:27017/syntaxum?w=majority&journal=true` e `RIMPO_REDIS_PREFIX=syntaxum` enquanto estiver usando o banco e os contadores anteriores. Pare o Gateway anterior antes de iniciar o novo processo.

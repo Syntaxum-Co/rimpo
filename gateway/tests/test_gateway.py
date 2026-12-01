@@ -163,3 +163,63 @@ async def test_admin_api_denies_missing_token_and_redacts_invalid_fields(
         )
         assert response.status_code == 422
         assert "never-echo-this" not in response.text
+
+
+@pytest.mark.asyncio
+async def test_workspace_admin_uses_matrix_identity_for_list_and_save(monkeypatch, agent):
+    from types import SimpleNamespace
+    from unittest.mock import AsyncMock
+
+    from rimpo_gateway.app import app
+
+    admin_id = "@admin:example.org"
+    stored = agent.model_copy(update={"enabled": False})
+    store = SimpleNamespace(
+        list_agents=AsyncMock(return_value=[stored]),
+        save_agent=AsyncMock(),
+        get_agent=AsyncMock(return_value=stored),
+        history=AsyncMock(return_value=[{"execution_id": "execution", "status": "completed"}]),
+    )
+
+    def identify(request):
+        assert request.url == "https://matrix.example.org/_matrix/client/v3/account/whoami"
+        token = request.headers.get("Authorization")
+        if token == "Bearer matrix-admin":
+            return httpx.Response(200, json={"user_id": admin_id})
+        if token == "Bearer matrix-member":
+            return httpx.Response(200, json={"user_id": ALICE})
+        return httpx.Response(401, json={"errcode": "M_UNKNOWN_TOKEN"})
+
+    async with (
+        httpx.AsyncClient(transport=httpx.MockTransport(identify)) as matrix_http,
+        httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as client,
+    ):
+        monkeypatch.setattr(app.state, "admin_token", "shared-token", raising=False)
+        monkeypatch.setattr(app.state, "workspace_admins", {admin_id}, raising=False)
+        monkeypatch.setattr(app.state, "store", store, raising=False)
+        monkeypatch.setattr(
+            app.state,
+            "worker",
+            SimpleNamespace(matrix_http=matrix_http, homeserver="https://matrix.example.org"),
+            raising=False,
+        )
+        path = "/v1/workspace/agents"
+        admin = {"Authorization": "Bearer matrix-admin"}
+        member = {"Authorization": "Bearer matrix-member"}
+        assert (await client.get(path)).status_code == 401
+        assert (await client.get(path, headers=member)).status_code == 403
+        assert (await client.get(path, headers={"Authorization": "Bearer shared-token"})).status_code == 401
+        assert (await client.get("/v1/agents", headers=admin)).status_code == 401
+        assert (await client.get(path, headers=admin)).json()[0]["id"] == agent.id
+
+        data = stored.model_dump(mode="json")
+        assert (await client.put(f"{path}/{agent.id}", headers=member, json=data)).status_code == 403
+        assert (await client.get(f"{path}/{agent.id}/executions", headers=member)).status_code == 403
+        store.save_agent.assert_not_awaited()
+        store.history.assert_not_awaited()
+        assert (await client.put(f"{path}/{agent.id}", headers=admin, json=data)).status_code == 200
+        store.save_agent.assert_awaited_once_with(stored)
+        assert (await client.get(f"{path}/{agent.id}/executions", headers=admin)).json()[0]["status"] == "completed"
+
+        monkeypatch.setattr(app.state, "workspace_admins", set())
+        assert (await client.get(path, headers=admin)).status_code == 404

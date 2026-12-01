@@ -33,6 +33,9 @@ import { About } from './about';
 import { UseStateProvider } from '../../components/UseStateProvider';
 import { stopPropagation } from '../../utils/keyboard';
 import { LogoutDialog } from '../../components/LogoutDialog';
+import { useClientConfig } from '../../hooks/useClientConfig';
+import { AgentManager } from '../agents/AgentManager';
+import { agentManagerAvailable } from '../agents/agentManagerApi';
 
 export enum SettingsPages {
   GeneralPage,
@@ -42,6 +45,7 @@ export enum SettingsPages {
   EmojisStickersPage,
   DeveloperToolsPage,
   AboutPage,
+  AgentsPage,
 }
 
 type SettingsMenuItem = {
@@ -112,6 +116,12 @@ export function Settings({ initialPage, requestClose }: SettingsProps) {
     return screenSize === ScreenSize.Mobile ? undefined : SettingsPages.GeneralPage;
   });
   const menuItems = useSettingsMenuItems();
+  const { agentManager } = useClientConfig();
+  const gatewayHomeserver = agentManager?.homeserverUrl;
+  const showAgentManager = gatewayHomeserver && agentManagerAvailable(mx, gatewayHomeserver);
+  const items = showAgentManager
+    ? [...menuItems, { page: SettingsPages.AgentsPage, name: 'Agents', icon: Icons.Code }]
+    : menuItems;
 
   const handlePageRequestClose = () => {
     if (screenSize === ScreenSize.Mobile) {
@@ -150,7 +160,7 @@ export function Settings({ initialPage, requestClose }: SettingsProps) {
             <Box grow="Yes" direction="Column">
               <PageNavContent>
                 <div style={{ flexGrow: 1 }}>
-                  {menuItems.map((item) => (
+                  {items.map((item) => (
                     <MenuItem
                       key={item.name}
                       variant="Background"
@@ -227,6 +237,9 @@ export function Settings({ initialPage, requestClose }: SettingsProps) {
       )}
       {activePage === SettingsPages.DeveloperToolsPage && (
         <DeveloperTools requestClose={handlePageRequestClose} />
+      )}
+      {activePage === SettingsPages.AgentsPage && showAgentManager && (
+        <AgentManager homeserverUrl={gatewayHomeserver} requestClose={handlePageRequestClose} />
       )}
       {activePage === SettingsPages.AboutPage && <About requestClose={handlePageRequestClose} />}
     </PageRoot>

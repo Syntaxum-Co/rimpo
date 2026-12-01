@@ -1,0 +1,351 @@
+import React, { FormEvent, ReactNode, useEffect, useState } from 'react';
+import { Box, Button, Icon, IconButton, Icons, Input, Scroll, Text, TextArea, config } from 'folds';
+import { Page, PageContent, PageHeader } from '../../components/page';
+import { useMatrixClient } from '../../hooks/useMatrixClient';
+import {
+  AgentExecution,
+  ManagedAgent,
+  agentManagerError,
+  requestAgentManager,
+} from './agentManagerApi';
+
+const newAgent: ManagedAgent = {
+  id: '',
+  matrix_user_id: '',
+  name: '',
+  description: '',
+  system_prompt: '',
+  model: '',
+  provider: 'openrouter',
+  temperature: 0.4,
+  max_tokens: 512,
+  daily_request_limit: 20,
+  enabled: false,
+  rooms: {},
+};
+
+function Field({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <Box as="label" direction="Column" gap="100">
+      <Text size="L400">{label}</Text>
+      {children}
+    </Box>
+  );
+}
+
+function AgentForm({
+  agent,
+  busy,
+  save,
+}: {
+  agent: ManagedAgent;
+  busy: boolean;
+  save: (agent: ManagedAgent) => void;
+}) {
+  const [error, setError] = useState('');
+  const submit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (busy) return;
+    const values = new FormData(event.currentTarget);
+    const value = (name: string) => String(values.get(name) ?? '').trim();
+    const id = value('id');
+    if (!/^[a-z0-9][a-z0-9_-]{0,63}$/.test(id)) {
+      setError('Use lowercase letters, numbers, hyphens or underscores for the agent ID.');
+      return;
+    }
+    const rooms: ManagedAgent['rooms'] = Object.create(null);
+    for (const line of value('rooms').split('\n')) {
+      if (!line.trim()) continue;
+      const [roomId, ...senders] = line.trim().split(/\s+/);
+      if (
+        !/^!\S+$/.test(roomId) ||
+        !senders.length ||
+        rooms[roomId] ||
+        senders.some((sender) => !/^@[^\s:]+:[^\s/]+$/.test(sender))
+      ) {
+        setError('Use one unique Matrix room ID per line followed by allowed Matrix user IDs.');
+        return;
+      }
+      rooms[roomId] = { share_with_openrouter: true, allowed_senders: senders };
+    }
+    setError('');
+    save({
+      ...agent,
+      id,
+      matrix_user_id: value('matrix_user_id'),
+      name: value('name'),
+      description: value('description'),
+      system_prompt: value('system_prompt'),
+      model: value('model'),
+      temperature: Number(value('temperature')),
+      max_tokens: Number(value('max_tokens')),
+      daily_request_limit: Number(value('daily_request_limit')),
+      enabled: values.has('enabled'),
+      rooms,
+    });
+  };
+
+  return (
+    <Box as="form" direction="Column" gap="300" onSubmit={submit}>
+      <Field label="Agent ID">
+        <Input name="id" defaultValue={agent.id} readOnly={!!agent.id} required outlined />
+      </Field>
+      <Field label="Matrix account">
+        <Input
+          name="matrix_user_id"
+          defaultValue={agent.matrix_user_id}
+          readOnly={!!agent.id}
+          placeholder="@agent:example.org"
+          required
+          outlined
+        />
+      </Field>
+      <Field label="Name">
+        <Input name="name" defaultValue={agent.name} maxLength={80} required outlined />
+      </Field>
+      <Field label="Description">
+        <TextArea
+          name="description"
+          defaultValue={agent.description}
+          rows={2}
+          maxLength={2000}
+          outlined
+        />
+      </Field>
+      <Field label="System prompt">
+        <TextArea
+          name="system_prompt"
+          defaultValue={agent.system_prompt}
+          rows={5}
+          maxLength={8000}
+          required
+          outlined
+        />
+      </Field>
+      <Field label="OpenRouter model">
+        <Input name="model" defaultValue={agent.model} maxLength={128} required outlined />
+      </Field>
+      <Field label="Temperature">
+        <Input
+          type="number"
+          name="temperature"
+          min={0}
+          max={2}
+          step="any"
+          defaultValue={agent.temperature}
+          required
+          outlined
+        />
+      </Field>
+      <Field label="Output token limit">
+        <Input
+          type="number"
+          name="max_tokens"
+          min={16}
+          max={4096}
+          defaultValue={agent.max_tokens}
+          required
+          outlined
+        />
+      </Field>
+      <Field label="Daily request limit">
+        <Input
+          type="number"
+          name="daily_request_limit"
+          min={1}
+          max={1000}
+          defaultValue={agent.daily_request_limit}
+          required
+          outlined
+        />
+      </Field>
+      <Field label="Authorized rooms and senders">
+        <TextArea
+          name="rooms"
+          rows={4}
+          placeholder="!room:example.org @alice:example.org"
+          outlined
+          defaultValue={Object.entries(agent.rooms)
+            .map(([roomId, policy]) => [roomId, ...policy.allowed_senders].join(' '))
+            .join('\n')}
+        />
+      </Field>
+      <Text size="T300">
+        Add one room per line followed by its allowed senders, separated by spaces. An explicit
+        request from these users may share its text with OpenRouter.
+      </Text>
+      <Box as="label" gap="200" alignItems="Center">
+        <input type="checkbox" name="enabled" defaultChecked={agent.enabled} />
+        <Text>Enable agent</Text>
+      </Box>
+      {error && <Text role="alert">{error}</Text>}
+      <Box justifyContent="Start">
+        <Button type="submit" variant="Primary" disabled={busy}>
+          {busy ? 'Saving…' : 'Save agent'}
+        </Button>
+      </Box>
+    </Box>
+  );
+}
+
+function ExecutionHistory({ agentId, homeserverUrl }: { agentId: string; homeserverUrl: string }) {
+  const mx = useMatrixClient();
+  const [history, setHistory] = useState<AgentExecution[]>();
+  const [error, setError] = useState('');
+  useEffect(() => {
+    const abort = new AbortController();
+    requestAgentManager<AgentExecution[]>(
+      mx,
+      homeserverUrl,
+      `/${encodeURIComponent(agentId)}/executions`,
+      {
+        signal: abort.signal,
+      }
+    )
+      .then(setHistory)
+      .catch((failure) => {
+        if (!abort.signal.aborted) setError(agentManagerError(failure));
+      });
+    return () => abort.abort();
+  }, [agentId, homeserverUrl, mx]);
+  return (
+    <Box direction="Column" gap="200">
+      <Text size="H5">Recent executions</Text>
+      {error && <Text role="alert">{error}</Text>}
+      {!history && !error && <Text role="status">Loading executions…</Text>}
+      {history?.length === 0 && <Text>No executions yet.</Text>}
+      {history?.map((entry) => (
+        <Box key={entry.execution_id} gap="300" wrap="Wrap">
+          <Text size="T300">{new Date(entry.created_at).toLocaleString()}</Text>
+          <Text size="T300">{entry.status.replace(/_/g, ' ')}</Text>
+          {typeof entry.usage?.cost_usd === 'number' && (
+            <Text size="T300">${entry.usage.cost_usd.toFixed(6)} USD</Text>
+          )}
+        </Box>
+      ))}
+    </Box>
+  );
+}
+
+export function AgentManager({
+  homeserverUrl,
+  requestClose,
+}: {
+  homeserverUrl: string;
+  requestClose: () => void;
+}) {
+  const mx = useMatrixClient();
+  const [agents, setAgents] = useState<ManagedAgent[]>();
+  const [selected, setSelected] = useState<string>();
+  const [reload, setReload] = useState(0);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [saved, setSaved] = useState(false);
+  const agent = agents?.find(({ id }) => id === selected);
+
+  useEffect(() => {
+    const abort = new AbortController();
+    requestAgentManager<ManagedAgent[]>(mx, homeserverUrl, '', { signal: abort.signal })
+      .then(setAgents)
+      .catch((failure) => {
+        if (!abort.signal.aborted) setError(agentManagerError(failure));
+      });
+    return () => abort.abort();
+  }, [homeserverUrl, mx, reload]);
+
+  const save = async (updated: ManagedAgent) => {
+    setBusy(true);
+    setSaved(false);
+    setError('');
+    try {
+      const result = await requestAgentManager<ManagedAgent>(
+        mx,
+        homeserverUrl,
+        `/${encodeURIComponent(updated.id)}`,
+        { method: 'PUT', body: JSON.stringify(updated) }
+      );
+      setAgents((previous) =>
+        [...(previous ?? []).filter(({ id }) => id !== result.id), result].sort((a, b) =>
+          a.id.localeCompare(b.id)
+        )
+      );
+      setSelected(result.id);
+      setSaved(true);
+    } catch (failure) {
+      setError(agentManagerError(failure));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Page>
+      <PageHeader outlined={false}>
+        <Box grow="Yes">
+          <Text size="H3">Agents</Text>
+        </Box>
+        <IconButton aria-label="Close agents" onClick={requestClose} variant="Surface">
+          <Icon src={Icons.Cross} />
+        </IconButton>
+      </PageHeader>
+      <Box grow="Yes">
+        <Scroll hideTrack>
+          <PageContent>
+            <Box direction="Column" gap="500" style={{ maxWidth: '42rem', width: '100%' }}>
+              {error && <Text role="alert">{error}</Text>}
+              {!agents && !error && <Text role="status">Loading agents…</Text>}
+              {!agents && error && (
+                <Button
+                  variant="Secondary"
+                  onClick={() => {
+                    setError('');
+                    setReload(reload + 1);
+                  }}
+                >
+                  Retry
+                </Button>
+              )}
+              {agents && (
+                <>
+                  <Field label="Agent">
+                    <select
+                      value={selected ?? ''}
+                      disabled={busy}
+                      onChange={(event) => {
+                        setSelected(event.target.value || undefined);
+                        setSaved(false);
+                        setError('');
+                      }}
+                      style={{ font: 'inherit', padding: config.space.S200 }}
+                    >
+                      <option value="">New agent</option>
+                      {agents.map(({ id, name, enabled }) => (
+                        <option key={id} value={id}>
+                          {name} · {enabled ? 'Enabled' : 'Disabled'}
+                        </option>
+                      ))}
+                    </select>
+                  </Field>
+                  <AgentForm
+                    key={agent?.id ?? 'new'}
+                    agent={agent ?? newAgent}
+                    busy={busy}
+                    save={save}
+                  />
+                  {saved && <Text role="status">Agent saved.</Text>}
+                  {agent && (
+                    <ExecutionHistory
+                      key={agent.id}
+                      agentId={agent.id}
+                      homeserverUrl={homeserverUrl}
+                    />
+                  )}
+                </>
+              )}
+            </Box>
+          </PageContent>
+        </Scroll>
+      </Box>
+    </Page>
+  );
+}

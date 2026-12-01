@@ -1,0 +1,6 @@
+services:
+  web:
+    volumes:
+      - ./deploy/workspace-gateway.nginx.conf:/etc/nginx/rimpo.d/workspace-gateway.conf:ro
+    networks:
+      - agent-egress

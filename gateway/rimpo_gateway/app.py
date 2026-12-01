@@ -1,4 +1,5 @@
 import asyncio
+import logging
 import os
 import secrets
 from contextlib import asynccontextmanager, suppress
@@ -7,15 +8,17 @@ from typing import Annotated
 from urllib.parse import urlsplit
 
 import httpx
-from fastapi import Depends, FastAPI, Header, HTTPException, Request
+from fastapi import APIRouter, Depends, FastAPI, Header, HTTPException, Request
 from pymongo import AsyncMongoClient
 from pymongo.errors import DuplicateKeyError
 from redis.asyncio import Redis
 
-from .integrations import OpenRouter, read_secret
+from .integrations import Matrix, OpenRouter, read_secret
 from .models import Agent, AgentId
 from .storage import Store
 from .worker import Worker
+
+audit_log = logging.getLogger("uvicorn.error")
 
 
 def homeserver_url() -> str:
@@ -44,6 +47,11 @@ async def lifespan(app: FastAPI):
     provider_key = read_secret(Path(os.environ["OPENROUTER_API_KEY_FILE"]))
     secret_dir = Path(os.environ["MATRIX_TOKEN_DIR"])
     url = homeserver_url()
+    app.state.workspace_admins = {
+        item.strip()
+        for item in os.environ.get("RIMPO_MATRIX_ADMINS", "").split(",")
+        if item.strip()
+    }
     async with (
         AsyncMongoClient(
             os.environ["MONGODB_URI"], tz_aware=True, serverSelectionTimeoutMS=5000
@@ -84,7 +92,7 @@ app = FastAPI(
 )
 
 
-def require_admin(
+async def require_admin(
     request: Request, authorization: Annotated[str | None, Header()] = None
 ):
     expected = f"Bearer {request.app.state.admin_token}"
@@ -94,7 +102,38 @@ def require_admin(
         raise HTTPException(401, "invalid administrator credentials")
 
 
-admin = [Depends(require_admin)]
+async def require_workspace_admin(
+    request: Request, authorization: Annotated[str | None, Header()] = None
+):
+    admins = request.app.state.workspace_admins
+    if not admins:
+        raise HTTPException(404, "workspace administration is disabled")
+    scheme, _, token = (authorization or "").partition(" ")
+    if scheme.lower() != "bearer" or not token or not token.isascii() or any(
+        character.isspace() for character in token
+    ):
+        raise HTTPException(401, "Matrix session required")
+
+    worker = request.app.state.worker
+    matrix = Matrix(worker.matrix_http, worker.homeserver, token)
+    try:
+        identity = await matrix.whoami()
+    except httpx.HTTPStatusError as error:
+        if error.response.status_code in (401, 403):
+            raise HTTPException(401, "Matrix session is invalid") from None
+        raise HTTPException(502, "Matrix identity check unavailable") from None
+    except (httpx.RequestError, ValueError, KeyError):
+        raise HTTPException(502, "Matrix identity check unavailable") from None
+
+    if not isinstance(identity, str):
+        raise HTTPException(502, "Matrix identity check unavailable")
+    if identity not in admins:
+        raise HTTPException(403, "workspace administrator permission required")
+    request.state.workspace_admin = identity
+
+
+agents = APIRouter()
+
 
 
 @app.get("/health")
@@ -107,7 +146,7 @@ async def health(request: Request):
     return {"status": "ok"}
 
 
-@app.put("/v1/agents/{agent_id}", dependencies=admin, response_model=Agent)
+@agents.put("/agents/{agent_id}", response_model=Agent)
 async def save_agent(agent_id: AgentId, request: Request):
     # Return field-independent errors so accidental credentials in extra fields are never echoed.
     try:
@@ -129,16 +168,25 @@ async def save_agent(agent_id: AgentId, request: Request):
         raise HTTPException(
             409, "agent id and Matrix identity must be unique and stable"
         ) from None
+    actor = getattr(request.state, "workspace_admin", None)
+    if actor:
+        audit_log.info("Workspace administrator %r saved agent %s", actor, agent_id)
     return agent
 
 
-@app.get("/v1/agents", dependencies=admin, response_model=list[Agent])
+@agents.get("/agents", response_model=list[Agent])
 async def list_agents(request: Request):
     return await request.app.state.store.list_agents()
 
 
-@app.get("/v1/agents/{agent_id}/executions", dependencies=admin)
+@agents.get("/agents/{agent_id}/executions")
 async def history(agent_id: AgentId, request: Request):
     if not await request.app.state.store.get_agent(agent_id):
         raise HTTPException(404, "agent not found")
     return await request.app.state.store.history(agent_id)
+
+
+app.include_router(agents, prefix="/v1", dependencies=[Depends(require_admin)])
+app.include_router(
+    agents, prefix="/v1/workspace", dependencies=[Depends(require_workspace_admin)]
+)

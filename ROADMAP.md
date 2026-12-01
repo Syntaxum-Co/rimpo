@@ -16,7 +16,8 @@
 - [x] Validar o worker sem cliente aberto em Synapse e Tuwunel com MongoDB e Redis reais e transporte de teste para o provedor.
 - [ ] Validar uma chamada ao OpenRouter com credencial de teste e modelo autorizado.
 - [x] Adicionar ação de envio com aviso de compartilhamento externo e renderizar relatórios de contas configuradas.
-- [ ] Implementar Agent Manager com cadastro e edição na interface.
+- [x] Implementar Agent Manager Web com cadastro, edição, histórico e autorização por sessão Matrix.
+- [ ] Adicionar gestão nativa de agentes e publicar o diretório da sala a partir do Gateway.
 - [ ] Validar uma sessão durável para agentes em salas criptografadas.
 
 ## 3. Orquestração

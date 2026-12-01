@@ -10,6 +10,7 @@ services:
       OPENROUTER_API_KEY_FILE: /run/secrets/openrouter_key
       MONGODB_URI: ${RIMPO_MONGODB_URI:-mongodb://mongo:27017/rimpo?w=majority&journal=true}
       REDIS_URL: redis://redis:6379/0
+      RIMPO_MATRIX_ADMINS: ${RIMPO_MATRIX_ADMINS:-}
       RIMPO_REDIS_PREFIX: ${RIMPO_REDIS_PREFIX:-rimpo}
     volumes:
       - ${RIMPO_MATRIX_TOKEN_DIR:?set RIMPO_MATRIX_TOKEN_DIR}:/run/matrix-tokens:ro

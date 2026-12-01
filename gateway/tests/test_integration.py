@@ -227,6 +227,8 @@ async def test_admin_service_starts_and_verifies_matrix_identity(tmp_path, monke
         credentials["access_token"], encoding="utf-8"
     )
 
+    monkeypatch.setenv("RIMPO_MATRIX_ADMINS", credentials["user_id"])
+
     configuration = {
         "id": "helper",
         "matrix_user_id": credentials["user_id"],
@@ -256,6 +258,12 @@ async def test_admin_service_starts_and_verifies_matrix_identity(tmp_path, monke
             listed = await admin.get("/v1/agents")
             assert listed.json() == [saved.json()]
             assert credentials["access_token"] not in listed.text
+            workspace = await admin.get(
+                "/v1/workspace/agents",
+                headers={"Authorization": "Bearer " + credentials["access_token"]},
+            )
+            assert workspace.status_code == 200
+            assert workspace.json() == listed.json()
     finally:
         async with AsyncMongoClient(mongo_uri) as mongo:
             await mongo.drop_database(database)
