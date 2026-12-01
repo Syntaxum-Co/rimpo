@@ -12,8 +12,11 @@
 
 ## 2. Agentes
 
-- Agent Gateway independente, cadastro de agentes, identidades Matrix, OpenRouter, chat, eventos versionados e seus fallbacks.
-- Comprovar que o worker responde com o cliente fechado e que o cliente opera com o Gateway desligado.
+- [x] Implementar Gateway opcional, cadastro administrativo, identidades Matrix, adaptador OpenRouter e evento de relatório com fallback.
+- [x] Validar o worker sem cliente aberto em Synapse e Tuwunel com MongoDB e Redis reais e transporte de teste para o provedor.
+- [ ] Validar uma chamada ao OpenRouter com credencial de teste e modelo autorizado.
+- [ ] Implementar Agent Manager, ação de envio com aviso no cliente e apresentação dedicada de eventos de agentes.
+- [ ] Validar uma sessão durável para agentes em salas criptografadas.
 
 ## 3. Orquestração
 

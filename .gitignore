@@ -8,3 +8,7 @@ devAssets
 /src-tauri/target/
 /src-tauri/gen/schemas/
 /src-tauri/gen/android/
+
+/gateway/**/__pycache__/
+/gateway/.pytest_cache/
+/gateway/.venv/

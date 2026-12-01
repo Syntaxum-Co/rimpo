@@ -1,0 +1,4 @@
+*
+!requirements.txt
+!syntaxum_gateway/
+!syntaxum_gateway/*.py

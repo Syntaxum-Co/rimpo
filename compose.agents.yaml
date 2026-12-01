@@ -1,0 +1,68 @@
+services:
+  agent-gateway:
+    build: ./gateway
+    ports:
+      - '127.0.0.1:8010:8010'
+    environment:
+      MATRIX_HOMESERVER: ${MATRIX_HOMESERVER:?set MATRIX_HOMESERVER}
+      MATRIX_TOKEN_DIR: /run/matrix-tokens
+      GATEWAY_ADMIN_TOKEN_FILE: /run/secrets/gateway_admin
+      OPENROUTER_API_KEY_FILE: /run/secrets/openrouter_key
+      MONGODB_URI: mongodb://mongo:27017/syntaxum?w=majority&journal=true
+      REDIS_URL: redis://redis:6379/0
+    volumes:
+      - ${SYNTAXUM_MATRIX_TOKEN_DIR:?set SYNTAXUM_MATRIX_TOKEN_DIR}:/run/matrix-tokens:ro
+    secrets:
+      - gateway_admin
+      - openrouter_key
+    networks:
+      - agent-internal
+      - agent-egress
+    depends_on:
+      mongo:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+  mongo:
+    image: mongo:8.0
+    volumes:
+      - agents-mongo:/data/db
+    networks:
+      - agent-internal
+    healthcheck:
+      test: ['CMD', 'mongosh', '--quiet', '--eval', 'db.adminCommand({ping: 1}).ok']
+      interval: 5s
+      timeout: 5s
+      retries: 15
+    restart: unless-stopped
+
+  redis:
+    image: redis:8.0-alpine
+    command: ['redis-server', '--appendonly', 'yes', '--appendfsync', 'always']
+    volumes:
+      - agents-redis:/data
+    networks:
+      - agent-internal
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+secrets:
+  gateway_admin:
+    file: ${SYNTAXUM_GATEWAY_ADMIN_FILE:?set SYNTAXUM_GATEWAY_ADMIN_FILE}
+  openrouter_key:
+    file: ${SYNTAXUM_OPENROUTER_KEY_FILE:?set SYNTAXUM_OPENROUTER_KEY_FILE}
+
+networks:
+  agent-internal:
+    internal: true
+  agent-egress: {}
+
+volumes:
+  agents-mongo: {}
+  agents-redis: {}

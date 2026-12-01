@@ -14,6 +14,10 @@ O teste de integração em `tests/matrix_smoke.py` requer Python, Playwright e d
 
 Consulte [ARCHITECTURE.md](ARCHITECTURE.md) e [AGENTS.md](AGENTS.md). O código derivado mantém a licença [AGPL-3.0-only](LICENSE) e as atribuições do Cinny e do Cinny Desktop.
 
+## Agent Gateway
+
+O Gateway opcional faz sync Matrix, aceita solicitações explícitas ao OpenRouter e publica as respostas pela conta do agente. Ele roda de forma independente da interface Web. [Configuração, política de envio e testes](gateway/README.md).
+
 ## Documentação e atribuições do Cinny
 
 <p>
