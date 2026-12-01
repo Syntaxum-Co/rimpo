@@ -54,19 +54,25 @@ function AgentForm({
       return;
     }
     const rooms: ManagedAgent['rooms'] = Object.create(null);
-    for (const line of value('rooms').split('\n')) {
-      if (!line.trim()) continue;
-      const [roomId, ...senders] = line.trim().split(/\s+/);
-      if (
-        !/^!\S+$/.test(roomId) ||
-        !senders.length ||
-        rooms[roomId] ||
-        senders.some((sender) => !/^@[^\s:]+:[^\s/]+$/.test(sender))
-      ) {
-        setError('Use one unique Matrix room ID per line followed by allowed Matrix user IDs.');
-        return;
-      }
-      rooms[roomId] = { share_with_openrouter: true, allowed_senders: senders };
+    const validRooms = value('rooms')
+      .split('\n')
+      .every((line) => {
+        if (!line.trim()) return true;
+        const [roomId, ...senders] = line.trim().split(/\s+/);
+        if (
+          !/^!\S+$/.test(roomId) ||
+          !senders.length ||
+          rooms[roomId] ||
+          senders.some((sender) => !/^@[^\s:]+:[^\s/]+$/.test(sender))
+        ) {
+          return false;
+        }
+        rooms[roomId] = { share_with_openrouter: true, allowed_senders: senders };
+        return true;
+      });
+    if (!validRooms) {
+      setError('Use one unique Matrix room ID per line followed by allowed Matrix user IDs.');
+      return;
     }
     setError('');
     save({

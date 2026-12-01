@@ -130,11 +130,19 @@ def exercise_registration_policy(browser, requires_captcha):
 
 with sync_playwright() as p:
     browser = p.chromium.launch(executable_path=os.environ.get("MATRIX_TEST_CHROMIUM"))
-    manual = browser.new_context()
+    manual = browser.new_context(color_scheme="light")
     manual_page = manual.new_page()
     auth_requests = []
     manual_page.on("request", lambda request: auth_requests.append(request.url))
     manual_page.goto(web + "/")
+    logo = manual_page.get_by_role("img", name="Rimpo", exact=True)
+    expect(logo).to_be_visible()
+    light_logo = logo.get_attribute("src")
+    assert light_logo
+    manual_page.emulate_media(color_scheme="dark")
+    expect(logo).not_to_have_attribute("src", light_logo)
+    manual_page.emulate_media(color_scheme="light")
+    expect(logo).to_have_attribute("src", light_logo)
     field = manual_page.get_by_label("Workspace server", exact=True)
     expect(field).to_have_value("")
     expect(manual_page.get_by_text("Enter the server address provided", exact=False)).to_be_visible()
@@ -175,6 +183,9 @@ with sync_playwright() as p:
         login = result.value.json()
         assert login['user_id'].startswith('@' + user + ':')
         page.wait_for_url('**/home/', timeout=60000)
+        if viewport["width"] > 1124:
+            nav = page.get_by_role("navigation", name="Workspace navigation")
+            expect(nav).to_have_css("background-color", "rgb(24, 44, 56)")
         page.wait_for_function('navigator.serviceWorker.controller !== null', timeout=30000)
         assert page.get_by_role('button', name='Login', exact=True).count() == 0
         manifest = page.request.get(web + "/manifest.json")

@@ -1,6 +1,7 @@
 import { style } from '@vanilla-extract/css';
 import { recipe, RecipeVariants } from '@vanilla-extract/recipes';
 import { DefaultReset, color, config, toRem } from 'folds';
+import { TABLET_BREAKPOINT } from '../../hooks/useScreenSize';
 
 export const PageNav = recipe({
   variants: {
@@ -18,6 +19,13 @@ export const PageNav = recipe({
   },
 });
 export type PageNavVariants = RecipeVariants<typeof PageNav>;
+
+export const WorkspacePageNav = style({
+  width: toRem(216),
+  '@media': {
+    [`(max-width: ${TABLET_BREAKPOINT}px)`]: { width: toRem(192) },
+  },
+});
 
 export const PageNavHeader = recipe({
   base: {
@@ -110,7 +118,6 @@ export const PageHeroSection = style([
     margin: 'auto',
   },
 ]);
-
 
 export const PageContentCenter = style([
   DefaultReset,

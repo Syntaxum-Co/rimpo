@@ -1,7 +1,7 @@
 import { createTheme } from '@vanilla-extract/css';
 import { color } from 'folds';
 
-export const silverTheme = createTheme(color, {
+const silverThemeData = {
   Background: {
     Container: '#DEDEDE',
     ContainerHover: '#D3D3D3',
@@ -96,7 +96,9 @@ export const silverTheme = createTheme(color, {
     Shadow: 'rgba(0 0 0 / 20%)',
     Overlay: 'rgba(0 0 0 / 50%)',
   },
-});
+};
+
+export const silverTheme = createTheme(color, silverThemeData);
 
 const darkThemeData = {
   Background: {
@@ -195,7 +197,92 @@ const darkThemeData = {
   },
 };
 
-export const darkTheme = createTheme(color, darkThemeData);
+export const rimpoSidebar = '#182C38';
+
+export const lightTheme = createTheme(color, {
+  ...silverThemeData,
+  Background: {
+    Container: '#F3F6F5',
+    ContainerHover: '#EAF0EE',
+    ContainerActive: '#DDE9E5',
+    ContainerLine: '#E1E8E6',
+    OnContainer: '#192D38',
+  },
+  Surface: {
+    Container: '#FFFFFF',
+    ContainerHover: '#F3F6F5',
+    ContainerActive: '#EAF0EE',
+    ContainerLine: '#E1E8E6',
+    OnContainer: '#192D38',
+  },
+  SurfaceVariant: {
+    Container: '#F3F6F5',
+    ContainerHover: '#EAF0EE',
+    ContainerActive: '#DDE9E5',
+    ContainerLine: '#E1E8E6',
+    OnContainer: '#192D38',
+  },
+  Primary: {
+    Main: '#287D67',
+    MainHover: '#226D59',
+    MainActive: '#1C5E4C',
+    MainLine: '#1C5E4C',
+    OnMain: '#FFFFFF',
+    Container: '#DDEFE8',
+    ContainerHover: '#D1E9DF',
+    ContainerActive: '#BFE1D4',
+    ContainerLine: '#A4CABB',
+    OnContainer: '#184E40',
+  },
+  Warning: { ...silverThemeData.Warning, Main: '#92621C' },
+  Critical: { ...silverThemeData.Critical, Main: '#B54747' },
+  Other: {
+    FocusRing: '#287D67',
+    Shadow: 'rgba(24, 44, 56, 0.12)',
+    Overlay: 'rgba(24, 44, 56, 0.52)',
+  },
+});
+
+const rimpoDarkSurface = {
+  Container: '#203642',
+  ContainerHover: '#2B4350',
+  ContainerActive: '#36515C',
+  ContainerLine: '#36515C',
+  OnContainer: '#F4F8F6',
+};
+
+const rimpoDarkThemeData = {
+  ...darkThemeData,
+  Background: { ...rimpoDarkSurface, Container: '#15262E' },
+  Surface: rimpoDarkSurface,
+  SurfaceVariant: rimpoDarkSurface,
+  Primary: {
+    Main: '#8AD3B8',
+    MainHover: '#A0DEC7',
+    MainActive: '#B6E8D6',
+    MainLine: '#8AD3B8',
+    OnMain: rimpoSidebar,
+    Container: '#264A45',
+    ContainerHover: '#2D554F',
+    ContainerActive: '#365F58',
+    ContainerLine: '#436A62',
+    OnContainer: '#AFE5D0',
+  },
+  Warning: { ...darkThemeData.Warning, Main: '#F5C87C' },
+  Critical: { ...darkThemeData.Critical, Main: '#F2A4A4' },
+  Other: {
+    FocusRing: '#8AD3B8',
+    Shadow: 'rgba(0, 0, 0, 0.32)',
+    Overlay: 'rgba(0, 0, 0, 0.65)',
+  },
+};
+
+export const darkTheme = createTheme(color, rimpoDarkThemeData);
+
+export const workspaceNavTheme = createTheme(color, {
+  ...rimpoDarkThemeData,
+  Background: { ...rimpoDarkSurface, Container: rimpoSidebar },
+});
 
 export const butterTheme = createTheme(color, {
   ...darkThemeData,

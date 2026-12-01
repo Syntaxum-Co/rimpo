@@ -6,7 +6,7 @@
 }
 
 :root {
-  --tc-link: hsl(213deg 100% 45%);
+  --tc-link: #226d59;
 
   /* user mxid colors */
   --mx-uc-1: hsl(208, 100%, 45%);
@@ -19,12 +19,12 @@
   --mx-uc-8: hsl(94, 100%, 35%);
 
   --font-emoji: 'Twemoji_DISABLED';
-  --font-secondary: 'InterVariable', var(--font-emoji), sans-serif;
+  --font-secondary: system-ui, 'Noto Sans', var(--font-emoji), sans-serif;
 }
 
 .dark-theme,
 .butter-theme {
-  --tc-link: hsl(213deg 100% 80%);
+  --tc-link: #8ad3b8;
 
   --mx-uc-1: hsl(208, 100%, 75%);
   --mx-uc-2: hsl(301, 100%, 80%);
@@ -35,7 +35,7 @@
   --mx-uc-7: hsl(243, 100%, 80%);
   --mx-uc-8: hsl(94, 100%, 80%);
 
-  --font-secondary: 'InterVariable', var(--font-emoji), sans-serif;
+  --font-secondary: system-ui, 'Noto Sans', var(--font-emoji), sans-serif;
 }
 
 html {

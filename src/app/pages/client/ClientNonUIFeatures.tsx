@@ -4,8 +4,9 @@ import { useNavigate } from 'react-router-dom';
 import { RoomEvent, RoomEventHandlerMap } from 'matrix-js-sdk';
 import { roomToUnreadAtom, unreadEqual, unreadInfoToUnread } from '../../state/room/roomToUnread';
 import rimpoLogo from '../../../../public/rimpo.png';
-import rimpoUnreadLogo from '../../../../public/rimpo-unread.png';
-import rimpoHighlightLogo from '../../../../public/rimpo-highlight.png';
+import rimpoIcon from '../../../../public/rimpo-icon.svg';
+import rimpoUnreadLogo from '../../../../public/rimpo-icon-unread.svg';
+import rimpoHighlightLogo from '../../../../public/rimpo-icon-highlight.svg';
 import NotificationSound from '../../../../public/sound/notification.ogg';
 import InviteSound from '../../../../public/sound/invite.ogg';
 import { notificationPermission, setFavicon } from '../../utils/dom';
@@ -69,7 +70,7 @@ function FaviconUpdater() {
     if (notification) {
       setFavicon(highlight ? rimpoHighlightLogo : rimpoUnreadLogo);
     } else {
-      setFavicon(rimpoLogo);
+      setFavicon(rimpoIcon);
     }
   }, [roomToUnread]);
 

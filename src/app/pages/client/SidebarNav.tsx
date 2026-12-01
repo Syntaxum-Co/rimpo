@@ -1,5 +1,7 @@
 import React, { useRef } from 'react';
 import { Scroll } from 'folds';
+import { workspaceNavTheme } from '../../../colors.css';
+import rimpoIcon from '../../../../public/rimpo-icon.svg';
 
 import {
   Sidebar,
@@ -23,10 +25,13 @@ export function SidebarNav() {
   const scrollRef = useRef<HTMLDivElement>(null);
 
   return (
-    <Sidebar>
+    <Sidebar as="nav" aria-label="Workspace navigation" className={workspaceNavTheme}>
       <SidebarContent
         scrollable={
           <Scroll ref={scrollRef} variant="Background" size="0">
+            <SidebarStack>
+              <img src={rimpoIcon} alt="Rimpo" width={36} height={36} />
+            </SidebarStack>
             <SidebarStack>
               <HomeTab />
               <DirectTab />

@@ -1063,9 +1063,14 @@ export function RoomTimeline({ room, eventId, roomInputRef, editor }: RoomTimeli
               iconSrc={Icons.Code}
               content={
                 <Box grow="Yes" direction="Column" gap="100" alignItems="Start">
-                  <Text size="T300">
-                    <b>{report.agent.name}</b> completed a request
-                  </Text>
+                  <Box gap="200" alignItems="Center" wrap="Wrap">
+                    <Badge as="span" size="300" variant="Primary" fill="Soft">
+                      <Text size="L400">AI</Text>
+                    </Badge>
+                    <Text size="T300">
+                      <b>{report.agent.name}</b> completed a request
+                    </Text>
+                  </Box>
                   <Text size="T200" priority="300">
                     OpenRouter · {report.model}
                   </Text>

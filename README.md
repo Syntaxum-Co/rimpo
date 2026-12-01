@@ -30,6 +30,10 @@ Com um único homeserver e servidores personalizados desativados, o login mostra
 
 O fluxo padrão usa contas criadas pela administração ou provisionadas pelo provedor de identidade para SSO. Se a empresa oferecer autocadastro, defina `allowRegistration: true` e configure a política correspondente no homeserver. Um token de cadastro pode servir para inscrições por convite. Quando houver mais de um fluxo Matrix compatível, o rimpo prefere aquele que atende aos dados fornecidos sem reCAPTCHA. Se o homeserver exigir reCAPTCHA, o cliente apresenta o desafio.
 
+## Identidade visual
+
+Os logotipos e o ícone vetorial ficam em `public/`. A referência de interface e a paleta estão no [guia de design](docs/design/rimpo-design-guide.md) e no [conceito desktop](docs/design/rimpo-client-concept.svg).
+
 ## Agent Gateway
 
 O Gateway opcional faz sync Matrix, aceita solicitações explícitas ao OpenRouter e publica as respostas pela conta do agente. Ele roda de forma independente da interface Web. [Configuração, política de envio e testes](gateway/README.md).

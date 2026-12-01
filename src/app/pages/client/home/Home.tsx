@@ -233,7 +233,7 @@ export function Home() {
   );
 
   return (
-    <PageNav>
+    <PageNav workspace>
       <HomeHeader />
       {noRoomToDisplay ? (
         <HomeEmpty />

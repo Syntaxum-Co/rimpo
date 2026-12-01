@@ -7,7 +7,7 @@
   "display": "standalone",
   "start_url": "./",
   "background_color": "#fff",
-  "theme_color": "#172536",
+  "theme_color": "#182C38",
   "icons": [
     {
       "src": "./public/android/rimpo-192.png",
