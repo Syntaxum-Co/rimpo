@@ -2858,7 +2858,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "syntaxum"
+name = "rimpo"
 version = "0.1.0"
 dependencies = [
  "tauri",

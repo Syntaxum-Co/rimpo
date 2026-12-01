@@ -20,7 +20,7 @@ import {
 } from '../../hooks/useClientConfig';
 import { AsyncStatus, useAsyncCallback } from '../../hooks/useAsyncCallback';
 import { LOGIN_PATH, REGISTER_PATH, RESET_PASSWORD_PATH } from '../paths';
-import syntaxumLogo from '../../../../public/syntaxum.png';
+import rimpoLogo from '../../../../public/rimpo.png';
 import { ServerPicker } from './ServerPicker';
 import { AutoDiscoveryAction, autoDiscovery } from '../../cs-api';
 import { SpecVersionsLoader } from '../../components/SpecVersionsLoader';
@@ -134,8 +134,8 @@ export function AuthLayout() {
         <Box direction="Column" className={css.AuthCard}>
           <Header className={css.AuthHeader} size="600" variant="Surface">
             <Box grow="Yes" direction="Row" gap="300" alignItems="Center">
-              <img className={css.AuthLogo} src={syntaxumLogo} alt="" />
-              <Text size="H3">Syntaxum</Text>
+              <img className={css.AuthLogo} src={rimpoLogo} alt="" />
+              <Text size="H3">rimpo</Text>
             </Box>
           </Header>
           <Box className={css.AuthCardContent} direction="Column">

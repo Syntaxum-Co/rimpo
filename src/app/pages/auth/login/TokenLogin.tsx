@@ -57,7 +57,7 @@ export function TokenLogin({ token }: TokenLoginProps) {
     startLogin(baseUrl, {
       type: 'm.login.token',
       token,
-      initial_device_display_name: 'Syntaxum',
+      initial_device_display_name: 'rimpo',
     });
   }, [baseUrl, token, startLogin]);
 

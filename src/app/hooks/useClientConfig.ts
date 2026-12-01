@@ -1,4 +1,5 @@
 import { createContext, useContext } from 'react';
+import type { RoomAgent } from '../features/agents/agentEvents';
 
 export type HashRouterConfig = {
   enabled?: boolean;
@@ -18,6 +19,7 @@ export type ClientConfig = {
   };
 
   hashRouter?: HashRouterConfig;
+  agents?: RoomAgent[];
 };
 
 const ClientConfigContext = createContext<ClientConfig | null>(null);

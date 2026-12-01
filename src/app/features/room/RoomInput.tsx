@@ -117,6 +117,7 @@ import { useTheme } from '../../hooks/useTheme';
 import { useRoomCreatorsTag } from '../../hooks/useRoomCreatorsTag';
 import { usePowerLevelTags } from '../../hooks/usePowerLevelTags';
 import { useComposingCheck } from '../../hooks/useComposingCheck';
+import { RoomAgentControl } from '../agents/RoomAgentControl';
 
 interface RoomInputProps {
   editor: Editor;
@@ -594,6 +595,7 @@ export const RoomInput = forwardRef<HTMLDivElement, RoomInputProps>(
           }
           after={
             <>
+              <RoomAgentControl room={room} />
               <IconButton
                 variant="SurfaceVariant"
                 size="300"

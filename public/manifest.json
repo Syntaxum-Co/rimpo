@@ -1,6 +1,6 @@
 {
-  "name": "Syntaxum",
-  "short_name": "Syntaxum",
+  "name": "rimpo",
+  "short_name": "rimpo",
   "description": "Open-source Matrix workspace",
   "dir": "auto",
   "lang": "en-US",
@@ -10,12 +10,12 @@
   "theme_color": "#172536",
   "icons": [
     {
-      "src": "./public/android/syntaxum-192.png",
+      "src": "./public/android/rimpo-192.png",
       "sizes": "192x192",
       "type": "image/png"
     },
     {
-      "src": "./public/android/syntaxum-512.png",
+      "src": "./public/android/rimpo-512.png",
       "sizes": "512x512",
       "type": "image/png"
     }

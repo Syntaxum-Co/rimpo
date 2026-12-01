@@ -1,4 +1,4 @@
-# Arquitetura do Syntaxum
+# Arquitetura do rimpo
 
 ## Linha de base
 
@@ -26,7 +26,7 @@ O Agent Gateway em `gateway/` executa FastAPI e um worker assíncrono no mesmo p
 
 O MongoDB guarda configurações, cursores, fila durável e histórico. Uma chave derivada da identidade Matrix, sala e evento deduplica reentregas. O Redis sinaliza trabalho disponível e contabiliza o limite diário. O worker consulta a fila persistida mesmo quando o sinal se perde. A retirada é atômica e remove o texto da fila. Uma execução interrompida depois dessa retirada fica em `processing` para reconciliação manual. O Gateway usa IDs de transação derivados da execução para publicar no Matrix.
 
-Os adaptadores do Gateway incluem OpenRouter, por trás de uma interface tipada. Os segredos vêm de arquivos externos e só são lidos pelo serviço. O operador cadastra a autorização de envio por sala e remetente. Uma mensagem deve trazer a confirmação `--openrouter` para se tornar uma solicitação. O worker confirma a identidade e os vínculos de sala e consulta o estado de criptografia antes da requisição externa. Ele publica um `m.notice` como fallback e um `com.syntaxum.agent.report` versão 1 referenciando o fallback. Renderizadores dedicados e opções de gestão no cliente serão adicionados em uma próxima etapa.
+Os adaptadores do Gateway incluem OpenRouter, por trás de uma interface tipada. Os segredos vêm de arquivos externos e só são lidos pelo serviço. O operador cadastra a autorização de envio por sala e remetente. Uma mensagem deve trazer a confirmação `--openrouter` para se tornar uma solicitação. O worker confirma a identidade e os vínculos de sala e consulta o estado de criptografia antes da requisição externa. Ele publica um `m.notice` como fallback e um `com.rimpo.agent.report` versão 1 referenciando o fallback. O cliente usa um diretório público no config.json para oferecer o diálogo de envio e renderizar relatórios de contas conhecidas na sala. O Gateway continua responsável pela autorização. A gestão administrativa pela interface fica para a próxima etapa.
 
 ## Execução e aprovação
 
@@ -34,4 +34,4 @@ O modelo sugere ações. Um avaliador determinístico valida tipo, esquema, agen
 
 Delegações usam IDs de execução e relação pai/filho. Uma cadeia tem limite de profundidade, detecção de agentes repetidos, expiração e orçamento compartilhado. O Gateway reserva orçamento antes de enfileirar e concilia custos com uso observado.
 
-Eventos timeline `com.syntaxum.agent.{task,status,tool_call,tool_result,approval,report,delegation}` levam versão do esquema, ID de execução e payload tipado. O cliente os renderiza depois da descriptografia e verifica o remetente vinculado ao agente. O Gateway publica também `m.room.message` com resumo relacionado, adequado aos clientes convencionais, mantendo dados sensíveis fora dos fallbacks.
+Eventos timeline `com.rimpo.agent.{task,status,tool_call,tool_result,approval,report,delegation}` levam versão do esquema, ID de execução e payload tipado. O cliente os renderiza depois da descriptografia e verifica o remetente vinculado ao agente. O Gateway publica também `m.room.message` com resumo relacionado, adequado aos clientes convencionais, mantendo dados sensíveis fora dos fallbacks.

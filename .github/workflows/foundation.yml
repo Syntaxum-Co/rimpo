@@ -24,7 +24,7 @@ jobs:
       - run: npm run typecheck
       - run: npm run check:eslint
       - run: npm run build
-      - run: docker build -t syntaxum-web .
+      - run: docker build -t rimpo-web .
       - uses: actions/setup-python@v6
         with:
           python-version: '3.12'

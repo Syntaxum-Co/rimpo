@@ -12,10 +12,10 @@ import pytest
 from pymongo import AsyncMongoClient
 from redis.asyncio import Redis
 
-from syntaxum_gateway.integrations import REPORT_EVENT, Matrix, OpenRouter
-from syntaxum_gateway.models import Agent
-from syntaxum_gateway.storage import Store
-from syntaxum_gateway.worker import Worker
+from rimpo_gateway.integrations import REPORT_EVENT, Matrix, OpenRouter
+from rimpo_gateway.models import Agent
+from rimpo_gateway.storage import Store
+from rimpo_gateway.worker import Worker
 
 pytestmark = pytest.mark.skipif(
     not os.environ.get("GATEWAY_TEST_MONGODB_URI"),
@@ -59,7 +59,7 @@ async def test_gateway_processes_only_authorized_plaintext(tmp_path):
         httpx.AsyncClient() as matrix_http,
         httpx.AsyncClient(transport=httpx.MockTransport(complete)) as provider_http,
     ):
-        database = mongo[f"syntaxum_test_{run_id}"]
+        database = mongo[f"rimpo_test_{run_id}"]
         store = Store(database)
         alice = await login(
             matrix_http, base_url, "alice", os.environ["GATEWAY_TEST_PASSWORD"]
@@ -114,7 +114,7 @@ async def test_gateway_processes_only_authorized_plaintext(tmp_path):
             tmp_path,
             {"openrouter": OpenRouter(provider_http, "test-key")},
         )
-        rate_key = f"syntaxum:requests:{datetime.now(UTC).date()}:{bob['user_id']}"
+        rate_key = f"rimpo:requests:{datetime.now(UTC).date()}:{bob['user_id']}"
         task = None
         try:
             await store.initialize()
@@ -199,10 +199,10 @@ async def test_gateway_processes_only_authorized_plaintext(tmp_path):
 async def test_admin_service_starts_and_verifies_matrix_identity(tmp_path, monkeypatch):
     from pymongo.uri_parser import parse_uri
 
-    from syntaxum_gateway.app import app
+    from rimpo_gateway.app import app
 
     base_url = os.environ["GATEWAY_TEST_MATRIX"]
-    database = f"syntaxum_test_{uuid4().hex}"
+    database = f"rimpo_test_{uuid4().hex}"
     mongo_uri = os.environ["GATEWAY_TEST_MONGODB_URI"]
     database_uri = urlsplit(mongo_uri)._replace(path=f"/{database}").geturl()
     assert parse_uri(mongo_uri)["database"] is None

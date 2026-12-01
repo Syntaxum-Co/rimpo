@@ -62,6 +62,7 @@ async def lifespan(app: FastAPI):
             url,
             secret_dir,
             {"openrouter": OpenRouter(provider_http, provider_key)},
+            redis_prefix=os.environ.get("RIMPO_REDIS_PREFIX", "rimpo"),
         )
         app.state.store = store
         app.state.worker = worker
@@ -75,7 +76,7 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(
-    title="Syntaxum Agent Gateway",
+    title="rimpo Agent Gateway",
     lifespan=lifespan,
     docs_url=None,
     redoc_url=None,

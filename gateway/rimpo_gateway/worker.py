@@ -12,7 +12,6 @@ from .storage import Store
 
 log = logging.getLogger(__name__)
 ACKNOWLEDGMENT = "--openrouter "
-QUEUE_SIGNAL = "syntaxum:executions:available"
 
 
 def invocation_from_event(
@@ -72,6 +71,7 @@ class Worker:
         homeserver: str,
         secret_dir: Path,
         providers: dict[str, Provider],
+        redis_prefix: str = "rimpo",
     ):
         self.store = store
         self.redis = redis
@@ -79,6 +79,8 @@ class Worker:
         self.homeserver = homeserver
         self.secret_dir = secret_dir
         self.providers = providers
+        self.redis_prefix = redis_prefix
+        self.queue_signal = f"{redis_prefix}:executions:available"
 
     def matrix(self, agent_id: str) -> Matrix:
         token = read_secret(self.secret_dir / f"{agent_id}.token")
@@ -104,8 +106,8 @@ class Worker:
                     if invocation and await self.store.enqueue(agent, invocation):
                         async with self.redis.pipeline() as pipeline:
                             await (
-                                pipeline.lpush(QUEUE_SIGNAL, "ready")
-                                .ltrim(QUEUE_SIGNAL, 0, 0)
+                                pipeline.lpush(self.queue_signal, "ready")
+                                .ltrim(self.queue_signal, 0, 0)
                                 .execute()
                             )
         await self.store.set_cursor(agent.id, result["next_batch"])
@@ -128,7 +130,7 @@ class Worker:
 
     async def reserve(self, agent: Agent) -> bool:
         now = datetime.now(UTC)
-        key = f"syntaxum:requests:{now.date()}:{agent.matrix_user_id}"
+        key = f"{self.redis_prefix}:requests:{now.date()}:{agent.matrix_user_id}"
         return bool(
             await self.redis.eval(
                 """
@@ -220,7 +222,7 @@ class Worker:
             try:
                 job = await self.store.claim()
                 if job is None:
-                    await self.redis.blpop(QUEUE_SIGNAL, timeout=2)
+                    await self.redis.blpop(self.queue_signal, timeout=2)
                     continue
                 try:
                     await self.execute(job)

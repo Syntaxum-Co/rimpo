@@ -1,7 +1,7 @@
 import React from 'react';
 import { Box, Button, Icon, Icons, Text, config, toRem } from 'folds';
 import { Page, PageHero, PageHeroSection } from '../../components/page';
-import syntaxumLogo from '../../../../public/syntaxum.png';
+import rimpoLogo from '../../../../public/rimpo.png';
 
 export function WelcomePage() {
   return (
@@ -14,8 +14,8 @@ export function WelcomePage() {
       >
         <PageHeroSection>
           <PageHero
-            icon={<img width="70" height="70" src={syntaxumLogo} alt="" />}
-            title="Welcome to Syntaxum"
+            icon={<img width="70" height="70" src={rimpoLogo} alt="" />}
+            title="Welcome to rimpo"
             subTitle={
               <span>
                 Based on Cinny{' '}

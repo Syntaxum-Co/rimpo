@@ -1,4 +1,4 @@
-# Convenções do Syntaxum
+# Convenções do rimpo
 
 - Leia ARCHITECTURE.md e ROADMAP.md. Mantenha as referências upstream, a licença AGPL-3.0-only e as atribuições.
 - Reaproveite os fluxos do Cinny e APIs do SDK Matrix. Encapsule adaptações de plataforma e integrações opcionais. Use TypeScript para o cliente, Pydantic para validação no Gateway e contratos versionados para eventos.

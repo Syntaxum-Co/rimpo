@@ -1,11 +1,11 @@
-# Syntaxum Agent Gateway
+# rimpo Agent Gateway
 
 O Gateway usa uma conta Matrix existente por agente. A API administrativa roda separada da PWA e escuta em loopback no Compose. O homeserver fica fora do projeto. O worker roda ao lado da API em um único processo Uvicorn e não depende de um cliente Matrix aberto.
 
 ## Implantação
 
-1. Crie uma conta e uma sessão Matrix dedicadas por agente no homeserver. Salve o token da sessão em `<id>.token` no diretório indicado por `SYNTAXUM_MATRIX_TOKEN_DIR`. Use um diretório de segredos provisionado fora do repositório, de preferência por um gerenciador de segredos ou em memória. Os arquivos precisam ser legíveis pelo UID 65532 do contêiner. Preserve a mesma sessão Matrix enquanto o cursor de sync estiver em uso.
-2. Configure `SYNTAXUM_GATEWAY_ADMIN_FILE` com o caminho para um arquivo que contém um token de administração gerado com `openssl rand -hex 32` e `SYNTAXUM_OPENROUTER_KEY_FILE` com o arquivo que contém a chave do OpenRouter. Disponibilize ambos como segredos do deployment. Mantenha os arquivos externos ao Git e fora de backups de configuração sem criptografia.
+1. Crie uma conta e uma sessão Matrix dedicadas por agente no homeserver. Salve o token da sessão em `<id>.token` no diretório indicado por `RIMPO_MATRIX_TOKEN_DIR`. Use um diretório de segredos provisionado fora do repositório, de preferência por um gerenciador de segredos ou em memória. Os arquivos precisam ser legíveis pelo UID 65532 do contêiner. Preserve a mesma sessão Matrix enquanto o cursor de sync estiver em uso.
+2. Configure `RIMPO_GATEWAY_ADMIN_FILE` com o caminho para um arquivo que contém um token de administração gerado com `openssl rand -hex 32` e `RIMPO_OPENROUTER_KEY_FILE` com o arquivo que contém a chave do OpenRouter. Disponibilize ambos como segredos do deployment. Mantenha os arquivos externos ao Git e fora de backups de configuração sem criptografia.
 3. Configure `MATRIX_HOMESERVER` com a URL Client-Server HTTPS. Execute `docker compose -f compose.agents.yaml up --build -d`. MongoDB e Redis ficam na rede interna. Use um único Gateway para esse conjunto de agentes e mantenha os volumes. No Dokploy, mantenha a porta administrativa privada e forneça os mesmos caminhos e mounts.
 4. Faça a conta Matrix do agente ingressar nas salas autorizadas. Avise os participantes de que o comando marcado envia somente o texto selecionado e a instrução do agente ao OpenRouter e ao provedor do modelo. Configure usuários e salas que aceitaram esse uso. O Gateway não aceita convites automaticamente.
 
@@ -35,18 +35,42 @@ A API usa `Authorization: Bearer` com o segredo de administração. `GET /health
 Para enviar o arquivo `agent.json` a partir do host, alimente o cabeçalho via stdin.
 
 ```sh
-printf 'header = "Authorization: Bearer %s"\n' "$(cat "$SYNTAXUM_GATEWAY_ADMIN_FILE")" |
+printf 'header = "Authorization: Bearer %s"\n' "$(cat "$RIMPO_GATEWAY_ADMIN_FILE")" |
   curl --fail-with-body --silent --show-error --config - \
     --request PUT --json @agent.json http://127.0.0.1:8010/v1/agents/notes
 ```
 
 Use `GET /v1/agents` para listar configurações e `GET /v1/agents/notes/executions` para obter os últimos 50 registros. Envie `!agent notes --openrouter Organize estas anotações` após o primeiro sync do agente. Outra opção é iniciar a mensagem com `--openrouter` e mencionar a conta do agente com o seletor de menções do cliente. O marcador indica envio externo e é obrigatório nos dois formatos.
 
+## Acesso pelo cliente
+
+Para mostrar **Ask an agent** na sala, acrescente `agents` ao `config.json` público do cliente. Use a mesma conta Matrix e as mesmas salas permitidas no Gateway. O arquivo publica apenas nome, conta e IDs de sala. A autorização final de remetentes continua no Gateway.
+
+```json
+{
+  "agents": [
+    {
+      "matrixUserId": "@notes:example.org",
+      "name": "Notas",
+      "roomIds": ["!notes:example.org"]
+    }
+  ]
+}
+```
+
+A ação fica oculta quando a conta do agente está fora da sala ou a sala usa E2EE. O diálogo mostra que o texto será publicado na sala e poderá seguir para OpenRouter e o provedor do modelo. Para respostas, o cliente reconhece relatórios versão 1 enviados por uma conta configurada naquela sala. A mensagem Matrix convencional continua visível.
+
+## Atualização de implantações anteriores
+
+Para reutilizar os volumes existentes, execute o Compose com o mesmo nome de projeto usado no deploy anterior, por exemplo `docker compose -p syntaxum -f compose.agents.yaml up --build -d`. Renomeie as variáveis de caminhos de segredo para os nomes `RIMPO_*` acima. Use `RIMPO_MONGODB_URI=mongodb://mongo:27017/syntaxum?w=majority&journal=true` e `RIMPO_REDIS_PREFIX=syntaxum` enquanto estiver usando o banco e os contadores anteriores. Pare o Gateway anterior antes de iniciar o novo processo.
+
+Relatórios novos usam `com.rimpo.agent.report`. As mensagens de fallback dos relatórios anteriores ficam no histórico da sala. O novo identificador do aplicativo nativo cria uma instalação separada nos sistemas que usam esse identificador para isolar dados. Planeje entrar novamente e recuperar as chaves do dispositivo conforme necessário.
+
 ## Comportamento e limites
 
 O Gateway ignora o backlog do primeiro sync, mensagens editadas, respostas de agentes registrados e salas criptografadas. Antes de chamar o provedor, confirma a conta do agente, os dois vínculos de sala e a política de envio. O operador pode desativar o agente pelo mesmo PUT. Uma chamada ao provedor já iniciada pode terminar depois da desativação. A verificação se repete antes da publicação.
 
-Envios usam texto simples com `m.notice` e um aviso sobre o provedor. O evento `com.syntaxum.agent.report` versão 1 referencia esse fallback. O texto do usuário fica na fila MongoDB até ser consumido ou até o worker expirá-lo, sem aparecer no histórico administrativo. Jobs em execução após uma interrupção ficam no estado `processing` para reconciliação manual, porque a cobrança anterior pode ter ocorrido. O worker preserva a deduplicação caso o sync seja reentregue. O limite diário controla o número de chamadas, e o histórico registra custo em USD quando o provedor o informa.
+Envios usam texto simples com `m.notice` e um aviso sobre o provedor. O evento `com.rimpo.agent.report` versão 1 referencia esse fallback. O texto do usuário fica na fila MongoDB até ser consumido ou até o worker expirá-lo, sem aparecer no histórico administrativo. Jobs em execução após uma interrupção ficam no estado `processing` para reconciliação manual, porque a cobrança anterior pode ter ocorrido. O worker preserva a deduplicação caso o sync seja reentregue. O limite diário controla o número de chamadas, e o histórico registra custo em USD quando o provedor o informa.
 
 ## Testes
 

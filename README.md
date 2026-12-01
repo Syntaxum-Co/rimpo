@@ -1,4 +1,4 @@
-# Syntaxum Matrix Workspace
+# rimpo Matrix Workspace
 
 Cliente Matrix open source baseado no Cinny. O mesmo frontend atende Web/PWA e serve de base para o wrapper Tauri 2. A branch de fundação utiliza o protocolo Matrix diretamente com o homeserver escolhido.
 

@@ -19,6 +19,7 @@ import {
   IContent,
   MatrixClient,
   MatrixEvent,
+  MsgType,
   Room,
   RoomEvent,
   RoomEventHandlerMap,
@@ -32,6 +33,7 @@ import { useAtomValue, useSetAtom } from 'jotai';
 import {
   Badge,
   Box,
+  Button,
   Chip,
   ContainerColor,
   Icon,
@@ -126,6 +128,8 @@ import { useAccessiblePowerTagColors, useGetMemberPowerTag } from '../../hooks/u
 import { useTheme } from '../../hooks/useTheme';
 import { useRoomCreatorsTag } from '../../hooks/useRoomCreatorsTag';
 import { usePowerLevelTags } from '../../hooks/usePowerLevelTags';
+import { useClientConfig } from '../../hooks/useClientConfig';
+import { AGENT_REPORT_EVENT, getRoomAgents, readAgentReport } from '../agents/agentEvents';
 
 const TimelineFloat = as<'div', css.TimelineFloatVariants>(
   ({ position, className, ...props }, ref) => (
@@ -1017,10 +1021,72 @@ export function RoomTimeline({ room, eventId, roomInputRef, editor }: RoomTimeli
   );
   const { t } = useTranslation();
 
+  const { agents } = useClientConfig();
+  const roomAgents = useMemo(() => getRoomAgents(agents, room.roomId), [agents, room.roomId]);
+
   const renderMatrixEvent = useMatrixEventRenderer<
     [string, MatrixEvent, number, EventTimelineSet, boolean]
   >(
     {
+      [AGENT_REPORT_EVENT]: (mEventId, mEvent, item) => {
+        const report = readAgentReport(mEvent, roomAgents);
+        if (!report) return null;
+        const answer = room.findEventById(report.answerId);
+        const canOpenAnswer =
+          answer?.getSender() === mEvent.getSender() &&
+          answer?.getType() === MessageEvent.RoomMessage &&
+          answer.getContent().msgtype === MsgType.Notice &&
+          !answer.isRedacted();
+        return (
+          <Event
+            key={mEventId}
+            data-message-item={item}
+            data-message-id={mEventId}
+            room={room}
+            mEvent={mEvent}
+            highlight={focusItem?.index === item && focusItem.highlight}
+            messageSpacing={messageSpacing}
+            canDelete={canRedact || (canDeleteOwn && mEvent.getSender() === mx.getUserId())}
+            hideReadReceipts={hideActivity}
+            showDeveloperTools={showDeveloperTools}
+          >
+            <EventContent
+              messageLayout={messageLayout}
+              time={
+                <Time
+                  ts={mEvent.getTs()}
+                  compact={messageLayout === MessageLayout.Compact}
+                  hour24Clock={hour24Clock}
+                  dateFormatString={dateFormatString}
+                />
+              }
+              iconSrc={Icons.Code}
+              content={
+                <Box grow="Yes" direction="Column" gap="100" alignItems="Start">
+                  <Text size="T300">
+                    <b>{report.agent.name}</b> completed a request
+                  </Text>
+                  <Text size="T200" priority="300">
+                    OpenRouter · {report.model}
+                  </Text>
+                  {canOpenAnswer && (
+                    <Button
+                      type="button"
+                      variant="Secondary"
+                      fill="Soft"
+                      size="300"
+                      data-event-id={report.answerId}
+                      onClick={handleOpenReply}
+                    >
+                      View answer
+                    </Button>
+                  )}
+                </Box>
+              }
+            />
+          </Event>
+        );
+      },
       [MessageEvent.RoomMessage]: (mEventId, mEvent, item, timelineSet, collapse) => {
         const reactionRelations = getEventReactions(timelineSet, mEventId);
         const reactions = reactionRelations && reactionRelations.getSortedAnnotationsByKey();

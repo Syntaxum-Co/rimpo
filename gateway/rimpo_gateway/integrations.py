@@ -7,7 +7,7 @@ from pydantic import BaseModel, Field
 
 from .models import Agent, Completion
 
-REPORT_EVENT = "com.syntaxum.agent.report"
+REPORT_EVENT = "com.rimpo.agent.report"
 
 
 def read_secret(path: Path) -> str:

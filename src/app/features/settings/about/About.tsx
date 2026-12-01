@@ -4,7 +4,7 @@ import { Page, PageContent, PageHeader } from '../../../components/page';
 import { SequenceCard } from '../../../components/sequence-card';
 import { SequenceCardStyle } from '../styles.css';
 import { SettingTile } from '../../../components/setting-tile';
-import CinnySVG from '../../../../../public/res/svg/cinny.svg';
+import rimpoLogo from '../../../../../public/rimpo.png';
 import { clearCacheAndReload } from '../../../../client/initMatrix';
 import { useMatrixClient } from '../../../hooks/useMatrixClient';
 
@@ -36,19 +36,15 @@ export function About({ requestClose }: AboutProps) {
             <Box direction="Column" gap="700">
               <Box gap="400">
                 <Box shrink="No">
-                  <img
-                    style={{ width: toRem(60), height: toRem(60) }}
-                    src={CinnySVG}
-                    alt="Cinny logo"
-                  />
+                  <img style={{ width: toRem(60), height: toRem(60) }} src={rimpoLogo} alt="" />
                 </Box>
                 <Box direction="Column" gap="300">
                   <Box direction="Column" gap="100">
                     <Box gap="100" alignItems="End">
-                      <Text size="H3">Cinny</Text>
+                      <Text size="H3">rimpo</Text>
                       <Text size="T200">v4.12.8</Text>
                     </Box>
-                    <Text>Yet another matrix client.</Text>
+                    <Text>A Matrix workspace based on Cinny.</Text>
                   </Box>
 
                   <Box gap="200" wrap="Wrap">
@@ -63,7 +59,7 @@ export function About({ requestClose }: AboutProps) {
                       radii="300"
                       before={<Icon src={Icons.Code} size="100" filled />}
                     >
-                      <Text size="B300">Source Code</Text>
+                      <Text size="B300">Cinny source code</Text>
                     </Button>
                     <Button
                       as="a"
@@ -76,7 +72,7 @@ export function About({ requestClose }: AboutProps) {
                       radii="300"
                       before={<Icon src={Icons.Heart} size="100" filled />}
                     >
-                      <Text size="B300">Support</Text>
+                      <Text size="B300">Support Cinny</Text>
                     </Button>
                   </Box>
                 </Box>

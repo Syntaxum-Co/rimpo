@@ -5,7 +5,7 @@ import os
 import urllib.request
 import uuid
 from urllib.parse import quote
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import expect, sync_playwright
 
 hs = os.environ["MATRIX_TEST_HOMESERVER"].rstrip("/")
 web = os.environ.get("MATRIX_TEST_CLIENT", "http://127.0.0.1:3000").rstrip("/")
@@ -15,20 +15,78 @@ test_users = [
 ]
 stamp = uuid.uuid4().hex[:8]
 
-def api(path, token=None, payload=None):
+def api(path, token=None, payload=None, method=None):
     headers = {'Content-Type': 'application/json'}
     if token:
         headers['Authorization'] = 'Bearer ' + token
     req = urllib.request.Request(hs + '/_matrix/client/v3' + path,
-        data=json.dumps(payload).encode() if payload is not None else None, headers=headers)
+        data=json.dumps(payload).encode() if payload is not None else None, headers=headers, method=method)
     with urllib.request.urlopen(req) as response:
         return json.load(response)
+
+def exercise_agent_request(page, room, user, agent):
+    room_path = "/rooms/" + quote(room, safe="")
+    button = page.get_by_role("button", name="Ask an agent")
+    button.click()
+    dialog = page.get_by_role("dialog", name="Ask an agent")
+    expect(dialog.get_by_text("OpenRouter and the selected model provider", exact=False)).to_be_visible()
+    expect(dialog.get_by_role("button", name="Send to OpenRouter")).to_be_disabled()
+    prompt = f"Organize this note {stamp}"
+    dialog.get_by_label("Request").fill(prompt)
+    with page.expect_response(
+        lambda response: "/send/m.room.message/" in response.url and response.request.method == "PUT"
+    ) as request:
+        dialog.get_by_role("button", name="Send to OpenRouter").click()
+    assert request.value.ok
+    content = request.value.request.post_data_json
+    assert content["body"] == "--openrouter " + prompt
+    assert content["m.mentions"] == {"user_ids": [agent["user_id"]]}
+    expect(dialog).to_have_count(0)
+
+    answer = f"Agent response {stamp}"
+    answer_id = api(
+        f"{room_path}/send/m.room.message/{stamp}-answer",
+        agent["access_token"],
+        {"msgtype": "m.notice", "body": answer},
+        method="PUT",
+    )["event_id"]
+    report = {
+        "version": 1,
+        "status": "completed",
+        "provider": "openrouter",
+        "model": "test/model",
+        "execution_id": "a" * 64,
+        "m.relates_to": {"rel_type": "m.reference", "event_id": answer_id},
+    }
+    api(
+        f"{room_path}/send/com.rimpo.agent.report/{stamp}-forged",
+        user["access_token"],
+        {**report, "model": "test/spoof"},
+        method="PUT",
+    )
+    api(
+        f"{room_path}/send/com.rimpo.agent.report/{stamp}-report",
+        agent["access_token"],
+        report,
+        method="PUT",
+    )
+    expect(page.get_by_text("OpenRouter · test/model", exact=True)).to_be_visible(timeout=30000)
+    expect(page.get_by_text("OpenRouter · test/spoof", exact=True)).to_have_count(0)
+    expect(page.get_by_text(answer, exact=True)).to_be_visible()
+    page.get_by_role("button", name="View answer").click()
+    print("Agent request, trusted report and fallback verified", flush=True)
+
 
 with sync_playwright() as p:
     browser = p.chromium.launch(executable_path=os.environ.get("MATRIX_TEST_CHROMIUM"))
     clients = []
+    directory = []
+    def configure_agents(route):
+        original = route.fetch()
+        route.fulfill(response=original, json={**original.json(), "agents": directory})
     for user, password, viewport in test_users:
         context = browser.new_context(viewport=viewport)
+        context.route(web + '/config.json', configure_agents)
         page = context.new_page()
         page.on('pageerror', lambda error: print('page error:', error, flush=True))
         page.goto(web + '/login/' + quote(hs, safe='') + '/')
@@ -42,7 +100,7 @@ with sync_playwright() as p:
         page.wait_for_function('navigator.serviceWorker.controller !== null', timeout=30000)
         assert page.get_by_role('button', name='Login', exact=True).count() == 0
         manifest = page.request.get(web + "/manifest.json")
-        assert manifest.ok and manifest.json()["name"] == "Syntaxum"
+        assert manifest.ok and manifest.json()["name"] == "rimpo"
         for icon in manifest.json()["icons"]:
             assert page.request.get(web + "/" + icon["src"]).headers["content-type"] == "image/png"
         print(f'Login, sync navigation and service worker: {user}', flush=True)
@@ -55,6 +113,9 @@ with sync_playwright() as p:
             settings['initial_state'] = [{'type': 'm.room.encryption', 'state_key': '', 'content': {'algorithm': 'm.megolm.v1.aes-sha2'}}]
         room = api('/createRoom', alice_auth['access_token'], settings)['room_id']
         api('/join/' + quote(room, safe=''), bob_auth['access_token'], {})
+        if not directory:
+            directory.append({"matrixUserId": bob_auth["user_id"], "name": "Notes agent", "roomIds": []})
+        directory[0]["roomIds"].append(room)
         route = web + '/home/' + quote(room, safe='') + '/'
         for page in (alice, bob):
             page.goto(route)
@@ -68,8 +129,13 @@ with sync_playwright() as p:
         bob.reload()
         bob.get_by_text(f'{name} from alice', exact=True).wait_for(timeout=45000)
         if encrypted:
+            expect(alice.get_by_role("button", name="Ask an agent")).to_have_count(0)
             events = api('/rooms/' + quote(room, safe='') + '/messages?dir=b&limit=10', alice_auth['access_token'])['chunk']
             assert sum(event['type'] == 'm.room.encrypted' for event in events) >= 2
             assert not any(event['type'] == 'm.room.message' for event in events)
+        else:
+            alice.set_viewport_size({"width": 390, "height": 844})
+            exercise_agent_request(alice, room, alice_auth, bob_auth)
+            alice.set_viewport_size(test_users[0][2])
         print(f'Bidirectional message exchange and reload: {name}', flush=True)
     browser.close()

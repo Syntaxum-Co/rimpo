@@ -4,9 +4,9 @@ import httpx
 import pytest
 from pydantic import ValidationError
 
-from syntaxum_gateway.integrations import Matrix, OpenRouter
-from syntaxum_gateway.models import Agent
-from syntaxum_gateway.worker import invocation_from_event
+from rimpo_gateway.integrations import Matrix, OpenRouter
+from rimpo_gateway.models import Agent
+from rimpo_gateway.worker import invocation_from_event
 
 ROOM = "!test:example.org"
 ALICE = "@alice:example.org"
@@ -148,7 +148,7 @@ async def test_openrouter_sends_only_requested_text_and_no_tools(agent):
 async def test_admin_api_denies_missing_token_and_redacts_invalid_fields(
     monkeypatch, agent
 ):
-    from syntaxum_gateway.app import app
+    from rimpo_gateway.app import app
 
     monkeypatch.setattr(app.state, "admin_token", "admin-test-token", raising=False)
     async with httpx.AsyncClient(
