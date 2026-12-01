@@ -79,12 +79,9 @@ export default defineConfig({
   publicDir: false,
   base: buildConfig.base,
   server: {
-    port: 8080,
-    host: true,
-    fs: {
-      // Allow serving files from one level up to the project root
-      allow: ['..'],
-    },
+    port: 1420,
+    strictPort: true,
+    host: process.env.TAURI_DEV_HOST || '127.0.0.1',
   },
   plugins: [
     serverMatrixSdkCryptoWasm('/node_modules/.vite/deps/pkg/matrix_sdk_crypto_wasm_bg.wasm'),

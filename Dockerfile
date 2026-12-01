@@ -4,7 +4,7 @@ FROM node:24.13.1-alpine AS builder
 WORKDIR /src
 
 COPY .npmrc package.json package-lock.json /src/
-RUN npm ci
+RUN HUSKY=0 npm ci
 COPY . /src/
 ENV NODE_OPTIONS=--max_old_space_size=4096
 RUN npm run build
@@ -16,5 +16,6 @@ FROM nginx:1.31.5-alpine
 COPY --from=builder /src/dist /app
 COPY --from=builder /src/docker-nginx.conf /etc/nginx/conf.d/default.conf
 
-RUN rm -rf /usr/share/nginx/html \
+RUN chmod -R a+rX /app \
+  && rm -rf /usr/share/nginx/html \
   && ln -s /app /usr/share/nginx/html

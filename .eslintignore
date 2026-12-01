@@ -1,2 +1,5 @@
 experiment
 node_modules
+
+# Vendored Matrix room-key export implementation.
+src/util/cryptE2ERoomKeys.js

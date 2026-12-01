@@ -1,7 +1,7 @@
 import React from 'react';
 import { Box, Button, Icon, Icons, Text, config, toRem } from 'folds';
 import { Page, PageHero, PageHeroSection } from '../../components/page';
-import CinnySVG from '../../../../public/res/svg/cinny.svg';
+import syntaxumLogo from '../../../../public/syntaxum.png';
 
 export function WelcomePage() {
   return (
@@ -14,11 +14,11 @@ export function WelcomePage() {
       >
         <PageHeroSection>
           <PageHero
-            icon={<img width="70" height="70" src={CinnySVG} alt="Cinny Logo" />}
-            title="Welcome to Cinny"
+            icon={<img width="70" height="70" src={syntaxumLogo} alt="" />}
+            title="Welcome to Syntaxum"
             subTitle={
               <span>
-                Yet another matrix client.{' '}
+                Based on Cinny{' '}
                 <a
                   href="https://github.com/cinnyapp/cinny/releases"
                   target="_blank"
@@ -39,7 +39,7 @@ export function WelcomePage() {
                   before={<Icon size="200" src={Icons.Code} />}
                 >
                   <Text as="span" size="B400" truncate>
-                    Source Code
+                    Cinny source code
                   </Text>
                 </Button>
                 <Button
@@ -51,7 +51,7 @@ export function WelcomePage() {
                   before={<Icon size="200" src={Icons.Heart} />}
                 >
                   <Text as="span" size="B400" truncate>
-                    Support
+                    Support Cinny
                   </Text>
                 </Button>
               </Box>

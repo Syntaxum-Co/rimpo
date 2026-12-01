@@ -1,0 +1,128 @@
+name: Foundation
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  HUSKY: '0'
+
+jobs:
+  web:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run check:eslint
+      - run: npm run build
+      - run: docker build -t syntaxum-web .
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: |
+          python -m pip install matrix-synapse==1.166.0 playwright==1.65.2
+          python -m playwright install --with-deps chromium
+      - name: Exercise Matrix login and encrypted messaging
+        run: |
+          test_dir=$(mktemp -d)
+          (
+            cd "$test_dir"
+            python -m synapse.app.homeserver --server-name 127.0.0.1:8008 --config-path homeserver.yaml --generate-config --report-stats=no
+            exec python -m synapse.app.homeserver --config-path homeserver.yaml
+          ) > "$test_dir/synapse.log" 2>&1 &
+          synapse_pid=$!
+          npm run preview -- --port 3000 --strictPort > "$test_dir/web.log" 2>&1 &
+          web_pid=$!
+          trap 'kill "$synapse_pid" "$web_pid" 2>/dev/null || true' EXIT
+
+          export MATRIX_TEST_HOMESERVER=http://127.0.0.1:8008
+          export MATRIX_TEST_USER_1=alice MATRIX_TEST_USER_2=bob
+          export MATRIX_TEST_PASSWORD_1=$(openssl rand -hex 18)
+          export MATRIX_TEST_PASSWORD_2=$(openssl rand -hex 18)
+          curl --fail --silent --show-error --retry 20 --retry-delay 1 --retry-connrefused "$MATRIX_TEST_HOMESERVER/_matrix/client/versions" > /dev/null
+          curl --fail --silent --show-error --retry 20 --retry-delay 1 --retry-connrefused http://127.0.0.1:3000/ > /dev/null
+          register_new_matrix_user -c "$test_dir/homeserver.yaml" --no-admin -u "$MATRIX_TEST_USER_1" -p "$MATRIX_TEST_PASSWORD_1" "$MATRIX_TEST_HOMESERVER"
+          register_new_matrix_user -c "$test_dir/homeserver.yaml" --no-admin -u "$MATRIX_TEST_USER_2" -p "$MATRIX_TEST_PASSWORD_2" "$MATRIX_TEST_HOMESERVER"
+          python tests/matrix_smoke.py
+      - uses: actions/upload-artifact@v7
+        with:
+          name: web
+          path: dist
+
+  desktop:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-2025
+            target: x86_64-pc-windows-msvc
+            bundles: nsis,msi
+          - os: ubuntu-24.04
+            target: x86_64-unknown-linux-gnu
+            bundles: appimage,deb
+          - os: macos-15
+            target: aarch64-apple-darwin
+            bundles: dmg
+          - os: macos-15-intel
+            target: x86_64-apple-darwin
+            bundles: dmg
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev
+      - run: rustup target add ${{ matrix.target }}
+      - run: npm ci
+      - run: npm run tauri -- build --ci --target ${{ matrix.target }} --bundles ${{ matrix.bundles }}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: desktop-${{ matrix.target }}
+          if-no-files-found: error
+          path: |
+            src-tauri/target/${{ matrix.target }}/release/bundle/**/*.AppImage
+            src-tauri/target/${{ matrix.target }}/release/bundle/**/*.deb
+            src-tauri/target/${{ matrix.target }}/release/bundle/**/*.dmg
+            src-tauri/target/${{ matrix.target }}/release/bundle/**/*.exe
+            src-tauri/target/${{ matrix.target }}/release/bundle/**/*.msi
+
+  android:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - run: |
+          sdkmanager 'platform-tools' 'platforms;android-36' 'ndk;27.2.12479018'
+          echo "NDK_HOME=$ANDROID_HOME/ndk/27.2.12479018" >> "$GITHUB_ENV"
+          rustup target add aarch64-linux-android armv7-linux-androideabi i686-linux-android x86_64-linux-android
+      - run: npm ci
+      - run: npm run tauri -- android init --ci
+      - run: npm run tauri -- android build --ci --apk --aab
+      - uses: actions/upload-artifact@v7
+        with:
+          name: android
+          if-no-files-found: error
+          path: |
+            src-tauri/gen/android/app/build/outputs/apk/**/*.apk
+            src-tauri/gen/android/app/build/outputs/bundle/**/*.aab

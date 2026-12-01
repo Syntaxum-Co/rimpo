@@ -1,0 +1,52 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Syntaxum",
+  "version": "0.1.0",
+  "identifier": "com.syntaxum.workspace",
+  "build": {
+    "beforeDevCommand": "npm start",
+    "devUrl": "http://localhost:1420",
+    "beforeBuildCommand": "npm run build",
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "Syntaxum",
+        "width": 1200,
+        "height": 800,
+        "useHttpsScheme": true
+      }
+    ],
+    "security": {
+      "capabilities": [],
+      "csp": {
+        "default-src": "'self'",
+        "script-src": "'self' 'wasm-unsafe-eval' 'sha256-dT6noyex1I8o5CS9Sx/y8UOqwpZYIridpGz92gcObIM='",
+        "style-src": "'self' 'unsafe-inline'",
+        "connect-src": "'self' https: wss:",
+        "img-src": "'self' https: data: blob:",
+        "media-src": "'self' https: blob:",
+        "font-src": "'self' data:",
+        "frame-src": "'self' https:",
+        "worker-src": "'self' blob:",
+        "object-src": "'none'",
+        "base-uri": "'self'"
+      }
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["appimage", "deb", "dmg", "msi", "nsis"],
+    "category": "SocialNetworking",
+    "shortDescription": "Syntaxum Matrix Workspace",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ]
+  }
+}

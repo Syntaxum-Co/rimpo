@@ -6,6 +6,9 @@ import { trimTrailingSlash } from '../utils/common';
 const getClientConfig = async (): Promise<ClientConfig> => {
   const url = `${trimTrailingSlash(import.meta.env.BASE_URL)}/config.json`;
   const config = await fetch(url, { method: 'GET' });
+  if (!config.ok) {
+    throw new Error(`Could not load client config (${config.status})`);
+  }
   return config.json();
 };
 
@@ -34,5 +37,8 @@ export function ClientConfigLoader({ fallback, error, children }: ClientConfigLo
 
   const config: ClientConfig = state.status === AsyncStatus.Success ? state.data : {};
 
+  if ('__TAURI_INTERNALS__' in window) {
+    return children({ ...config, hashRouter: { enabled: true, basename: '/' } });
+  }
   return children(config);
 }
