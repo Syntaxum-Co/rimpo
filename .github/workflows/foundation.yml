@@ -144,14 +144,15 @@ jobs:
           sdkmanager 'platform-tools' 'platforms;android-36' 'ndk;27.2.12479018'
           echo "NDK_HOME=$ANDROID_HOME/ndk/27.2.12479018" >> "$GITHUB_ENV"
           rustup target add aarch64-linux-android armv7-linux-androideabi i686-linux-android x86_64-linux-android
-      # Maven Central rate-limits shared runner IPs (HTTP 429), so reuse the
-      # Gradle dependency cache and retry builds that fail while resolving.
-      - uses: gradle/actions/setup-gradle@v6
-        with:
-          cache-provider: basic
       - run: npm ci
       - run: npm run tauri -- android init --ci
       - run: python3 scripts/configure-android.py
+      # Maven Central rate-limits shared runner IPs (HTTP 429), so reuse the
+      # Gradle dependency cache and retry builds that fail while resolving.
+      # The cache key hashes the Gradle files that android init generates.
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-provider: basic
       - name: Build the debug-signed APK
         run: |
           for attempt in 1 2 3; do
