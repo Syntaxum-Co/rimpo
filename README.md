@@ -1,88 +1,87 @@
-# Rimpo
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="public/rimpo-logo-dark.svg">
+    <img src="public/rimpo-logo.svg" alt="Rimpo" width="260">
+  </picture>
+</p>
 
-**Your team. Your data. Your rules.**
+<p align="center">
+  A Matrix client for teams that want to work with AI agents and keep their data on their own servers.
+</p>
 
-Rimpo is an open-source, AI-native Matrix client designed for
-individuals, entrepreneurs, and organizations that want to
-collaborate without giving up control of their data.
+<p align="center">
+  <a href="https://github.com/Syntaxum-Co/rimpo/actions/workflows/foundation.yml"><img src="https://github.com/Syntaxum-Co/rimpo/actions/workflows/foundation.yml/badge.svg?branch=main" alt="Client builds"></a>
+  <a href="https://github.com/Syntaxum-Co/rimpo/releases"><img src="https://img.shields.io/github/v/release/Syntaxum-Co/rimpo?include_prereleases&label=download" alt="Latest build"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0--only-182C38" alt="License: AGPL-3.0-only"></a>
+  <a href="https://matrix.org"><img src="https://img.shields.io/badge/protocol-Matrix-287D67" alt="Built on Matrix"></a>
+</p>
 
-Built on the open Matrix protocol, Rimpo aims to bring humans
-and AI agents together in a secure, decentralized, and
-interoperable workspace.
+<p align="center">
+  <a href="#self-hosting">Self-hosting</a> ·
+  <a href="#downloads">Downloads</a> ·
+  <a href="gateway/README.md">Agent Gateway</a> ·
+  <a href="#development">Development</a> ·
+  <a href="ROADMAP.md">Roadmap</a>
+</p>
 
-## The meaning behind Rimpo
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/workspace-dark.png">
+  <img src="docs/screenshots/workspace-light.png" alt="Rimpo showing a workspace space with rooms, a team conversation and an AI agent reply">
+</picture>
 
-The name Rimpo is inspired by the Japanese concept of
-隣保 (rinpo), which refers to a community whose members
-cooperate, support, and help one another.
+## About
 
-This philosophy reflects our vision: a workspace where
-humans and artificial intelligence collaborate as teammates,
-while preserving their autonomy and independence.
+Rimpo is a fork of [Cinny](https://github.com/cinnyapp/cinny) that runs on the web, Windows, macOS, Linux and Android. It talks to any Matrix homeserver, so you can point it at your own Synapse or Tuwunel and nothing goes through us.
 
-## Our principles
+On top of a regular Matrix client, Rimpo adds an optional Agent Gateway. You give an agent a Matrix account, choose which rooms and people may use it and which AI provider it calls. People in those rooms can then ask it for help the same way they'd ask a colleague. Without the Gateway, Rimpo is still a complete Matrix client.
 
-- **Open Source:** transparency and freedom to modify the software.
-- **Data Sovereignty:** your infrastructure, your data, your control.
-- **Self-Hosted First:** no mandatory dependency on our cloud.
-- **Matrix First:** built on an open and interoperable protocol.
-- **AI Native:** AI agents as first-class members of your team.
-- **Privacy by Design:** privacy is a foundation, not a premium feature.
-- **No Vendor Lock-in:** freedom to choose your infrastructure
-  and AI providers.
-
-## Our mission
-
-We believe that the future of collaboration should be open,
-decentralized, and intelligent.
-
-Rimpo aims to make that future accessible to everyone,
-from independent developers to large organizations.
-
-Technology should empower people, not take away their control.
+The name comes from 隣保 (_rinpo_), the Japanese word for neighbors who look out for each other.
 
 ## What works today
 
-The Web client connects to your Matrix homeserver, including Synapse and Tuwunel. It supports regular and encrypted conversations between Matrix users. The optional Agent Gateway lets authorized users request an agent in a room and see its response in the conversation. The Web Agent Manager handles agent configuration, room permissions, and execution history.
+- Regular and end-to-end encrypted conversations, spaces and direct messages, against Synapse and Tuwunel.
+- A web/PWA build served by Nginx, plus native builds for Windows, macOS, Linux and Android.
+- Agents through the Gateway in unencrypted rooms, using OpenRouter or the OpenAI, Anthropic, Qwen and DeepSeek APIs directly.
+- Agent replies show up as normal messages, with a small card saying which agent, provider and model produced them.
+- A web Agent Manager for creating agents, granting room access and reviewing recent runs.
+- Before a prompt is sent, the client says which provider will receive it. The Gateway checks permissions again on its side.
 
-The current agent integration sends explicitly authorized prompts in unencrypted rooms to the provider selected for each agent. It supports OpenRouter and direct APIs for OpenAI, Anthropic, Qwen, and DeepSeek. The client discloses this when the user sends a request. The Matrix client works independently of the Gateway. Native verification and remaining agent capabilities are tracked in the [roadmap](ROADMAP.md).
+Agents in encrypted rooms, device verification in the native apps and the rest are tracked in the [roadmap](ROADMAP.md).
 
-## Self-host the Web client
+## Self-hosting
 
-Rimpo Web is a Docker image that serves the same client and PWA through Nginx. Run it alongside your own Matrix homeserver.
+The web client is a Docker image that serves the app and PWA through Nginx. Run it next to your Matrix homeserver:
 
 ```sh
 docker compose up --build
 ```
 
-The Compose service exposes the client on port 3000. For production, put it behind HTTPS. The homeserver must expose the Matrix Client-Server API and allow requests from your Web origin. On Dokploy, point your domain at port 80 of the Web container.
+The client is then available on port 3000. In production, put it behind HTTPS. Your homeserver needs to expose the Client-Server API and accept requests from the client's origin. On Dokploy, point your domain at port 80 of the web container.
 
-Set `config.json` before building or mount your configuration read-only at `/app/config.json`. For a managed workspace, set `homeserverList` to your Matrix domain and leave `allowCustomHomeservers` and `allowRegistration` disabled. Your homeserver handles provisioning and SSO.
+Edit `config.json` before building, or mount your own read-only at `/app/config.json`. For a company workspace, set `homeserverList` to your Matrix domain and leave `allowCustomHomeservers` and `allowRegistration` off. Your homeserver handles accounts and SSO.
 
-The [Agent Gateway guide](gateway/README.md) covers the optional Python service, provider credentials, MongoDB, Redis, and the same-origin proxy for Web agent management.
+To add agents, follow the [Agent Gateway guide](gateway/README.md). It covers the Python service, provider keys, MongoDB, Redis and the same-origin proxy used by the Agent Manager.
 
-## Build artifacts
+## Downloads
 
-Open the [Client builds workflow](https://github.com/Syntaxum-Co/rimpo/actions/workflows/foundation.yml) and download artifacts from a successful run. The workflow runs on pushes, pull requests, and manual dispatch.
+Every green build of `main` is published as a pre-release on the [Releases page](https://github.com/Syntaxum-Co/rimpo/releases). The same files are attached to each run of the [Client builds workflow](https://github.com/Syntaxum-Co/rimpo/actions/workflows/foundation.yml).
 
-| Client  | Build targets                  | Artifacts                                                             |
-| ------- | ------------------------------ | --------------------------------------------------------------------- |
-| Windows | x86-64                         | NSIS EXE and MSI                                                      |
-| macOS   | Apple Silicon and Intel        | A separate DMG for each architecture                                  |
-| Linux   | x86-64                         | AppImage and DEB                                                      |
-| Android | ARM and x86, 32-bit and 64-bit | Debug-signed APK for testing and release AAB for distribution signing |
-| Web/PWA | Linux x86-64 Docker image      | Compressed Docker image archive                                       |
+| Platform | Architectures                  | Files                                              |
+| -------- | ------------------------------ | -------------------------------------------------- |
+| Windows  | x86-64                         | NSIS installer (`.exe`) and `.msi`                 |
+| macOS    | Apple Silicon and Intel        | One `.dmg` per architecture                        |
+| Linux    | x86-64                         | `.AppImage` and `.deb`                             |
+| Android  | ARM and x86, 32-bit and 64-bit | Debug-signed `.apk` for testing, `.aab` for stores |
+| Web/PWA  | Linux x86-64                   | Docker image archive (`.tar.gz`)                   |
 
-Successful builds of `main` publish the installers and Docker archive as a commit-specific [GitHub pre-release](https://github.com/Syntaxum-Co/rimpo/releases). The same outputs are available as workflow artifacts.
-
-To use the Web build, download the `.tar.gz` from Releases or extract it from the GitHub Actions artifact, then load it with Docker.
+To run the web build from a release:
 
 ```sh
 docker load --input rimpo-web.tar.gz
 docker run --rm -p 3000:80 rimpo-web:ci
 ```
 
-The workflow builds artifacts for testing. Platform signing, macOS notarization, store publication, and runtime verification on each target are separate release steps.
+These are test builds. They aren't code-signed or notarized yet and aren't in any app store.
 
 ## Development
 
@@ -90,23 +89,33 @@ Use the Node.js version in [`.node-version`](.node-version).
 
 ```sh
 npm ci
-npm start
+npm start            # dev server on http://localhost:1420
 npm run typecheck
 npm run check:eslint
 ```
 
-The development server uses port 1420. For native development, install the [Tauri 2 prerequisites](https://v2.tauri.app/start/prerequisites/) and run `npm run tauri -- dev`. For Android, run `npm run tauri -- android init`, then `python3 scripts/configure-android.py` to install the Rimpo activity, manifest permission and icons. Run `npm run tauri -- android build --debug --apk` for a device test with bundled assets.
+For the desktop app, install the [Tauri 2 prerequisites](https://v2.tauri.app/start/prerequisites/) and run `npm run tauri -- dev`.
 
-On Android, open **Settings → Notifications → Enable** to request the OS permission. Rimpo posts local notifications while the Matrix client is running and receiving events. Delivery after Android suspends or closes Rimpo requires a Matrix push gateway and an Android push transport. The native notification bridge is scoped to the packaged app origin.
+For Android:
 
-See the [architecture](ARCHITECTURE.md), [design guide](docs/design/rimpo-design-guide.md), and [roadmap](ROADMAP.md).
+```sh
+npm run tauri -- android init
+python3 scripts/configure-android.py   # Rimpo activity, permissions and icons
+npm run tauri -- android build --debug --apk
+```
 
-## License and acknowledgments
+Notifications on Android are turned on from **Settings → Notifications → Enable**. They work while the app is running. Delivery after Android suspends the app needs a Matrix push gateway, which isn't set up yet.
 
-Rimpo is an independent fork of [Cinny](https://github.com/cinnyapp/cinny). Its native packaging builds on [Cinny Desktop](https://github.com/cinnyapp/cinny-desktop), and its Matrix integration uses the [Matrix JavaScript SDK](https://github.com/matrix-org/matrix-js-sdk). Thanks to their maintainers and contributors.
+The [architecture notes](ARCHITECTURE.md) explain how the client, Gateway and agent events fit together. The [design guide](docs/design/rimpo-design-guide.md) has the colors, type and layout rules.
 
-Rimpo and the Cinny-derived code are available under the [GNU Affero General Public License v3.0 only](LICENSE). Third-party components retain their respective licenses.
+## Contributing
 
----
+Issues and pull requests are welcome. Please read [CONTRIBUTING.md](CONTRIBUTING.md) and [AGENTS.md](AGENTS.md) for the project's conventions. Before opening a PR, run `npm run typecheck` and `npm run check:eslint`.
 
-Built by Syntaxum.
+## License and credits
+
+Rimpo is an independent fork of [Cinny](https://github.com/cinnyapp/cinny). The native apps build on [Cinny Desktop](https://github.com/cinnyapp/cinny-desktop), and the Matrix side uses the [Matrix JavaScript SDK](https://github.com/matrix-org/matrix-js-sdk). Thanks to everyone who maintains and contributes to those projects.
+
+Rimpo, including the code derived from Cinny, is licensed under the [GNU Affero General Public License v3.0 only](LICENSE). Third-party components keep their own licenses.
+
+Made by [Syntaxum](https://github.com/Syntaxum-Co).

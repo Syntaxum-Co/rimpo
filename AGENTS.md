@@ -1,7 +1,8 @@
-# Convenções do rimpo
+# rimpo conventions
 
-- Leia ARCHITECTURE.md e ROADMAP.md. Mantenha as referências upstream, a licença AGPL-3.0-only e as atribuições.
-- Reaproveite os fluxos do Cinny e APIs do SDK Matrix. Encapsule adaptações de plataforma e integrações opcionais. Use TypeScript para o cliente, Pydantic para validação no Gateway e contratos versionados para eventos.
-- Mantenha decisões de autorização e limite no servidor. Redija tokens, parâmetros sensíveis e conteúdo privado em logs. Não inclua arquivos de segredos no Git.
-- Use Node conforme .node-version, `npm ci`, `npm run typecheck`, `npm run check:eslint` e `npm run build`. Use Cargo com lockfile para o wrapper. Formate arquivos alterados com as ferramentas do projeto.
-- Registre quais ambientes, artefatos e fluxos Matrix foram exercitados. Diferencie build, teste de integração e validação em dispositivo.
+- Read ARCHITECTURE.md and ROADMAP.md. Keep upstream references, the AGPL-3.0-only license and attributions intact.
+- Reuse Cinny's flows and the Matrix SDK APIs. Keep platform adaptations and optional integrations behind their own modules. Use TypeScript in the client, Pydantic for validation in the Gateway, and versioned contracts for events.
+- Authorization and limit decisions belong on the server. Redact tokens, sensitive parameters and private content from logs. Never commit secret files.
+- Use the Node version in .node-version, `npm ci`, `npm run typecheck`, `npm run check:eslint` and `npm run build`. Build the wrapper with Cargo using the lockfile. Format changed files with the project's tools.
+- Write down which environments, artifacts and Matrix flows were exercised. Keep build, integration test and on-device validation apart.
+- Documentation is written in English.

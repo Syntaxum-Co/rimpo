@@ -1,34 +1,36 @@
 # Roadmap
 
-## 1. Fundação
+A box is checked once the behavior has been exercised, not just when the code lands. Builds alone don't count as device validation.
 
-- [x] Revisar releases e fixar a origem do fork e do SDK.
-- [x] Validar no Chromium login, sync, mensagens bidirecionais e persistência após recarga com Synapse 1.166.0 e Tuwunel 2.1.0.
-- [x] Validar no Chromium E2EE em duas sessões independentes e a presença exclusiva de eventos de mensagem criptografados na timeline do homeserver usado para o teste.
-- [x] Montar o wrapper Tauri 2 e a matriz de builds GitHub Actions.
-- [ ] Validar verificação de dispositivos, recuperação de chaves e mídia autenticada.
-- [ ] Validar inicialização do Tauri 2 em WebView2, WebKitGTK, WKWebView e Android System WebView.
-- [ ] Integrar o armazenamento seguro de sessão nativo.
+## 1. Foundation
 
-## 2. Agentes
+- [x] Review upstream releases and pin the fork and SDK sources.
+- [x] Test login, sync, two-way messaging and persistence across reloads in Chromium against Synapse 1.166.0 and Tuwunel 2.1.0.
+- [x] Test E2EE in Chromium across two independent sessions, and confirm the homeserver timeline only holds encrypted message events.
+- [x] Set up the Tauri 2 wrapper and the GitHub Actions build matrix.
+- [ ] Test device verification, key backup recovery and authenticated media.
+- [ ] Test Tauri 2 startup on WebView2, WebKitGTK, WKWebView and Android System WebView.
+- [ ] Store sessions in the platform's secure storage.
 
-- [x] Implementar Gateway opcional, cadastro administrativo, identidades Matrix, adaptador OpenRouter e evento de relatório com fallback.
-- [x] Validar o worker sem cliente aberto em Synapse e Tuwunel com MongoDB e Redis reais e transporte de teste para o provedor.
-- [x] Permitir selecionar OpenRouter ou as APIs diretas de OpenAI, Anthropic, Qwen e DeepSeek, com autorização por provedor.
-- [ ] Validar chamadas reais aos provedores com credenciais de teste e modelos autorizados.
-- [x] Adicionar ação de envio com aviso de compartilhamento externo e renderizar relatórios de contas configuradas.
-- [x] Implementar Agent Manager Web com cadastro, edição, histórico e autorização por sessão Matrix.
-- [x] Publicar o diretório da sala a partir do Gateway, com autorização por usuário e sala.
-- [ ] Adicionar gestão nativa de agentes.
-- [ ] Validar uma sessão durável para agentes em salas criptografadas.
+## 2. Agents
 
-## 3. Orquestração
+- [x] Optional Gateway with agent registration, Matrix identities, an OpenRouter adapter and a report event with a plain-text fallback.
+- [x] Run the worker with no client open, against Synapse and Tuwunel, with real MongoDB and Redis and a test transport for the provider.
+- [x] Choose between OpenRouter and the direct OpenAI, Anthropic, Qwen and DeepSeek APIs, with per-provider authorization.
+- [ ] Test real provider calls with test credentials and approved models.
+- [x] Add a send action that warns about external sharing, and render reports from configured accounts.
+- [x] Web Agent Manager: create, edit, view history, authorize through the Matrix session.
+- [x] Serve the per-room agent directory from the Gateway, authorized per user and room.
+- [ ] Agent management in the native apps.
+- [ ] A durable agent session for encrypted rooms.
 
-- Permissões, MCP, aprovações verificadas no servidor, auditoria, memória e delegação.
-- Testar repetição, concorrência, expiração, limites de orçamento e tentativas de aprovação sem permissão.
+## 3. Orchestration
 
-## 4. Distribuição
+- Permissions, MCP, server-checked approvals, audit log, memory and delegation.
+- Test retries, concurrency, expiry, budget limits and approval attempts without permission.
 
-- Navegação própria para mobile, notificações, dashboard de custos, builds, revisão de segurança e documentação.
-- Verificar imagem Nginx e PWA, EXE/MSI, AppImage/DEB, DMG arm64/x64 e APK/AAB.
-- Em cada plataforma, instalar o artefato e testar autenticação, troca de mensagens, sessão persistente, arquivos e E2EE antes de marcar conclusão.
+## 4. Distribution
+
+- Mobile navigation, notifications, cost dashboard, builds, security review and documentation.
+- Check the Nginx image and PWA, EXE/MSI, AppImage/DEB, DMG for arm64 and x64, and APK/AAB.
+- On every platform, install the artifact and test sign-in, messaging, session persistence, files and E2EE before calling it done.

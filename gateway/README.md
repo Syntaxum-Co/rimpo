@@ -1,43 +1,43 @@
 # rimpo Agent Gateway
 
-O Gateway usa uma conta Matrix existente por agente. A API administrativa roda separada da PWA e escuta em loopback no Compose. O homeserver fica fora do projeto. O worker roda ao lado da API em um único processo Uvicorn e não depende de um cliente Matrix aberto.
+The Gateway gives each agent its own existing Matrix account. Its admin API is separate from the PWA and listens on loopback in the Compose setup. The homeserver is not part of this project. The worker runs next to the API in a single Uvicorn process and doesn't need any Matrix client to be open.
 
-## Implantação
+## Deployment
 
-1. Crie uma conta e uma sessão Matrix dedicadas por agente no homeserver. Salve o token da sessão em `<id>.token` no diretório indicado por `RIMPO_MATRIX_TOKEN_DIR`. Use um diretório de segredos provisionado fora do repositório, de preferência por um gerenciador de segredos ou em memória. Os arquivos precisam ser legíveis pelo UID 65532 do contêiner. Preserve a mesma sessão Matrix enquanto o cursor de sync estiver em uso.
-2. Configure `RIMPO_GATEWAY_ADMIN_FILE` com o caminho para um arquivo que contém um token de administração gerado com `openssl rand -hex 32`. Configure as chaves dos provedores como segredos do deployment, conforme a tabela abaixo. Mantenha os arquivos externos ao Git e fora de backups de configuração sem criptografia.
-3. Configure `MATRIX_HOMESERVER` com a URL Client-Server HTTPS. Execute `docker compose -f compose.agents.yaml up --build -d`. MongoDB e Redis ficam na rede interna. Use um único Gateway para esse conjunto de agentes e mantenha os volumes. No Dokploy, mantenha a porta administrativa privada e forneça os mesmos caminhos e mounts.
-4. Faça a conta Matrix do agente ingressar nas salas autorizadas. Avise os participantes de que o comando marcado envia somente o texto selecionado e a instrução do agente ao provedor autorizado para a sala. Configure usuários e salas que aceitaram esse uso. O Gateway não aceita convites automaticamente.
+1. On your homeserver, create a dedicated Matrix account and session for each agent. Save the session token as `<id>.token` in the directory set by `RIMPO_MATRIX_TOKEN_DIR`. Provision that directory outside the repository, ideally from a secrets manager or in memory. The files must be readable by the container's UID 65532. Keep using the same Matrix session for as long as its sync cursor is in use.
+2. Point `RIMPO_GATEWAY_ADMIN_FILE` at a file containing an admin token, for example one generated with `openssl rand -hex 32`. Provide provider keys as deployment secrets, as described in the table below. Keep these files out of Git and out of unencrypted config backups.
+3. Set `MATRIX_HOMESERVER` to the HTTPS Client-Server URL and run `docker compose -f compose.agents.yaml up --build -d`. MongoDB and Redis stay on the internal network. Run a single Gateway per set of agents and keep its volumes. On Dokploy, keep the admin port private and provide the same paths and mounts.
+4. Have each agent account join the rooms it is allowed in. Let the people in those rooms know that the flagged command sends only the selected text and the agent's instructions to the provider authorized for that room, and only configure users and rooms that agreed to it. The Gateway never accepts invites on its own.
 
-## Provedores de IA
+## AI providers
 
-Escolha **AI provider** e informe o **Model ID** conforme o catálogo do provedor. A configuração é por agente. No Compose, aponte `RIMPO_PROVIDER_KEYS_DIR` para o diretório de segredos do host. Disponibilize apenas os arquivos dos provedores que pretende usar.
+Pick an **AI provider** and enter a **Model ID** from that provider's catalog. Both are set per agent. With Compose, point `RIMPO_PROVIDER_KEYS_DIR` at the host's secrets directory and only put in the key files for providers you actually use.
 
-| Provedor             | ID           | Arquivo no diretório | Variável para arquivo de segredo em execução direta |
-| -------------------- | ------------ | -------------------- | --------------------------------------------------- |
-| OpenRouter           | `openrouter` | `openrouter.token`   | `OPENROUTER_API_KEY_FILE`                           |
-| OpenAI               | `openai`     | `openai.token`       | `OPENAI_API_KEY_FILE`                               |
-| Anthropic            | `anthropic`  | `anthropic.token`    | `ANTHROPIC_API_KEY_FILE`                            |
-| Qwen / Alibaba Cloud | `qwen`       | `qwen.token`         | `QWEN_API_KEY_FILE`                                 |
-| DeepSeek             | `deepseek`   | `deepseek.token`     | `DEEPSEEK_API_KEY_FILE`                             |
+| Provider             | ID           | File in the directory | Secret file variable when running directly |
+| -------------------- | ------------ | --------------------- | ------------------------------------------ |
+| OpenRouter           | `openrouter` | `openrouter.token`    | `OPENROUTER_API_KEY_FILE`                  |
+| OpenAI               | `openai`     | `openai.token`        | `OPENAI_API_KEY_FILE`                      |
+| Anthropic            | `anthropic`  | `anthropic.token`     | `ANTHROPIC_API_KEY_FILE`                   |
+| Qwen / Alibaba Cloud | `qwen`       | `qwen.token`          | `QWEN_API_KEY_FILE`                        |
+| DeepSeek             | `deepseek`   | `deepseek.token`      | `DEEPSEEK_API_KEY_FILE`                    |
 
-Os arquivos devem ser legíveis pelo UID do Gateway. As chaves permanecem no servidor. Para Qwen, ajuste `RIMPO_QWEN_REGION` para `international` (padrão), `us` ou `china`, de acordo com a região da chave DashScope. Os adaptadores de OpenAI, Qwen e DeepSeek usam Chat Completions. O adaptador Anthropic usa Messages. Em modelos OpenAI de raciocínio das famílias GPT-5, o1, o3 e o4, o Gateway usa os padrões de temperatura do provedor.
+Key files must be readable by the Gateway's UID, and the keys never leave the server. For Qwen, set `RIMPO_QWEN_REGION` to `international` (the default), `us` or `china`, matching the region of your DashScope key. The OpenAI, Qwen and DeepSeek adapters use Chat Completions; the Anthropic adapter uses Messages. For OpenAI reasoning models in the GPT-5, o1, o3 and o4 families, the Gateway leaves temperature at the provider's default.
 
-Para migrar de um Compose que usava `RIMPO_OPENROUTER_KEY_FILE`, disponibilize a mesma chave como `openrouter.token` no novo diretório. Execuções diretas continuam aceitando `OPENROUTER_API_KEY_FILE`. Autorizações antigas `share_with_openrouter: true` continuam válidas para OpenRouter.
+If you're coming from a Compose file that used `RIMPO_OPENROUTER_KEY_FILE`, put the same key in the new directory as `openrouter.token`. Direct runs still accept `OPENROUTER_API_KEY_FILE`, and older `share_with_openrouter: true` grants still work for OpenRouter.
 
-Cada política `share_with_provider` precisa corresponder ao provedor do agente. A solicitação também leva o marcador do destino, como `--openai`, `--anthropic`, `--qwen` ou `--deepseek`. Ao trocar de provedor, autorize novamente as salas. Pedidos já enfileirados ficam vinculados ao provedor confirmado na origem. O histórico registra custo quando disponível. Os adaptadores diretos registram tokens sem estimar um valor em dólares.
+Each room's `share_with_provider` policy has to match the agent's provider, and every request carries the destination flag: `--openai`, `--anthropic`, `--qwen`, `--deepseek` and so on. If you switch an agent to another provider, authorize its rooms again. Requests already in the queue stay tied to the provider confirmed when they were sent. History records cost when the provider reports it; the direct adapters record token counts without guessing a dollar amount.
 
-## Cadastro pela API
+## Registering agents through the API
 
-A API usa `Authorization: Bearer` com o segredo de administração. `GET /health` retorna apenas a prontidão das dependências. Cadastre o agente com `PUT /v1/agents/notes` e um documento como o seguinte.
+The API expects `Authorization: Bearer` with the admin secret. `GET /health` only reports whether dependencies are ready. Register an agent with `PUT /v1/agents/notes` and a body like this:
 
 ```json
 {
   "id": "notes",
   "matrix_user_id": "@notes:example.org",
-  "name": "Notas",
-  "description": "Organiza anotações avulsas.",
-  "system_prompt": "Ajude a organizar o texto fornecido.",
+  "name": "Notes",
+  "description": "Tidies up loose notes.",
+  "system_prompt": "Help organize the text you are given.",
   "provider": "openrouter",
   "model": "openai/gpt-4.1-mini",
   "temperature": 0.3,
@@ -53,7 +53,7 @@ A API usa `Authorization: Bearer` com o segredo de administração. `GET /health
 }
 ```
 
-Para enviar o arquivo `agent.json` a partir do host, alimente o cabeçalho via stdin.
+To send `agent.json` from the host without putting the token on the command line, feed the header through stdin:
 
 ```sh
 printf 'header = "Authorization: Bearer %s"\n' "$(cat "$RIMPO_GATEWAY_ADMIN_FILE")" |
@@ -61,18 +61,18 @@ printf 'header = "Authorization: Bearer %s"\n' "$(cat "$RIMPO_GATEWAY_ADMIN_FILE
     --request PUT --json @agent.json http://127.0.0.1:8010/v1/agents/notes
 ```
 
-Use `GET /v1/agents` para listar configurações e `GET /v1/agents/notes/executions` para obter os últimos 50 registros. Envie `!agent notes --openrouter Organize estas anotações` após o primeiro sync do agente. Outra opção é iniciar a mensagem com `--openrouter` e mencionar a conta do agente com o seletor de menções do cliente. O marcador indica envio externo e é obrigatório nos dois formatos.
+`GET /v1/agents` lists configurations and `GET /v1/agents/notes/executions` returns the last 50 runs. Once the agent has done its first sync, send `!agent notes --openrouter Organize these notes` in the room. You can also start the message with `--openrouter` and mention the agent account with the client's mention picker. The flag is what marks the message as leaving for an external provider, so it's required either way.
 
-## Diretório estático opcional
+## Optional static directory
 
-Para implantações sem `agentManager` no `config.json`, a opção pública `agents` permite mostrar **Ask an agent** na sala. Use a mesma conta Matrix e as mesmas salas permitidas no Gateway. O arquivo publica apenas nome, conta e IDs de sala. A autorização final de remetentes continua no Gateway.
+If `config.json` has no `agentManager`, the public `agents` option can still show **Ask an agent** in a room. Use the same Matrix account and allowed rooms as in the Gateway. The file only exposes the name, account and room IDs; the Gateway still makes the final call on who may send.
 
 ```json
 {
   "agents": [
     {
       "matrixUserId": "@notes:example.org",
-      "name": "Notas",
+      "name": "Notes",
       "roomIds": ["!notes:example.org"],
       "provider": "openrouter"
     }
@@ -80,44 +80,44 @@ Para implantações sem `agentManager` no `config.json`, a opção pública `age
 }
 ```
 
-A ação fica oculta quando a conta do agente está fora da sala ou a sala usa E2EE. O diálogo mostra que o texto será publicado na sala e poderá seguir para o provedor selecionado. Para respostas, o cliente reconhece relatórios versão 1 enviados por uma conta configurada naquela sala. A mensagem Matrix convencional continua visível.
+The action is hidden when the agent account isn't in the room or the room is encrypted. The dialog tells the user that the text will be posted in the room and may be sent to the selected provider. For replies, the client recognizes version 1 reports sent by an account configured for that room. The regular Matrix message stays visible as well.
 
-## Agent Manager Web
+## Web Agent Manager
 
-Para habilitar a gestão em **Settings → Agents**, defina `RIMPO_MATRIX_ADMINS` com os IDs Matrix completos dos administradores permitidos, separados por vírgula. O Gateway verifica a sessão de cada requisição com o endpoint `whoami` do homeserver configurado. Informe no `config.json` a URL Client-Server exata usada no login e em `MATRIX_HOMESERVER`.
+To turn on **Settings → Agents**, set `RIMPO_MATRIX_ADMINS` to a comma-separated list of full Matrix IDs that may manage agents. The Gateway checks the session on every request against the configured homeserver's `whoami` endpoint. In `config.json`, use exactly the same Client-Server URL as the one used at login and in `MATRIX_HOMESERVER`.
 
 ```json
 {
   "agentManager": {
-    "homeserverUrl": "https://matrix.empresa.example"
+    "homeserverUrl": "https://matrix.example.com"
   }
 }
 ```
 
-Inclua o proxy de mesma origem no deployment Web. Ao usar Docker Compose, ative os três arquivos juntos.
+Add the same-origin proxy to the Web deployment. With Docker Compose, enable all three files together:
 
 ```sh
 docker compose -f compose.yaml -f compose.agents.yaml -f compose.workspace.yaml up --build -d
 ```
 
-Sirva o cliente por HTTPS. O proxy encaminha somente o namespace `/rimpo-gateway/v1/workspace/`. Em Dokploy ou outro proxy, encaminhe esse namespace para `/v1/workspace/` no Gateway, preserve o cabeçalho `Authorization` e desative cache de respostas. A interface usa a sessão Matrix atual. O token administrativo de CLI, as chaves dos provedores e os tokens das contas dos agentes continuam no servidor.
+Serve the client over HTTPS. The proxy only forwards the `/rimpo-gateway/v1/workspace/` namespace. On Dokploy or any other proxy, forward that namespace to `/v1/workspace/` on the Gateway, keep the `Authorization` header and turn off response caching. The UI uses the current Matrix session; the CLI admin token, provider keys and agent account tokens all stay on the server.
 
-A interface permite cadastrar, editar, ativar e desativar agentes e consultar as últimas execuções. Para ativar um agente, provisione a conta e o arquivo de token conforme o guia acima. Com `agentManager` configurado, o botão da sala usa o diretório autenticado do Gateway. O cliente atualiza o diretório ao abrir a sala, ao retornar à janela e a cada 30 segundos. Alterações feitas no Agent Manager também atualizam o diretório na mesma janela. A opção estática `agents` continua disponível para implantações sem o proxy de gestão. A gestão via WebViews nativas fica para uma próxima etapa.
+From the UI you can create, edit, enable and disable agents and look at recent runs. To bring an agent online, provision its account and token file as described above. With `agentManager` set, the room button uses the Gateway's authenticated directory. The client refreshes it when a room opens, when the window regains focus and every 30 seconds, and changes made in the Agent Manager show up right away in the same window. The static `agents` option is still there for deployments without the proxy. Managing agents from the native WebViews comes later.
 
-O diretório dinâmico verifica a sessão Matrix, o vínculo atual do usuário e da conta do agente com a sala, a política de remetentes e o estado de criptografia. Ele retorna somente nome e ID Matrix. Quando o diretório não lista uma conta, relatórios daquela conta continuam disponíveis pelas mensagens de fallback do Matrix. A autorização do Gateway é verificada novamente na hora da execução.
+The dynamic directory checks the Matrix session, the current membership of both the user and the agent account in the room, the sender policy and the encryption state. It only returns the name and Matrix ID. If an account isn't listed, its reports still show up through the regular Matrix fallback messages. Gateway authorization is checked again when the run actually executes.
 
-## Atualização de implantações anteriores
+## Upgrading older deployments
 
-Para reutilizar os volumes existentes, execute o Compose com o mesmo nome de projeto usado no deploy anterior, por exemplo `docker compose -p syntaxum -f compose.agents.yaml up --build -d`. Renomeie as variáveis de caminhos de segredo para os nomes `RIMPO_*` acima. Use `RIMPO_MONGODB_URI=mongodb://mongo:27017/syntaxum?w=majority&journal=true` e `RIMPO_REDIS_PREFIX=syntaxum` enquanto estiver usando o banco e os contadores anteriores. Pare o Gateway anterior antes de iniciar o novo processo.
+To reuse existing volumes, run Compose with the same project name as the previous deploy, for example `docker compose -p syntaxum -f compose.agents.yaml up --build -d`. Rename the secret path variables to the `RIMPO_*` names above. Keep `RIMPO_MONGODB_URI=mongodb://mongo:27017/syntaxum?w=majority&journal=true` and `RIMPO_REDIS_PREFIX=syntaxum` for as long as you're using the old database and counters. Stop the old Gateway before starting the new one.
 
-Relatórios novos usam `com.rimpo.agent.report`. As mensagens de fallback dos relatórios anteriores ficam no histórico da sala. O novo identificador do aplicativo nativo cria uma instalação separada nos sistemas que usam esse identificador para isolar dados. Planeje entrar novamente e recuperar as chaves do dispositivo conforme necessário.
+New reports use `com.rimpo.agent.report`; fallback messages from older reports remain in room history. The native app has a new identifier, so on systems that isolate data by app identifier it installs as a separate app. Expect to sign in again and restore your device keys if needed.
 
-## Comportamento e limites
+## Behavior and limits
 
-O Gateway ignora o backlog do primeiro sync, mensagens editadas, respostas de agentes registrados e salas criptografadas. Antes de chamar o provedor, confirma a conta do agente, os dois vínculos de sala e a política de envio. O operador pode desativar o agente pelo mesmo PUT. Uma chamada ao provedor já iniciada pode terminar depois da desativação. A verificação se repete antes da publicação.
+The Gateway ignores the first sync's backlog, edited messages, replies from registered agents and encrypted rooms. Before calling a provider it confirms the agent account, both room memberships and the send policy. An operator can disable an agent with the same PUT. A provider call that's already in flight may finish after the agent is disabled, so the check runs again before anything is posted.
 
-Envios usam texto simples com `m.notice` e um aviso sobre o provedor. O evento `com.rimpo.agent.report` versão 1 referencia esse fallback. O texto do usuário fica na fila MongoDB até ser consumido ou até o worker expirá-lo, sem aparecer no histórico administrativo. Jobs em execução após uma interrupção ficam no estado `processing` para reconciliação manual, porque a cobrança anterior pode ter ocorrido. O worker preserva a deduplicação caso o sync seja reentregue. O limite diário controla o número de chamadas, e o histórico registra custo em USD quando o provedor o informa.
+Replies go out as plain-text `m.notice` with a note naming the provider, and a version 1 `com.rimpo.agent.report` event references that fallback. The user's text sits in the MongoDB queue until it's consumed or the worker expires it, and never appears in the admin history. Jobs that were running when the process stopped stay in `processing` for manual reconciliation, since the provider may already have charged for them. Deduplication survives a redelivered sync. The daily limit counts calls, and history records cost in USD when the provider reports it.
 
-## Testes
+## Tests
 
-Em `gateway/`, instale `requirements-dev.txt` em um ambiente virtual e execute `python -m pytest`. Para o teste com infraestrutura real, informe `GATEWAY_TEST_MATRIX`, `GATEWAY_TEST_MONGODB_URI`, `GATEWAY_TEST_REDIS_URL` e `GATEWAY_TEST_PASSWORD`. Use uma URI MongoDB sem banco predefinido, serviços descartáveis e contas Matrix `alice` e `bob` com essa senha. O teste cria salas e um banco MongoDB exclusivo. A chamada HTTP ao OpenRouter usa um transporte simulado apenas nesse teste.
+In `gateway/`, install `requirements-dev.txt` into a virtualenv and run `python -m pytest`. For the test against real infrastructure, set `GATEWAY_TEST_MATRIX`, `GATEWAY_TEST_MONGODB_URI`, `GATEWAY_TEST_REDIS_URL` and `GATEWAY_TEST_PASSWORD`. Use a MongoDB URI without a database name, throwaway services, and Matrix accounts `alice` and `bob` with that password. The test creates its own rooms and a dedicated MongoDB database. Only in that test, the HTTP call to OpenRouter goes through a fake transport.

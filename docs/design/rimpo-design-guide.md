@@ -1,35 +1,36 @@
-# Rimpo — direção visual do cliente
+# Rimpo client visual direction
 
-**Conceito:** Matrix-first, AI-native. Um workspace corporativo sóbrio, privado e interoperável, com o chat como experiência principal e os agentes como participantes da equipe. A marca se inspira em 隣保 (rinpo), a cooperação comunitária no Japão.
+**Concept:** Matrix-first, AI-native. A calm, private and interoperable workplace where chat is the main experience and agents take part as members of the team. The name comes from 隣保 (rinpo), the Japanese idea of neighbors who help each other.
 
-## Arquivos de marca
+## Brand files
 
-- `rimpo-icon.svg`: ícone do aplicativo, 128 × 128, com fundo azul-petróleo e símbolo vetorial.
-- `rimpo-logo.svg`: logotipo horizontal para superfícies claras.
-- `rimpo-logo-dark.svg`: logotipo horizontal para superfícies escuras.
-- Os glifos dos logotipos estão convertidos em curvas; nenhuma fonte externa é necessária.
+- `rimpo-icon.svg`: app icon, 128 × 128, petrol-blue background with a vector mark.
+- `rimpo-logo.svg`: horizontal logo for light surfaces.
+- `rimpo-logo-dark.svg`: horizontal logo for dark surfaces.
+- Logo lettering is converted to outlines, so no external font is needed.
 
-A identidade visual é original: a letra R é formada por um caminho claro e uma ligação diagonal em verde-menta, evocando colaboração e autonomia.
+The identity is original. The R is drawn as a light path joined by a mint diagonal, a nod to collaboration and autonomy.
 
 ## Tokens
 
-| Token | Light | Dark |
-|--|--|--|
-| brand / sidebar | #182C38 | #182C38 |
-| brand surface | #203642 | #203642 |
-| accent/action | #287D67 | #8AD3B8 |
-| accent-on | #FFFFFF | #182C38 |
+| Token             | Light   | Dark    |
+| ----------------- | ------- | ------- |
+| brand / sidebar   | #182C38 | #182C38 |
+| brand surface     | #203642 | #203642 |
+| accent/action     | #287D67 | #8AD3B8 |
+| accent-on         | #FFFFFF | #182C38 |
 | accent decorative | #8AD3B8 | #8AD3B8 |
-| canvas | #FFFFFF | #15262E |
-| surface | #F3F6F5 | #203642 |
-| ink | #192D38 | #F4F8F6 |
-| muted | #637580 | #B4C6C9 |
-| border | #E1E8E6 | #36515C |
-| selected room | #36515C | #36515C |
-| warning | #92621C | #F5C87C |
-| destructive | #B54747 | #F2A4A4 |
+| canvas            | #FFFFFF | #15262E |
+| surface           | #F3F6F5 | #203642 |
+| ink               | #192D38 | #F4F8F6 |
+| muted             | #637580 | #B4C6C9 |
+| border            | #E1E8E6 | #36515C |
+| selected room     | #36515C | #36515C |
+| warning           | #92621C | #F5C87C |
+| destructive       | #B54747 | #F2A4A4 |
 
-Dark sidebar stays consistent across themes. Use mint as an accent, not small text on light backgrounds.
+The dark sidebar stays the same in both themes. Use mint as an accent, never for small text on light backgrounds.
+
 Typography: system sans or Noto Sans. Body 14–15 px, section headers 13 px, room title 20–22 px. Use a 4 px spacing scale, 6–10 px radius for controls, 8–12 px for cards. Prefer thin borders over heavy shadows. Provide accessible focus styles and test contrast.
 
 ## Desktop layout
