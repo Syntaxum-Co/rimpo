@@ -144,13 +144,30 @@ jobs:
           sdkmanager 'platform-tools' 'platforms;android-36' 'ndk;27.2.12479018'
           echo "NDK_HOME=$ANDROID_HOME/ndk/27.2.12479018" >> "$GITHUB_ENV"
           rustup target add aarch64-linux-android armv7-linux-androideabi i686-linux-android x86_64-linux-android
+      # Maven Central rate-limits shared runner IPs (HTTP 429), so reuse the
+      # Gradle dependency cache and retry builds that fail while resolving.
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-provider: basic
       - run: npm ci
       - run: npm run tauri -- android init --ci
       - run: python3 scripts/configure-android.py
       - name: Build the debug-signed APK
-        run: npm run tauri -- android build --ci --debug --apk
+        run: |
+          for attempt in 1 2 3; do
+            npm run tauri -- android build --ci --debug --apk && exit 0
+            echo "::warning::Android APK build attempt $attempt failed"
+            test "$attempt" -lt 3 && sleep $((attempt * 45))
+          done
+          exit 1
       - name: Build the release AAB
-        run: npm run tauri -- android build --ci --aab
+        run: |
+          for attempt in 1 2 3; do
+            npm run tauri -- android build --ci --aab && exit 0
+            echo "::warning::Android AAB build attempt $attempt failed"
+            test "$attempt" -lt 3 && sleep $((attempt * 45))
+          done
+          exit 1
       - name: Verify both Android artifact types
         run: |
           outputs=src-tauri/gen/android/app/build/outputs
