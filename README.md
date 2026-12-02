@@ -1,172 +1,108 @@
-# rimpo Matrix Workspace
+# Rimpo
 
-Cliente Matrix open source baseado no Cinny. O mesmo frontend atende Web/PWA e serve de base para o wrapper Tauri 2. A branch de fundação utiliza o protocolo Matrix diretamente com o homeserver escolhido.
+**Your team. Your data. Your rules.**
 
-## Desenvolvimento
+Rimpo is an open-source, AI-native Matrix client designed for
+individuals, entrepreneurs, and organizations that want to
+collaborate without giving up control of their data.
 
-Use a versão de Node em `.node-version`. Execute `npm ci` e `npm start` (porta 1420). Em produção, sirva por HTTPS. O homeserver precisa expor a API Client-Server e permitir CORS para o cliente.
+Built on the open Matrix protocol, Rimpo aims to bring humans
+and AI agents together in a secure, decentralized, and
+interoperable workspace.
 
-Para self-hosting, execute `docker compose up --build`. No Dokploy, use o Dockerfile na raiz e direcione o domínio para a porta 80 do contêiner. Defina o `config.json` antes do build ou monte seu arquivo em `/app/config.json`.
+## The meaning behind Rimpo
 
-Para experimentar o wrapper, instale os [pré-requisitos do Tauri 2](https://v2.tauri.app/start/prerequisites/) e execute `npm run tauri -- dev`. Para Android, inicialize com `npm run tauri -- android init` e execute `npm run tauri -- android dev`. Confira a matriz de estados em [ROADMAP.md](ROADMAP.md).
+The name Rimpo is inspired by the Japanese concept of
+隣保 (rinpo), which refers to a community whose members
+cooperate, support, and help one another.
 
-O teste de integração em `tests/matrix_smoke.py` requer Python, Playwright e duas contas descartáveis em um homeserver de teste. Defina `MATRIX_TEST_HOMESERVER`, `MATRIX_TEST_USER_1`, `MATRIX_TEST_USER_2` e as senhas em `MATRIX_TEST_PASSWORD_1` e `MATRIX_TEST_PASSWORD_2`. O cliente compilado deve estar em `http://127.0.0.1:3000` ou na URL indicada por `MATRIX_TEST_CLIENT`. O teste cria salas e publica mensagens de teste.
+This philosophy reflects our vision: a workspace where
+humans and artificial intelligence collaborate as teammates,
+while preserving their autonomy and independence.
 
-Consulte [ARCHITECTURE.md](ARCHITECTURE.md) e [AGENTS.md](AGENTS.md). O código derivado mantém a licença [AGPL-3.0-only](LICENSE) e as atribuições do Cinny e do Cinny Desktop.
+## Our principles
 
-## Acesso corporativo
+- **Open Source:** transparency and freedom to modify the software.
+- **Data Sovereignty:** your infrastructure, your data, your control.
+- **Self-Hosted First:** no mandatory dependency on our cloud.
+- **Matrix First:** built on an open and interoperable protocol.
+- **AI Native:** AI agents as first-class members of your team.
+- **Privacy by Design:** privacy is a foundation, not a premium feature.
+- **No Vendor Lock-in:** freedom to choose your infrastructure
+  and AI providers.
 
-O build padrão abre sem servidores públicos predefinidos. Quem usa a prévia pode informar o endereço que recebeu da sua organização. Para um deployment de empresa, configure seu domínio Matrix no `config.json`.
+## Our mission
 
-```json
-{
-  "homeserverList": ["matrix.empresa.example"],
-  "allowCustomHomeservers": false,
-  "allowRegistration": false
-}
+We believe that the future of collaboration should be open,
+decentralized, and intelligent.
+
+Rimpo aims to make that future accessible to everyone,
+from independent developers to large organizations.
+
+Technology should empower people, not take away their control.
+
+## What works today
+
+The Web client connects to your Matrix homeserver, including Synapse and Tuwunel. It supports regular and encrypted conversations between Matrix users. The optional Agent Gateway lets authorized users request an agent in a room and see its response in the conversation. The Web Agent Manager handles agent configuration, room permissions, and execution history.
+
+The current agent integration sends explicitly authorized prompts to OpenRouter in unencrypted rooms. The client discloses this when the user sends a request. The Matrix client works independently of the Gateway. Native verification and remaining agent capabilities are tracked in the [roadmap](ROADMAP.md).
+
+## Self-host the Web client
+
+Rimpo Web is a Docker image that serves the same client and PWA through Nginx. Run it alongside your own Matrix homeserver.
+
+```sh
+docker compose up --build
 ```
 
-Com um único homeserver e servidores personalizados desativados, o login mostra o servidor da empresa sem seletor. O domínio pode usar a descoberta padrão do Matrix via `.well-known/matrix/client`. A configuração controla o acesso pelo rimpo. A criação de contas, o SSO, a federação e as permissões de salas continuam sob controle do homeserver.
+The Compose service exposes the client on port 3000. For production, put it behind HTTPS. The homeserver must expose the Matrix Client-Server API and allow requests from your Web origin. On Dokploy, point your domain at port 80 of the Web container.
 
-O fluxo padrão usa contas criadas pela administração ou provisionadas pelo provedor de identidade para SSO. Se a empresa oferecer autocadastro, defina `allowRegistration: true` e configure a política correspondente no homeserver. Um token de cadastro pode servir para inscrições por convite. Quando houver mais de um fluxo Matrix compatível, o rimpo prefere aquele que atende aos dados fornecidos sem reCAPTCHA. Se o homeserver exigir reCAPTCHA, o cliente apresenta o desafio.
+Set `config.json` before building or mount your configuration read-only at `/app/config.json`. For a managed workspace, set `homeserverList` to your Matrix domain and leave `allowCustomHomeservers` and `allowRegistration` disabled. Your homeserver handles provisioning and SSO.
 
-## Identidade visual
+The [Agent Gateway guide](gateway/README.md) covers the optional Python service, OpenRouter credentials, MongoDB, Redis, and the same-origin proxy for Web agent management.
 
-Os logotipos e o ícone vetorial ficam em `public/`. A referência de interface e a paleta estão no [guia de design](docs/design/rimpo-design-guide.md) e no [conceito desktop](docs/design/rimpo-client-concept.svg).
+## Build artifacts
 
-## Agent Gateway
+Open the [Client builds workflow](https://github.com/Syntaxum-Co/rimpo/actions/workflows/foundation.yml) and download artifacts from a successful run. The workflow runs on pushes, pull requests, and manual dispatch.
 
-O Gateway opcional faz sync Matrix, aceita solicitações explícitas ao OpenRouter e publica as respostas pela conta do agente. Ele roda de forma independente da interface Web. [Configuração, política de envio e testes](gateway/README.md).
+| Client | Build targets | Artifacts |
+| --- | --- | --- |
+| Windows | x86-64 | NSIS EXE and MSI |
+| macOS | Apple Silicon and Intel | A separate DMG for each architecture |
+| Linux | x86-64 | AppImage and DEB |
+| Android | ARM and x86, 32-bit and 64-bit | Debug-signed APK for testing and release AAB for distribution signing |
+| Web/PWA | Linux x86-64 Docker image | Compressed Docker image archive |
 
-## Documentação e atribuições do Cinny
+To use the Web artifact, extract the GitHub Actions download and load the inner archive.
 
-<p>
-    <a href="https://github.com/ajbura/cinny/releases">
-        <img alt="GitHub release downloads" src="https://img.shields.io/github/downloads/ajbura/cinny/total?logo=github&style=social"></a>
-    <a href="https://hub.docker.com/r/ajbura/cinny">
-        <img alt="DockerHub downloads" src="https://img.shields.io/docker/pulls/ajbura/cinny?logo=docker&style=social"></a>
-    <a href="https://fosstodon.org/@cinnyapp">
-        <img alt="Follow on Mastodon" src="https://img.shields.io/mastodon/follow/106845779685925461?domain=https%3A%2F%2Ffosstodon.org&logo=mastodon&style=social"></a>
-    <a href="https://twitter.com/intent/follow?screen_name=cinnyapp">
-        <img alt="Follow on Twitter" src="https://img.shields.io/twitter/follow/cinnyapp?logo=twitter&style=social"></a>
-    <a href="https://cinny.in/#sponsor">
-        <img alt="Sponsor Cinny" src="https://img.shields.io/opencollective/all/cinny?logo=opencollective&style=social"></a>
-</p>
-
-A Matrix client focusing primarily on simple, elegant and secure interface.
-The main goal is to have an instant messaging application that is easy on
-people and has a modern touch.
-
-- [Roadmap](https://github.com/orgs/cinnyapp/projects/1)
-- [Contributing](./CONTRIBUTING.md)
-
-> [!IMPORTANT]
-> We are currently in the process of [replacing] the matrix-js-sdk with our
-> own SDK. As a result, we will not be accepting any pull requests until
-> further notice. Thank you for your understanding.
-
-[replacing]: https://github.com/cinnyapp/cinny/issues/257#issuecomment-3714406704
-
-<img align="center" src="https://raw.githubusercontent.com/cinnyapp/cinny-site/main/assets/preview2-light.png" height="380">
-
-## Getting started
-
-The web app is available at [app.cinny.in] and gets updated on each new
-release. The `dev` branch is continuously deployed at [dev.cinny.in]
-but keep in mind that it could have things broken.
-
-You can also download our desktop app from the [cinny-desktop repository].
-
-[app.cinny.in]: https://app.cinny.in
-[dev.cinny.in]: https://dev.cinny.in
-[cinny-desktop repository]: https://github.com/cinnyapp/cinny-desktop
-
-## Contributing and Developing
-
-If you have any ideas, issues, etc. regarding Cinny, or would like to
-contribute to Cinny through pull requests, please check out our
-["Contributing to Cinny"](CONTRIBUTING.md) document. Those who would like
-to get involved with Cinny's development as well should also read the
-["Developing Cinny"](HACKING.md) document for more technical details.
-
-## Self-hosting
-
-To host Cinny on your own, simply download the tarball from
-[GitHub releases], and serve the files from `dist/` using your preferred
-webserver. Alternatively, you can just pull the docker image from
-[DockerHub] or [GitHub Container Registry].
-
-- The default homeservers and explore pages are defined in [`config.json`](config.json).
-
-- You need to set up redirects to serve the assests. Example configurations;
-  [netlify](netlify.toml), [nginx](contrib/nginx/cinny.domain.tld.conf),
-  [caddy](contrib/caddy/caddyfile). \* If you have trouble configuring redirects you can
-  [enable hash routing](config.json) — the url in the browser will have
-  a `/#/` between the domain and open channel (ie. `app.cinny.in/#/home/`
-  instead of `app.cinny.in/home/`) but you won't have to configure your webserver.
-
-- To deploy on subdirectory, you need to rebuild the app youself after
-  updating the `base` path in [`build.config.ts`](build.config.ts). \* For example, if you want to deploy on `https://cinny.in/app`, then
-  set `base: '/app'`.
-
-[github releases]: https://github.com/cinnyapp/cinny/releases/latest
-[dockerhub]: https://hub.docker.com/r/ajbura/cinny
-[github container registry]: https://github.com/cinnyapp/cinny/pkgs/container/cinny
-
-<details><summary><b>PGP Public Key to verify tarball</b></summary>
-
-```
------BEGIN PGP PUBLIC KEY BLOCK-----
-
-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
-mxFo+ioe/ABCufSmyqFye0psX3Sp
-=WtqZ
------END PGP PUBLIC KEY BLOCK-----
+```sh
+docker load --input rimpo-web.tar.gz
+docker run --rm -p 3000:80 rimpo-web:ci
 ```
 
-</details>
+The workflow builds artifacts for testing. Platform signing, macOS notarization, store publication, and runtime verification on each target are separate release steps.
 
-## License
+## Development
 
-Cinny Project  
-Copyright © 2024–present Ajay Bura  
-https://cinny.in
+Use the Node.js version in [`.node-version`](.node-version).
 
-Cinny is licensed under the GNU Affero General Public License,
-Version 3 of the License (AGPL-3.0-only).
-You may obtain a copy of the License at https://www.gnu.org/licenses/agpl-3.0.html
+```sh
+npm ci
+npm start
+npm run typecheck
+npm run check:eslint
+```
+
+The development server uses port 1420. For native development, install the [Tauri 2 prerequisites](https://v2.tauri.app/start/prerequisites/) and run `npm run tauri -- dev`. For Android, run `npm run tauri -- android init` before `npm run tauri -- android dev`.
+
+See the [architecture](ARCHITECTURE.md), [design guide](docs/design/rimpo-design-guide.md), and [roadmap](ROADMAP.md).
+
+## License and acknowledgments
+
+Rimpo is an independent fork of [Cinny](https://github.com/cinnyapp/cinny). Its native packaging builds on [Cinny Desktop](https://github.com/cinnyapp/cinny-desktop), and its Matrix integration uses the [Matrix JavaScript SDK](https://github.com/matrix-org/matrix-js-sdk). Thanks to their maintainers and contributors.
+
+Rimpo and the Cinny-derived code are available under the [GNU Affero General Public License v3.0 only](LICENSE). Third-party components retain their respective licenses.
+
+---
+
+Built by Syntaxum.

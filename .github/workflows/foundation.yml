@@ -1,4 +1,4 @@
-name: Foundation
+name: Client builds
 
 on:
   push:
@@ -23,8 +23,8 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm run check:eslint
-      - run: npm run build
-      - run: docker build -t rimpo-web .
+      - name: Build the Web/PWA image
+        run: docker build --platform linux/amd64 -t rimpo-web:ci .
       - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
@@ -40,23 +40,27 @@ jobs:
             exec python -m synapse.app.homeserver --config-path homeserver.yaml
           ) > "$test_dir/synapse.log" 2>&1 &
           synapse_pid=$!
-          npm run preview -- --port 3000 --strictPort > "$test_dir/web.log" 2>&1 &
-          web_pid=$!
-          trap 'kill "$synapse_pid" "$web_pid" 2>/dev/null || true' EXIT
+          trap 'docker rm -f rimpo-web-smoke >/dev/null 2>&1 || true; kill "$synapse_pid" 2>/dev/null || true' EXIT
+          docker run -d --name rimpo-web-smoke -p 127.0.0.1:3000:80 rimpo-web:ci
 
           export MATRIX_TEST_HOMESERVER=http://127.0.0.1:8008
           export MATRIX_TEST_USER_1=alice MATRIX_TEST_USER_2=bob
           export MATRIX_TEST_PASSWORD_1=$(openssl rand -hex 18)
           export MATRIX_TEST_PASSWORD_2=$(openssl rand -hex 18)
           curl --fail --silent --show-error --retry 20 --retry-delay 1 --retry-connrefused "$MATRIX_TEST_HOMESERVER/_matrix/client/versions" > /dev/null
-          curl --fail --silent --show-error --retry 20 --retry-delay 1 --retry-connrefused http://127.0.0.1:3000/ > /dev/null
+          curl --fail --silent --show-error --retry 20 --retry-delay 1 --retry-all-errors http://127.0.0.1:3000/ > /dev/null
           register_new_matrix_user -c "$test_dir/homeserver.yaml" --no-admin -u "$MATRIX_TEST_USER_1" -p "$MATRIX_TEST_PASSWORD_1" "$MATRIX_TEST_HOMESERVER"
           register_new_matrix_user -c "$test_dir/homeserver.yaml" --no-admin -u "$MATRIX_TEST_USER_2" -p "$MATRIX_TEST_PASSWORD_2" "$MATRIX_TEST_HOMESERVER"
           python tests/matrix_smoke.py
+      - name: Export the tested Docker image
+        shell: bash
+        run: docker save rimpo-web:ci | gzip > rimpo-web.tar.gz
       - uses: actions/upload-artifact@v7
         with:
-          name: web
-          path: dist
+          name: rimpo-web-docker-amd64
+          path: rimpo-web.tar.gz
+          compression-level: 0
+          if-no-files-found: error
 
   desktop:
     strategy:
@@ -66,15 +70,19 @@ jobs:
           - os: windows-2025
             target: x86_64-pc-windows-msvc
             bundles: nsis,msi
+            extensions: exe msi
           - os: ubuntu-24.04
             target: x86_64-unknown-linux-gnu
             bundles: appimage,deb
+            extensions: AppImage deb
           - os: macos-15
             target: aarch64-apple-darwin
             bundles: dmg
+            extensions: dmg
           - os: macos-15-intel
             target: x86_64-apple-darwin
             bundles: dmg
+            extensions: dmg
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v6
@@ -89,9 +97,23 @@ jobs:
       - run: rustup target add ${{ matrix.target }}
       - run: npm ci
       - run: npm run tauri -- build --ci --target ${{ matrix.target }} --bundles ${{ matrix.bundles }}
+      - name: Verify each installer format
+        shell: bash
+        env:
+          BUNDLE_DIR: src-tauri/target/${{ matrix.target }}/release/bundle
+          EXTENSIONS: ${{ matrix.extensions }}
+        run: |
+          read -r -a extensions <<< "$EXTENSIONS"
+          for extension in "${extensions[@]}"; do
+            artifact=$(find "$BUNDLE_DIR" -type f -name "*.$extension" -print -quit)
+            test -n "$artifact" && test -s "$artifact" || {
+              echo "::error::Missing or empty .$extension installer"
+              exit 1
+            }
+          done
       - uses: actions/upload-artifact@v7
         with:
-          name: desktop-${{ matrix.target }}
+          name: rimpo-desktop-${{ matrix.target }}
           if-no-files-found: error
           path: |
             src-tauri/target/${{ matrix.target }}/release/bundle/**/*.AppImage
@@ -118,10 +140,18 @@ jobs:
           rustup target add aarch64-linux-android armv7-linux-androideabi i686-linux-android x86_64-linux-android
       - run: npm ci
       - run: npm run tauri -- android init --ci
-      - run: npm run tauri -- android build --ci --apk --aab
+      - name: Build the debug-signed APK
+        run: npm run tauri -- android build --ci --debug --apk
+      - name: Build the release AAB
+        run: npm run tauri -- android build --ci --aab
+      - name: Verify both Android artifact types
+        run: |
+          outputs=src-tauri/gen/android/app/build/outputs
+          test -n "$(find "$outputs/apk" -type f -name '*.apk' -size +0c -print -quit)"
+          test -n "$(find "$outputs/bundle" -type f -name '*.aab' -size +0c -print -quit)"
       - uses: actions/upload-artifact@v7
         with:
-          name: android
+          name: rimpo-android
           if-no-files-found: error
           path: |
             src-tauri/gen/android/app/build/outputs/apk/**/*.apk
