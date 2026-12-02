@@ -14,6 +14,13 @@ test_users = [
     (os.environ["MATRIX_TEST_USER_2"], os.environ["MATRIX_TEST_PASSWORD_2"], {"width": 390, "height": 844}),
 ]
 stamp = uuid.uuid4().hex[:8]
+agent_provider = os.environ.get("MATRIX_TEST_AGENT_PROVIDER", "openrouter")
+provider_name = {"openrouter": "OpenRouter", "anthropic": "Anthropic"}[agent_provider]
+provider_disclosure = (
+    "OpenRouter and the selected model provider"
+    if agent_provider == "openrouter"
+    else f"the agent’s instructions to {provider_name}"
+)
 
 def api(path, token=None, payload=None, method=None):
     headers = {'Content-Type': 'application/json'}
@@ -29,17 +36,17 @@ def exercise_agent_request(page, room, user, agent):
     button = page.get_by_role("button", name="Ask an agent")
     button.click()
     dialog = page.get_by_role("dialog", name="Ask an agent")
-    expect(dialog.get_by_text("OpenRouter and the selected model provider", exact=False)).to_be_visible()
-    expect(dialog.get_by_role("button", name="Send to OpenRouter")).to_be_disabled()
+    expect(dialog.get_by_text(provider_disclosure, exact=False)).to_be_visible()
+    expect(dialog.get_by_role("button", name=f"Send to {provider_name}")).to_be_disabled()
     prompt = f"Organize this note {stamp}"
     dialog.get_by_label("Request").fill(prompt)
     with page.expect_response(
         lambda response: "/send/m.room.message/" in response.url and response.request.method == "PUT"
     ) as request:
-        dialog.get_by_role("button", name="Send to OpenRouter").click()
+        dialog.get_by_role("button", name=f"Send to {provider_name}").click()
     assert request.value.ok
     content = request.value.request.post_data_json
-    assert content["body"] == "--openrouter " + prompt
+    assert content["body"] == f"--{agent_provider} " + prompt
     assert content["m.mentions"] == {"user_ids": [agent["user_id"]]}
     expect(dialog).to_have_count(0)
 
@@ -53,7 +60,7 @@ def exercise_agent_request(page, room, user, agent):
     report = {
         "version": 1,
         "status": "completed",
-        "provider": "openrouter",
+        "provider": agent_provider,
         "model": "test/model",
         "execution_id": "a" * 64,
         "m.relates_to": {"rel_type": "m.reference", "event_id": answer_id},
@@ -70,8 +77,8 @@ def exercise_agent_request(page, room, user, agent):
         report,
         method="PUT",
     )
-    expect(page.get_by_text("OpenRouter · test/model", exact=True)).to_be_visible(timeout=30000)
-    expect(page.get_by_text("OpenRouter · test/spoof", exact=True)).to_have_count(0)
+    expect(page.get_by_text(f"{provider_name} · test/model", exact=True)).to_be_visible(timeout=30000)
+    expect(page.get_by_text(f"{provider_name} · test/spoof", exact=True)).to_have_count(0)
     expect(page.get_by_text(answer, exact=True)).to_be_visible()
     page.get_by_role("button", name="View answer").click()
     print("Agent request, trusted report and fallback verified", flush=True)
@@ -203,7 +210,7 @@ with sync_playwright() as p:
         room = api('/createRoom', alice_auth['access_token'], settings)['room_id']
         api('/join/' + quote(room, safe=''), bob_auth['access_token'], {})
         if not directory:
-            directory.append({"matrixUserId": bob_auth["user_id"], "name": "Notes agent", "roomIds": []})
+            directory.append({"matrixUserId": bob_auth["user_id"], "name": "Notes agent", "provider": agent_provider, "roomIds": []})
         directory[0]["roomIds"].append(room)
         route = web + '/home/' + quote(room, safe='') + '/'
         for page in (alice, bob):

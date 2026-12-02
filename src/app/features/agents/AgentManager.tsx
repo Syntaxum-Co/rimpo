@@ -10,6 +10,8 @@ import {
   requestAgentManager,
 } from './agentManagerApi';
 
+import { isProviderId, PROVIDER_NAMES } from './providers';
+
 const newAgent: ManagedAgent = {
   id: '',
   matrix_user_id: '',
@@ -44,6 +46,8 @@ function AgentForm({
   save: (agent: ManagedAgent) => void;
 }) {
   const [error, setError] = useState('');
+  const [provider, setProvider] = useState(agent.provider);
+  const providerChanged = !!agent.id && provider !== agent.provider;
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (busy) return;
@@ -68,11 +72,15 @@ function AgentForm({
         ) {
           return false;
         }
-        rooms[roomId] = { share_with_openrouter: true, allowed_senders: senders };
+        rooms[roomId] = { share_with_provider: provider, allowed_senders: senders };
         return true;
       });
     if (!validRooms) {
       setError('Use one unique Matrix room ID per line followed by allowed Matrix user IDs.');
+      return;
+    }
+    if (providerChanged && Object.keys(rooms).length && !values.has('confirm_provider')) {
+      setError('Confirm the new provider for the listed rooms before saving.');
       return;
     }
     setError('');
@@ -84,6 +92,7 @@ function AgentForm({
       description: value('description'),
       system_prompt: value('system_prompt'),
       model: value('model'),
+      provider,
       temperature: Number(value('temperature')),
       max_tokens: Number(value('max_tokens')),
       daily_request_limit: Number(value('daily_request_limit')),
@@ -129,7 +138,22 @@ function AgentForm({
           outlined
         />
       </Field>
-      <Field label="OpenRouter model">
+      <Field label="AI provider">
+        <select
+          value={provider}
+          onChange={(event) => {
+            const selected = event.currentTarget.value;
+            if (isProviderId(selected)) setProvider(selected);
+          }}
+        >
+          {Object.entries(PROVIDER_NAMES).map(([id, name]) => (
+            <option key={id} value={id}>
+              {name}
+            </option>
+          ))}
+        </select>
+      </Field>
+      <Field label="Model ID">
         <Input name="model" defaultValue={agent.model} maxLength={128} required outlined />
       </Field>
       <Field label="Temperature">
@@ -137,7 +161,7 @@ function AgentForm({
           type="number"
           name="temperature"
           min={0}
-          max={2}
+          max={provider === 'anthropic' ? 1 : 2}
           step="any"
           defaultValue={agent.temperature}
           required
@@ -179,8 +203,14 @@ function AgentForm({
       </Field>
       <Text size="T300">
         Add one room per line followed by its allowed senders, separated by spaces. An explicit
-        request from these users may share its text with OpenRouter.
+        request from these users may share its text with {PROVIDER_NAMES[provider]}.
       </Text>
+      {providerChanged && (
+        <Box as="label" gap="200" alignItems="Center">
+          <input key={provider} type="checkbox" name="confirm_provider" />
+          <Text>Authorize {PROVIDER_NAMES[provider]} for the listed rooms.</Text>
+        </Box>
+      )}
       <Box as="label" gap="200" alignItems="Center">
         <input type="checkbox" name="enabled" defaultChecked={agent.enabled} />
         <Text>Enable agent</Text>

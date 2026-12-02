@@ -166,7 +166,9 @@ async def test_admin_api_denies_missing_token_and_redacts_invalid_fields(
 
 
 @pytest.mark.asyncio
-async def test_workspace_admin_uses_matrix_identity_for_list_and_save(monkeypatch, agent):
+async def test_workspace_admin_uses_matrix_identity_for_list_and_save(
+    monkeypatch, agent
+):
     from types import SimpleNamespace
     from unittest.mock import AsyncMock
 
@@ -178,11 +180,15 @@ async def test_workspace_admin_uses_matrix_identity_for_list_and_save(monkeypatc
         list_agents=AsyncMock(return_value=[stored]),
         save_agent=AsyncMock(),
         get_agent=AsyncMock(return_value=stored),
-        history=AsyncMock(return_value=[{"execution_id": "execution", "status": "completed"}]),
+        history=AsyncMock(
+            return_value=[{"execution_id": "execution", "status": "completed"}]
+        ),
     )
 
     def identify(request):
-        assert request.url == "https://matrix.example.org/_matrix/client/v3/account/whoami"
+        assert (
+            request.url == "https://matrix.example.org/_matrix/client/v3/account/whoami"
+        )
         token = request.headers.get("Authorization")
         if token == "Bearer matrix-admin":
             return httpx.Response(200, json={"user_id": admin_id})
@@ -192,7 +198,9 @@ async def test_workspace_admin_uses_matrix_identity_for_list_and_save(monkeypatc
 
     async with (
         httpx.AsyncClient(transport=httpx.MockTransport(identify)) as matrix_http,
-        httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as client,
+        httpx.AsyncClient(
+            transport=httpx.ASGITransport(app=app), base_url="http://test"
+        ) as client,
     ):
         monkeypatch.setattr(app.state, "admin_token", "shared-token", raising=False)
         monkeypatch.setattr(app.state, "workspace_admins", {admin_id}, raising=False)
@@ -200,7 +208,11 @@ async def test_workspace_admin_uses_matrix_identity_for_list_and_save(monkeypatc
         monkeypatch.setattr(
             app.state,
             "worker",
-            SimpleNamespace(matrix_http=matrix_http, homeserver="https://matrix.example.org"),
+            SimpleNamespace(
+                matrix_http=matrix_http,
+                homeserver="https://matrix.example.org",
+                providers={"openrouter": object()},
+            ),
             raising=False,
         )
         path = "/v1/workspace/agents"
@@ -208,25 +220,37 @@ async def test_workspace_admin_uses_matrix_identity_for_list_and_save(monkeypatc
         member = {"Authorization": "Bearer matrix-member"}
         assert (await client.get(path)).status_code == 401
         assert (await client.get(path, headers=member)).status_code == 403
-        assert (await client.get(path, headers={"Authorization": "Bearer shared-token"})).status_code == 401
+        assert (
+            await client.get(path, headers={"Authorization": "Bearer shared-token"})
+        ).status_code == 401
         assert (await client.get("/v1/agents", headers=admin)).status_code == 401
         assert (await client.get(path, headers=admin)).json()[0]["id"] == agent.id
 
         data = stored.model_dump(mode="json")
-        assert (await client.put(f"{path}/{agent.id}", headers=member, json=data)).status_code == 403
-        assert (await client.get(f"{path}/{agent.id}/executions", headers=member)).status_code == 403
+        assert (
+            await client.put(f"{path}/{agent.id}", headers=member, json=data)
+        ).status_code == 403
+        assert (
+            await client.get(f"{path}/{agent.id}/executions", headers=member)
+        ).status_code == 403
         store.save_agent.assert_not_awaited()
         store.history.assert_not_awaited()
-        assert (await client.put(f"{path}/{agent.id}", headers=admin, json=data)).status_code == 200
+        assert (
+            await client.put(f"{path}/{agent.id}", headers=admin, json=data)
+        ).status_code == 200
         store.save_agent.assert_awaited_once_with(stored)
-        assert (await client.get(f"{path}/{agent.id}/executions", headers=admin)).json()[0]["status"] == "completed"
+        assert (
+            await client.get(f"{path}/{agent.id}/executions", headers=admin)
+        ).json()[0]["status"] == "completed"
 
         monkeypatch.setattr(app.state, "workspace_admins", set())
         assert (await client.get(path, headers=admin)).status_code == 404
 
 
 @pytest.mark.asyncio
-async def test_room_directory_enforces_matrix_membership_and_sender_policy(monkeypatch, agent):
+async def test_room_directory_enforces_matrix_membership_and_sender_policy(
+    monkeypatch, agent
+):
     from types import SimpleNamespace
     from unittest.mock import AsyncMock
     from urllib.parse import unquote
@@ -236,7 +260,12 @@ async def test_room_directory_enforces_matrix_membership_and_sender_policy(monke
     outsider = "@outsider:example.org"
     other_member = "@member:example.org"
     state = {"encrypted": False, "joined": {AGENT}}
-    answers = {"alice": ALICE, "outsider": outsider, "member": other_member, "bot": AGENT}
+    answers = {
+        "alice": ALICE,
+        "outsider": outsider,
+        "member": other_member,
+        "bot": AGENT,
+    }
     disabled = agent.model_copy(update={"enabled": False, "id": "disabled"})
     store = SimpleNamespace(
         list_agents=AsyncMock(return_value=[agent, disabled]),
@@ -264,18 +293,28 @@ async def test_room_directory_enforces_matrix_membership_and_sender_policy(monke
             return httpx.Response(404, json={"errcode": "M_NOT_FOUND"})
         if path.endswith("/joined_members"):
             assert identity == ALICE
-            return httpx.Response(200, json={"joined": {member: {} for member in state["joined"]}})
+            return httpx.Response(
+                200, json={"joined": {member: {} for member in state["joined"]}}
+            )
         raise AssertionError(path)
 
     async with (
-        httpx.AsyncClient(transport=httpx.MockTransport(matrix_response)) as matrix_http,
-        httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as client,
+        httpx.AsyncClient(
+            transport=httpx.MockTransport(matrix_response)
+        ) as matrix_http,
+        httpx.AsyncClient(
+            transport=httpx.ASGITransport(app=app), base_url="http://test"
+        ) as client,
     ):
         monkeypatch.setattr(app.state, "store", store, raising=False)
         monkeypatch.setattr(
             app.state,
             "worker",
-            SimpleNamespace(matrix_http=matrix_http, homeserver="https://matrix.example.org"),
+            SimpleNamespace(
+                matrix_http=matrix_http,
+                homeserver="https://matrix.example.org",
+                providers={"openrouter": object()},
+            ),
             raising=False,
         )
         path = f"/v1/workspace/rooms/{ROOM}/agents"
@@ -287,9 +326,131 @@ async def test_room_directory_enforces_matrix_membership_and_sender_policy(monke
         assert (await get("outsider")).status_code == 403
         assert (await get("member")).json() == []
         assert (await get("bot")).json() == []
-        assert (await get("alice")).json() == [{"matrixUserId": AGENT, "name": agent.name}]
+        assert (await get("alice")).json() == [
+            {"matrixUserId": AGENT, "name": agent.name, "provider": "openrouter"}
+        ]
         state["joined"].clear()
         assert (await get("alice")).json() == []
         state["joined"].add(AGENT)
         state["encrypted"] = True
         assert (await get("alice")).json() == []
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("provider", "endpoint", "key_field", "token_field"),
+    [
+        (
+            "openai",
+            "https://api.openai.com/v1/chat/completions",
+            "Authorization",
+            "max_completion_tokens",
+        ),
+        (
+            "anthropic",
+            "https://api.anthropic.com/v1/messages",
+            "x-api-key",
+            "max_tokens",
+        ),
+        (
+            "qwen",
+            "https://dashscope-us.aliyuncs.com/compatible-mode/v1/chat/completions",
+            "Authorization",
+            "max_tokens",
+        ),
+        (
+            "deepseek",
+            "https://api.deepseek.com/chat/completions",
+            "Authorization",
+            "max_tokens",
+        ),
+    ],
+)
+async def test_direct_provider_contracts(
+    monkeypatch, tmp_path, agent, provider, endpoint, key_field, token_field
+):
+    from rimpo_gateway.integrations import configured_providers
+
+    monkeypatch.setenv("RIMPO_PROVIDER_KEYS_DIR", str(tmp_path))
+    monkeypatch.setenv("RIMPO_QWEN_REGION", "us")
+    (tmp_path / f"{provider}.token").write_text("fixture-key", encoding="utf-8")
+
+    def respond(request):
+        assert str(request.url) == endpoint
+        assert request.headers[key_field] == (
+            "fixture-key" if provider == "anthropic" else "Bearer fixture-key"
+        )
+        data = json.loads(request.content)
+        assert data["model"] == agent.model
+        assert data[token_field] == agent.max_tokens
+        assert data["messages"][-1] == {"role": "user", "content": "Summary"}
+        assert "provider" not in data
+        if provider == "anthropic":
+            assert request.headers["anthropic-version"] == "2023-06-01"
+            assert data["system"] == agent.system_prompt
+            return httpx.Response(
+                200,
+                json={
+                    "content": [{"type": "text", "text": "Result"}],
+                    "usage": {"input_tokens": 10, "output_tokens": 3},
+                },
+            )
+        assert data["messages"][0] == {"role": "system", "content": agent.system_prompt}
+        return httpx.Response(
+            200,
+            json={
+                "choices": [{"message": {"content": "Result"}}],
+                "usage": {"prompt_tokens": 10, "completion_tokens": 3},
+            },
+        )
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(respond)) as http:
+        providers = configured_providers(http)
+        assert provider in providers
+        result = await providers[provider].complete(agent, "Summary")
+    assert result.text == "Result"
+    assert result.prompt_tokens == 10
+    assert result.completion_tokens == 3
+    assert result.cost_usd is None
+
+
+@pytest.mark.asyncio
+async def test_provider_change_requires_room_and_message_consent(agent):
+    from unittest.mock import AsyncMock
+    from types import SimpleNamespace
+
+    from rimpo_gateway.models import RoomPolicy
+    from rimpo_gateway.worker import Worker
+
+    changed = agent.model_copy(update={"provider": "anthropic"})
+    marker = event("!agent helper --anthropic Summarize")
+    assert invocation_from_event(changed, ROOM, marker, {AGENT}) is None
+    consent = RoomPolicy(share_with_provider="anthropic", allowed_senders={ALICE})
+    changed = changed.model_copy(update={"rooms": {ROOM: consent}})
+    assert (
+        invocation_from_event(
+            changed, ROOM, event("!agent helper --openrouter Summarize"), {AGENT}
+        )
+        is None
+    )
+    assert invocation_from_event(changed, ROOM, marker, {AGENT}).provider == "anthropic"
+
+    worker = Worker(
+        SimpleNamespace(is_agent_account=AsyncMock(return_value=False)),
+        None,
+        None,
+        "",
+        None,
+        {},
+    )
+    matrix = SimpleNamespace(
+        whoami=AsyncMock(return_value=AGENT),
+        is_joined=AsyncMock(return_value=True),
+        is_plaintext=AsyncMock(return_value=True),
+    )
+    assert not await worker.authorized(
+        changed, matrix, {"room_id": ROOM, "sender": ALICE}
+    )
+    assert await worker.authorized(
+        changed, matrix, {"room_id": ROOM, "sender": ALICE, "provider": "anthropic"}
+    )

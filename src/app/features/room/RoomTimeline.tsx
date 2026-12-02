@@ -131,6 +131,8 @@ import { usePowerLevelTags } from '../../hooks/usePowerLevelTags';
 import { useRoomAgentDirectory } from '../agents/RoomAgentDirectory';
 import { AGENT_REPORT_EVENT, readAgentReport } from '../agents/agentEvents';
 
+import { PROVIDER_NAMES } from '../agents/providers';
+
 const TimelineFloat = as<'div', css.TimelineFloatVariants>(
   ({ position, className, ...props }, ref) => (
     <Box
@@ -1071,7 +1073,7 @@ export function RoomTimeline({ room, eventId, roomInputRef, editor }: RoomTimeli
                     </Text>
                   </Box>
                   <Text size="T200" priority="300">
-                    OpenRouter · {report.model}
+                    {PROVIDER_NAMES[report.provider]} · {report.model}
                   </Text>
                   {canOpenAnswer && (
                     <Button

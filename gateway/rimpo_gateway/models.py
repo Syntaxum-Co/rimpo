@@ -1,9 +1,17 @@
 from datetime import timedelta
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
 MAX_QUEUE_AGE = timedelta(minutes=10)
+ProviderId = Literal["openrouter", "openai", "anthropic", "qwen", "deepseek"]
+PROVIDER_NAMES: dict[ProviderId, str] = {
+    "openrouter": "OpenRouter",
+    "openai": "OpenAI",
+    "anthropic": "Anthropic",
+    "qwen": "Qwen (Alibaba Cloud)",
+    "deepseek": "DeepSeek",
+}
 
 AgentId = Annotated[str, StringConstraints(pattern=r"^[a-z0-9][a-z0-9_-]{0,63}$")]
 MatrixId = Annotated[
@@ -15,8 +23,23 @@ RoomId = Annotated[str, StringConstraints(pattern=r"^![^\s/]+$", max_length=255)
 class RoomPolicy(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    share_with_openrouter: Literal[True]
+    share_with_provider: ProviderId
     allowed_senders: set[MatrixId] = Field(min_length=1, max_length=100)
+
+    @model_validator(mode="before")
+    @classmethod
+    def accept_legacy_openrouter_policy(cls, value):
+        if isinstance(value, dict) and value.get("share_with_openrouter") is True:
+            if "share_with_provider" not in value:
+                return {
+                    **{
+                        key: item
+                        for key, item in value.items()
+                        if key != "share_with_openrouter"
+                    },
+                    "share_with_provider": "openrouter",
+                }
+        return value
 
 
 class Agent(BaseModel):
@@ -28,7 +51,7 @@ class Agent(BaseModel):
     description: str = Field(default="", max_length=2000)
     system_prompt: str = Field(min_length=1, max_length=8000)
     model: str = Field(min_length=1, max_length=128)
-    provider: Literal["openrouter"] = "openrouter"
+    provider: ProviderId = "openrouter"
     temperature: float = Field(default=0.4, ge=0, le=2)
     max_tokens: int = Field(default=512, ge=16, le=4096)
     daily_request_limit: int = Field(default=20, ge=1, le=1000)
@@ -39,6 +62,7 @@ class Agent(BaseModel):
 class RoomAgentSummary(BaseModel):
     matrixUserId: MatrixId
     name: str
+    provider: ProviderId
 
 
 class Invocation(BaseModel):
@@ -46,6 +70,7 @@ class Invocation(BaseModel):
     room_id: RoomId
     sender: MatrixId
     prompt: str = Field(min_length=1, max_length=4000)
+    provider: ProviderId = "openrouter"
 
 
 class Completion(BaseModel):
@@ -59,5 +84,5 @@ class Report(BaseModel):
     version: Literal[1] = 1
     execution_id: str
     status: Literal["completed"] = "completed"
-    provider: Literal["openrouter"] = "openrouter"
+    provider: ProviderId = "openrouter"
     model: str

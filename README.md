@@ -45,7 +45,7 @@ Technology should empower people, not take away their control.
 
 The Web client connects to your Matrix homeserver, including Synapse and Tuwunel. It supports regular and encrypted conversations between Matrix users. The optional Agent Gateway lets authorized users request an agent in a room and see its response in the conversation. The Web Agent Manager handles agent configuration, room permissions, and execution history.
 
-The current agent integration sends explicitly authorized prompts to OpenRouter in unencrypted rooms. The client discloses this when the user sends a request. The Matrix client works independently of the Gateway. Native verification and remaining agent capabilities are tracked in the [roadmap](ROADMAP.md).
+The current agent integration sends explicitly authorized prompts in unencrypted rooms to the provider selected for each agent. It supports OpenRouter and direct APIs for OpenAI, Anthropic, Qwen, and DeepSeek. The client discloses this when the user sends a request. The Matrix client works independently of the Gateway. Native verification and remaining agent capabilities are tracked in the [roadmap](ROADMAP.md).
 
 ## Self-host the Web client
 
@@ -59,19 +59,19 @@ The Compose service exposes the client on port 3000. For production, put it behi
 
 Set `config.json` before building or mount your configuration read-only at `/app/config.json`. For a managed workspace, set `homeserverList` to your Matrix domain and leave `allowCustomHomeservers` and `allowRegistration` disabled. Your homeserver handles provisioning and SSO.
 
-The [Agent Gateway guide](gateway/README.md) covers the optional Python service, OpenRouter credentials, MongoDB, Redis, and the same-origin proxy for Web agent management.
+The [Agent Gateway guide](gateway/README.md) covers the optional Python service, provider credentials, MongoDB, Redis, and the same-origin proxy for Web agent management.
 
 ## Build artifacts
 
 Open the [Client builds workflow](https://github.com/Syntaxum-Co/rimpo/actions/workflows/foundation.yml) and download artifacts from a successful run. The workflow runs on pushes, pull requests, and manual dispatch.
 
-| Client | Build targets | Artifacts |
-| --- | --- | --- |
-| Windows | x86-64 | NSIS EXE and MSI |
-| macOS | Apple Silicon and Intel | A separate DMG for each architecture |
-| Linux | x86-64 | AppImage and DEB |
+| Client  | Build targets                  | Artifacts                                                             |
+| ------- | ------------------------------ | --------------------------------------------------------------------- |
+| Windows | x86-64                         | NSIS EXE and MSI                                                      |
+| macOS   | Apple Silicon and Intel        | A separate DMG for each architecture                                  |
+| Linux   | x86-64                         | AppImage and DEB                                                      |
 | Android | ARM and x86, 32-bit and 64-bit | Debug-signed APK for testing and release AAB for distribution signing |
-| Web/PWA | Linux x86-64 Docker image | Compressed Docker image archive |
+| Web/PWA | Linux x86-64 Docker image      | Compressed Docker image archive                                       |
 
 To use the Web artifact, extract the GitHub Actions download and load the inner archive.
 

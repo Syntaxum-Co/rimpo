@@ -1,4 +1,5 @@
 import type { MatrixClient } from 'matrix-js-sdk';
+import type { ProviderId } from './providers';
 
 export type ManagedAgent = {
   id: string;
@@ -7,12 +8,12 @@ export type ManagedAgent = {
   description: string;
   system_prompt: string;
   model: string;
-  provider: 'openrouter';
+  provider: ProviderId;
   temperature: number;
   max_tokens: number;
   daily_request_limit: number;
   enabled: boolean;
-  rooms: Record<string, { share_with_openrouter: true; allowed_senders: string[] }>;
+  rooms: Record<string, { share_with_provider: ProviderId; allowed_senders: string[] }>;
 };
 
 export type AgentExecution = {

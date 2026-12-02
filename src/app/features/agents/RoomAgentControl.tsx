@@ -24,6 +24,8 @@ import { useStateEvent } from '../../hooks/useStateEvent';
 import { getStateEvent } from '../../utils/room';
 import { buildAgentMessage, MAX_AGENT_PROMPT_LENGTH, RoomAgent } from './agentEvents';
 
+import { PROVIDER_NAMES } from './providers';
+
 type AgentRequestProps = {
   room: Room;
   agents: RoomAgent[];
@@ -38,6 +40,8 @@ function AgentRequest({ room, agents, onClose }: AgentRequestProps) {
   const inFlight = useRef(false);
   const alive = useAlive();
   const agent = agents.find(({ matrixUserId }) => matrixUserId === selected);
+  const provider = agent?.provider ?? 'openrouter';
+  const providerName = PROVIDER_NAMES[provider];
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -54,7 +58,10 @@ function AgentRequest({ room, agents, onClose }: AgentRequestProps) {
     setSending(true);
     setError(false);
     try {
-      await room.client.sendMessage(room.roomId, buildAgentMessage(agent.matrixUserId, prompt));
+      await room.client.sendMessage(
+        room.roomId,
+        buildAgentMessage(agent.matrixUserId, prompt, provider)
+      );
       if (alive()) onClose();
     } catch {
       if (alive()) setError(true);
@@ -122,7 +129,8 @@ function AgentRequest({ room, agents, onClose }: AgentRequestProps) {
               </Box>
               <Text size="T300">
                 This request is posted in this room. If authorized, the Gateway sends your text and
-                the agent’s instructions to OpenRouter and the selected model provider.
+                the agent’s instructions to {providerName}
+                {provider === 'openrouter' ? ' and the selected model provider' : ''}.
               </Text>
               {error && (
                 <Text role="alert" size="T300">
@@ -138,7 +146,7 @@ function AgentRequest({ room, agents, onClose }: AgentRequestProps) {
                   variant="Primary"
                   disabled={!agent || !prompt.trim() || sending}
                 >
-                  {sending ? 'Sending…' : 'Send to OpenRouter'}
+                  {sending ? 'Sending…' : `Send to ${providerName}`}
                 </Button>
               </Box>
             </Box>

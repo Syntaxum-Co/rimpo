@@ -7,16 +7,17 @@ services:
       MATRIX_HOMESERVER: ${MATRIX_HOMESERVER:?set MATRIX_HOMESERVER}
       MATRIX_TOKEN_DIR: /run/matrix-tokens
       GATEWAY_ADMIN_TOKEN_FILE: /run/secrets/gateway_admin
-      OPENROUTER_API_KEY_FILE: /run/secrets/openrouter_key
+      RIMPO_PROVIDER_KEYS_DIR: /run/provider-keys
+      RIMPO_QWEN_REGION: ${RIMPO_QWEN_REGION:-international}
       MONGODB_URI: ${RIMPO_MONGODB_URI:-mongodb://mongo:27017/rimpo?w=majority&journal=true}
       REDIS_URL: redis://redis:6379/0
       RIMPO_MATRIX_ADMINS: ${RIMPO_MATRIX_ADMINS:-}
       RIMPO_REDIS_PREFIX: ${RIMPO_REDIS_PREFIX:-rimpo}
     volumes:
       - ${RIMPO_MATRIX_TOKEN_DIR:?set RIMPO_MATRIX_TOKEN_DIR}:/run/matrix-tokens:ro
+      - ${RIMPO_PROVIDER_KEYS_DIR:-rimpo-provider-keys}:/run/provider-keys:ro
     secrets:
       - gateway_admin
-      - openrouter_key
     networks:
       - agent-internal
       - agent-egress
@@ -57,8 +58,6 @@ services:
 secrets:
   gateway_admin:
     file: ${RIMPO_GATEWAY_ADMIN_FILE:?set RIMPO_GATEWAY_ADMIN_FILE}
-  openrouter_key:
-    file: ${RIMPO_OPENROUTER_KEY_FILE:?set RIMPO_OPENROUTER_KEY_FILE}
 
 networks:
   agent-internal:
@@ -66,5 +65,6 @@ networks:
   agent-egress: {}
 
 volumes:
+  rimpo-provider-keys: {}
   agents-mongo: {}
   agents-redis: {}

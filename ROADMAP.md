@@ -14,7 +14,8 @@
 
 - [x] Implementar Gateway opcional, cadastro administrativo, identidades Matrix, adaptador OpenRouter e evento de relatório com fallback.
 - [x] Validar o worker sem cliente aberto em Synapse e Tuwunel com MongoDB e Redis reais e transporte de teste para o provedor.
-- [ ] Validar uma chamada ao OpenRouter com credencial de teste e modelo autorizado.
+- [x] Permitir selecionar OpenRouter ou as APIs diretas de OpenAI, Anthropic, Qwen e DeepSeek, com autorização por provedor.
+- [ ] Validar chamadas reais aos provedores com credenciais de teste e modelos autorizados.
 - [x] Adicionar ação de envio com aviso de compartilhamento externo e renderizar relatórios de contas configuradas.
 - [x] Implementar Agent Manager Web com cadastro, edição, histórico e autorização por sessão Matrix.
 - [x] Publicar o diretório da sala a partir do Gateway, com autorização por usuário e sala.

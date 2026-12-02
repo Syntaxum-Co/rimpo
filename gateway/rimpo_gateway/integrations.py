@@ -1,3 +1,4 @@
+import os
 from pathlib import Path
 from typing import Protocol
 from urllib.parse import quote
@@ -5,7 +6,7 @@ from urllib.parse import quote
 import httpx
 from pydantic import BaseModel, Field
 
-from .models import Agent, Completion
+from .models import PROVIDER_NAMES, Agent, Completion, ProviderId
 
 REPORT_EVENT = "com.rimpo.agent.report"
 
@@ -111,30 +112,128 @@ class ChatResponse(BaseModel):
     usage: Usage = Field(default_factory=Usage)
 
 
-class OpenRouter:
-    def __init__(self, http: httpx.AsyncClient, api_key: str):
+class ChatCompletions:
+    def __init__(
+        self,
+        http: httpx.AsyncClient,
+        api_key: str,
+        endpoint: str,
+        provider: ProviderId,
+    ):
         self.http = http
         self.api_key = api_key
+        self.endpoint = endpoint
+        self.provider = provider
 
     async def complete(self, agent: Agent, prompt: str) -> Completion:
+        token_field = (
+            "max_completion_tokens" if self.provider == "openai" else "max_tokens"
+        )
+        reasoning = self.provider == "openai" and agent.model.startswith(
+            ("gpt-5", "o1", "o3", "o4")
+        )
+        payload = {
+            "model": agent.model,
+            token_field: agent.max_tokens,
+            "messages": [
+                {
+                    "role": "developer" if reasoning else "system",
+                    "content": agent.system_prompt,
+                },
+                {"role": "user", "content": prompt},
+            ],
+        }
+        if not reasoning:
+            payload["temperature"] = agent.temperature
+        if self.provider == "openrouter":
+            payload["provider"] = {
+                "require_parameters": True,
+                "data_collection": "deny",
+            }
         response = await self.http.post(
-            "https://openrouter.ai/api/v1/chat/completions",
+            self.endpoint,
             headers={"Authorization": f"Bearer {self.api_key}"},
-            json={
-                "model": agent.model,
-                "temperature": agent.temperature,
-                "max_tokens": agent.max_tokens,
-                "provider": {"require_parameters": True, "data_collection": "deny"},
-                "messages": [
-                    {"role": "system", "content": agent.system_prompt},
-                    {"role": "user", "content": prompt},
-                ],
-            },
+            json=payload,
         )
         result = ChatResponse.model_validate(response.raise_for_status().json())
         return Completion(
             text=result.choices[0].message.content,
             prompt_tokens=result.usage.prompt_tokens,
             completion_tokens=result.usage.completion_tokens,
-            cost_usd=result.usage.cost,
+            cost_usd=result.usage.cost if self.provider == "openrouter" else None,
         )
+
+
+class OpenRouter(ChatCompletions):
+    def __init__(self, http: httpx.AsyncClient, api_key: str):
+        super().__init__(
+            http, api_key, "https://openrouter.ai/api/v1/chat/completions", "openrouter"
+        )
+
+
+class Anthropic:
+    def __init__(self, http: httpx.AsyncClient, api_key: str):
+        self.http = http
+        self.api_key = api_key
+
+    async def complete(self, agent: Agent, prompt: str) -> Completion:
+        response = await self.http.post(
+            "https://api.anthropic.com/v1/messages",
+            headers={"x-api-key": self.api_key, "anthropic-version": "2023-06-01"},
+            json={
+                "model": agent.model,
+                "max_tokens": agent.max_tokens,
+                "temperature": agent.temperature,
+                "system": agent.system_prompt,
+                "messages": [{"role": "user", "content": prompt}],
+            },
+        )
+        result = response.raise_for_status().json()
+        return Completion(
+            text="\n".join(
+                block["text"] for block in result["content"] if block["type"] == "text"
+            ),
+            prompt_tokens=result["usage"]["input_tokens"],
+            completion_tokens=result["usage"]["output_tokens"],
+        )
+
+
+def configured_providers(http: httpx.AsyncClient) -> dict[str, Provider]:
+    qwen_hosts = {
+        "international": "dashscope-intl.aliyuncs.com",
+        "us": "dashscope-us.aliyuncs.com",
+        "china": "dashscope.aliyuncs.com",
+    }
+    region = os.environ.get("RIMPO_QWEN_REGION", "international")
+    endpoints = {
+        "openai": "https://api.openai.com/v1/chat/completions",
+        "deepseek": "https://api.deepseek.com/chat/completions",
+    }
+    providers: dict[str, Provider] = {}
+    secret_dir = os.environ.get("RIMPO_PROVIDER_KEYS_DIR")
+    for name in PROVIDER_NAMES:
+        key_file = os.environ.get(f"{name.upper()}_API_KEY_FILE")
+        path = Path(key_file) if key_file else None
+        if path is None and secret_dir:
+            candidate = Path(secret_dir) / f"{name}.token"
+            if candidate.exists():
+                path = candidate
+        if path is None:
+            continue
+
+        key = read_secret(path)
+        if name == "anthropic":
+            providers[name] = Anthropic(http, key)
+        elif name == "openrouter":
+            providers[name] = OpenRouter(http, key)
+        else:
+            if name == "qwen":
+                if region not in qwen_hosts:
+                    raise ValueError("invalid Qwen region")
+                endpoint = (
+                    f"https://{qwen_hosts[region]}/compatible-mode/v1/chat/completions"
+                )
+            else:
+                endpoint = endpoints[name]
+            providers[name] = ChatCompletions(http, key, endpoint, name)
+    return providers

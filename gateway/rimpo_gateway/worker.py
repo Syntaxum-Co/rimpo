@@ -7,11 +7,10 @@ import httpx
 from pydantic import ValidationError
 
 from .integrations import REPORT_EVENT, Matrix, Provider, read_secret
-from .models import MAX_QUEUE_AGE, Agent, Invocation, Report
+from .models import MAX_QUEUE_AGE, PROVIDER_NAMES, Agent, Invocation, Report
 from .storage import Store
 
 log = logging.getLogger(__name__)
-ACKNOWLEDGMENT = "--openrouter "
 
 
 def invocation_from_event(
@@ -21,6 +20,7 @@ def invocation_from_event(
     policy = agent.rooms.get(room_id)
     if (
         not policy
+        or policy.share_with_provider != agent.provider
         or not isinstance(sender, str)
         or sender in agent_accounts
         or sender not in policy.allowed_senders
@@ -49,14 +49,16 @@ def invocation_from_event(
         or agent.matrix_user_id not in mentioned_users
     ):
         return None
-    if not body.startswith(ACKNOWLEDGMENT):
+    acknowledgment = f"--{agent.provider} "
+    if not body.startswith(acknowledgment):
         return None
     try:
         return Invocation(
             event_id=event.get("event_id"),
             room_id=room_id,
             sender=sender,
-            prompt=body.removeprefix(ACKNOWLEDGMENT).strip(),
+            prompt=body.removeprefix(acknowledgment).strip(),
+            provider=agent.provider,
         )
     except ValidationError:
         return None
@@ -117,6 +119,8 @@ class Worker:
         if (
             not agent.enabled
             or not policy
+            or policy.share_with_provider != agent.provider
+            or job.get("provider", "openrouter") != agent.provider
             or job["sender"] not in policy.allowed_senders
         ):
             return False
@@ -159,10 +163,14 @@ class Worker:
         if not await self.authorized(agent, matrix, job):
             await self.store.finish(execution_id, "denied")
             return
+        provider = self.providers.get(agent.provider)
+        if not provider:
+            await self.store.finish(execution_id, "provider_unavailable")
+            return
         if not await self.reserve(agent):
             await self.store.finish(execution_id, "rate_limited")
             return
-        completion = await self.providers[agent.provider].complete(agent, job["prompt"])
+        completion = await provider.complete(agent, job["prompt"])
         await self.store.record_usage(
             execution_id,
             agent.provider,
@@ -179,12 +187,14 @@ class Worker:
             execution_id,
             {
                 "msgtype": "m.notice",
-                "body": f"{completion.text}\n\nGerado com OpenRouter ({agent.model}).",
+                "body": f"{completion.text}\n\nGerado com {PROVIDER_NAMES[agent.provider]} ({agent.model}).",
                 "m.mentions": {},
                 "m.relates_to": {"m.in_reply_to": {"event_id": job["event_id"]}},
             },
         )
-        report = Report(execution_id=execution_id, model=agent.model).model_dump()
+        report = Report(
+            execution_id=execution_id, model=agent.model, provider=agent.provider
+        ).model_dump()
         report["m.relates_to"] = {"rel_type": "m.reference", "event_id": fallback_id}
         try:
             await matrix.send(

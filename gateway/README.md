@@ -5,9 +5,29 @@ O Gateway usa uma conta Matrix existente por agente. A API administrativa roda s
 ## Implantação
 
 1. Crie uma conta e uma sessão Matrix dedicadas por agente no homeserver. Salve o token da sessão em `<id>.token` no diretório indicado por `RIMPO_MATRIX_TOKEN_DIR`. Use um diretório de segredos provisionado fora do repositório, de preferência por um gerenciador de segredos ou em memória. Os arquivos precisam ser legíveis pelo UID 65532 do contêiner. Preserve a mesma sessão Matrix enquanto o cursor de sync estiver em uso.
-2. Configure `RIMPO_GATEWAY_ADMIN_FILE` com o caminho para um arquivo que contém um token de administração gerado com `openssl rand -hex 32` e `RIMPO_OPENROUTER_KEY_FILE` com o arquivo que contém a chave do OpenRouter. Disponibilize ambos como segredos do deployment. Mantenha os arquivos externos ao Git e fora de backups de configuração sem criptografia.
+2. Configure `RIMPO_GATEWAY_ADMIN_FILE` com o caminho para um arquivo que contém um token de administração gerado com `openssl rand -hex 32`. Configure as chaves dos provedores como segredos do deployment, conforme a tabela abaixo. Mantenha os arquivos externos ao Git e fora de backups de configuração sem criptografia.
 3. Configure `MATRIX_HOMESERVER` com a URL Client-Server HTTPS. Execute `docker compose -f compose.agents.yaml up --build -d`. MongoDB e Redis ficam na rede interna. Use um único Gateway para esse conjunto de agentes e mantenha os volumes. No Dokploy, mantenha a porta administrativa privada e forneça os mesmos caminhos e mounts.
-4. Faça a conta Matrix do agente ingressar nas salas autorizadas. Avise os participantes de que o comando marcado envia somente o texto selecionado e a instrução do agente ao OpenRouter e ao provedor do modelo. Configure usuários e salas que aceitaram esse uso. O Gateway não aceita convites automaticamente.
+4. Faça a conta Matrix do agente ingressar nas salas autorizadas. Avise os participantes de que o comando marcado envia somente o texto selecionado e a instrução do agente ao provedor autorizado para a sala. Configure usuários e salas que aceitaram esse uso. O Gateway não aceita convites automaticamente.
+
+## Provedores de IA
+
+Escolha **AI provider** e informe o **Model ID** conforme o catálogo do provedor. A configuração é por agente. No Compose, aponte `RIMPO_PROVIDER_KEYS_DIR` para o diretório de segredos do host. Disponibilize apenas os arquivos dos provedores que pretende usar.
+
+| Provedor             | ID           | Arquivo no diretório | Variável para arquivo de segredo em execução direta |
+| -------------------- | ------------ | -------------------- | --------------------------------------------------- |
+| OpenRouter           | `openrouter` | `openrouter.token`   | `OPENROUTER_API_KEY_FILE`                           |
+| OpenAI               | `openai`     | `openai.token`       | `OPENAI_API_KEY_FILE`                               |
+| Anthropic            | `anthropic`  | `anthropic.token`    | `ANTHROPIC_API_KEY_FILE`                            |
+| Qwen / Alibaba Cloud | `qwen`       | `qwen.token`         | `QWEN_API_KEY_FILE`                                 |
+| DeepSeek             | `deepseek`   | `deepseek.token`     | `DEEPSEEK_API_KEY_FILE`                             |
+
+Os arquivos devem ser legíveis pelo UID do Gateway. As chaves permanecem no servidor. Para Qwen, ajuste `RIMPO_QWEN_REGION` para `international` (padrão), `us` ou `china`, de acordo com a região da chave DashScope. Os adaptadores de OpenAI, Qwen e DeepSeek usam Chat Completions. O adaptador Anthropic usa Messages. Em modelos OpenAI de raciocínio das famílias GPT-5, o1, o3 e o4, o Gateway usa os padrões de temperatura do provedor.
+
+Para migrar de um Compose que usava `RIMPO_OPENROUTER_KEY_FILE`, disponibilize a mesma chave como `openrouter.token` no novo diretório. Execuções diretas continuam aceitando `OPENROUTER_API_KEY_FILE`. Autorizações antigas `share_with_openrouter: true` continuam válidas para OpenRouter.
+
+Cada política `share_with_provider` precisa corresponder ao provedor do agente. A solicitação também leva o marcador do destino, como `--openai`, `--anthropic`, `--qwen` ou `--deepseek`. Ao trocar de provedor, autorize novamente as salas. Pedidos já enfileirados ficam vinculados ao provedor confirmado na origem. O histórico registra custo quando disponível. Os adaptadores diretos registram tokens sem estimar um valor em dólares.
+
+## Cadastro pela API
 
 A API usa `Authorization: Bearer` com o segredo de administração. `GET /health` retorna apenas a prontidão das dependências. Cadastre o agente com `PUT /v1/agents/notes` e um documento como o seguinte.
 
@@ -18,6 +38,7 @@ A API usa `Authorization: Bearer` com o segredo de administração. `GET /health
   "name": "Notas",
   "description": "Organiza anotações avulsas.",
   "system_prompt": "Ajude a organizar o texto fornecido.",
+  "provider": "openrouter",
   "model": "openai/gpt-4.1-mini",
   "temperature": 0.3,
   "max_tokens": 512,
@@ -25,7 +46,7 @@ A API usa `Authorization: Bearer` com o segredo de administração. `GET /health
   "enabled": true,
   "rooms": {
     "!notes:example.org": {
-      "share_with_openrouter": true,
+      "share_with_provider": "openrouter",
       "allowed_senders": ["@alice:example.org"]
     }
   }
@@ -52,13 +73,14 @@ Para implantações sem `agentManager` no `config.json`, a opção pública `age
     {
       "matrixUserId": "@notes:example.org",
       "name": "Notas",
-      "roomIds": ["!notes:example.org"]
+      "roomIds": ["!notes:example.org"],
+      "provider": "openrouter"
     }
   ]
 }
 ```
 
-A ação fica oculta quando a conta do agente está fora da sala ou a sala usa E2EE. O diálogo mostra que o texto será publicado na sala e poderá seguir para OpenRouter e o provedor do modelo. Para respostas, o cliente reconhece relatórios versão 1 enviados por uma conta configurada naquela sala. A mensagem Matrix convencional continua visível.
+A ação fica oculta quando a conta do agente está fora da sala ou a sala usa E2EE. O diálogo mostra que o texto será publicado na sala e poderá seguir para o provedor selecionado. Para respostas, o cliente reconhece relatórios versão 1 enviados por uma conta configurada naquela sala. A mensagem Matrix convencional continua visível.
 
 ## Agent Manager Web
 
@@ -78,7 +100,7 @@ Inclua o proxy de mesma origem no deployment Web. Ao usar Docker Compose, ative 
 docker compose -f compose.yaml -f compose.agents.yaml -f compose.workspace.yaml up --build -d
 ```
 
-Sirva o cliente por HTTPS. O proxy encaminha somente o namespace `/rimpo-gateway/v1/workspace/`. Em Dokploy ou outro proxy, encaminhe esse namespace para `/v1/workspace/` no Gateway, preserve o cabeçalho `Authorization` e desative cache de respostas. A interface usa a sessão Matrix atual. O token administrativo de CLI, a chave OpenRouter e os tokens das contas dos agentes continuam no servidor.
+Sirva o cliente por HTTPS. O proxy encaminha somente o namespace `/rimpo-gateway/v1/workspace/`. Em Dokploy ou outro proxy, encaminhe esse namespace para `/v1/workspace/` no Gateway, preserve o cabeçalho `Authorization` e desative cache de respostas. A interface usa a sessão Matrix atual. O token administrativo de CLI, as chaves dos provedores e os tokens das contas dos agentes continuam no servidor.
 
 A interface permite cadastrar, editar, ativar e desativar agentes e consultar as últimas execuções. Para ativar um agente, provisione a conta e o arquivo de token conforme o guia acima. Com `agentManager` configurado, o botão da sala usa o diretório autenticado do Gateway. O cliente atualiza o diretório ao abrir a sala, ao retornar à janela e a cada 30 segundos. Alterações feitas no Agent Manager também atualizam o diretório na mesma janela. A opção estática `agents` continua disponível para implantações sem o proxy de gestão. A gestão via WebViews nativas fica para uma próxima etapa.
 

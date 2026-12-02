@@ -13,7 +13,7 @@ from pymongo import AsyncMongoClient
 from pymongo.errors import DuplicateKeyError
 from redis.asyncio import Redis
 
-from .integrations import Matrix, OpenRouter, read_secret
+from .integrations import Matrix, configured_providers, read_secret
 from .models import Agent, AgentId, RoomAgentSummary, RoomId
 from .storage import Store
 from .worker import Worker
@@ -44,7 +44,6 @@ async def lifespan(app: FastAPI):
     app.state.admin_token = read_secret(Path(os.environ["GATEWAY_ADMIN_TOKEN_FILE"]))
     if len(app.state.admin_token) < 32:
         raise ValueError("administrator token must have at least 32 characters")
-    provider_key = read_secret(Path(os.environ["OPENROUTER_API_KEY_FILE"]))
     secret_dir = Path(os.environ["MATRIX_TOKEN_DIR"])
     url = homeserver_url()
     app.state.workspace_admins = {
@@ -69,7 +68,7 @@ async def lifespan(app: FastAPI):
             matrix_http,
             url,
             secret_dir,
-            {"openrouter": OpenRouter(provider_http, provider_key)},
+            configured_providers(provider_http),
             redis_prefix=os.environ.get("RIMPO_REDIS_PREFIX", "rimpo"),
         )
         app.state.store = store
@@ -106,8 +105,11 @@ async def matrix_session(
     request: Request, authorization: str | None
 ) -> tuple[Matrix, str]:
     scheme, _, token = (authorization or "").partition(" ")
-    if scheme.lower() != "bearer" or not token or not token.isascii() or any(
-        character.isspace() for character in token
+    if (
+        scheme.lower() != "bearer"
+        or not token
+        or not token.isascii()
+        or any(character.isspace() for character in token)
     ):
         raise HTTPException(401, "Matrix session required")
 
@@ -161,7 +163,15 @@ async def save_agent(agent_id: AgentId, request: Request):
         raise HTTPException(422, "invalid agent configuration") from None
     if agent.id != agent_id:
         raise HTTPException(422, "agent id mismatch")
+    if any(
+        policy.share_with_provider != agent.provider for policy in agent.rooms.values()
+    ):
+        raise HTTPException(422, "room authorization must match the selected provider")
+    if agent.provider == "anthropic" and agent.temperature > 1:
+        raise HTTPException(422, "Anthropic temperature cannot exceed 1")
     if agent.enabled:
+        if agent.provider not in request.app.state.worker.providers:
+            raise HTTPException(422, "selected provider is not configured")
         try:
             identity = await request.app.state.worker.matrix(agent.id).whoami()
         except (OSError, ValueError, httpx.HTTPError, KeyError):
@@ -203,13 +213,17 @@ async def room_agents(
     try:
         if not await matrix.is_joined(room_id, identity):
             raise HTTPException(403, "room membership required")
-        if not await matrix.is_plaintext(room_id) or await store.is_agent_account(identity):
+        if not await matrix.is_plaintext(room_id) or await store.is_agent_account(
+            identity
+        ):
             return []
         candidates = [
             agent
             for agent in await store.list_agents()
             if agent.enabled
+            and agent.provider in request.app.state.worker.providers
             and room_id in agent.rooms
+            and agent.rooms[room_id].share_with_provider == agent.provider
             and identity in agent.rooms[room_id].allowed_senders
         ]
         if not candidates:
@@ -219,7 +233,9 @@ async def room_agents(
         raise HTTPException(502, "Matrix room verification unavailable") from None
 
     return [
-        RoomAgentSummary(matrixUserId=agent.matrix_user_id, name=agent.name)
+        RoomAgentSummary(
+            matrixUserId=agent.matrix_user_id, name=agent.name, provider=agent.provider
+        )
         for agent in candidates
         if agent.matrix_user_id in members
     ]
