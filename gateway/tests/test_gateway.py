@@ -5,7 +5,7 @@ import pytest
 from pydantic import ValidationError
 
 from rimpo_gateway.integrations import Matrix, OpenRouter
-from rimpo_gateway.models import Agent
+from rimpo_gateway.models import Agent, RoomPolicy
 from rimpo_gateway.worker import invocation_from_event
 
 ROOM = "!test:example.org"
@@ -333,6 +333,109 @@ async def test_room_directory_enforces_matrix_membership_and_sender_policy(
         assert (await get("alice")).json() == []
         state["joined"].add(AGENT)
         state["encrypted"] = True
+        assert (await get("alice")).json() == []
+
+
+@pytest.mark.asyncio
+async def test_user_directory_lists_only_callable_agents_per_room(monkeypatch, agent):
+    from types import SimpleNamespace
+    from unittest.mock import AsyncMock
+    from urllib.parse import unquote
+
+    from rimpo_gateway.app import app
+
+    room2, room3 = "!second:example.org", "!third:example.org"
+    policy = RoomPolicy(share_with_provider="openrouter", allowed_senders={ALICE})
+    callable_agent = agent.model_copy(
+        update={
+            "description": "Takes notes.",
+            "rooms": {ROOM: policy, room2: policy},
+        }
+    )
+    disabled = callable_agent.model_copy(update={"enabled": False, "id": "disabled"})
+    unconfigured = callable_agent.model_copy(
+        update={
+            "id": "claude",
+            "matrix_user_id": "@claude:example.org",
+            "provider": "anthropic",
+            "rooms": {
+                ROOM: policy.model_copy(update={"share_with_provider": "anthropic"}),
+            },
+        }
+    )
+    store = SimpleNamespace(
+        list_agents=AsyncMock(return_value=[callable_agent, disabled, unconfigured]),
+        is_agent_account=AsyncMock(side_effect=lambda identity: identity == AGENT),
+    )
+    answers = {"alice": ALICE, "bot": AGENT}
+    members = {ROOM: {ALICE, AGENT}, room2: {ALICE, AGENT}, room3: {ALICE}}
+    queried = []
+
+    def matrix_response(request):
+        token = request.headers["Authorization"].removeprefix("Bearer ")
+        identity = answers.get(token)
+        path = unquote(request.url.path)
+        if path.endswith("/account/whoami"):
+            return (
+                httpx.Response(200, json={"user_id": identity})
+                if identity
+                else httpx.Response(401, json={"errcode": "M_UNKNOWN_TOKEN"})
+            )
+        if path.endswith("/joined_rooms"):
+            return httpx.Response(200, json={"joined_rooms": [ROOM, room2, room3]})
+        room = next((room for room in members if f"/rooms/{room}/" in path), None)
+        queried.append(path)
+        if path.endswith("/state/m.room.encryption"):
+            if room == room2:
+                return httpx.Response(200, json={"algorithm": "m.megolm.v1.aes-sha2"})
+            return httpx.Response(404, json={"errcode": "M_NOT_FOUND"})
+        if path.endswith("/joined_members"):
+            return httpx.Response(
+                200, json={"joined": {member: {} for member in members[room]}}
+            )
+        raise AssertionError(path)
+
+    async with (
+        httpx.AsyncClient(
+            transport=httpx.MockTransport(matrix_response)
+        ) as matrix_http,
+        httpx.AsyncClient(
+            transport=httpx.ASGITransport(app=app), base_url="http://test"
+        ) as client,
+    ):
+        monkeypatch.setattr(app.state, "store", store, raising=False)
+        monkeypatch.setattr(
+            app.state,
+            "worker",
+            SimpleNamespace(
+                matrix_http=matrix_http,
+                homeserver="https://matrix.example.org",
+                providers={"openrouter": object()},
+            ),
+            raising=False,
+        )
+
+        async def get(token):
+            return await client.get(
+                "/v1/workspace/directory/agents",
+                headers={"Authorization": "Bearer " + token},
+            )
+
+        assert (await get("invalid")).status_code == 401
+        assert (await get("bot")).json() == []
+        assert (await get("alice")).json() == [
+            {
+                "id": "helper",
+                "name": "Helper",
+                "matrixUserId": AGENT,
+                "description": "Takes notes.",
+                "provider": "openrouter",
+                "model": "example/model",
+                "roomIds": [ROOM],
+            }
+        ]
+        assert not any(room3 in path for path in queried)
+        members[ROOM].discard(AGENT)
         assert (await get("alice")).json() == []
 
 

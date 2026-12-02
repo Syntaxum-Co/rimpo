@@ -14,7 +14,7 @@ from pymongo.errors import DuplicateKeyError
 from redis.asyncio import Redis
 
 from .integrations import Matrix, configured_providers, read_secret
-from .models import Agent, AgentId, RoomAgentSummary, RoomId
+from .models import Agent, AgentDirectoryEntry, AgentId, RoomAgentSummary, RoomId
 from .storage import Store
 from .worker import Worker
 
@@ -239,6 +239,63 @@ async def room_agents(
         for agent in candidates
         if agent.matrix_user_id in members
     ]
+
+
+@app.get("/v1/workspace/directory/agents", response_model=list[AgentDirectoryEntry])
+async def user_agents(
+    request: Request,
+    authorization: Annotated[str | None, Header()] = None,
+):
+    matrix, identity = await matrix_session(request, authorization)
+    store = request.app.state.store
+    try:
+        if await store.is_agent_account(identity):
+            return []
+        candidates = [
+            agent
+            for agent in await store.list_agents()
+            if agent.enabled
+            and agent.provider in request.app.state.worker.providers
+            and any(
+                policy.share_with_provider == agent.provider
+                and identity in policy.allowed_senders
+                for policy in agent.rooms.values()
+            )
+        ]
+        if not candidates:
+            return []
+        wanted = {room for agent in candidates for room in agent.rooms}
+        rooms = sorted(wanted & await matrix.joined_rooms())
+        callable_rooms: dict[str, set[str]] = {}
+        for room_id in rooms:
+            if await matrix.is_plaintext(room_id):
+                callable_rooms[room_id] = await matrix.joined_members(room_id)
+    except (httpx.HTTPError, ValueError, KeyError):
+        raise HTTPException(502, "Matrix room verification unavailable") from None
+
+    entries = []
+    for agent in candidates:
+        room_ids = [
+            room_id
+            for room_id, members in callable_rooms.items()
+            if room_id in agent.rooms
+            and agent.rooms[room_id].share_with_provider == agent.provider
+            and identity in agent.rooms[room_id].allowed_senders
+            and agent.matrix_user_id in members
+        ]
+        if room_ids:
+            entries.append(
+                AgentDirectoryEntry(
+                    id=agent.id,
+                    name=agent.name,
+                    matrixUserId=agent.matrix_user_id,
+                    description=agent.description,
+                    provider=agent.provider,
+                    model=agent.model,
+                    roomIds=room_ids,
+                )
+            )
+    return entries
 
 
 app.include_router(agents, prefix="/v1", dependencies=[Depends(require_admin)])

@@ -65,6 +65,16 @@ class RoomAgentSummary(BaseModel):
     provider: ProviderId
 
 
+class AgentDirectoryEntry(BaseModel):
+    id: AgentId
+    name: str
+    matrixUserId: MatrixId
+    description: str
+    provider: ProviderId
+    model: str
+    roomIds: list[RoomId]
+
+
 class Invocation(BaseModel):
     event_id: str = Field(min_length=1, max_length=255)
     room_id: RoomId
