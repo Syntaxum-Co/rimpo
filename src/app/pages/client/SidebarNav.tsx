@@ -1,6 +1,6 @@
 import React, { useRef } from 'react';
 import { Icon, IconButton, Icons, Scroll } from 'folds';
-import { Link } from 'react-router-dom';
+import { Link, useMatch } from 'react-router-dom';
 import { workspaceNavTheme } from '../../../colors.css';
 import rimpoIcon from '../../../../public/rimpo-icon.svg';
 
@@ -9,6 +9,9 @@ import {
   SidebarContent,
   SidebarStackSeparator,
   SidebarStack,
+  SidebarAvatar,
+  SidebarItem,
+  SidebarItemTooltip,
 } from '../../components/sidebar';
 import {
   DirectTab,
@@ -22,8 +25,30 @@ import {
 } from './sidebar';
 import { CreateTab } from './sidebar/CreateTab';
 import { ScreenSize, useScreenSizeContext } from '../../hooks/useScreenSize';
-import { getHomeCreatePath } from '../pathUtils';
-import { MobileBar, MobileActions, MobileSpaces } from './home/mobile.css';
+import { getHomeCreatePath, getSpacesPath } from '../pathUtils';
+import { MobileBar, MobileActions } from './home/mobile.css';
+
+function SpacesTab() {
+  const path = getSpacesPath();
+  const active = !!useMatch(path);
+  return (
+    <SidebarItem active={active}>
+      <SidebarItemTooltip tooltip="Spaces">
+        {(ref) => (
+          <SidebarAvatar
+            as={Link}
+            to={path}
+            ref={ref}
+            aria-label="Spaces"
+            aria-current={active ? 'page' : undefined}
+          >
+            <Icon src={Icons.Space} filled={active} />
+          </SidebarAvatar>
+        )}
+      </SidebarItemTooltip>
+    </SidebarItem>
+  );
+}
 
 export function SidebarNav() {
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -32,13 +57,9 @@ export function SidebarNav() {
   if (mobile) {
     return (
       <nav aria-label="Workspace navigation" className={MobileBar}>
-        <div ref={scrollRef} className={MobileSpaces}>
-          <SpaceTabs scrollRef={scrollRef} />
-          <CreateTab mobile />
-        </div>
         <div className={MobileActions}>
           <HomeTab />
-          <ExploreTab />
+          <SpacesTab />
           <InboxTab />
           <UnverifiedTab />
           <SettingsTab />
@@ -60,6 +81,7 @@ export function SidebarNav() {
             <SidebarStack>
               <HomeTab />
               <DirectTab />
+              <SpacesTab />
             </SidebarStack>
             <SpaceTabs scrollRef={scrollRef} />
             <SidebarStackSeparator />

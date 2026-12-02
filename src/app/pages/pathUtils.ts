@@ -20,6 +20,7 @@ import {
   ROOT_PATH,
   SPACE_LOBBY_PATH,
   SPACE_PATH,
+  SPACES_PATH,
   SPACE_ROOM_PATH,
   SPACE_SEARCH_PATH,
   CREATE_PATH,
@@ -110,6 +111,8 @@ export const getDirectRoomPath = (roomIdOrAlias: string, eventId?: string): stri
 
   return generatePath(DIRECT_ROOM_PATH, params);
 };
+
+export const getSpacesPath = (): string => SPACES_PATH;
 
 export const getSpacePath = (spaceIdOrAlias: string): string => {
   const params = {

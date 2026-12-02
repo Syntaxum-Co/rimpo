@@ -202,6 +202,37 @@ with sync_playwright() as p:
         print(f'Login, sync navigation and service worker: {user}', flush=True)
         clients.append((page, login))
     (alice, alice_auth), (bob, bob_auth) = clients
+    space_name = f"Operations {stamp}"
+    space_id = api(
+        "/createRoom", alice_auth["access_token"],
+        {
+            "name": space_name,
+            "preset": "private_chat",
+            "creation_content": {"type": "m.space"},
+            "invite": [bob_auth["user_id"]],
+        },
+    )["room_id"]
+    api("/join/" + quote(space_id, safe=""), bob_auth["access_token"], {})
+    channel_name = f"Channel {stamp}"
+    channel_id = api(
+        "/createRoom", alice_auth["access_token"],
+        {"name": channel_name, "preset": "private_chat", "invite": [bob_auth["user_id"]]},
+    )["room_id"]
+    api("/join/" + quote(channel_id, safe=""), bob_auth["access_token"], {})
+    server_name = alice_auth["user_id"].split(":", 1)[1]
+    api(
+        f"/rooms/{quote(space_id, safe='')}/state/m.space.child/{quote(channel_id, safe='')}",
+        alice_auth["access_token"], {"via": [server_name]}, method="PUT",
+    )
+    for page, _ in clients:
+        page.get_by_role("link", name="Spaces", exact=True).click()
+        expect(page.get_by_role("heading", name="Spaces", exact=True)).to_be_visible()
+        space_row = page.get_by_role("link", name=space_name, exact=False)
+        expect(space_row).to_contain_text("Private")
+        expect(space_row).to_contain_text("2 members")
+        space_row.click()
+        expect(page.get_by_text(channel_name, exact=True).first).to_be_visible()
+    print("Spaces directory and workspace navigation verified at both widths.", flush=True)
     for encrypted in (False, True):
         name = f'Foundation {stamp} ' + ('E2EE' if encrypted else 'plain')
         settings = {'name': name, 'preset': 'private_chat', 'invite': [bob_auth['user_id']]}

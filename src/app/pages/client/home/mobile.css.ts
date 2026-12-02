@@ -1,4 +1,4 @@
-import { globalStyle, style } from '@vanilla-extract/css';
+import { style } from '@vanilla-extract/css';
 import { color, config } from 'folds';
 
 export const Conversations = style({
@@ -99,16 +99,4 @@ export const MobileActions = style({
   justifyContent: 'space-evenly',
   gap: 4,
   padding: '6px 8px 0',
-});
-export const MobileSpaces = style({
-  display: 'flex',
-  overflowX: 'auto',
-  selectors: { '&:empty': { display: 'none' } },
-});
-globalStyle(`${MobileSpaces} > div`, {
-  width: 'max-content',
-  minWidth: '100%',
-  flexDirection: 'row',
-  justifyContent: 'flex-start',
-  padding: '4px 10px',
 });
