@@ -1,6 +1,29 @@
 """Install Rimpo's Android resources after running Tauri android init."""
+import re
 from pathlib import Path
 from shutil import copy2, copytree
+
+
+def with_adjust_resize(manifest_text: str) -> str:
+    """Make the main activity resize for the soft keyboard, replacing any other mode."""
+    mode = re.compile(r'android:windowSoftInputMode="[^"]*"')
+    found = False
+
+    def patch(match: re.Match) -> str:
+        nonlocal found
+        tag = match.group(0)
+        if 'android:name=".MainActivity"' not in tag:
+            return tag
+        found = True
+        if mode.search(tag):
+            return mode.sub('android:windowSoftInputMode="adjustResize"', tag)
+        return tag.replace("<activity", '<activity\n            android:windowSoftInputMode="adjustResize"', 1)
+
+    patched = re.sub(r"<activity\b[^>]*>", patch, manifest_text)
+    if not found:
+        raise SystemExit("Could not locate the Android manifest's main activity.")
+    return patched
+
 
 root = Path(__file__).resolve().parents[1] / "src-tauri"
 main = root / "gen/android/app/src/main"
@@ -37,4 +60,5 @@ if notifications not in text:
 if 'android:roundIcon=' not in text:
     text = text.replace('android:icon="@mipmap/ic_launcher"',
                         'android:icon="@mipmap/ic_launcher"\n        android:roundIcon="@mipmap/ic_launcher_round"')
+text = with_adjust_resize(text)
 manifest.write_text(text)

@@ -1,0 +1,27 @@
+// Phone UI bridge to the Android activity (see src-tauri/android-overlay/MainActivity.kt).
+declare global {
+  interface Window {
+    rimpoAndroidUi?: { postMessage(message: string): void };
+  }
+}
+
+export type SystemBars = { navColor: string; navLightIcons: boolean };
+export type HapticKind = 'tick' | 'confirm';
+
+// Read at call time: the bridge is injected by the WebView and replaced by fakes in tests.
+const bridge = () => (typeof window === 'undefined' ? undefined : window.rimpoAndroidUi);
+
+let lastBars: string | undefined;
+
+export const setSystemBars = ({ navColor, navLightIcons }: SystemBars): void => {
+  const target = bridge();
+  if (!target) return;
+  const message = JSON.stringify({ type: 'bars', navColor, navLightIcons });
+  if (message === lastBars) return;
+  lastBars = message;
+  target.postMessage(message);
+};
+
+export const haptic = (kind: HapticKind): void => {
+  bridge()?.postMessage(JSON.stringify({ type: 'haptic', kind }));
+};

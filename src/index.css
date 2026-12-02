@@ -136,3 +136,20 @@ li p::before {
   content: '';
   display: inline-block;
 }
+
+/* Phone layout (PhoneShell adds .phone-ui to body). The Android activity sets --rimpo-inset-*. */
+.phone-ui {
+  --phone-top: var(--rimpo-inset-top, env(safe-area-inset-top, 0px));
+  --phone-bottom: var(--rimpo-inset-bottom, env(safe-area-inset-bottom, 0px));
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+html:has(> body.phone-ui),
+.phone-ui {
+  overscroll-behavior: none;
+}
+.phone-ui [data-chrome] {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
