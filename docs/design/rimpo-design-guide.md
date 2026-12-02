@@ -20,16 +20,18 @@ The identity is original. The R is drawn as a light path joined by a mint diagon
 | accent/action     | #287D67 | #8AD3B8 |
 | accent-on         | #FFFFFF | #182C38 |
 | accent decorative | #8AD3B8 | #8AD3B8 |
-| canvas            | #FFFFFF | #15262E |
-| surface           | #F3F6F5 | #203642 |
+| canvas            | #FFFFFF | #131A1E |
+| surface           | #F3F6F5 | #1A2328 |
 | ink               | #192D38 | #F4F8F6 |
 | muted             | #637580 | #B4C6C9 |
-| border            | #E1E8E6 | #36515C |
+| border            | #E1E8E6 | #2A363D |
 | selected room     | #36515C | #36515C |
 | warning           | #92621C | #F5C87C |
 | destructive       | #B54747 | #F2A4A4 |
 
-The dark sidebar stays the same in both themes. Use mint as an accent, never for small text on light backgrounds.
+The dark sidebar stays the same in both themes. In dark mode the conversation sits on a near-neutral graphite, so the petrol navigation reads as its own column. Use mint as an accent, never for small text on light backgrounds.
+
+Username and room avatar colors come from eight muted hues (`--mx-uc-1` to `--mx-uc-8` in `src/index.css`). Keep their saturation around 40–60% so they sit with petrol and mint, and keep at least 4.5:1 contrast against the timeline in both themes.
 
 Typography: system sans or Noto Sans. Body 14–15 px, section headers 13 px, room title 20–22 px. Use a 4 px spacing scale, 6–10 px radius for controls, 8–12 px for cards. Prefer thin borders over heavy shadows. Provide accessible focus styles and test contrast.
 

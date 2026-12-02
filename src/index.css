@@ -8,15 +8,15 @@
 :root {
   --tc-link: #226d59;
 
-  /* user mxid colors */
-  --mx-uc-1: hsl(208, 100%, 45%);
-  --mx-uc-2: hsl(302, 100%, 30%);
-  --mx-uc-3: hsl(163, 100%, 30%);
-  --mx-uc-4: hsl(343, 100%, 45%);
-  --mx-uc-5: hsl(24, 100%, 45%);
-  --mx-uc-6: hsl(181, 100%, 30%);
-  --mx-uc-7: hsl(242, 100%, 45%);
-  --mx-uc-8: hsl(94, 100%, 35%);
+  /* user mxid colors: muted hues tuned to the petrol and mint brand, >= 4.8:1 on white */
+  --mx-uc-1: hsl(205, 48%, 38%);
+  --mx-uc-2: hsl(290, 38%, 42%);
+  --mx-uc-3: hsl(170, 52%, 29%);
+  --mx-uc-4: hsl(345, 45%, 42%);
+  --mx-uc-5: hsl(18, 50%, 40%);
+  --mx-uc-6: hsl(190, 50%, 31%);
+  --mx-uc-7: hsl(235, 38%, 45%);
+  --mx-uc-8: hsl(95, 40%, 30%);
 
   --font-emoji: 'Twemoji_DISABLED';
   --font-secondary: system-ui, 'Noto Sans', var(--font-emoji), sans-serif;
@@ -26,14 +26,14 @@
 .butter-theme {
   --tc-link: #8ad3b8;
 
-  --mx-uc-1: hsl(208, 100%, 75%);
-  --mx-uc-2: hsl(301, 100%, 80%);
-  --mx-uc-3: hsl(163, 100%, 70%);
-  --mx-uc-4: hsl(343, 100%, 75%);
-  --mx-uc-5: hsl(24, 100%, 70%);
-  --mx-uc-6: hsl(181, 100%, 60%);
-  --mx-uc-7: hsl(243, 100%, 80%);
-  --mx-uc-8: hsl(94, 100%, 80%);
+  --mx-uc-1: hsl(205, 58%, 70%);
+  --mx-uc-2: hsl(290, 45%, 76%);
+  --mx-uc-3: hsl(165, 48%, 62%);
+  --mx-uc-4: hsl(345, 58%, 76%);
+  --mx-uc-5: hsl(18, 62%, 72%);
+  --mx-uc-6: hsl(190, 50%, 64%);
+  --mx-uc-7: hsl(235, 55%, 78%);
+  --mx-uc-8: hsl(95, 40%, 64%);
 
   --font-secondary: system-ui, 'Noto Sans', var(--font-emoji), sans-serif;
 }

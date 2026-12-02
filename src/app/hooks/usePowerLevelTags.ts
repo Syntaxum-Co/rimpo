@@ -45,30 +45,32 @@ export const getUsedPowers = (powerLevels: IPowerLevels): Set<number> => {
   return powers;
 };
 
+// Muted defaults that sit with the petrol and mint brand. accessibleColor adjusts
+// their lightness per theme; rooms with their own power level tags keep theirs.
 const DEFAULT_TAGS: PowerLevelTags = {
   9001: {
     name: 'Goku',
-    color: '#ff6a00',
+    color: '#C2563A',
   },
   150: {
     name: 'Manager',
-    color: '#ff6a7f',
+    color: '#B0566E',
   },
   101: {
     name: 'Founder',
-    color: '#0000ff',
+    color: '#2F6E9E',
   },
   100: {
     name: 'Admin',
-    color: '#0088ff',
+    color: '#6A5BA8',
   },
   50: {
     name: 'Moderator',
-    color: '#1fd81f',
+    color: '#3E8E5E',
   },
   0: {
     name: 'Member',
-    color: '#91cfdf',
+    color: '#2E7D7A',
   },
   [-1]: {
     name: 'Muted',

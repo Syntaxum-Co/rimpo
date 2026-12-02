@@ -251,11 +251,35 @@ const rimpoDarkSurface = {
   OnContainer: '#F4F8F6',
 };
 
+// Content areas use a near-neutral graphite so the petrol workspace navigation
+// stands apart from the conversation in dark mode.
+const rimpoDarkContent = {
+  Background: {
+    Container: '#0F1518',
+    ContainerHover: '#161E22',
+    ContainerActive: '#1E282D',
+    ContainerLine: '#263238',
+    OnContainer: '#F4F8F6',
+  },
+  Surface: {
+    Container: '#131A1E',
+    ContainerHover: '#1A2328',
+    ContainerActive: '#222D33',
+    ContainerLine: '#2A363D',
+    OnContainer: '#F4F8F6',
+  },
+  SurfaceVariant: {
+    Container: '#1A2328',
+    ContainerHover: '#222D33',
+    ContainerActive: '#2A363D',
+    ContainerLine: '#34424A',
+    OnContainer: '#F4F8F6',
+  },
+};
+
 const rimpoDarkThemeData = {
   ...darkThemeData,
-  Background: { ...rimpoDarkSurface, Container: '#15262E' },
-  Surface: rimpoDarkSurface,
-  SurfaceVariant: rimpoDarkSurface,
+  ...rimpoDarkContent,
   Primary: {
     Main: '#8AD3B8',
     MainHover: '#A0DEC7',
@@ -282,6 +306,8 @@ export const darkTheme = createTheme(color, rimpoDarkThemeData);
 export const workspaceNavTheme = createTheme(color, {
   ...rimpoDarkThemeData,
   Background: { ...rimpoDarkSurface, Container: rimpoSidebar },
+  Surface: rimpoDarkSurface,
+  SurfaceVariant: rimpoDarkSurface,
 });
 
 export const butterTheme = createTheme(color, {
