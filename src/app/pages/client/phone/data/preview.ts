@@ -48,6 +48,6 @@ export const previewText = (input: PreviewInput): string => {
   if (!content) return '';
 
   if (input.kind === 'emote') return `${who} ${content}`;
-  if (input.isDirect && !own && !media) return content;
+  if (input.isDirect && !own) return content;
   return `${who}: ${content}`;
 };

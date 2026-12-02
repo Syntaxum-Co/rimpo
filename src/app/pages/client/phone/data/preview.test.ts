@@ -49,4 +49,42 @@ describe('previewText', () => {
   it('falls back to the sender localpart when the name is empty', () => {
     expect(previewText({ ...base, senderName: '' })).toBe('marcus: deploy is out');
   });
+
+  it('drops the sender prefix for media from the other person in a DM', () => {
+    expect(previewText({ ...base, isDirect: true, kind: 'image' })).toBe('Photo');
+    expect(previewText({ ...base, isDirect: true, kind: 'file' })).toBe('File');
+  });
+
+  it('keeps You for own media', () => {
+    expect(previewText({ ...base, senderId: '@me:localhost', kind: 'image' })).toBe('You: Photo');
+    expect(previewText({ ...base, senderId: '@me:localhost', isDirect: true, kind: 'image' })).toBe(
+      'You: Photo'
+    );
+  });
+
+  it('labels video and audio', () => {
+    expect(previewText({ ...base, kind: 'video' })).toBe('Marcus: Video');
+    expect(previewText({ ...base, kind: 'audio' })).toBe('Marcus: Audio');
+  });
+
+  it('renders emotes without a colon', () => {
+    expect(previewText({ ...base, kind: 'emote', body: 'waves' })).toBe('Marcus waves');
+    expect(previewText({ ...base, kind: 'emote', body: 'waves', senderId: '@me:localhost' })).toBe(
+      'You waves'
+    );
+  });
+
+  it('treats notices like text', () => {
+    expect(previewText({ ...base, kind: 'notice' })).toBe('Marcus: deploy is out');
+  });
+
+  it('returns empty for other without a body', () => {
+    expect(previewText({ ...base, kind: 'other', body: undefined })).toBe('');
+  });
+
+  it('truncates only past 140 characters', () => {
+    const dm = { ...base, isDirect: true };
+    expect(previewText({ ...dm, body: 'a'.repeat(140) })).toBe('a'.repeat(140));
+    expect(previewText({ ...dm, body: 'a'.repeat(141) })).toBe(`${'a'.repeat(140)}…`);
+  });
 });

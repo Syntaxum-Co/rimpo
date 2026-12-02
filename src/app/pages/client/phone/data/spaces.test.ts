@@ -101,3 +101,30 @@ describe('entryKey', () => {
     expect(entryKey({ kind: 'other' })).toBe('other');
   });
 });
+
+describe('edge cases', () => {
+  const a = { kind: 'space', spaceId: '!A' } as const;
+  const b = { kind: 'space', spaceId: '!B' } as const;
+
+  it('keeps entries order on an activity tie', () => {
+    expect(resolveEntry(undefined, [a, b, { kind: 'direct' }], () => 5)).toEqual(a);
+    expect(resolveEntry(undefined, [b, a, { kind: 'direct' }], () => 5)).toEqual(b);
+  });
+
+  it('puts a direct room that is also in a space only under direct', () => {
+    const g = makeGraph(['!A'], { '!A': ['!dm', '!r1'] }, ['!A']);
+    const rooms = ['!dm', '!r1'];
+    const directs = new Set(['!dm']);
+    expect(roomsForEntry(a, g, rooms, directs)).toEqual(['!r1']);
+    expect(roomsForEntry({ kind: 'direct' }, g, rooms, directs)).toEqual(['!dm']);
+    expect(roomsForEntry({ kind: 'other' }, g, rooms, directs)).toEqual([]);
+    expect(listEntries(g, rooms, directs)).toEqual([a, { kind: 'direct' }]);
+  });
+
+  it('keeps a saved direct entry and falls back from a missing other', () => {
+    const entries = [a, b, { kind: 'direct' } as const];
+    const act = (id: string) => (id === '!B' ? 9 : 1);
+    expect(resolveEntry({ kind: 'direct' }, entries, act)).toEqual({ kind: 'direct' });
+    expect(resolveEntry({ kind: 'other' }, entries, act)).toEqual(b);
+  });
+});
