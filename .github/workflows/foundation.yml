@@ -163,3 +163,53 @@ jobs:
           path: |
             src-tauri/gen/android/app/build/outputs/apk/**/*.apk
             src-tauri/gen/android/app/build/outputs/bundle/**/*.aab
+
+  release:
+    name: Publish installers to GitHub Releases
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    needs: [web, desktop, android]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    concurrency:
+      group: client-release-${{ github.sha }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          pattern: rimpo-*
+          path: artifacts
+      - name: Publish the verified build outputs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          tag="build-$GITHUB_SHA"
+          title="Rimpo build ${GITHUB_SHA:0:12}"
+          staging=$(mktemp -d)
+          trap 'rm -rf -- "$staging"' EXIT
+          assets=()
+          while IFS= read -r -d '' file; do
+            relative="${file#artifacts/}"
+            target="${relative%%/*}"
+            destination="$staging/$target-${file##*/}"
+            test -s "$file"
+            if [[ -e "$destination" ]]; then
+              echo "::error::Duplicate release asset: $destination"
+              exit 1
+            fi
+            cp -- "$file" "$destination"
+            assets+=("$destination")
+          done < <(find artifacts -type f \( -name '*.apk' -o -name '*.aab' -o -name '*.dmg' -o -name '*.exe' -o -name '*.msi' -o -name '*.deb' -o -name '*.AppImage' -o -name '*.tar.gz' \) -print0)
+          test "${#assets[@]}" -ge 9
+
+          if ! gh release view "$tag" >/dev/null 2>&1; then
+            gh release create "$tag" --target "$GITHUB_SHA" --title "$title" \
+              --draft --prerelease --latest=false \
+              --notes "Automated Rimpo build from commit $GITHUB_SHA. [Build and test logs]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID). Android includes a debug-signed APK and an AAB for distribution signing."
+          fi
+          is_draft=$(gh release view "$tag" --json isDraft --jq .isDraft)
+          if [[ "$is_draft" == true ]]; then
+            gh release upload "$tag" "${assets[@]}" --clobber
+            gh release edit "$tag" --draft=false --prerelease --latest=false
+          fi

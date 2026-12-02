@@ -73,7 +73,9 @@ Open the [Client builds workflow](https://github.com/Syntaxum-Co/rimpo/actions/w
 | Android | ARM and x86, 32-bit and 64-bit | Debug-signed APK for testing and release AAB for distribution signing |
 | Web/PWA | Linux x86-64 Docker image      | Compressed Docker image archive                                       |
 
-To use the Web artifact, extract the GitHub Actions download and load the inner archive.
+Successful builds of `main` publish the installers and Docker archive as a commit-specific [GitHub pre-release](https://github.com/Syntaxum-Co/rimpo/releases). The same outputs are available as workflow artifacts.
+
+To use the Web build, download the `.tar.gz` from Releases or extract it from the GitHub Actions artifact, then load it with Docker.
 
 ```sh
 docker load --input rimpo-web.tar.gz
