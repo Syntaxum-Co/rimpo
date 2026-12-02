@@ -223,3 +223,73 @@ async def test_workspace_admin_uses_matrix_identity_for_list_and_save(monkeypatc
 
         monkeypatch.setattr(app.state, "workspace_admins", set())
         assert (await client.get(path, headers=admin)).status_code == 404
+
+
+@pytest.mark.asyncio
+async def test_room_directory_enforces_matrix_membership_and_sender_policy(monkeypatch, agent):
+    from types import SimpleNamespace
+    from unittest.mock import AsyncMock
+    from urllib.parse import unquote
+
+    from rimpo_gateway.app import app
+
+    outsider = "@outsider:example.org"
+    other_member = "@member:example.org"
+    state = {"encrypted": False, "joined": {AGENT}}
+    answers = {"alice": ALICE, "outsider": outsider, "member": other_member, "bot": AGENT}
+    disabled = agent.model_copy(update={"enabled": False, "id": "disabled"})
+    store = SimpleNamespace(
+        list_agents=AsyncMock(return_value=[agent, disabled]),
+        is_agent_account=AsyncMock(side_effect=lambda identity: identity == AGENT),
+    )
+
+    def matrix_response(request):
+        token = request.headers["Authorization"].removeprefix("Bearer ")
+        identity = answers.get(token)
+        path = unquote(request.url.path)
+        if path.endswith("/account/whoami"):
+            return (
+                httpx.Response(200, json={"user_id": identity})
+                if identity
+                else httpx.Response(401, json={"errcode": "M_UNKNOWN_TOKEN"})
+            )
+        if "/state/m.room.member/" in path:
+            assert path.endswith(identity)
+            return httpx.Response(
+                200, json={"membership": "leave" if identity == outsider else "join"}
+            )
+        if path.endswith("/state/m.room.encryption"):
+            if state["encrypted"]:
+                return httpx.Response(200, json={"algorithm": "m.megolm.v1.aes-sha2"})
+            return httpx.Response(404, json={"errcode": "M_NOT_FOUND"})
+        if path.endswith("/joined_members"):
+            assert identity == ALICE
+            return httpx.Response(200, json={"joined": {member: {} for member in state["joined"]}})
+        raise AssertionError(path)
+
+    async with (
+        httpx.AsyncClient(transport=httpx.MockTransport(matrix_response)) as matrix_http,
+        httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as client,
+    ):
+        monkeypatch.setattr(app.state, "store", store, raising=False)
+        monkeypatch.setattr(
+            app.state,
+            "worker",
+            SimpleNamespace(matrix_http=matrix_http, homeserver="https://matrix.example.org"),
+            raising=False,
+        )
+        path = f"/v1/workspace/rooms/{ROOM}/agents"
+
+        async def get(token):
+            return await client.get(path, headers={"Authorization": "Bearer " + token})
+
+        assert (await get("invalid")).status_code == 401
+        assert (await get("outsider")).status_code == 403
+        assert (await get("member")).json() == []
+        assert (await get("bot")).json() == []
+        assert (await get("alice")).json() == [{"matrixUserId": AGENT, "name": agent.name}]
+        state["joined"].clear()
+        assert (await get("alice")).json() == []
+        state["joined"].add(AGENT)
+        state["encrypted"] = True
+        assert (await get("alice")).json() == []

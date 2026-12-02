@@ -61,6 +61,12 @@ class Matrix:
             return False
         return response.raise_for_status().json().get("membership") == "join"
 
+    async def joined_members(self, room_id: str) -> set[str]:
+        response = await self.request(
+            "GET", f"/rooms/{quote(room_id, safe='')}/joined_members"
+        )
+        return set(response.raise_for_status().json()["joined"])
+
     async def is_plaintext(self, room_id: str) -> bool:
         response = await self.request(
             "GET", f"/rooms/{quote(room_id, safe='')}/state/m.room.encryption"

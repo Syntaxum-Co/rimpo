@@ -14,7 +14,7 @@ from pymongo.errors import DuplicateKeyError
 from redis.asyncio import Redis
 
 from .integrations import Matrix, OpenRouter, read_secret
-from .models import Agent, AgentId
+from .models import Agent, AgentId, RoomAgentSummary, RoomId
 from .storage import Store
 from .worker import Worker
 
@@ -102,12 +102,9 @@ async def require_admin(
         raise HTTPException(401, "invalid administrator credentials")
 
 
-async def require_workspace_admin(
-    request: Request, authorization: Annotated[str | None, Header()] = None
-):
-    admins = request.app.state.workspace_admins
-    if not admins:
-        raise HTTPException(404, "workspace administration is disabled")
+async def matrix_session(
+    request: Request, authorization: str | None
+) -> tuple[Matrix, str]:
     scheme, _, token = (authorization or "").partition(" ")
     if scheme.lower() != "bearer" or not token or not token.isascii() or any(
         character.isspace() for character in token
@@ -127,13 +124,22 @@ async def require_workspace_admin(
 
     if not isinstance(identity, str):
         raise HTTPException(502, "Matrix identity check unavailable")
+    return matrix, identity
+
+
+async def require_workspace_admin(
+    request: Request, authorization: Annotated[str | None, Header()] = None
+):
+    admins = request.app.state.workspace_admins
+    if not admins:
+        raise HTTPException(404, "workspace administration is disabled")
+    _, identity = await matrix_session(request, authorization)
     if identity not in admins:
         raise HTTPException(403, "workspace administrator permission required")
     request.state.workspace_admin = identity
 
 
 agents = APIRouter()
-
 
 
 @app.get("/health")
@@ -184,6 +190,39 @@ async def history(agent_id: AgentId, request: Request):
     if not await request.app.state.store.get_agent(agent_id):
         raise HTTPException(404, "agent not found")
     return await request.app.state.store.history(agent_id)
+
+
+@app.get("/v1/workspace/rooms/{room_id}/agents", response_model=list[RoomAgentSummary])
+async def room_agents(
+    room_id: RoomId,
+    request: Request,
+    authorization: Annotated[str | None, Header()] = None,
+):
+    matrix, identity = await matrix_session(request, authorization)
+    store = request.app.state.store
+    try:
+        if not await matrix.is_joined(room_id, identity):
+            raise HTTPException(403, "room membership required")
+        if not await matrix.is_plaintext(room_id) or await store.is_agent_account(identity):
+            return []
+        candidates = [
+            agent
+            for agent in await store.list_agents()
+            if agent.enabled
+            and room_id in agent.rooms
+            and identity in agent.rooms[room_id].allowed_senders
+        ]
+        if not candidates:
+            return []
+        members = await matrix.joined_members(room_id)
+    except (httpx.HTTPError, ValueError, KeyError):
+        raise HTTPException(502, "Matrix room verification unavailable") from None
+
+    return [
+        RoomAgentSummary(matrixUserId=agent.matrix_user_id, name=agent.name)
+        for agent in candidates
+        if agent.matrix_user_id in members
+    ]
 
 
 app.include_router(agents, prefix="/v1", dependencies=[Depends(require_admin)])

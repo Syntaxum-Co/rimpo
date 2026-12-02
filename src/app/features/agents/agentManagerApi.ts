@@ -35,7 +35,7 @@ export const agentManagerAvailable = (mx: MatrixClient, homeserverUrl?: string) 
   );
 };
 
-export async function requestAgentManager<T>(
+export async function requestWorkspaceGateway<T>(
   mx: MatrixClient,
   homeserverUrl: string,
   path: string,
@@ -46,7 +46,7 @@ export async function requestAgentManager<T>(
     throw new Error('Sign in with the configured workspace homeserver.');
   }
 
-  const response = await fetch(`/rimpo-gateway/v1/workspace/agents${path}`, {
+  const response = await fetch(`/rimpo-gateway/v1/workspace${path}`, {
     ...options,
     headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
     credentials: 'omit',
@@ -68,6 +68,17 @@ export async function requestAgentManager<T>(
   }
   return response.json();
 }
+
+export function requestAgentManager<T>(
+  mx: MatrixClient,
+  homeserverUrl: string,
+  path: string,
+  options?: RequestInit
+): Promise<T> {
+  return requestWorkspaceGateway(mx, homeserverUrl, `/agents${path}`, options);
+}
+
+export const AGENT_DIRECTORY_CHANGED = 'rimpo:agent-directory-changed';
 
 export const agentManagerError = (error: unknown): string =>
   error instanceof Error ? error.message : 'The request could not be completed.';

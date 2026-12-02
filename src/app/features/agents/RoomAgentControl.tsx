@@ -18,16 +18,11 @@ import {
 } from 'folds';
 import { Membership, StateEvent } from '../../../types/matrix/room';
 import { useAlive } from '../../hooks/useAlive';
-import { useClientConfig } from '../../hooks/useClientConfig';
+import { useRoomAgentDirectory } from './RoomAgentDirectory';
 import { useRoomMembers } from '../../hooks/useRoomMembers';
 import { useStateEvent } from '../../hooks/useStateEvent';
 import { getStateEvent } from '../../utils/room';
-import {
-  buildAgentMessage,
-  getRoomAgents,
-  MAX_AGENT_PROMPT_LENGTH,
-  RoomAgent,
-} from './agentEvents';
+import { buildAgentMessage, MAX_AGENT_PROMPT_LENGTH, RoomAgent } from './agentEvents';
 
 type AgentRequestProps = {
   room: Room;
@@ -184,8 +179,7 @@ function ConfiguredRoomAgents({ room, agents }: { room: Room; agents: RoomAgent[
 }
 
 export function RoomAgentControl({ room }: { room: Room }) {
-  const { agents } = useClientConfig();
-  const roomAgents = getRoomAgents(agents, room.roomId);
+  const roomAgents = useRoomAgentDirectory();
   return roomAgents.length > 0 ? (
     <ConfiguredRoomAgents key={room.roomId} room={room} agents={roomAgents} />
   ) : null;

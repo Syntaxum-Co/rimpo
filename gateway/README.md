@@ -42,9 +42,9 @@ printf 'header = "Authorization: Bearer %s"\n' "$(cat "$RIMPO_GATEWAY_ADMIN_FILE
 
 Use `GET /v1/agents` para listar configurações e `GET /v1/agents/notes/executions` para obter os últimos 50 registros. Envie `!agent notes --openrouter Organize estas anotações` após o primeiro sync do agente. Outra opção é iniciar a mensagem com `--openrouter` e mencionar a conta do agente com o seletor de menções do cliente. O marcador indica envio externo e é obrigatório nos dois formatos.
 
-## Acesso pelo cliente
+## Diretório estático opcional
 
-Para mostrar **Ask an agent** na sala, acrescente `agents` ao `config.json` público do cliente. Use a mesma conta Matrix e as mesmas salas permitidas no Gateway. O arquivo publica apenas nome, conta e IDs de sala. A autorização final de remetentes continua no Gateway.
+Para implantações sem `agentManager` no `config.json`, a opção pública `agents` permite mostrar **Ask an agent** na sala. Use a mesma conta Matrix e as mesmas salas permitidas no Gateway. O arquivo publica apenas nome, conta e IDs de sala. A autorização final de remetentes continua no Gateway.
 
 ```json
 {
@@ -80,7 +80,9 @@ docker compose -f compose.yaml -f compose.agents.yaml -f compose.workspace.yaml 
 
 Sirva o cliente por HTTPS. O proxy encaminha somente o namespace `/rimpo-gateway/v1/workspace/`. Em Dokploy ou outro proxy, encaminhe esse namespace para `/v1/workspace/` no Gateway, preserve o cabeçalho `Authorization` e desative cache de respostas. A interface usa a sessão Matrix atual. O token administrativo de CLI, a chave OpenRouter e os tokens das contas dos agentes continuam no servidor.
 
-A interface permite cadastrar, editar, ativar e desativar agentes e consultar as últimas execuções. Para ativar um agente, provisione a conta e o arquivo de token conforme o guia acima. A lista de agentes mostrada no botão da sala ainda vem de `agents` no `config.json`. A gestão via WebViews nativas fica para uma próxima etapa.
+A interface permite cadastrar, editar, ativar e desativar agentes e consultar as últimas execuções. Para ativar um agente, provisione a conta e o arquivo de token conforme o guia acima. Com `agentManager` configurado, o botão da sala usa o diretório autenticado do Gateway. O cliente atualiza o diretório ao abrir a sala, ao retornar à janela e a cada 30 segundos. Alterações feitas no Agent Manager também atualizam o diretório na mesma janela. A opção estática `agents` continua disponível para implantações sem o proxy de gestão. A gestão via WebViews nativas fica para uma próxima etapa.
+
+O diretório dinâmico verifica a sessão Matrix, o vínculo atual do usuário e da conta do agente com a sala, a política de remetentes e o estado de criptografia. Ele retorna somente nome e ID Matrix. Quando o diretório não lista uma conta, relatórios daquela conta continuam disponíveis pelas mensagens de fallback do Matrix. A autorização do Gateway é verificada novamente na hora da execução.
 
 ## Atualização de implantações anteriores
 

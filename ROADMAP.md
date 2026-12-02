@@ -17,7 +17,8 @@
 - [ ] Validar uma chamada ao OpenRouter com credencial de teste e modelo autorizado.
 - [x] Adicionar ação de envio com aviso de compartilhamento externo e renderizar relatórios de contas configuradas.
 - [x] Implementar Agent Manager Web com cadastro, edição, histórico e autorização por sessão Matrix.
-- [ ] Adicionar gestão nativa de agentes e publicar o diretório da sala a partir do Gateway.
+- [x] Publicar o diretório da sala a partir do Gateway, com autorização por usuário e sala.
+- [ ] Adicionar gestão nativa de agentes.
 - [ ] Validar uma sessão durável para agentes em salas criptografadas.
 
 ## 3. Orquestração

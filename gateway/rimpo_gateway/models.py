@@ -36,6 +36,11 @@ class Agent(BaseModel):
     rooms: dict[RoomId, RoomPolicy] = Field(default_factory=dict, max_length=50)
 
 
+class RoomAgentSummary(BaseModel):
+    matrixUserId: MatrixId
+    name: str
+
+
 class Invocation(BaseModel):
     event_id: str = Field(min_length=1, max_length=255)
     room_id: RoomId

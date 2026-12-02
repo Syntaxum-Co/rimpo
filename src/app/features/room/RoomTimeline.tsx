@@ -128,8 +128,8 @@ import { useAccessiblePowerTagColors, useGetMemberPowerTag } from '../../hooks/u
 import { useTheme } from '../../hooks/useTheme';
 import { useRoomCreatorsTag } from '../../hooks/useRoomCreatorsTag';
 import { usePowerLevelTags } from '../../hooks/usePowerLevelTags';
-import { useClientConfig } from '../../hooks/useClientConfig';
-import { AGENT_REPORT_EVENT, getRoomAgents, readAgentReport } from '../agents/agentEvents';
+import { useRoomAgentDirectory } from '../agents/RoomAgentDirectory';
+import { AGENT_REPORT_EVENT, readAgentReport } from '../agents/agentEvents';
 
 const TimelineFloat = as<'div', css.TimelineFloatVariants>(
   ({ position, className, ...props }, ref) => (
@@ -1021,8 +1021,7 @@ export function RoomTimeline({ room, eventId, roomInputRef, editor }: RoomTimeli
   );
   const { t } = useTranslation();
 
-  const { agents } = useClientConfig();
-  const roomAgents = useMemo(() => getRoomAgents(agents, room.roomId), [agents, room.roomId]);
+  const roomAgents = useRoomAgentDirectory();
 
   const renderMatrixEvent = useMatrixEventRenderer<
     [string, MatrixEvent, number, EventTimelineSet, boolean]

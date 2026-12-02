@@ -3,6 +3,7 @@ import { Box, Button, Icon, IconButton, Icons, Input, Scroll, Text, TextArea, co
 import { Page, PageContent, PageHeader } from '../../components/page';
 import { useMatrixClient } from '../../hooks/useMatrixClient';
 import {
+  AGENT_DIRECTORY_CHANGED,
   AgentExecution,
   ManagedAgent,
   agentManagerError,
@@ -277,6 +278,7 @@ export function AgentManager({
       );
       setSelected(result.id);
       setSaved(true);
+      window.dispatchEvent(new Event(AGENT_DIRECTORY_CHANGED));
     } catch (failure) {
       setError(agentManagerError(failure));
     } finally {

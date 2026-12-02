@@ -1,0 +1,74 @@
+import React, { ReactNode, createContext, useContext, useEffect, useMemo, useState } from 'react';
+import type { Room } from 'matrix-js-sdk';
+import { Membership, StateEvent } from '../../../types/matrix/room';
+import { useClientConfig } from '../../hooks/useClientConfig';
+import { useStateEvent } from '../../hooks/useStateEvent';
+import { getRoomAgents, RoomAgent } from './agentEvents';
+import {
+  AGENT_DIRECTORY_CHANGED,
+  agentManagerAvailable,
+  requestWorkspaceGateway,
+} from './agentManagerApi';
+
+const EMPTY_AGENTS: RoomAgent[] = [];
+const REFRESH_INTERVAL_MS = 30_000;
+const DirectoryContext = createContext(EMPTY_AGENTS);
+
+export const useRoomAgentDirectory = () => useContext(DirectoryContext);
+
+export function RoomAgentDirectory({ room, children }: { room: Room; children: ReactNode }) {
+  const { agents, agentManager } = useClientConfig();
+  const managed = !!agentManager;
+  const url = agentManager?.homeserverUrl;
+  const encrypted = useStateEvent(room, StateEvent.RoomEncryption);
+  const member = useStateEvent(room, StateEvent.RoomMember, room.client.getUserId() ?? '');
+  const membership = member?.getContent().membership ?? room.getMyMembership();
+  const active = !encrypted && membership === Membership.Join;
+  const canQuery = active && !!url && agentManagerAvailable(room.client, url);
+  const [directory, setDirectory] = useState<RoomAgent[]>(EMPTY_AGENTS);
+  const staticAgents = useMemo(() => getRoomAgents(agents, room.roomId), [agents, room.roomId]);
+
+  useEffect(() => {
+    if (!url || !canQuery) return undefined;
+    let current: AbortController | undefined;
+    const refresh = () => {
+      current?.abort();
+      const request = new AbortController();
+      current = request;
+      requestWorkspaceGateway<Omit<RoomAgent, 'roomIds'>[]>(
+        room.client,
+        url,
+        `/rooms/${encodeURIComponent(room.roomId)}/agents`,
+        { signal: request.signal }
+      )
+        .then((results) => {
+          if (!request.signal.aborted) {
+            const withRoom = results.map((summary) => ({ ...summary, roomIds: [room.roomId] }));
+            setDirectory(getRoomAgents(withRoom, room.roomId));
+          }
+        })
+        .catch(() => {
+          if (!request.signal.aborted) setDirectory(EMPTY_AGENTS);
+        });
+    };
+
+    refresh();
+    const timer = window.setInterval(refresh, REFRESH_INTERVAL_MS);
+    const invalidate = () => {
+      setDirectory(EMPTY_AGENTS);
+      refresh();
+    };
+    window.addEventListener('focus', refresh);
+    window.addEventListener(AGENT_DIRECTORY_CHANGED, invalidate);
+    return () => {
+      current?.abort();
+      window.clearInterval(timer);
+      window.removeEventListener('focus', refresh);
+      window.removeEventListener(AGENT_DIRECTORY_CHANGED, invalidate);
+    };
+  }, [canQuery, room, url]);
+
+  const roomAgents = managed ? directory : staticAgents;
+  const value = active && (!managed || canQuery) ? roomAgents : EMPTY_AGENTS;
+  return <DirectoryContext.Provider value={value}>{children}</DirectoryContext.Provider>;
+}
