@@ -1,6 +1,7 @@
 import React from 'react';
 import { Box, Button, Icon, Icons, Text, config, toRem } from 'folds';
 import { Page, PageHero, PageHeroSection } from '../../components/page';
+import { clientVersion } from '../../clientVersion';
 import rimpoLogo from '../../../../public/rimpo-icon.svg';
 
 export function WelcomePage() {
@@ -16,18 +17,7 @@ export function WelcomePage() {
           <PageHero
             icon={<img width="70" height="70" src={rimpoLogo} alt="" />}
             title="Welcome to rimpo"
-            subTitle={
-              <span>
-                Based on Cinny{' '}
-                <a
-                  href="https://github.com/cinnyapp/cinny/releases"
-                  target="_blank"
-                  rel="noreferrer noopener"
-                >
-                  v4.12.8
-                </a>
-              </span>
-            }
+            subTitle={`rimpo ${clientVersion} · Based on Cinny`}
           >
             <Box justifyContent="Center">
               <Box grow="Yes" style={{ maxWidth: toRem(300) }} direction="Column" gap="300">

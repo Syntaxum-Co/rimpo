@@ -4,6 +4,7 @@ import { Page, PageContent, PageHeader } from '../../../components/page';
 import { SequenceCard } from '../../../components/sequence-card';
 import { SequenceCardStyle } from '../styles.css';
 import { SettingTile } from '../../../components/setting-tile';
+import { clientVersion } from '../../../clientVersion';
 import rimpoLogo from '../../../../../public/rimpo-icon.svg';
 import { clearCacheAndReload } from '../../../../client/initMatrix';
 import { useMatrixClient } from '../../../hooks/useMatrixClient';
@@ -42,7 +43,7 @@ export function About({ requestClose }: AboutProps) {
                   <Box direction="Column" gap="100">
                     <Box gap="100" alignItems="End">
                       <Text size="H3">rimpo</Text>
-                      <Text size="T200">v4.12.8</Text>
+                      <Text size="T200">{clientVersion}</Text>
                     </Box>
                     <Text>A Matrix workspace based on Cinny.</Text>
                   </Box>
