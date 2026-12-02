@@ -225,7 +225,11 @@ with sync_playwright() as p:
         alice_auth["access_token"], {"via": [server_name]}, method="PUT",
     )
     for page, _ in clients:
-        page.get_by_role("link", name="Spaces", exact=True).click()
+        if page.viewport_size["width"] > 750:
+            page.get_by_role("link", name="Spaces", exact=True).click()
+        else:
+            # The phone shell has no sidebar; the space switcher replaces this page later.
+            page.goto(web + "/spaces/")
         expect(page.get_by_role("heading", name="Spaces", exact=True)).to_be_visible()
         space_row = page.get_by_role("link", name=space_name, exact=False)
         expect(space_row).to_contain_text("Private")

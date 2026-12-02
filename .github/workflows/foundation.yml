@@ -56,6 +56,7 @@ jobs:
           register_new_matrix_user -c "$test_dir/homeserver.yaml" --no-admin -u "$MATRIX_TEST_USER_1" -p "$MATRIX_TEST_PASSWORD_1" "$MATRIX_TEST_HOMESERVER"
           register_new_matrix_user -c "$test_dir/homeserver.yaml" --no-admin -u "$MATRIX_TEST_USER_2" -p "$MATRIX_TEST_PASSWORD_2" "$MATRIX_TEST_HOMESERVER"
           python tests/matrix_smoke.py
+          python tests/phone_smoke.py
       - name: Export the tested Docker image
         shell: bash
         run: docker save rimpo-web:ci | gzip > rimpo-web.tar.gz

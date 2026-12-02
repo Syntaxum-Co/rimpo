@@ -30,6 +30,7 @@ import {
   _SEARCH_PATH,
   _SERVER_PATH,
   CREATE_PATH,
+  AGENTS_PATH,
 } from './paths';
 import {
   getAppPathFromHref,
@@ -73,6 +74,7 @@ import { SearchModalRenderer } from '../features/search';
 import { getFallbackSession } from '../state/sessions';
 import { CallStatusRenderer } from './CallStatusRenderer';
 import { CallEmbedProvider } from '../components/CallEmbedProvider';
+import { AgentsTab } from './client/phone/agents/AgentsTab';
 
 export const createRouter = (clientConfig: ClientConfig, screenSize: ScreenSize) => {
   const { hashRouter } = clientConfig;
@@ -303,6 +305,7 @@ export const createRouter = (clientConfig: ClientConfig, screenSize: ScreenSize)
           <Route path={_NOTIFICATIONS_PATH} element={<Notifications />} />
           <Route path={_INVITES_PATH} element={<Invites />} />
         </Route>
+        {mobile && <Route path={AGENTS_PATH} element={<AgentsTab />} />}
       </Route>
       <Route path="/*" element={<p>Page not found</p>} />
     </Route>

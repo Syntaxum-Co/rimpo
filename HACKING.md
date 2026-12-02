@@ -48,6 +48,42 @@ docker run -p 8080:80 cinny:latest
 This will forward your `localhost` port 8080 to the container's port 80.
 You can visit the app in your browser by navigating to `http://localhost:8080`.
 
+## Phone UI smoke test
+
+`tests/phone_smoke.py` drives the phone layout (390 x 844) with Playwright against a real
+homeserver. CI runs it right after `tests/matrix_smoke.py`, with the same environment. To run
+it locally:
+
+1. Start Synapse on `127.0.0.1:8008` with the `matrixdotorg/synapse` image (generate a config
+   with `server_name` `localhost` first, as its README describes) and register two users:
+
+   ```sh
+   docker exec <synapse-container> register_new_matrix_user -c /data/homeserver.yaml \
+     --no-admin -u alice -p <password-1> http://localhost:8008
+   docker exec <synapse-container> register_new_matrix_user -c /data/homeserver.yaml \
+     --no-admin -u bob -p <password-2> http://localhost:8008
+   ```
+
+2. Serve the client: build the web image and run it on port 3000
+   (`docker run -p 127.0.0.1:3000:80 <image>`), or run `npm start` and point the test at the
+   dev server (`MATRIX_TEST_CLIENT=http://127.0.0.1:1420`).
+
+3. Run the scenarios:
+
+   ```sh
+   export MATRIX_TEST_HOMESERVER=http://127.0.0.1:8008
+   export MATRIX_TEST_USER_1=alice MATRIX_TEST_PASSWORD_1=<password-1>
+   export MATRIX_TEST_USER_2=bob MATRIX_TEST_PASSWORD_2=<password-2>
+   python -m pip install playwright==1.65.2 && python -m playwright install chromium
+   python tests/phone_smoke.py
+   ```
+
+   `MATRIX_TEST_CLIENT` defaults to `http://127.0.0.1:3000`. Where Playwright's bundled
+   Chromium does not start, use an installed browser instead, for example
+   `MATRIX_TEST_BROWSER_CHANNEL=msedge` or `chrome`.
+
+Scenarios live in the `SCENARIOS` list and run in order; each one signs in through `login()`.
+
 ## Code formatting
 
 We use [ESLint](https://eslint.org/) for clean and stylistically

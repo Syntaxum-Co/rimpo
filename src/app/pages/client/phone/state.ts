@@ -1,0 +1,51 @@
+import { useCallback, useMemo } from 'react';
+import { useAtom, useAtomValue } from 'jotai';
+import { atomWithStorage } from 'jotai/utils';
+import { useMatrixClient } from '../../../hooks/useMatrixClient';
+import { mDirectAtom } from '../../../state/mDirectList';
+import { allRoomsAtom } from '../../../state/room-list/roomList';
+import { entryKey, listEntries, resolveEntry, roomsInSpace, SpaceEntry } from './data/spaces';
+import { useSpaceGraph } from './hooks/useSpaceGraph';
+
+/** The Conversations tab's space entry, stored as its `entryKey`. */
+export const phoneEntryAtom = atomWithStorage<string | undefined>(
+  'rimpo.phone.entry',
+  undefined,
+  undefined,
+  // Read on first render so the list does not flash the fallback entry.
+  { getOnInit: true }
+);
+
+export const parseEntryKey = (key: string | undefined): SpaceEntry | undefined => {
+  if (key === 'direct' || key === 'other') return { kind: key };
+  if (key?.startsWith('space:') && key.length > 'space:'.length) {
+    return { kind: 'space', spaceId: key.slice('space:'.length) };
+  }
+  return undefined;
+};
+
+/**
+ * The space entry Conversations shows: the saved one while it still exists, else the most
+ * recently active space, else direct messages. Choosing an entry saves it.
+ */
+export const usePhoneEntry = (): [SpaceEntry, (entry: SpaceEntry) => void] => {
+  const mx = useMatrixClient();
+  const graph = useSpaceGraph();
+  const rooms = useAtomValue(allRoomsAtom);
+  const directs = useAtomValue(mDirectAtom);
+  const [saved, setSaved] = useAtom(phoneEntryAtom);
+
+  const entry = useMemo(() => {
+    const activity = (spaceId: string): number => {
+      let latest = 0;
+      roomsInSpace(spaceId, graph).forEach((id) => {
+        latest = Math.max(latest, mx.getRoom(id)?.getLastActiveTimestamp() ?? 0);
+      });
+      return latest;
+    };
+    return resolveEntry(parseEntryKey(saved), listEntries(graph, rooms, directs), activity);
+  }, [mx, graph, rooms, directs, saved]);
+
+  const setEntry = useCallback((next: SpaceEntry) => setSaved(entryKey(next)), [setSaved]);
+  return [entry, setEntry];
+};

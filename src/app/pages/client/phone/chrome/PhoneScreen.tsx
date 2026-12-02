@@ -16,14 +16,21 @@ const motionFor = (type: NavigationType): Motion => {
  * previous screen in from the left, and replaces (tab switches) crossfade. CSS only: the
  * entering screen animates; the leaving one is gone at once.
  */
-export function PhoneScreen({ children }: { children: ReactNode }) {
+export function PhoneScreen({
+  children,
+  fade,
+}: {
+  children: ReactNode;
+  /** Crossfade this path change whatever the navigation type (e.g. tab switches). */
+  fade?: boolean;
+}) {
   const { pathname } = useLocation();
   const navigationType = useNavigationType();
   // The motion is picked once per path: re-renders and same-path updates (search params,
   // a closed sheet's back entry) must not restart it, and the first screen does not animate.
   const current = useRef<{ path: string; motion?: Motion }>({ path: pathname });
   if (current.current.path !== pathname) {
-    current.current = { path: pathname, motion: motionFor(navigationType) };
+    current.current = { path: pathname, motion: fade ? 'fade' : motionFor(navigationType) };
   }
   const { motion } = current.current;
 
