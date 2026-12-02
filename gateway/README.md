@@ -106,6 +106,14 @@ From the UI you can create, edit, enable and disable agents and look at recent r
 
 The dynamic directory checks the Matrix session, the current membership of both the user and the agent account in the room, the sender policy and the encryption state. It only returns the name and Matrix ID. If an account isn't listed, its reports still show up through the regular Matrix fallback messages. Gateway authorization is checked again when the run actually executes.
 
+## Native apps
+
+The Android and desktop apps call the workspace API from a WebView, so the browser enforces CORS. Set `RIMPO_GATEWAY_ALLOWED_ORIGINS` on the Gateway to a comma-separated list of exact origins. The default is `https://tauri.localhost,tauri://localhost`, which covers the Tauri apps on Android and desktop. A `*` is rejected at startup.
+
+Only `/v1/workspace/` gets CORS headers, for those origins only, and credentials are never allowed because the session travels in the `Authorization` header. The CLI admin routes under `/v1/agents` never send CORS headers.
+
+In production the apps reach the Gateway through the web host's proxy, so set `agentManager.gatewayUrl` in `config.json` to the public proxy base, for example `https://chat.example.com/rimpo-gateway`. The bundled nginx config (`deploy/workspace-gateway.nginx.conf`) already passes `OPTIONS` and the `Origin` header through to the Gateway, so no proxy change is needed.
+
 ## Upgrading older deployments
 
 To reuse existing volumes, run Compose with the same project name as the previous deploy, for example `docker compose -p syntaxum -f compose.agents.yaml up --build -d`. Rename the secret path variables to the `RIMPO_*` names above. Keep `RIMPO_MONGODB_URI=mongodb://mongo:27017/syntaxum?w=majority&journal=true` and `RIMPO_REDIS_PREFIX=syntaxum` for as long as you're using the old database and counters. Stop the old Gateway before starting the new one.

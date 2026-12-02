@@ -13,6 +13,7 @@ from pymongo import AsyncMongoClient
 from pymongo.errors import DuplicateKeyError
 from redis.asyncio import Redis
 
+from .cors import WorkspaceCors, allowed_origins_from_env
 from .integrations import Matrix, configured_providers, read_secret
 from .models import Agent, AgentDirectoryEntry, AgentId, RoomAgentSummary, RoomId
 from .storage import Store
@@ -44,6 +45,7 @@ async def lifespan(app: FastAPI):
     app.state.admin_token = read_secret(Path(os.environ["GATEWAY_ADMIN_TOKEN_FILE"]))
     if len(app.state.admin_token) < 32:
         raise ValueError("administrator token must have at least 32 characters")
+    app.state.allowed_origins = allowed_origins_from_env()
     secret_dir = Path(os.environ["MATRIX_TOKEN_DIR"])
     url = homeserver_url()
     app.state.workspace_admins = {
@@ -89,6 +91,8 @@ app = FastAPI(
     redoc_url=None,
     openapi_url=None,
 )
+app.state.allowed_origins = allowed_origins_from_env()
+app.add_middleware(WorkspaceCors, allowed_origins=lambda: app.state.allowed_origins)
 
 
 async def require_admin(

@@ -557,3 +557,84 @@ async def test_provider_change_requires_room_and_message_consent(agent):
     assert await worker.authorized(
         changed, matrix, {"room_id": ROOM, "sender": ALICE, "provider": "anthropic"}
     )
+
+
+@pytest.mark.asyncio
+async def test_workspace_cors_allows_only_listed_origins(monkeypatch):
+    from rimpo_gateway.app import app
+
+    origins = frozenset({"https://tauri.localhost"})
+    monkeypatch.setattr(app.state, "allowed_origins", origins, raising=False)
+    path = "/v1/workspace/directory/agents"
+    preflight = {"Access-Control-Request-Method": "GET"}
+    async with httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=app), base_url="http://test"
+    ) as client:
+        allowed = await client.options(
+            path, headers={"Origin": "https://tauri.localhost", **preflight}
+        )
+        assert allowed.status_code == 204
+        assert (
+            allowed.headers["access-control-allow-origin"] == "https://tauri.localhost"
+        )
+        assert allowed.headers["access-control-allow-methods"] == "GET, PUT"
+        assert (
+            allowed.headers["access-control-allow-headers"]
+            == "Authorization, Content-Type"
+        )
+        assert allowed.headers["access-control-max-age"] == "600"
+        assert allowed.headers["vary"] == "Origin"
+        assert "access-control-allow-credentials" not in allowed.headers
+
+        denied = await client.options(
+            path, headers={"Origin": "https://evil.example", **preflight}
+        )
+        assert denied.status_code == 403
+        assert "access-control-allow-origin" not in denied.headers
+
+        actual = await client.get(path, headers={"Origin": "https://tauri.localhost"})
+        assert actual.status_code == 401
+        assert (
+            actual.headers["access-control-allow-origin"] == "https://tauri.localhost"
+        )
+        assert actual.headers["vary"] == "Origin"
+
+        other = await client.get(path, headers={"Origin": "https://evil.example"})
+        assert "access-control-allow-origin" not in other.headers
+
+
+@pytest.mark.asyncio
+async def test_admin_api_never_sends_cors_headers(monkeypatch):
+    from rimpo_gateway.app import app
+
+    origins = frozenset({"https://tauri.localhost"})
+    monkeypatch.setattr(app.state, "allowed_origins", origins, raising=False)
+    monkeypatch.setattr(app.state, "admin_token", "admin-test-token", raising=False)
+    headers = {"Origin": "https://tauri.localhost"}
+    async with httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=app), base_url="http://test"
+    ) as client:
+        preflight = await client.options(
+            "/v1/agents",
+            headers={**headers, "Access-Control-Request-Method": "GET"},
+        )
+        actual = await client.get("/v1/agents", headers=headers)
+    assert "access-control-allow-origin" not in preflight.headers
+    assert "access-control-allow-origin" not in actual.headers
+
+
+def test_allowed_origins_parsing(monkeypatch):
+    from rimpo_gateway.cors import allowed_origins_from_env
+
+    monkeypatch.delenv("RIMPO_GATEWAY_ALLOWED_ORIGINS", raising=False)
+    assert allowed_origins_from_env() == {
+        "https://tauri.localhost",
+        "tauri://localhost",
+    }
+    monkeypatch.setenv(
+        "RIMPO_GATEWAY_ALLOWED_ORIGINS", " https://a.example, ,tauri://x "
+    )
+    assert allowed_origins_from_env() == {"https://a.example", "tauri://x"}
+    monkeypatch.setenv("RIMPO_GATEWAY_ALLOWED_ORIGINS", "https://a.example,*")
+    with pytest.raises(ValueError):
+        allowed_origins_from_env()
