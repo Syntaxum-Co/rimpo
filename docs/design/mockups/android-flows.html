@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Superpowers Brainstorming</title>
+  <style>
+    /*
+     * BRAINSTORM COMPANION FRAME TEMPLATE
+     *
+     * This template provides a consistent frame with:
+     * - OS-aware light/dark theming
+     * - Header branding and connection status
+     * - Scrollable main content area
+     * - CSS helpers for common UI patterns
+     *
+     * Content is injected via placeholder comment in #frame-content.
+     */
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; overflow: hidden; }
+
+    /* ===== THEME VARIABLES ===== */
+    :root {
+      --bg-primary: #f5f5f7;
+      --bg-secondary: #ffffff;
+      --bg-tertiary: #e5e5e7;
+      --border: #d1d1d6;
+      --text-primary: #1d1d1f;
+      --text-secondary: #86868b;
+      --text-tertiary: #aeaeb2;
+      --accent: #0071e3;
+      --accent-hover: #0077ed;
+      --success: #34c759;
+      --warning: #ff9f0a;
+      --error: #ff3b30;
+      --selected-bg: #e8f4fd;
+      --selected-border: #0071e3;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg-primary: #1d1d1f;
+        --bg-secondary: #2d2d2f;
+        --bg-tertiary: #3d3d3f;
+        --border: #424245;
+        --text-primary: #f5f5f7;
+        --text-secondary: #86868b;
+        --text-tertiary: #636366;
+        --accent: #0a84ff;
+        --accent-hover: #409cff;
+        --selected-bg: rgba(10, 132, 255, 0.15);
+        --selected-border: #0a84ff;
+      }
+    }
+
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg-primary);
+      color: var(--text-primary);
+      display: flex;
+      flex-direction: column;
+      line-height: 1.5;
+    }
+
+    /* ===== FRAME STRUCTURE ===== */
+    .brand { display: flex; align-items: center; min-width: 0; overflow: hidden; color: var(--text-secondary); line-height: 1; }
+    .brand a { color: inherit; text-decoration: none; display: flex; align-items: center; gap: 0.5rem; min-width: 0; max-width: 100%; line-height: 1; }
+    .brand-copy { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1; transform: translateY(-1px); }
+    .brand-logo { display: block; height: 1em; width: auto; max-width: 180px; flex-shrink: 0; filter: invert(1); }
+    @media (prefers-color-scheme: dark) {
+      .brand-logo { filter: none; }
+    }
+    .status { font-size: 0.7rem; color: var(--status-color, var(--success)); display: flex; align-items: center; gap: 0.4rem; justify-self: end; white-space: nowrap; line-height: 1; }
+    .status::before { content: ''; width: 6px; height: 6px; background: var(--status-color, var(--success)); border-radius: 50%; }
+
+    .main { flex: 1; overflow-y: auto; }
+    #frame-content { padding: 2rem; min-height: 100%; }
+
+    .header {
+      background: var(--bg-secondary);
+      border-bottom: 1px solid var(--border);
+      padding: 0.5rem 1.5rem;
+      flex-shrink: 0;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 1rem;
+      min-height: 42px;
+    }
+    .header .brand { justify-self: start; width: 100%; font-size: 0.75rem; line-height: 1; }
+    .header .status { grid-column: 2; line-height: 1; }
+    .header span {
+      font-size: 0.75rem;
+      color: var(--text-secondary);
+    }
+    .header .selected-text {
+      color: var(--accent);
+      font-weight: 500;
+    }
+
+    /* ===== TYPOGRAPHY ===== */
+    h2 { font-size: 1.5rem; font-weight: 600; margin-bottom: 0.5rem; }
+    h3 { font-size: 1.1rem; font-weight: 600; margin-bottom: 0.25rem; }
+    .subtitle { color: var(--text-secondary); margin-bottom: 1.5rem; }
+    .section { margin-bottom: 2rem; }
+    .label { font-size: 0.7rem; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 0.5rem; }
+
+    /* ===== OPTIONS (for A/B/C choices) ===== */
+    .options { display: flex; flex-direction: column; gap: 0.75rem; }
+    .option {
+      background: var(--bg-secondary);
+      border: 2px solid var(--border);
+      border-radius: 12px;
+      padding: 1rem 1.25rem;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      display: flex;
+      align-items: flex-start;
+      gap: 1rem;
+    }
+    .option:hover { border-color: var(--accent); }
+    .option.selected { background: var(--selected-bg); border-color: var(--selected-border); }
+    .option .letter {
+      background: var(--bg-tertiary);
+      color: var(--text-secondary);
+      width: 1.75rem; height: 1.75rem;
+      border-radius: 6px;
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 600; font-size: 0.85rem; flex-shrink: 0;
+    }
+    .option.selected .letter { background: var(--accent); color: white; }
+    .option .content { flex: 1; }
+    .option .content h3 { font-size: 0.95rem; margin-bottom: 0.15rem; }
+    .option .content p { color: var(--text-secondary); font-size: 0.85rem; margin: 0; }
+
+    /* ===== CARDS (for showing designs/mockups) ===== */
+    .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1rem; }
+    .card {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .card:hover { border-color: var(--accent); transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+    .card.selected { border-color: var(--selected-border); border-width: 2px; }
+    .card-image { background: var(--bg-tertiary); aspect-ratio: 16/10; display: flex; align-items: center; justify-content: center; }
+    .card-body { padding: 1rem; }
+    .card-body h3 { margin-bottom: 0.25rem; }
+    .card-body p { color: var(--text-secondary); font-size: 0.85rem; }
+
+    /* ===== MOCKUP CONTAINER ===== */
+    .mockup {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      margin-bottom: 1.5rem;
+    }
+    .mockup-header {
+      background: var(--bg-tertiary);
+      padding: 0.5rem 1rem;
+      font-size: 0.75rem;
+      color: var(--text-secondary);
+      border-bottom: 1px solid var(--border);
+    }
+    .mockup-body { padding: 1.5rem; }
+
+    /* ===== SPLIT VIEW (side-by-side comparison) ===== */
+    .split { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
+    @media (max-width: 700px) { .split { grid-template-columns: 1fr; } }
+
+    /* ===== PROS/CONS ===== */
+    .pros-cons { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin: 1rem 0; }
+    .pros, .cons { background: var(--bg-secondary); border-radius: 8px; padding: 1rem; }
+    .pros h4 { color: var(--success); font-size: 0.85rem; margin-bottom: 0.5rem; }
+    .cons h4 { color: var(--error); font-size: 0.85rem; margin-bottom: 0.5rem; }
+    .pros ul, .cons ul { margin-left: 1.25rem; font-size: 0.85rem; color: var(--text-secondary); }
+    .pros li, .cons li { margin-bottom: 0.25rem; }
+
+    /* ===== PLACEHOLDER (for mockup areas) ===== */
+    .placeholder {
+      background: var(--bg-tertiary);
+      border: 2px dashed var(--border);
+      border-radius: 8px;
+      padding: 2rem;
+      text-align: center;
+      color: var(--text-tertiary);
+    }
+
+    /* ===== INLINE MOCKUP ELEMENTS ===== */
+    .mock-nav { background: var(--accent); color: white; padding: 0.75rem 1rem; display: flex; gap: 1.5rem; font-size: 0.9rem; }
+    .mock-sidebar { background: var(--bg-tertiary); padding: 1rem; min-width: 180px; }
+    .mock-content { padding: 1.5rem; flex: 1; }
+    .mock-button { background: var(--accent); color: white; border: none; padding: 0.5rem 1rem; border-radius: 6px; font-size: 0.85rem; }
+    .mock-input { background: var(--bg-primary); border: 1px solid var(--border); border-radius: 6px; padding: 0.5rem; width: 100%; }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <!-- BRANDING -->
+    <div class="status">Connecting…</div>
+  </div>
+
+  <div class="main">
+    <div id="frame-content">
+      <style>
+  .phones { display:flex; gap:22px; flex-wrap:wrap; justify-content:center; }
+  .ph { width:250px; height:525px; border-radius:26px; border:7px solid #111; overflow:hidden; position:relative; font-family:Roboto,'Segoe UI',system-ui,sans-serif; box-shadow:0 8px 24px rgba(0,0,0,.22); display:flex; flex-direction:column; background:#fff; }
+  .sb { height:20px; background:#182C38; color:#dfe9e6; font-size:10px; display:flex; justify-content:space-between; align-items:center; padding:0 12px; flex-shrink:0; }
+  .bar { background:#182C38; color:#fff; padding:8px 10px 10px; display:flex; align-items:center; gap:8px; font-size:15px; font-weight:500; flex-shrink:0; }
+  .av { border-radius:50%; color:#fff; display:flex; align-items:center; justify-content:center; font-weight:500; flex-shrink:0; }
+  .btn { background:#287D67; color:#fff; border-radius:22px; text-align:center; padding:11px; font-size:13.5px; font-weight:500; }
+  .btn2 { color:#287D67; text-align:center; padding:10px; font-size:13px; font-weight:500; }
+  .fld { border:1.5px solid #A4CABB; border-radius:6px; padding:10px 11px; font-size:13px; color:#81939B; position:relative; }
+  .fld label { position:absolute; top:-8px; left:9px; background:#fff; font-size:10.5px; color:#287D67; padding:0 3px; }
+  .cap { font-size:12px; text-align:center; margin-top:8px; color:var(--text-secondary,#555); max-width:250px; }
+  .sheet { position:absolute; left:0; right:0; bottom:0; background:#fff; border-radius:18px 18px 0 0; padding:10px 14px 16px; box-shadow:0 -4px 16px rgba(0,0,0,.2); }
+  .grab { width:34px; height:4px; background:#C7D3D0; border-radius:2px; margin:0 auto 10px; }
+  .srow { display:flex; align-items:center; gap:10px; padding:8px 4px; font-size:13.5px; color:#192D38; }
+  .srow.on { background:#E6F3EE; border-radius:10px; }
+  .dim { position:absolute; inset:0; background:rgba(24,44,56,.45); }
+  .li { display:flex; gap:10px; padding:9px 12px; align-items:center; border-bottom:1px solid #EEF2F1; }
+  .li .m { flex:1; min-width:0; }
+  .li b { font-size:13.5px; color:#192D38; font-weight:500; display:block; }
+  .li small { font-size:11.5px; color:#637580; }
+  .nav { height:56px; border-top:1px solid #E1E8E6; display:flex; justify-content:space-around; align-items:center; background:#F7FAF9; flex-shrink:0; font-size:10px; color:#36515C; }
+  .nav div { display:flex; flex-direction:column; align-items:center; gap:2px; }
+  .pill { width:50px; height:26px; border-radius:13px; display:flex; align-items:center; justify-content:center; font-size:14px; }
+  .on .pill { background:#D5EDE4; } .nav .on { color:#192D38; font-weight:600; }
+  .tag { font-size:9px; background:#DDEFE8; color:#184E40; border-radius:4px; padding:1px 4px; margin-left:4px; font-weight:700; }
+  .emoji { display:grid; grid-template-columns:repeat(4,1fr); gap:8px 4px; margin:14px 0; text-align:center; font-size:22px; }
+  .emoji span small { display:block; font-size:9.5px; color:#637580; }
+</style>
+
+<h2>O resto do app: login, verificação, spaces e agentes</h2>
+<p class="subtitle">Esta é a minha proposta. Diga o que mudaria em cada tela.</p>
+
+<div class="phones">
+  <div>
+    <div class="ph">
+      <div style="background:#182C38;flex:0 0 46%;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;gap:8px">
+        <div style="width:64px;height:64px;border-radius:16px;background:#203642;display:flex;align-items:center;justify-content:center;font-size:30px;color:#F4F8F6;font-weight:700">R<span style="color:#8AD3B8;font-size:18px;margin-top:14px">╲</span></div>
+        <div style="font-size:24px;font-weight:600">rimpo</div>
+        <div style="font-size:12px;color:#9fb5bc">O workspace da sua equipe</div>
+      </div>
+      <div style="padding:20px 18px;display:flex;flex-direction:column;gap:16px">
+        <div class="fld"><label>Servidor da empresa</label>matrix.syntaxum.com</div>
+        <div class="btn">Continuar</div>
+        <div style="font-size:11px;color:#637580;text-align:center">Depois você entra com o login da empresa (SSO) ou usuário e senha.</div>
+      </div>
+    </div>
+    <p class="cap"><b>1. Login.</b> Tela cheia, logo grande, um campo só. Sem rodapé com links web.</p>
+  </div>
+
+  <div>
+    <div class="ph">
+      <div class="sb"><span>16:07</span><span>100%</span></div>
+      <div class="bar"><span>←</span>Proteger este aparelho</div>
+      <div style="padding:16px;display:flex;flex-direction:column;gap:10px;flex:1">
+        <div style="font-size:15px;font-weight:600;color:#192D38">Confirme no seu outro aparelho</div>
+        <div style="font-size:12.5px;color:#637580;line-height:1.4">Abra o rimpo ou o Element no computador e aceite o pedido. Confira se os emojis são os mesmos:</div>
+        <div class="emoji"><span>🐶<small>Cão</small></span><span>🔑<small>Chave</small></span><span>🌵<small>Cacto</small></span><span>🚀<small>Foguete</small></span><span>🎸<small>Violão</small></span><span>🍄<small>Cogumelo</small></span><span>⚓<small>Âncora</small></span></div>
+        <div class="btn">Os emojis batem</div>
+        <div class="btn2">Usar chave de recuperação</div>
+      </div>
+    </div>
+    <p class="cap"><b>2. Verificação logo após o login.</b> Assim as mensagens já aparecem legíveis, em vez de "Unable to decrypt".</p>
+  </div>
+
+  <div>
+    <div class="ph">
+      <div class="sb"><span>16:07</span><span>100%</span></div>
+      <div class="bar"><span class="av" style="width:26px;height:26px;font-size:11px;background:#C2563A">S</span>Syntaxum ▴</div>
+      <div style="flex:1;position:relative">
+        <div class="li"><span class="av" style="width:38px;height:38px;background:#3B6FB6">B</span><div class="m"><b>blueteam</b><small>Marcus: deploy liberado</small></div></div>
+        <div class="li"><span class="av" style="width:38px;height:38px;background:#8A4FA8">M</span><div class="m"><b>marketing</b><small>Ana: subi as artes</small></div></div>
+        <div class="dim"></div>
+        <div class="sheet">
+          <div class="grab"></div>
+          <div style="font-size:12px;color:#637580;margin:0 4px 6px">Seus spaces</div>
+          <div class="srow on"><span class="av" style="width:30px;height:30px;font-size:12px;background:#C2563A;border-radius:8px">S</span>Syntaxum<span style="margin-left:auto;color:#287D67">✔</span></div>
+          <div class="srow"><span class="av" style="width:30px;height:30px;font-size:12px;background:#6A5BA8;border-radius:8px">C</span>Clientes<span style="margin-left:auto;font-size:11px;background:#287D67;color:#fff;border-radius:9px;padding:1px 6px">2</span></div>
+          <div class="srow"><span class="av" style="width:30px;height:30px;font-size:12px;background:#36515C;border-radius:8px">💬</span>Conversas diretas</div>
+          <div class="srow" style="color:#287D67"><span style="width:30px;text-align:center;font-size:18px">＋</span>Entrar ou criar space</div>
+        </div>
+      </div>
+    </div>
+    <p class="cap"><b>3. Trocar de space.</b> Toque no nome no topo e uma folha sobe de baixo, com os spaces e os não lidos de cada um.</p>
+  </div>
+
+  <div>
+    <div class="ph">
+      <div class="sb"><span>16:07</span><span>100%</span></div>
+      <div class="bar" style="justify-content:space-between"><span>Agentes</span><span>⌕</span></div>
+      <div style="flex:1">
+        <div class="li"><span class="av" style="width:38px;height:38px;background:#182C38;color:#8AD3B8">S</span><div class="m"><b>Scribe<span class="tag">AI</span></b><small>Resumos e notas · 3 salas</small></div></div>
+        <div class="li"><span class="av" style="width:38px;height:38px;background:#182C38;color:#8AD3B8">A</span><div class="m"><b>Agnus<span class="tag">AI</span></b><small>Suporte de TI · 1 sala</small></div></div>
+        <div style="font-size:11px;color:#637580;padding:12px 12px 4px">ATIVIDADE RECENTE</div>
+        <div class="li"><div class="m"><b style="font-size:12.5px">Scribe respondeu em #blueteam</b><small>OpenRouter · há 2 min</small></div></div>
+        <div class="li"><div class="m"><b style="font-size:12.5px">Agnus respondeu em #suporte</b><small>Anthropic · ontem</small></div></div>
+      </div>
+      <div class="nav"><div><span class="pill">💬</span>Conversas</div><div class="on"><span class="pill">✦</span>Agentes</div><div><span class="pill">🔔</span>Atividade</div></div>
+    </div>
+    <p class="cap"><b>4. Aba Agentes.</b> Os agentes que você pode chamar e o que eles fizeram por último. Tocar num agente mostra em quais salas ele está.</p>
+  </div>
+</div>
+
+    </div>
+  </div>
+
+</body>
+</html>

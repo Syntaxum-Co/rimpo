@@ -1,0 +1,191 @@
+# Android and phone redesign
+
+Status: draft for approval · 2026-12-02
+
+Unit tests use Vitest (the repo has no runner yet; Claude's call).
+
+## Why
+
+On Android, rimpo is the desktop Cinny UI squeezed into a WebView. The login is a desktop card floating at the top of an empty screen, settings open as desktop modals, the bottom bar mixes spaces, actions and settings in boxed icons without labels, the status bar stays white over a dark app, and a freshly signed-in phone greets you with a list of "Unable to decrypt" previews. People read it as a website, not an app.
+
+The goal is an app that feels like it belongs on Android, in the way WhatsApp and Telegram do: the brand color runs from the status bar into the top app bar, every screen fills the phone, the system back button does what you expect, and nothing looks like a web page. The tone is a company workspace (closer to Slack or Teams than to a consumer chat app), calm and dense, not playful.
+
+## Goals
+
+- A dedicated phone UI, designed from scratch for touch, that replaces the current mobile adaptations.
+- Android conventions throughout: top app bar, bottom navigation with labels, floating action button, bottom sheets, full-screen settings lists, ripples, slide transitions, system back, edge-to-edge with colored system bars.
+- First run that ends with readable messages: sign in, then verify this device, then the conversation list.
+- Lucide icons everywhere in the phone UI.
+- The screens and behaviors are described independently of the technology, so the same spec can guide a fully native Android app later.
+
+## Non-goals
+
+- Push notifications while the app is closed (needs a Matrix push gateway; separate project).
+- Voice and video calls on phones.
+- The native Kotlin/Compose app itself.
+- Tablet and desktop layouts. They stay as they are.
+- Chat bubbles. Messages are rows (decided).
+- A Portuguese translation. UI copy stays in English, the app's only complete locale.
+
+## Anti-goals
+
+The result fails, even if it works, if it:
+
+- shows anything that reads as a web page: underlined text links, page footers, hover-only affordances, centered desktop cards, browser-style scrollbars, `cursor: pointer` thinking;
+- looks like a generic AI-generated app: purple gradients, glassmorphism, emoji as UI icons, oversized rounded cards everywhere, decorative blobs, "Welcome back! 👋" copy, everything centered;
+- uses neon or saturated colors outside the brand palette;
+- puts technical errors in front of users ("DecryptionError", raw Matrix IDs as titles, stack-trace wording).
+
+## Constraints
+
+- Same codebase: React 18, TypeScript, folds components, vanilla-extract styles, Jotai, matrix-js-sdk 41.7, inside the Tauri 2 Android WebView. Phone UI is selected when `useScreenSizeContext() === ScreenSize.Mobile` (width ≤ 750 px), so the mobile web/PWA gets it too.
+- Icons come from `src/app/icons/index.ts`, which already maps Lucide glyphs to folds `IconSrc`. Add any missing Lucide glyphs there; don't import a second icon library.
+- Colors come from `src/colors.css.ts` and the design guide (`docs/design/rimpo-design-guide.md`). Brand petrol `#182C38`, action green `#287D67` (light) / mint `#8AD3B8` (dark), neutral graphite content in dark mode.
+- Native behavior that the WebView can't do lives in `src-tauri/android-overlay/MainActivity.kt`, copied in by `scripts/configure-android.py`. Bridges follow the existing notification bridge: `WebViewCompat.addWebMessageListener`, restricted to the bundled origin and the main frame.
+- Authorization stays on the server (Gateway and homeserver). The UI only reflects it.
+- AGPL-3.0-only, upstream attribution kept. Docs in English.
+
+## Approaches considered
+
+| Approach                                                           | Trade-off                                                                                                                                                                                                      |
+| ------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **A. New phone UI on the current engine (chosen)**                 | Reuses Matrix, E2EE and agents as they work today. Weeks, not months. Risk is polish: the WebView can betray itself in scrolling, keyboard and touch feedback, so those get explicit attention.                |
+| B. Fully native Android (Kotlin, Jetpack Compose, matrix-rust-sdk) | Most native feel and performance, but a second client to build and maintain, with E2EE, rooms and agents reimplemented. Months. Kept as a later option; this spec is written so it can serve as B's blueprint. |
+| C. Fork Element X Android                                          | Native quickly, AGPL-compatible, but another product's architecture and roadmap, with rimpo's agents and identity bolted on, and two different clients to maintain.                                            |
+
+The user chose A, with B possibly later, and asked for it to be "as native as possible, like a React Native app".
+
+## Design decisions (made with the user)
+
+1. **Home layout: workspace switcher (Slack style).** The top app bar shows the current space; tapping it opens a bottom sheet to switch. Bottom navigation has three destinations: Conversations, Agents, Activity.
+2. **Timeline: rows, not bubbles.** Every message is left-aligned with avatar, name and time, Slack style.
+3. **Login, device verification, space switcher and Agents tab** as shown in the approved mockups.
+
+The approved mockups are in `docs/design/mockups/`: `android-home.html` (option C was chosen), `android-room.html` (option B was chosen) and `android-flows.html` (all four screens approved). Open them in a browser. They fix layout, hierarchy and tone; this document wins on exact sizes, icons and copy (the mockups use emoji as placeholder icons and Portuguese placeholder text; the app uses Lucide and English).
+
+## Screens
+
+Sizes are in dp (CSS px at density 1). Type uses the system font (Roboto on Android) via the existing `--font-secondary`.
+
+### App chrome
+
+- **Status bar and top app bar:** one continuous petrol (`#182C38`) block in both themes, with light status bar icons. Top app bar height 64 dp, title 18 sp medium, icons 24 dp in 48 dp touch targets.
+- **System navigation bar:** matches the surface behind it (bottom nav color on tab screens, composer color in a room). Light or dark icons to match.
+- **Bottom navigation:** 3 items, height 64 dp + system inset. Icon on top, label under it, always visible. Active item gets a pill-shaped indicator (64 × 32 dp, `Primary.Container`) behind the icon and a semibold label. Lucide: `MessagesSquare` Conversations, `Sparkles` Agents, `Bell` Activity. Unread count badge on Conversations and Activity.
+- **FAB:** 56 dp, 16 dp corner radius, action green, Lucide `SquarePen`, bottom-right above the bottom nav. On Conversations it opens "New conversation" (sheet with: New message, New room, Join a room).
+- **Bottom sheets:** 28 dp top radius, drag handle, scrim `Other.Overlay`, dismiss by drag, scrim tap or back.
+- **Touch feedback:** a ripple on every tappable surface (expanding circle from the touch point, ~250 ms). No hover states on phones.
+- **Transitions:** pushing a screen slides it in from the right (~250 ms, standard easing) while the previous screen shifts slightly left; back reverses it. Bottom sheets slide up. Tab switches crossfade without sliding.
+- **Haptics:** light tick on long-press, on sending a message and on toggles.
+
+### 1. Sign in
+
+Full screen, no card. Top ~45% is a petrol panel with the app icon (64 dp), "rimpo" wordmark and a one-line tagline. Below, on the surface color: an outlined text field "Company server" pre-filled when `config.json` has a single `homeserverList` entry (then the field is read-only text with a "Change" action, or hidden if custom servers are disabled), and a full-width "Continue" button. Next step shows SSO buttons and/or username and password, same layout. No footer links (About, Twitter, version); the version moves to Settings › About.
+
+### 2. Protect this device (first run)
+
+Shown right after sign-in when the session isn't verified and the account has cross-signing set up. Full screen with top app bar "Protect this device". Two paths:
+
+- "Confirm on another device": starts SAS verification, shows the 7 emoji with labels in a 4-column grid, "They match" (primary) and "They don't match".
+- "Use recovery key": a text field and "Continue".
+
+A text action "Skip for now" exists but warns that encrypted messages won't be readable. If the account has no cross-signing yet, offer to set it up instead. While unverified, the conversation list shows "Encrypted message" in previews (never the decryption error) and a slim banner "Verify this device to read encrypted messages" that opens this screen.
+
+### 3. Conversations (home tab)
+
+- Top app bar: space avatar (32 dp, rounded square) + space name + chevron (`ChevronDown`), tapping opens the space switcher. Right side: search (`Search`) and your avatar (32 dp circle) which opens Profile & settings.
+- Filter chips under the bar, horizontally scrollable: All, Unread, People, Rooms. Selected chip uses `Primary.Container`.
+- List rows, 72 dp: avatar 48 dp (circle for people, 12 dp rounded square for rooms), name (16 sp, medium when unread), last message preview with sender first name ("Marcus: deploy is out"), time on the right (green when unread), unread count badge, muted icon (`BellOff`) if muted, lock (`Lock`) on encrypted rooms only in the room header, not the list. Agent accounts show a small "AI" tag next to the name.
+- Long-press a row: bottom sheet with Mark as read, Mute, Favorite, Leave.
+- Swipe is not used (keeps it predictable).
+- Scope: with a space selected, the list shows that space's rooms, including rooms in its subspaces, flattened. Direct messages have their own "Direct messages" entry in the switcher, and rooms that belong to no space go under "Other rooms". (Builder's call, flagged for review: whether DMs should also appear inside each space.)
+- Empty state: short line of text and a "Join a room" button. No illustrations.
+
+### 4. Space switcher (bottom sheet)
+
+"Your spaces" list: each space with avatar, name, unread count, check on the current one. Then "Direct messages", "Other rooms" (only if there are any), and "Join or create a space". Selection is remembered across restarts.
+
+### 5. Room
+
+- Top app bar: back (`ArrowLeft`), room avatar 36 dp, name (`# name` for rooms, person name for DMs) with a second line (member count · space name, or "online"/last seen for DMs if presence is available). Actions: agents (`Sparkles`, only when the room has agents the user may call), overflow (`EllipsisVertical`: Search in room, Pinned messages, Notifications, Room info).
+- Timeline: rows as decided. Avatar 36 dp rounded square, name semibold 14 sp in the sender's tag color, time 11 sp muted, body 15 sp. Consecutive messages from the same sender within 5 minutes collapse under one header. Day separators as small centered chips. Replies show a compact quoted line above. Reactions as small chips under the message.
+- Agent replies: the existing report card (AI tag, provider · model, "View answer") restyled as an inset card with thin border.
+- Long-press a message: haptic, the message highlights, and a bottom sheet opens with a row of quick reactions and actions (Reply, Copy, Edit/Delete for own messages, Pin, Report). No hover toolbars.
+- Composer pinned above the keyboard: attach (`Paperclip`, opens a sheet: Photo & video, Camera, File), text field with placeholder "Message #room", emoji (`Smile`), and send (`SendHorizontal`) which appears when there's text. Rounded field, 48 dp min height, grows to 5 lines.
+- Keyboard: the composer and timeline resize with the keyboard (no jump, no content hidden behind it), and the timeline stays scrolled to the bottom when it was at the bottom.
+- Room info is a pushed full screen: header with avatar and name, then grouped lists (Members, Files, Notifications, Encryption, Leave).
+
+### 6. Agents (tab)
+
+Top app bar "Agents" with search. List of agents the user can call in the current space (from `GET /v1/workspace/agents` when the Gateway is configured, otherwise the static `agents` config, which then shows no description or model): avatar, name with AI tag, one-line description and number of rooms. Below, "Recent activity": the latest agent replies in rooms the user is in ("Scribe replied in #blueteam", provider, relative time); tap opens the message in its room. Tapping an agent opens a detail screen: description, rooms where it's available, provider and model, "Ask in a room" action. Admins (Agent Manager) see an extra "Manage agents" row that opens the existing manager in a full-screen page.
+
+### 7. Activity (tab)
+
+Top app bar "Activity". Segments (chips): All, Mentions, Invites. Rows for mentions and replies (room, sender, excerpt, time) and invites (with Accept and Decline inline). Uses the existing inbox data.
+
+### 8. Profile & settings
+
+Opened from the avatar. Full-screen Android-style settings: profile header (avatar, display name, Matrix ID in muted small text), then grouped list rows with a leading Lucide icon, title and summary line, chevron for sub-screens:
+
+- Account (`User`), Notifications (`Bell`), Appearance (`Palette`: theme follows system / light / dark), Devices & security (`ShieldCheck`), Agents (admins only, `Sparkles`), About (`Info`, includes version and licenses), Sign out (`LogOut`, destructive color, confirm sheet).
+
+Each sub-screen is a pushed full screen with its own top app bar and back. Devices & security is redesigned: this device's status as one calm row ("Verified" with check, or "Not verified" with a "Verify" button that opens screen 2), other sessions as a list, and recovery key/backup as rows. No red slabs; warnings use the warning color on text and icon only.
+
+### 9. Search
+
+Pushed full screen with the search field in the top app bar, recent searches, and results grouped by room.
+
+## Agent Gateway access from the native apps
+
+Decided with the user: agents must work fully inside the Android app, so this project includes Gateway work.
+
+Today `agentManagerAvailable()` returns false under Tauri, and the client only reaches the Gateway through the same-origin proxy `/rimpo-gateway/`, which the bundled app origin (`https://tauri.localhost` on Android) can't use. The non-admin directory is per room and returns only name, Matrix ID and provider.
+
+Changes:
+
+- **Gateway URL for native builds.** `config.json` gets an absolute Gateway base URL for the workspace API (for example `agentManager.gatewayUrl`), used when the client runs inside Tauri. Web builds keep the same-origin proxy.
+- **CORS on the Gateway, allow-list only.** The workspace API (`/v1/workspace/...`) answers CORS preflight for an operator-configured list of origins (for example `RIMPO_GATEWAY_ALLOWED_ORIGINS`), defaulting to the native app origins. No wildcard, no cookies; the `Authorization` header carries the user's Matrix access token as today. The admin CLI API (`/v1/agents`) stays loopback-only and gets no CORS.
+- **Same trust model.** Every workspace request is still checked with `whoami` against the configured homeserver, and admin routes still require the operator's admin list. Allowing an origin only lets the app call the API; it grants nothing by itself. The Gateway must never log the bearer token.
+- **New user-scoped directory endpoint**, versioned, with Pydantic models: `GET /v1/workspace/agents` returns the agents the caller may call, each with `id`, `name`, `matrix_user_id`, `description`, `provider`, `model` and `room_ids` (rooms where the caller is an allowed sender, both the caller and the agent are joined, and the room is unencrypted, the same checks as the per-room directory). The client groups agents by space using its own room/space data. The per-room endpoint stays for the room button.
+- **Recent activity** on the Agents tab comes from agent report events the client already has in joined rooms; no new endpoint.
+- **Manage agents on Android** uses the existing workspace admin endpoints through the same cross-origin path, opened as a full-screen page.
+- Tests: Gateway unit tests for the new endpoint's filtering and for CORS (allowed origin, unknown origin rejected, admin CLI API never CORS-enabled); the existing Synapse integration test extended to call the new endpoint.
+- Docs: `gateway/README.md` explains the new config and origin list.
+
+## Native integration (Android)
+
+Handled in `MainActivity.kt` and small JS bridges, following the existing bridge pattern:
+
+- Edge-to-edge is already enabled. Set status bar icons to light, navigation bar color/icon style per screen via a bridge message from the UI (`{ navBar: "surface" | "nav" , dark: boolean }`), and report system insets (status bar, navigation bar, IME) to the page as CSS variables if `env(safe-area-inset-*)` isn't reliable on the target WebView versions. Builder verifies which is needed on Android 10 and 14.
+- System back: the UI owns back handling (close sheet → pop screen → switch to Conversations tab → let Android close the app). Builder confirms how Tauri 2 Android routes the back button and hooks it so the WebView history and the UI stack agree.
+- Haptics: a bridge call `haptic: "tick" | "confirm"` using `View.performHapticFeedback`.
+- Keyboard: `adjustResize` behavior so the WebView shrinks with the IME.
+- Disable WebView-only tells: overscroll glow style consistent with Android, no text selection on chrome, no tap highlight color, no long-press context menu on UI elements, no pinch zoom.
+
+## Visual rules (against the generic look)
+
+- Density of a work tool: 72 dp list rows, 4 dp spacing grid, 8–12 dp radii on controls and cards, 28 dp only on sheets. No pill buttons except the FAB-adjacent extended action if any.
+- Flat surfaces with hairline dividers (`ContainerLine`) instead of shadows; elevation only on the FAB, sheets and the top app bar when content scrolls under it.
+- Color: petrol for chrome, green/mint only for primary actions, selection and unread markers. Everything else is ink and neutrals. Username and avatar colors use the muted palette from `src/index.css`.
+- Type: system font, sentence case everywhere, no all-caps section labels except tiny group headers in settings.
+- Copy: plain and short. "Continue", not "Let's go!". No emoji in UI copy.
+- Icons: Lucide only, 1.75 stroke, 24 dp in app bars and nav, 20 dp in lists.
+
+## Rollout
+
+Every green push to `main` is published to the latest release, so a half-finished phone UI must not land there. The work happens on a feature branch, and the old mobile adaptations stay on `main` until the branch covers every screen in this document; then it merges once and the old mobile code is removed in the same change. (Claude's call.)
+
+## Testing and validation
+
+- Unit tests for the space-scoping and list-building logic (which rooms appear in which space entry, preview text for encrypted/undecryptable events).
+- Playwright smoke at a 390 × 844 viewport against Synapse (extending `tests/matrix_smoke.py`): sign in, verification screen appears for an unverified session, switch space, open a room, send a message, long-press sheet, back navigation, settings navigation.
+- On-device check on a physical Android phone and an emulator (Android 10 and 14): status/nav bar colors, insets with gesture and 3-button navigation, keyboard resize, back button through sheets and screens, haptics, light and dark themes.
+- Desktop and tablet layouts are checked unchanged at 1440 and 1000 px wide.
+
+## Left to the builder
+
+- Component structure and file layout for the phone UI (suggested: `src/app/pages/client/mobile/` with one folder per screen, shared chrome components such as `TopAppBar`, `BottomNav`, `BottomSheet`, `Ripple`, `ListRow`).
+- Whether transitions use CSS only or a small animation helper (no heavy animation library).
+- How the phone route tree maps onto the existing routes (reuse paths so deep links and notifications keep working).
+- Exact inset mechanism after testing on devices.
+- Removing the current mobile adaptations (`MobileConversations`, mobile `SidebarNav`, mobile `ClientLayout` branch) once the new UI covers them.
