@@ -230,6 +230,33 @@ with sync_playwright() as p:
             assert sum(event['type'] == 'm.room.encrypted' for event in events) >= 2
             assert not any(event['type'] == 'm.room.message' for event in events)
         else:
+            bob.goto(web + "/home/")
+            expect(bob.get_by_role("heading", name="Conversations")).to_be_visible()
+            bob.get_by_role("button", name="Rooms", exact=True).click()
+            bob.get_by_role("link", name=name, exact=False).click()
+            room_path = "/rooms/" + quote(room, safe="")
+            api(
+                f"{room_path}/send/m.room.message/{stamp}-html",
+                alice_auth["access_token"],
+                {
+                    "msgtype": "m.text",
+                    "body": "Plain fallback for formatted report",
+                    "format": "org.matrix.custom.html",
+                    "formatted_body": (
+                        "<p><strong>Formatted report</strong></p>"
+                        "<table><tbody><tr><th>Metric</th><td>Ready</td></tr></tbody></table>"
+                        "<pre><code class='language-js'>const ready = true;</code></pre>"
+                        "<iframe src='https://example.invalid'></iframe>"
+                        "<script>unsafeMatrixScript()</script>"
+                    ),
+                },
+                method="PUT",
+            )
+            expect(bob.locator("strong").get_by_text("Formatted report")).to_be_visible()
+            expect(bob.get_by_role("table").get_by_role("cell", name="Ready")).to_be_visible()
+            expect(bob.locator("code").filter(has_text="const ready = true;")).to_be_visible()
+            expect(bob.locator('iframe[src="https://example.invalid"]')).to_have_count(0)
+            expect(bob.get_by_text("unsafeMatrixScript()", exact=True)).to_have_count(0)
             alice.set_viewport_size({"width": 390, "height": 844})
             exercise_agent_request(alice, room, alice_auth, bob_auth)
             alice.set_viewport_size(test_users[0][2])

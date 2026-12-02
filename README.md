@@ -93,7 +93,9 @@ npm run typecheck
 npm run check:eslint
 ```
 
-The development server uses port 1420. For native development, install the [Tauri 2 prerequisites](https://v2.tauri.app/start/prerequisites/) and run `npm run tauri -- dev`. For Android, run `npm run tauri -- android init` before `npm run tauri -- android dev`.
+The development server uses port 1420. For native development, install the [Tauri 2 prerequisites](https://v2.tauri.app/start/prerequisites/) and run `npm run tauri -- dev`. For Android, run `npm run tauri -- android init`, then `python3 scripts/configure-android.py` to install the Rimpo activity, manifest permission and icons. Run `npm run tauri -- android build --debug --apk` for a device test with bundled assets.
+
+On Android, open **Settings → Notifications → Enable** to request the OS permission. Rimpo posts local notifications while the Matrix client is running and receiving events. Delivery after Android suspends or closes Rimpo requires a Matrix push gateway and an Android push transport. The native notification bridge is scoped to the packaged app origin.
 
 See the [architecture](ARCHITECTURE.md), [design guide](docs/design/rimpo-design-guide.md), and [roadmap](ROADMAP.md).
 

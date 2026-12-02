@@ -383,6 +383,14 @@ export const getReactCustomHtmlParser = (
           );
         }
 
+        if (name === 'table') {
+          return (
+            <div className={css.TableScroll}>
+              <table>{domToReact(children, opts)}</table>
+            </div>
+          );
+        }
+
         if (name === 'pre') {
           return <CodeBlock opts={opts}>{children}</CodeBlock>;
         }

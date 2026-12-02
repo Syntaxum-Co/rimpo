@@ -164,6 +164,7 @@ jobs:
           rustup target add aarch64-linux-android armv7-linux-androideabi i686-linux-android x86_64-linux-android
       - run: npm ci
       - run: npm run tauri -- android init --ci
+      - run: python3 scripts/configure-android.py
       - name: Build the debug-signed APK
         run: npm run tauri -- android build --ci --debug --apk
       - name: Build the release AAB

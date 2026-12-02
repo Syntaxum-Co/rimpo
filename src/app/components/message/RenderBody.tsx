@@ -21,11 +21,11 @@ export function RenderBody({
   htmlReactParserOptions,
   linkifyOpts,
 }: RenderBodyProps) {
-  if (body === '') <MessageEmptyContent />;
   if (customBody) {
-    if (customBody === '') <MessageEmptyContent />;
-    return parse(sanitizeCustomHtml(customBody), htmlReactParserOptions);
+    const sanitized = sanitizeCustomHtml(customBody);
+    if (sanitized.trim()) return parse(sanitized, htmlReactParserOptions);
   }
+  if (body === '') return <MessageEmptyContent />;
   return (
     <Linkify options={linkifyOpts}>
       {highlightRegex

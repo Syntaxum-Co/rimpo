@@ -9,6 +9,7 @@ import rimpoUnreadLogo from '../../../../public/rimpo-icon-unread.svg';
 import rimpoHighlightLogo from '../../../../public/rimpo-icon-highlight.svg';
 import NotificationSound from '../../../../public/sound/notification.ogg';
 import InviteSound from '../../../../public/sound/invite.ogg';
+import { androidNotificationBridge } from '../../utils/androidNotifications';
 import { notificationPermission, setFavicon } from '../../utils/dom';
 import { useSetting } from '../../state/hooks/settings';
 import { settingsAtom } from '../../state/settings';
@@ -111,8 +112,10 @@ function InviteNotifications() {
 
   useEffect(() => {
     if (invites.length > perviousInviteLen && mx.getSyncState() === 'SYNCING') {
-      if (showNotifications && notificationPermission('granted')) {
-        notify(invites.length - perviousInviteLen);
+      if (showNotifications) {
+        const bridge = androidNotificationBridge();
+        if (bridge) bridge.postMessage('invite');
+        else if (notificationPermission('granted')) notify(invites.length - perviousInviteLen);
       }
 
       if (notificationSound) {
@@ -213,7 +216,9 @@ function MessageNotifications() {
         return;
       }
 
-      if (showNotifications && notificationPermission('granted')) {
+      const bridge = androidNotificationBridge();
+      if (showNotifications && bridge) bridge.postMessage('message');
+      if (showNotifications && !bridge && notificationPermission('granted')) {
         const avatarMxc =
           room.getAvatarFallbackMember()?.getMxcAvatarUrl() ?? room.getMxcAvatarUrl();
         notify({

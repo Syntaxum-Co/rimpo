@@ -1,4 +1,4 @@
-import { style } from '@vanilla-extract/css';
+import { globalStyle, style } from '@vanilla-extract/css';
 import { recipe } from '@vanilla-extract/recipes';
 import { color, config, DefaultReset, toRem } from 'folds';
 import { ContainerColor } from './ContainerColor.css';
@@ -259,3 +259,11 @@ export const highlightText = style([
     color: 'black',
   },
 ]);
+
+export const TableScroll = style([MarginSpaced, { maxWidth: '100%', overflowX: 'auto' }]);
+globalStyle(`${TableScroll} > table`, { borderCollapse: 'collapse' });
+globalStyle(`${TableScroll} td, ${TableScroll} th`, {
+  border: `1px solid ${color.SurfaceVariant.ContainerLine}`,
+  padding: `${config.space.S100} ${config.space.S200}`,
+});
+globalStyle(`${TableScroll} th`, { backgroundColor: color.SurfaceVariant.Container });

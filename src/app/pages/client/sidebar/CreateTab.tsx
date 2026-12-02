@@ -17,7 +17,7 @@ import { useCreateSelected } from '../../../hooks/router/useCreateSelected';
 import { JoinAddressPrompt } from '../../../components/join-address-prompt';
 import { _RoomSearchParams } from '../../paths';
 
-export function CreateTab() {
+export function CreateTab({ mobile = false }: { mobile?: boolean }) {
   const createSelected = useCreateSelected();
 
   const navigate = useNavigate();
@@ -44,8 +44,8 @@ export function CreateTab() {
         {(triggerRef) => (
           <PopOut
             anchor={menuCords}
-            position="Right"
-            align="Center"
+            position={mobile ? 'Top' : 'Right'}
+            align={mobile ? 'End' : 'Center'}
             content={
               <FocusTrap
                 focusTrapOptions={{

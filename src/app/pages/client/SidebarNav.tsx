@@ -1,5 +1,6 @@
 import React, { useRef } from 'react';
-import { Scroll } from 'folds';
+import { Icon, IconButton, Icons, Scroll } from 'folds';
+import { Link } from 'react-router-dom';
 import { workspaceNavTheme } from '../../../colors.css';
 import rimpoIcon from '../../../../public/rimpo-icon.svg';
 
@@ -20,10 +21,34 @@ import {
   SearchTab,
 } from './sidebar';
 import { CreateTab } from './sidebar/CreateTab';
+import { ScreenSize, useScreenSizeContext } from '../../hooks/useScreenSize';
+import { getHomeCreatePath } from '../pathUtils';
+import { MobileBar, MobileActions, MobileSpaces } from './home/mobile.css';
 
 export function SidebarNav() {
   const scrollRef = useRef<HTMLDivElement>(null);
 
+  const mobile = useScreenSizeContext() === ScreenSize.Mobile;
+  if (mobile) {
+    return (
+      <nav aria-label="Workspace navigation" className={MobileBar}>
+        <div ref={scrollRef} className={MobileSpaces}>
+          <SpaceTabs scrollRef={scrollRef} />
+          <CreateTab mobile />
+        </div>
+        <div className={MobileActions}>
+          <HomeTab />
+          <ExploreTab />
+          <InboxTab />
+          <UnverifiedTab />
+          <SettingsTab />
+          <IconButton as={Link} to={getHomeCreatePath()} variant="Primary" aria-label="Create room">
+            <Icon src={Icons.Plus} />
+          </IconButton>
+        </div>
+      </nav>
+    );
+  }
   return (
     <Sidebar as="nav" aria-label="Workspace navigation" className={workspaceNavTheme}>
       <SidebarContent

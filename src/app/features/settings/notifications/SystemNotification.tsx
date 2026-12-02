@@ -1,4 +1,4 @@
-import React, { useCallback } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { Box, Text, Switch, Button, color, Spinner } from 'folds';
 import { IPusherRequest } from 'matrix-js-sdk';
 import { SequenceCard } from '../../../components/sequence-card';
@@ -10,6 +10,11 @@ import { getNotificationState, usePermissionState } from '../../../hooks/usePerm
 import { useEmailNotifications } from '../../../hooks/useEmailNotifications';
 import { AsyncStatus, useAsyncCallback } from '../../../hooks/useAsyncCallback';
 import { useMatrixClient } from '../../../hooks/useMatrixClient';
+
+import {
+  androidNotificationBridge,
+  AndroidNotificationPermission,
+} from '../../../utils/androidNotifications';
 
 function EmailNotification() {
   const mx = useMatrixClient();
@@ -85,7 +90,24 @@ function EmailNotification() {
 }
 
 export function SystemNotification() {
-  const notifPermission = usePermissionState('notifications', getNotificationState());
+  const webPermission = usePermissionState('notifications', getNotificationState());
+  const bridge = androidNotificationBridge();
+  const [androidPermission, setAndroidPermission] = useState<AndroidNotificationPermission>();
+  const notifPermission = bridge ? androidPermission : webPermission;
+
+  useEffect(() => {
+    if (!bridge) return undefined;
+    const refresh = () => bridge.postMessage('state');
+    bridge.onmessage = ({ data }) => {
+      if (data === 'prompt' || data === 'granted' || data === 'denied') setAndroidPermission(data);
+    };
+    refresh();
+    window.addEventListener('focus', refresh);
+    return () => {
+      window.removeEventListener('focus', refresh);
+      bridge.onmessage = null;
+    };
+  }, [bridge]);
   const [showNotifications, setShowNotifications] = useSetting(settingsAtom, 'showNotifications');
   const [isNotificationSounds, setIsNotificationSounds] = useSetting(
     settingsAtom,
@@ -93,7 +115,8 @@ export function SystemNotification() {
   );
 
   const requestNotificationPermission = () => {
-    window.Notification.requestPermission();
+    if (bridge) bridge.postMessage('request');
+    else window.Notification.requestPermission();
   };
 
   return (
@@ -106,16 +129,20 @@ export function SystemNotification() {
         gap="400"
       >
         <SettingTile
-          title="Desktop Notifications"
+          title={bridge ? 'Android Notifications' : 'Desktop Notifications'}
           description={
             notifPermission === 'denied' ? (
               <Text as="span" style={{ color: color.Critical.Main }} size="T200">
-                {'Notification' in window
-                  ? 'Notification permission is blocked. Please allow notification permission from browser address bar.'
-                  : 'Notifications are not supported by the system.'}
+                {bridge
+                  ? 'Allow Rimpo notifications in Android settings.'
+                  : 'Notification permission is unavailable. Check your browser settings.'}
               </Text>
             ) : (
-              <span>Show desktop notifications when message arrive.</span>
+              <span>
+                {bridge
+                  ? 'Show notifications while Rimpo is connected to Matrix.'
+                  : 'Show desktop notifications when messages arrive.'}
+              </span>
             )
           }
           after={
