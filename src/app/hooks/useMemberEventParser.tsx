@@ -1,6 +1,7 @@
 import React, { ReactNode } from 'react';
-import { IconSrc, Icons } from 'folds';
+import { IconSrc } from 'folds';
 import { MatrixEvent } from 'matrix-js-sdk';
+import { Icons } from '../icons';
 import { IMemberContent, Membership } from '../../types/matrix/room';
 import { getMxIdLocalPart } from '../utils/matrix';
 import { isMembershipChanged } from '../utils/room';

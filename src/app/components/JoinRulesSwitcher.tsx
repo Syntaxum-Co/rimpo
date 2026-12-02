@@ -5,7 +5,6 @@ import {
   MenuItem,
   Text,
   Icon,
-  Icons,
   IconSrc,
   RectCords,
   PopOut,
@@ -15,6 +14,7 @@ import {
 } from 'folds';
 import { JoinRule } from 'matrix-js-sdk';
 import FocusTrap from 'focus-trap-react';
+import { Icons } from '../icons';
 import { stopPropagation } from '../utils/keyboard';
 import { getRoomIconSrc } from '../utils/room';
 

@@ -11,7 +11,6 @@ import {
   Text,
   IconButton,
   Icon,
-  Icons,
   Input,
   Avatar,
   Button,
@@ -25,6 +24,7 @@ import {
   Spinner,
 } from 'folds';
 import FocusTrap from 'focus-trap-react';
+import { Icons } from '../../../icons';
 import { SequenceCard } from '../../../components/sequence-card';
 import { SequenceCardStyle } from '../styles.css';
 import { SettingTile } from '../../../components/setting-tile';

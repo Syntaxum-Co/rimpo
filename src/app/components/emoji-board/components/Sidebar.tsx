@@ -10,9 +10,9 @@ import {
   IconButton,
   Icon,
   IconSrc,
-  Icons,
 } from 'folds';
 import classNames from 'classnames';
+import { Icons } from '../../../icons';
 import * as css from './styles.css';
 
 export function Sidebar({ children }: { children: ReactNode }) {

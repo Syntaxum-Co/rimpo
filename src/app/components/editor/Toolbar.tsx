@@ -5,7 +5,6 @@ import {
   config,
   Icon,
   IconButton,
-  Icons,
   IconSrc,
   Line,
   Menu,
@@ -19,6 +18,7 @@ import {
 } from 'folds';
 import React, { MouseEventHandler, ReactNode, useState } from 'react';
 import { ReactEditor, useSlate } from 'slate-react';
+import { Icons } from '../../icons';
 import {
   headingLevel,
   isAnyMarkActive,

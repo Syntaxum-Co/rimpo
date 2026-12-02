@@ -37,7 +37,6 @@ import {
   Chip,
   ContainerColor,
   Icon,
-  Icons,
   Line,
   Scroll,
   Text,
@@ -49,6 +48,7 @@ import {
 import { isKeyHotkey } from 'is-hotkey';
 import { Opts as LinkifyOpts } from 'linkifyjs';
 import { useTranslation } from 'react-i18next';
+import { Icons } from '../../icons';
 import { eventWithShortcode, factoryEventSentBy, getMxIdLocalPart } from '../../utils/matrix';
 import { useMatrixClient } from '../../hooks/useMatrixClient';
 import { useVirtualPaginator, ItemRange } from '../../hooks/useVirtualPaginator';

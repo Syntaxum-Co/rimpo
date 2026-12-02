@@ -1,5 +1,6 @@
 import React from 'react';
-import { Box, toRem, config, Icons, Icon, Text } from 'folds';
+import { Box, toRem, config, Icon, Text } from 'folds';
+import { Icons } from '../../../icons';
 
 export function NoStickerPacks() {
   return (

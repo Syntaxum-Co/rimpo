@@ -7,7 +7,8 @@ import {
 import { autoScrollForElements } from '@atlaskit/pragmatic-drag-and-drop-auto-scroll/element';
 import { combine } from '@atlaskit/pragmatic-drag-and-drop/combine';
 import classNames from 'classnames';
-import { Box, Icon, Icons, as } from 'folds';
+import { Box, Icon, as } from 'folds';
+import { Icons } from '../../icons';
 import { HierarchyItem } from '../../hooks/useSpaceHierarchy';
 import * as css from './DnD.css';
 

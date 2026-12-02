@@ -1,8 +1,9 @@
 import React, { useEffect, useReducer, useState } from 'react';
 import { useAtomValue } from 'jotai';
-import { Avatar, Box, Button, Icon, Icons, Scroll, Text } from 'folds';
+import { Avatar, Box, Button, Icon, Scroll, Text } from 'folds';
 import { JoinRule, Room, RoomEvent, RoomState, RoomStateEvent } from 'matrix-js-sdk';
 import { Link, useNavigate } from 'react-router-dom';
+import { Icons } from '../../../icons';
 import { JoinAddressPrompt } from '../../../components/join-address-prompt';
 import { RoomAvatar } from '../../../components/room-avatar';
 import { useMatrixClient } from '../../../hooks/useMatrixClient';

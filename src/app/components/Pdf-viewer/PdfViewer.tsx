@@ -9,7 +9,6 @@ import {
   Header,
   Icon,
   IconButton,
-  Icons,
   Input,
   Menu,
   PopOut,
@@ -22,6 +21,7 @@ import {
 } from 'folds';
 import FocusTrap from 'focus-trap-react';
 import FileSaver from 'file-saver';
+import { Icons } from '../../icons';
 import * as css from './PdfViewer.css';
 import { AsyncStatus } from '../../hooks/useAsyncCallback';
 import { useZoom } from '../../hooks/useZoom';

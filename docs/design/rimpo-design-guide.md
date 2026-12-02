@@ -33,6 +33,8 @@ The dark sidebar stays the same in both themes. In dark mode the conversation si
 
 Username and room avatar colors come from eight muted hues (`--mx-uc-1` to `--mx-uc-8` in `src/index.css`). Keep their saturation around 40–60% so they sit with petrol and mint, and keep at least 4.5:1 contrast against the timeline in both themes.
 
+Icons come from [Lucide](https://lucide.dev) (ISC license), wrapped in `src/app/icons`. That module exports an `Icons` object with the same names as folds, so components keep using folds' `<Icon>` for size and color. Strokes are 1.75; an icon marked `filled` (active tab, selected item) gets a 2.25 stroke, because Lucide has no filled variants. Rooms and spaces with a join rule show a small globe or lock badge in the corner. Import `Icons` from that module, not from folds, and add new icons there.
+
 Typography: system sans or Noto Sans. Body 14–15 px, section headers 13 px, room title 20–22 px. Use a 4 px spacing scale, 6–10 px radius for controls, 8–12 px for cards. Prefer thin borders over heavy shadows. Provide accessible focus styles and test contrast.
 
 ## Desktop layout

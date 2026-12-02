@@ -10,7 +10,6 @@ import {
   config,
   Dialog,
   Icon,
-  Icons,
   Overlay,
   OverlayBackdrop,
   OverlayCenter,
@@ -26,6 +25,7 @@ import {
 } from 'matrix-js-sdk';
 import { IRTCNotificationContent, RTCNotificationType } from 'matrix-js-sdk/lib/matrixrtc/types';
 import { CryptoBackend } from 'matrix-js-sdk/lib/common-crypto/CryptoBackend';
+import { Icons } from '../icons';
 import {
   CallEmbedContextProvider,
   CallEmbedRefContextProvider,

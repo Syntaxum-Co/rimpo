@@ -1,6 +1,7 @@
 import React, { useRef } from 'react';
-import { Icon, IconButton, Icons, Scroll } from 'folds';
+import { Icon, IconButton, Scroll } from 'folds';
 import { Link, useMatch } from 'react-router-dom';
+import { Icons } from '../../icons';
 import { workspaceNavTheme } from '../../../colors.css';
 import rimpoIcon from '../../../../public/rimpo-icon.svg';
 

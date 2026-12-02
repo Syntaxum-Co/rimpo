@@ -13,7 +13,6 @@ import {
   Button,
   Icon,
   IconButton,
-  Icons,
   Line,
   Menu,
   MenuItem,
@@ -29,6 +28,7 @@ import { useVirtualizer } from '@tanstack/react-virtual';
 import { JoinRule, Room } from 'matrix-js-sdk';
 import { RoomJoinRulesEventContent } from 'matrix-js-sdk/lib/types';
 import FocusTrap from 'focus-trap-react';
+import { Icons } from '../../../icons';
 import { useMatrixClient } from '../../../hooks/useMatrixClient';
 import { mDirectAtom } from '../../../state/mDirectList';
 import {

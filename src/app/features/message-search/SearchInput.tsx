@@ -1,5 +1,6 @@
 import React, { FormEventHandler, RefObject } from 'react';
-import { Box, Text, Input, Icon, Icons, Spinner, Chip, config } from 'folds';
+import { Box, Text, Input, Icon, Spinner, Chip, config } from 'folds';
+import { Icons } from '../../icons';
 
 type SearchProps = {
   active?: boolean;

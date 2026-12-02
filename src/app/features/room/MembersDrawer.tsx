@@ -14,7 +14,6 @@ import {
   Header,
   Icon,
   IconButton,
-  Icons,
   Input,
   MenuItem,
   PopOut,
@@ -29,6 +28,7 @@ import {
 import { MatrixClient, Room, RoomMember } from 'matrix-js-sdk';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import classNames from 'classnames';
+import { Icons } from '../../icons';
 
 import * as css from './MembersDrawer.css';
 import { useMatrixClient } from '../../hooks/useMatrixClient';

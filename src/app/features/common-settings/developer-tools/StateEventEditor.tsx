@@ -3,7 +3,6 @@ import {
   Box,
   Text,
   Icon,
-  Icons,
   IconButton,
   Chip,
   Scroll,
@@ -14,6 +13,7 @@ import {
   Button,
 } from 'folds';
 import { MatrixError } from 'matrix-js-sdk';
+import { Icons } from '../../../icons';
 import { Page, PageHeader } from '../../../components/page';
 import { SequenceCard } from '../../../components/sequence-card';
 import { TextViewerContent } from '../../../components/text-viewer';

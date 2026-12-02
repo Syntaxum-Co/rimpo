@@ -1,6 +1,7 @@
 import React, { CSSProperties, ReactNode } from 'react';
-import { Box, Chip, Icon, Icons, Text, toRem } from 'folds';
+import { Box, Chip, Icon, Text, toRem } from 'folds';
 import { IContent } from 'matrix-js-sdk';
+import { Icons } from '../../icons';
 import { JUMBO_EMOJI_REG, URL_REG } from '../../utils/regex';
 import { trimReplyFromBody } from '../../utils/room';
 import { MessageTextBody } from './layout';

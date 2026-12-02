@@ -6,7 +6,6 @@ import {
   Button,
   Icon,
   IconButton,
-  Icons,
   Menu,
   MenuItem,
   PopOut,
@@ -18,6 +17,7 @@ import {
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { useAtom, useAtomValue } from 'jotai';
 import FocusTrap from 'focus-trap-react';
+import { Icons } from '../../../icons';
 import { factoryRoomIdByActivity, factoryRoomIdByAtoZ } from '../../../utils/sort';
 import {
   NavButton,

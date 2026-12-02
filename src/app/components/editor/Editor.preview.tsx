@@ -4,13 +4,13 @@ import {
   config,
   Icon,
   IconButton,
-  Icons,
   Line,
   Modal,
   Overlay,
   OverlayBackdrop,
   OverlayCenter,
 } from 'folds';
+import { Icons } from '../../icons';
 
 import { CustomEditor, useEditor } from './Editor';
 import { Toolbar } from './Toolbar';

@@ -1,4 +1,4 @@
-import { IconName, IconSrc } from 'folds';
+import { IconSrc } from 'folds';
 
 import {
   EventTimeline,
@@ -18,6 +18,7 @@ import {
   RoomMember,
 } from 'matrix-js-sdk';
 import { CryptoBackend } from 'matrix-js-sdk/lib/common-crypto/CryptoBackend';
+import { IconName } from '../icons';
 import { AccountDataEvent } from '../../types/matrix/accountData';
 import {
   IRoomCreateContent,

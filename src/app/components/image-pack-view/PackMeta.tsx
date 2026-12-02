@@ -7,12 +7,12 @@ import {
   AvatarFallback,
   Button,
   Icon,
-  Icons,
   Input,
   TextArea,
   Chip,
 } from 'folds';
 import Linkify from 'linkify-react';
+import { Icons } from '../../icons';
 import { mxcUrlToHttp } from '../../utils/matrix';
 import { useMatrixClient } from '../../hooks/useMatrixClient';
 import { nameInitials } from '../../utils/common';

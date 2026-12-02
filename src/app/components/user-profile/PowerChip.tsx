@@ -7,7 +7,6 @@ import {
   Header,
   Icon,
   IconButton,
-  Icons,
   Line,
   Menu,
   MenuItem,
@@ -23,6 +22,7 @@ import {
 import React, { MouseEventHandler, useCallback, useState } from 'react';
 import FocusTrap from 'focus-trap-react';
 import { isKeyHotkey } from 'is-hotkey';
+import { Icons } from '../../icons';
 import { useMatrixClient } from '../../hooks/useMatrixClient';
 import { useMediaAuthentication } from '../../hooks/useMediaAuthentication';
 import { PowerColorBadge, PowerIcon } from '../power';

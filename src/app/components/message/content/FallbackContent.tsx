@@ -1,5 +1,6 @@
-import { Box, Icon, Icons, Text, as, color, config } from 'folds';
+import { Box, Icon, Text, as, color, config } from 'folds';
 import React from 'react';
+import { Icons } from '../../../icons';
 
 const warningStyle = { color: color.Warning.Main, opacity: config.opacity.P300 };
 const criticalStyle = { color: color.Critical.Main, opacity: config.opacity.P300 };

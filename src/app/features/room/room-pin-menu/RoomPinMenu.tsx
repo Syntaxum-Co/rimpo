@@ -11,7 +11,6 @@ import {
   Header,
   Icon,
   IconButton,
-  Icons,
   Menu,
   Scroll,
   Spinner,
@@ -21,6 +20,7 @@ import {
 import { Opts as LinkifyOpts } from 'linkifyjs';
 import { HTMLReactParserOptions } from 'html-react-parser';
 import { useVirtualizer } from '@tanstack/react-virtual';
+import { Icons } from '../../../icons';
 import { useRoomPinnedEvents } from '../../../hooks/useRoomPinnedEvents';
 import * as css from './RoomPinMenu.css';
 import { SequenceCard } from '../../../components/sequence-card';

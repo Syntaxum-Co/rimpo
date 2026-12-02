@@ -5,7 +5,6 @@ import {
   Dialog,
   Icon,
   IconButton,
-  Icons,
   Menu,
   MenuItem,
   PopOut,
@@ -16,6 +15,7 @@ import {
 import { HttpApiEvent, HttpApiEventHandlerMap, MatrixClient } from 'matrix-js-sdk';
 import FocusTrap from 'focus-trap-react';
 import React, { MouseEventHandler, ReactNode, useCallback, useEffect, useState } from 'react';
+import { Icons } from '../../icons';
 import {
   clearCacheAndReload,
   clearLoginData,

@@ -5,7 +5,6 @@ import {
   Box,
   Chip,
   Icon,
-  Icons,
   Line,
   Overlay,
   OverlayBackdrop,
@@ -21,6 +20,7 @@ import {
 import FocusTrap from 'focus-trap-react';
 import { JoinRule, MatrixError, Room } from 'matrix-js-sdk';
 import { IHierarchyRoom } from 'matrix-js-sdk/lib/@types/spaces';
+import { Icons } from '../../icons';
 import { RoomAvatar, RoomIcon } from '../../components/room-avatar';
 import { SequenceCard } from '../../components/sequence-card';
 import { useMatrixClient } from '../../hooks/useMatrixClient';

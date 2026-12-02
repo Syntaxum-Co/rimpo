@@ -1,6 +1,7 @@
 import { Room } from 'matrix-js-sdk';
 import React from 'react';
-import { Box, Icon, Icons, Text } from 'folds';
+import { Box, Icon, Text } from 'folds';
+import { Icons } from '../../icons';
 import { getMemberDisplayName } from '../../utils/room';
 import { getMxIdLocalPart } from '../../utils/matrix';
 

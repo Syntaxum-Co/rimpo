@@ -6,7 +6,6 @@ import {
   Chip,
   config,
   Icon,
-  Icons,
   Menu,
   MenuItem,
   PopOut,
@@ -18,6 +17,7 @@ import {
 import { CallMembership } from 'matrix-js-sdk/lib/matrixrtc/CallMembership';
 import FocusTrap from 'focus-trap-react';
 import { Room } from 'matrix-js-sdk';
+import { Icons } from '../../icons';
 import * as css from './styles.css';
 import { stopPropagation } from '../../utils/keyboard';
 import { getMemberAvatarMxc, getMemberDisplayName } from '../../utils/room';

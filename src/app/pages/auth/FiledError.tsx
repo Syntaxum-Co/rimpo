@@ -1,5 +1,6 @@
 import React from 'react';
-import { Box, Icon, Icons, color, Text } from 'folds';
+import { Box, Icon, color, Text } from 'folds';
+import { Icons } from '../../icons';
 
 export function FieldError({ message }: { message: string }) {
   return (

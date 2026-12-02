@@ -8,13 +8,13 @@ import {
   color,
   config,
   Icon,
-  Icons,
   Input,
   Spinner,
   Text,
   toRem,
 } from 'folds';
 import { MatrixError } from 'matrix-js-sdk';
+import { Icons } from '../../../icons';
 import { SettingTile } from '../../../components/setting-tile';
 import { SequenceCard } from '../../../components/sequence-card';
 import { SequenceCardStyle } from '../../room-settings/styles.css';

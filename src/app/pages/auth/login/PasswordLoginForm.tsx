@@ -5,7 +5,6 @@ import {
   Header,
   Icon,
   IconButton,
-  Icons,
   Input,
   Menu,
   Overlay,
@@ -20,6 +19,7 @@ import {
 import FocusTrap from 'focus-trap-react';
 import { Link } from 'react-router-dom';
 import { MatrixError } from 'matrix-js-sdk';
+import { Icons } from '../../../icons';
 import { getMxIdLocalPart, getMxIdServer, isUserId } from '../../../utils/matrix';
 import { EMAIL_REGEX } from '../../../utils/regex';
 import { useAutoDiscoveryInfo } from '../../../hooks/useAutoDiscoveryInfo';

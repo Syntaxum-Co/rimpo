@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
-import { IconSrc, Icons } from 'folds';
+import { IconSrc } from 'folds';
+import { Icons } from '../../icons';
 
 import { EmojiGroupId } from '../../plugins/emoji';
 

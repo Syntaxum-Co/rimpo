@@ -7,7 +7,6 @@ import {
   Dialog,
   Icon,
   IconButton,
-  Icons,
   Overlay,
   OverlayBackdrop,
   OverlayCenter,
@@ -16,6 +15,7 @@ import {
   color,
   config,
 } from 'folds';
+import { Icons } from '../../icons';
 import { Membership, StateEvent } from '../../../types/matrix/room';
 import { useAlive } from '../../hooks/useAlive';
 import { useRoomAgentDirectory } from './RoomAgentDirectory';

@@ -4,7 +4,6 @@ import {
   Text,
   IconButton,
   Icon,
-  Icons,
   Scroll,
   Switch,
   Button,
@@ -12,6 +11,7 @@ import {
   config,
   color,
 } from 'folds';
+import { Icons } from '../../../icons';
 import { Page, PageContent, PageHeader } from '../../../components/page';
 import { SequenceCard } from '../../../components/sequence-card';
 import { SequenceCardStyle } from '../styles.css';

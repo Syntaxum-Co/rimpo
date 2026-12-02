@@ -1,5 +1,6 @@
 import React from 'react';
-import { Box, Button, Icon, Icons, Text, config, toRem } from 'folds';
+import { Box, Button, Icon, Text, config, toRem } from 'folds';
+import { Icons } from '../../icons';
 import { Page, PageHero, PageHeroSection } from '../../components/page';
 import { clientVersion } from '../../clientVersion';
 import rimpoLogo from '../../../../public/rimpo-icon.svg';

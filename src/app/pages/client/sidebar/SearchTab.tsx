@@ -1,6 +1,7 @@
 import React from 'react';
-import { Icon, Icons } from 'folds';
+import { Icon } from 'folds';
 import { useAtom } from 'jotai';
+import { Icons } from '../../../icons';
 import { SidebarAvatar, SidebarItem, SidebarItemTooltip } from '../../../components/sidebar';
 import { searchModalAtom } from '../../../state/searchModal';
 

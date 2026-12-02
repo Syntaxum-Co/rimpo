@@ -3,7 +3,6 @@ import {
   Box,
   Button,
   Icon,
-  Icons,
   Modal,
   Overlay,
   OverlayBackdrop,
@@ -17,6 +16,7 @@ import {
 import FileSaver from 'file-saver';
 import { EncryptedAttachmentInfo } from 'browser-encrypt-attachment';
 import FocusTrap from 'focus-trap-react';
+import { Icons } from '../../../icons';
 import { IFileInfo } from '../../../../types/matrix/common';
 import { AsyncStatus, useAsyncCallback } from '../../../hooks/useAsyncCallback';
 import { useMatrixClient } from '../../../hooks/useMatrixClient';

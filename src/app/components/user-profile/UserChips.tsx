@@ -12,7 +12,6 @@ import {
   Line,
   Chip,
   Icon,
-  Icons,
   RectCords,
   Spinner,
   toRem,
@@ -20,6 +19,7 @@ import {
   Scroll,
   Avatar,
 } from 'folds';
+import { Icons } from '../../icons';
 import { useMatrixClient } from '../../hooks/useMatrixClient';
 import { getMxIdServer } from '../../utils/matrix';
 import { useCloseUserRoomProfile } from '../../state/hooks/userRoomProfile';

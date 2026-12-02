@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Badge, color, Icon, Icons, Text } from 'folds';
+import { Badge, color, Icon, Text } from 'folds';
+import { Icons } from '../../../icons';
 import {
   SidebarAvatar,
   SidebarItem,

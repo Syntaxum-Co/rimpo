@@ -1,8 +1,9 @@
 import React, { useEffect, useReducer, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Avatar, Icon, IconButton, Icons } from 'folds';
+import { Avatar, Icon, IconButton } from 'folds';
 import { useAtomValue } from 'jotai';
 import { EventType, MatrixEventEvent, RoomEvent, RelationType } from 'matrix-js-sdk';
+import { Icons } from '../../../icons';
 import { useMatrixClient } from '../../../hooks/useMatrixClient';
 import { useMediaAuthentication } from '../../../hooks/useMediaAuthentication';
 import { mDirectAtom } from '../../../state/mDirectList';

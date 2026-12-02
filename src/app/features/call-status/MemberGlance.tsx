@@ -1,7 +1,8 @@
-import { Box, config, Icon, Icons, Text } from 'folds';
+import { Box, config, Icon, Text } from 'folds';
 import { CallMembership } from 'matrix-js-sdk/lib/matrixrtc/CallMembership';
 import React from 'react';
 import { Room } from 'matrix-js-sdk';
+import { Icons } from '../../icons';
 import { UserAvatar } from '../../components/user-avatar';
 import { getMemberAvatarMxc, getMemberDisplayName } from '../../utils/room';
 import { getMxIdLocalPart, mxcUrlToHttp } from '../../utils/matrix';

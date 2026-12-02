@@ -4,7 +4,6 @@ import {
   Box,
   config,
   Icon,
-  Icons,
   Input,
   Line,
   MenuItem,
@@ -28,6 +27,7 @@ import React, {
 import { isKeyHotkey } from 'is-hotkey';
 import { useAtom, useAtomValue } from 'jotai';
 import { Room } from 'matrix-js-sdk';
+import { Icons } from '../../icons';
 import { useDirects, useOrphanSpaces, useRooms, useSpaces } from '../../state/hooks/roomList';
 import { useMatrixClient } from '../../hooks/useMatrixClient';
 import { mDirectAtom } from '../../state/mDirectList';

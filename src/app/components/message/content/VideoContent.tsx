@@ -1,20 +1,9 @@
 import React, { ReactNode, useCallback, useEffect, useState } from 'react';
-import {
-  Badge,
-  Box,
-  Button,
-  Chip,
-  Icon,
-  Icons,
-  Spinner,
-  Text,
-  Tooltip,
-  TooltipProvider,
-  as,
-} from 'folds';
+import { Badge, Box, Button, Chip, Icon, Spinner, Text, Tooltip, TooltipProvider, as } from 'folds';
 import classNames from 'classnames';
 import { BlurhashCanvas } from 'react-blurhash';
 import { EncryptedAttachmentInfo } from 'browser-encrypt-attachment';
+import { Icons } from '../../../icons';
 import {
   IThumbnailContent,
   IVideoInfo,

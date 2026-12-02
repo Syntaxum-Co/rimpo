@@ -1,6 +1,7 @@
 import React from 'react';
-import { as, Chip, Icon, Icons, Text } from 'folds';
+import { as, Chip, Icon, Text } from 'folds';
 import classNames from 'classnames';
+import { Icons } from '../../icons';
 import * as css from './styles.css';
 
 export const RoomNavCategoryButton = as<'button', { closed?: boolean }>(

@@ -4,7 +4,6 @@ import {
   Box,
   Chip,
   Icon,
-  Icons,
   IconButton,
   Text,
   config,
@@ -14,6 +13,7 @@ import {
   TextArea as TextAreaComponent,
   Input,
 } from 'folds';
+import { Icons } from '../../../icons';
 import { Page, PageHeader } from '../../../components/page';
 import { useMatrixClient } from '../../../hooks/useMatrixClient';
 import { useRoom } from '../../../hooks/useRoom';

@@ -3,7 +3,6 @@ import {
   Header,
   Icon,
   IconButton,
-  Icons,
   Input,
   Menu,
   MenuItem,
@@ -13,6 +12,7 @@ import {
   config,
 } from 'folds';
 import FocusTrap from 'focus-trap-react';
+import { Icons } from '../../icons';
 
 import { stopPropagation } from '../../utils/keyboard';
 

@@ -1,7 +1,8 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Icon, Icons } from 'folds';
+import { Icon } from 'folds';
 import { useAtomValue } from 'jotai';
+import { Icons } from '../../../icons';
 import {
   SidebarAvatar,
   SidebarItem,

@@ -6,7 +6,6 @@ import {
   Header,
   Icon,
   IconButton,
-  Icons,
   Input,
   Line,
   Menu,
@@ -36,6 +35,7 @@ import { MatrixEvent, Room } from 'matrix-js-sdk';
 import { Relations } from 'matrix-js-sdk/lib/models/relations';
 import classNames from 'classnames';
 import { RoomPinnedEventsEventContent } from 'matrix-js-sdk/lib/types';
+import { Icons } from '../../../icons';
 import {
   AvatarBase,
   BubbleLayout,

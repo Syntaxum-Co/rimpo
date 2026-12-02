@@ -4,7 +4,6 @@ import {
   Text,
   IconButton,
   Icon,
-  Icons,
   Chip,
   Input,
   Button,
@@ -18,6 +17,7 @@ import {
 import { CryptoApi } from 'matrix-js-sdk/lib/crypto-api';
 import FocusTrap from 'focus-trap-react';
 import { IMyDevice, MatrixError } from 'matrix-js-sdk';
+import { Icons } from '../../../icons';
 import { SettingTile } from '../../../components/setting-tile';
 import { useMatrixClient } from '../../../hooks/useMatrixClient';
 import { timeDayMonYear, timeHourMinute, today, yesterday } from '../../../utils/time';

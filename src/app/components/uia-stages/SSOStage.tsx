@@ -1,5 +1,6 @@
-import { Box, Button, color, config, Dialog, Header, Icon, IconButton, Icons, Text } from 'folds';
+import { Box, Button, color, config, Dialog, Header, Icon, IconButton, Text } from 'folds';
 import React, { useCallback, useEffect, useState } from 'react';
+import { Icons } from '../../icons';
 import { StageComponentProps } from './types';
 
 export function SSOStage({

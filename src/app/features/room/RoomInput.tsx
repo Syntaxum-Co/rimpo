@@ -17,7 +17,6 @@ import {
   Dialog,
   Icon,
   IconButton,
-  Icons,
   Line,
   Overlay,
   OverlayBackdrop,
@@ -28,6 +27,7 @@ import {
   config,
   toRem,
 } from 'folds';
+import { Icons } from '../../icons';
 
 import { useMatrixClient } from '../../hooks/useMatrixClient';
 import {

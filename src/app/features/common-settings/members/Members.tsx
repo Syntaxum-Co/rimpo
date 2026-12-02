@@ -12,7 +12,6 @@ import {
   config,
   Icon,
   IconButton,
-  Icons,
   Input,
   PopOut,
   RectCords,
@@ -23,6 +22,7 @@ import {
 } from 'folds';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { RoomMember } from 'matrix-js-sdk';
+import { Icons } from '../../../icons';
 import { Page, PageContent, PageHeader } from '../../../components/page';
 import { useRoom } from '../../../hooks/useRoom';
 import { useRoomMembers } from '../../../hooks/useRoomMembers';

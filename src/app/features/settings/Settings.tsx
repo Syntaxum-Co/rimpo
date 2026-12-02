@@ -6,7 +6,6 @@ import {
   config,
   Icon,
   IconButton,
-  Icons,
   IconSrc,
   MenuItem,
   Overlay,
@@ -15,6 +14,7 @@ import {
   Text,
 } from 'folds';
 import FocusTrap from 'focus-trap-react';
+import { Icons } from '../../icons';
 import { General } from './general';
 import { PageNav, PageNavContent, PageNavHeader, PageRoot } from '../../components/page';
 import { ScreenSize, useScreenSizeContext } from '../../hooks/useScreenSize';

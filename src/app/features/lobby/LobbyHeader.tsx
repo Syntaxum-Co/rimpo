@@ -4,7 +4,6 @@ import {
   Box,
   Icon,
   IconButton,
-  Icons,
   Line,
   Menu,
   MenuItem,
@@ -17,6 +16,7 @@ import {
   toRem,
 } from 'folds';
 import FocusTrap from 'focus-trap-react';
+import { Icons } from '../../icons';
 import { PageHeader } from '../../components/page';
 import { useSetSetting } from '../../state/hooks/settings';
 import { settingsAtom } from '../../state/settings';

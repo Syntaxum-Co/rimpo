@@ -11,7 +11,6 @@ import {
   Chip,
   Text,
   Icon,
-  Icons,
   Line,
   config,
   PopOut,
@@ -28,6 +27,7 @@ import {
 import { SearchOrderBy } from 'matrix-js-sdk';
 import FocusTrap from 'focus-trap-react';
 import { useVirtualizer } from '@tanstack/react-virtual';
+import { Icons } from '../../icons';
 import { useMatrixClient } from '../../hooks/useMatrixClient';
 import { getRoomIconSrc } from '../../utils/room';
 import { factoryRoomIdByAtoZ } from '../../utils/sort';

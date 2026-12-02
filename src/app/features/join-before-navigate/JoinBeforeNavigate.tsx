@@ -1,6 +1,7 @@
 import React from 'react';
-import { Box, Icon, IconButton, Icons, Scroll, Text, toRem } from 'folds';
+import { Box, Icon, IconButton, Scroll, Text, toRem } from 'folds';
 import { useAtomValue } from 'jotai';
+import { Icons } from '../../icons';
 import { RoomCard } from '../../components/room-card';
 import { RoomTopicViewer } from '../../components/room-topic-viewer';
 import { Page, PageHeader } from '../../components/page';

@@ -5,7 +5,6 @@ import {
   Text,
   Chip,
   Icon,
-  Icons,
   as,
   Badge,
   toRem,
@@ -20,6 +19,7 @@ import FocusTrap from 'focus-trap-react';
 import classNames from 'classnames';
 import { MatrixError, Room } from 'matrix-js-sdk';
 import { IHierarchyRoom } from 'matrix-js-sdk/lib/@types/spaces';
+import { Icons } from '../../icons';
 import { HierarchyItem } from '../../hooks/useSpaceHierarchy';
 import { useMatrixClient } from '../../hooks/useMatrixClient';
 import { RoomAvatar } from '../../components/room-avatar';

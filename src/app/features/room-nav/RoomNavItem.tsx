@@ -5,7 +5,6 @@ import {
   Box,
   Icon,
   IconButton,
-  Icons,
   Text,
   Menu,
   MenuItem,
@@ -20,6 +19,7 @@ import {
 import { useFocusWithin, useHover } from 'react-aria';
 import FocusTrap from 'focus-trap-react';
 import { useAtom, useAtomValue } from 'jotai';
+import { Icons } from '../../icons';
 import { NavItem, NavItemContent, NavItemOptions, NavLink } from '../../components/nav';
 import { UnreadBadge, UnreadBadgeCenter } from '../../components/unread-badge';
 import { RoomAvatar, RoomIcon } from '../../components/room-avatar';

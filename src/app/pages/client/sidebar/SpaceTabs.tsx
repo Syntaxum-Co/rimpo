@@ -14,7 +14,6 @@ import {
   Box,
   Icon,
   IconButton,
-  Icons,
   Line,
   Menu,
   MenuItem,
@@ -39,6 +38,7 @@ import {
 import { autoScrollForElements } from '@atlaskit/pragmatic-drag-and-drop-auto-scroll/element';
 import { combine } from '@atlaskit/pragmatic-drag-and-drop/combine';
 import FocusTrap from 'focus-trap-react';
+import { Icons } from '../../../icons';
 import {
   useOrphanSpaces,
   useRecursiveChildScopeFactory,

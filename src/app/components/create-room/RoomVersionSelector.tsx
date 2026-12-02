@@ -1,18 +1,7 @@
 import React, { MouseEventHandler, useState } from 'react';
-import {
-  Box,
-  Button,
-  Chip,
-  config,
-  Icon,
-  Icons,
-  Menu,
-  PopOut,
-  RectCords,
-  Text,
-  toRem,
-} from 'folds';
+import { Box, Button, Chip, config, Icon, Menu, PopOut, RectCords, Text, toRem } from 'folds';
 import FocusTrap from 'focus-trap-react';
+import { Icons } from '../../icons';
 import { SettingTile } from '../setting-tile';
 import { SequenceCard } from '../sequence-card';
 import { stopPropagation } from '../../utils/keyboard';

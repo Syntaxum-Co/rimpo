@@ -4,7 +4,6 @@ import {
   Text,
   Button,
   Icon,
-  Icons,
   Avatar,
   AvatarImage,
   AvatarFallback,
@@ -17,6 +16,7 @@ import {
   Menu,
 } from 'folds';
 import { MatrixError } from 'matrix-js-sdk';
+import { Icons } from '../../../icons';
 import { SequenceCard } from '../../../components/sequence-card';
 import {
   ImagePack,

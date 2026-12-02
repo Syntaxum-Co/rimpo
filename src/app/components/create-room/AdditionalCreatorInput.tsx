@@ -4,7 +4,6 @@ import {
   Chip,
   config,
   Icon,
-  Icons,
   Input,
   Line,
   Menu,
@@ -24,6 +23,7 @@ import React, {
   useMemo,
   useState,
 } from 'react';
+import { Icons } from '../../icons';
 import { getMxIdLocalPart, getMxIdServer, isUserId } from '../../utils/matrix';
 import { useDirectUsers } from '../../hooks/useDirectUsers';
 import { SettingTile } from '../setting-tile';

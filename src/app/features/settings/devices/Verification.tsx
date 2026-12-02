@@ -6,7 +6,6 @@ import {
   Chip,
   config,
   Icon,
-  Icons,
   Spinner,
   Text,
   Overlay,
@@ -20,6 +19,7 @@ import {
 } from 'folds';
 import FocusTrap from 'focus-trap-react';
 import { CryptoApi, VerificationRequest } from 'matrix-js-sdk/lib/crypto-api';
+import { Icons } from '../../../icons';
 import { VerificationStatus } from '../../../hooks/useDeviceVerificationStatus';
 import { InfoCard } from '../../../components/info-card';
 import { ManualVerificationTile } from '../../../components/ManualVerification';

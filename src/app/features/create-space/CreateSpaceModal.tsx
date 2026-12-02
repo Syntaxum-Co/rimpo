@@ -5,7 +5,6 @@ import {
   Header,
   Icon,
   IconButton,
-  Icons,
   Modal,
   Overlay,
   OverlayBackdrop,
@@ -14,6 +13,7 @@ import {
   Text,
 } from 'folds';
 import FocusTrap from 'focus-trap-react';
+import { Icons } from '../../icons';
 import { useAllJoinedRoomsSet, useGetRoom } from '../../hooks/useGetRoom';
 import { SpaceProvider } from '../../hooks/useSpace';
 import { CreateSpaceForm } from './CreateSpace';

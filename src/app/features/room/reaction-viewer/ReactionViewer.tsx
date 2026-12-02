@@ -6,7 +6,6 @@ import {
   Header,
   Icon,
   IconButton,
-  Icons,
   Line,
   MenuItem,
   Scroll,
@@ -16,6 +15,7 @@ import {
 } from 'folds';
 import { MatrixEvent, Room, RoomMember } from 'matrix-js-sdk';
 import { Relations } from 'matrix-js-sdk/lib/models/relations';
+import { Icons } from '../../../icons';
 import { getMemberDisplayName } from '../../../utils/room';
 import { eventWithShortcode, getMxIdLocalPart } from '../../../utils/matrix';
 import * as css from './ReactionViewer.css';

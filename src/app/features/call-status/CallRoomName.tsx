@@ -1,7 +1,8 @@
 import React from 'react';
 import { Room } from 'matrix-js-sdk';
-import { Chip, Icon, Icons, Text } from 'folds';
+import { Chip, Icon, Text } from 'folds';
 import { useAtomValue } from 'jotai';
+import { Icons } from '../../icons';
 import { useRoomName } from '../../hooks/useRoomMeta';
 import { RoomIcon } from '../../components/room-avatar';
 import { roomToParentsAtom } from '../../state/room/roomToParents';

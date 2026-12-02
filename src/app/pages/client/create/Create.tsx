@@ -1,5 +1,6 @@
 import React from 'react';
-import { Box, Icon, Icons, Scroll } from 'folds';
+import { Box, Icon, Scroll } from 'folds';
+import { Icons } from '../../../icons';
 import {
   Page,
   PageContent,

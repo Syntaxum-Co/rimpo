@@ -9,7 +9,6 @@ import {
   OverlayBackdrop,
   IconButton,
   Icon,
-  Icons,
   Tooltip,
   TooltipProvider,
   Menu,
@@ -25,6 +24,7 @@ import {
 } from 'folds';
 import { useNavigate } from 'react-router-dom';
 import { Room } from 'matrix-js-sdk';
+import { Icons } from '../../icons';
 import { useStateEvent } from '../../hooks/useStateEvent';
 import { PageHeader } from '../../components/page';
 import { RoomAvatar, RoomIcon } from '../../components/room-avatar';

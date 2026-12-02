@@ -4,7 +4,6 @@ import {
   Box,
   IconButton,
   Icon,
-  Icons,
   PopOut,
   Menu,
   MenuItem,
@@ -15,6 +14,7 @@ import {
   Spinner,
   toRem,
 } from 'folds';
+import { Icons } from '../../icons';
 import { HierarchyItem } from '../../hooks/useSpaceHierarchy';
 import { useMatrixClient } from '../../hooks/useMatrixClient';
 import { MSpaceChildContent, StateEvent } from '../../../types/matrix/room';

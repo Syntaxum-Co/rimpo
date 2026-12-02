@@ -10,7 +10,6 @@ import {
   Chip,
   Icon,
   IconButton,
-  Icons,
   Line,
   PopOut,
   RectCords,
@@ -24,6 +23,7 @@ import { ReactEditor } from 'slate-react';
 import { IContent, IMentions, MatrixEvent, RelationType, Room } from 'matrix-js-sdk';
 import { RoomMessageEventContent } from 'matrix-js-sdk/lib/@types/events';
 import { isKeyHotkey } from 'is-hotkey';
+import { Icons } from '../../../icons';
 import {
   AUTOCOMPLETE_PREFIXES,
   AutocompletePrefix,

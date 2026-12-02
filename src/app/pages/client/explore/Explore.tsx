@@ -9,7 +9,6 @@ import {
   Header,
   Icon,
   IconButton,
-  Icons,
   Input,
   Overlay,
   OverlayBackdrop,
@@ -18,6 +17,7 @@ import {
   color,
   config,
 } from 'folds';
+import { Icons } from '../../../icons';
 import {
   NavCategory,
   NavCategoryHeader,

@@ -14,7 +14,6 @@ import {
   Header,
   Icon,
   IconButton,
-  Icons,
   Overlay,
   OverlayBackdrop,
   OverlayCenter,
@@ -22,6 +21,7 @@ import {
   Text,
 } from 'folds';
 import FocusTrap from 'focus-trap-react';
+import { Icons } from '../icons';
 import {
   useVerificationRequestPhase,
   useVerificationRequestReceived,

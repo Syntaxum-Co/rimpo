@@ -4,7 +4,6 @@ import {
   Text,
   Chip,
   Icon,
-  Icons,
   IconButton,
   Scroll,
   Button,
@@ -20,6 +19,7 @@ import {
 } from 'folds';
 import { HexColorPicker } from 'react-colorful';
 import { useAtomValue } from 'jotai';
+import { Icons } from '../../../icons';
 import { Page, PageContent, PageHeader } from '../../../components/page';
 import { IPowerLevels } from '../../../hooks/usePowerLevels';
 import { SequenceCard } from '../../../components/sequence-card';

@@ -6,7 +6,6 @@ import {
   Button,
   Icon,
   IconButton,
-  Icons,
   Menu,
   MenuItem,
   PopOut,
@@ -18,6 +17,7 @@ import {
 import { useVirtualizer } from '@tanstack/react-virtual';
 import FocusTrap from 'focus-trap-react';
 import { useNavigate } from 'react-router-dom';
+import { Icons } from '../../../icons';
 import { useMatrixClient } from '../../../hooks/useMatrixClient';
 import { factoryRoomIdByActivity } from '../../../utils/sort';
 import {

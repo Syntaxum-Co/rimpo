@@ -1,5 +1,6 @@
 import React, { FormEvent, ReactNode, useEffect, useState } from 'react';
-import { Box, Button, Icon, IconButton, Icons, Input, Scroll, Text, TextArea, config } from 'folds';
+import { Box, Button, Icon, IconButton, Input, Scroll, Text, TextArea, config } from 'folds';
+import { Icons } from '../../icons';
 import { Page, PageContent, PageHeader } from '../../components/page';
 import { useMatrixClient } from '../../hooks/useMatrixClient';
 import {
