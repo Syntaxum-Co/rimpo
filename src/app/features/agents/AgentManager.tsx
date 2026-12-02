@@ -2,6 +2,7 @@ import React, { FormEvent, ReactNode, useEffect, useState } from 'react';
 import { Box, Button, Icon, IconButton, Input, Scroll, Text, TextArea, config } from 'folds';
 import { Icons } from '../../icons';
 import { Page, PageContent, PageHeader } from '../../components/page';
+import type { AgentManagerConfig } from '../../hooks/useClientConfig';
 import { useMatrixClient } from '../../hooks/useMatrixClient';
 import {
   AGENT_DIRECTORY_CHANGED,
@@ -226,7 +227,7 @@ function AgentForm({
   );
 }
 
-function ExecutionHistory({ agentId, homeserverUrl }: { agentId: string; homeserverUrl: string }) {
+function ExecutionHistory({ agentId, gateway }: { agentId: string; gateway: AgentManagerConfig }) {
   const mx = useMatrixClient();
   const [history, setHistory] = useState<AgentExecution[]>();
   const [error, setError] = useState('');
@@ -234,7 +235,7 @@ function ExecutionHistory({ agentId, homeserverUrl }: { agentId: string; homeser
     const abort = new AbortController();
     requestAgentManager<AgentExecution[]>(
       mx,
-      homeserverUrl,
+      gateway,
       `/${encodeURIComponent(agentId)}/executions`,
       {
         signal: abort.signal,
@@ -245,7 +246,7 @@ function ExecutionHistory({ agentId, homeserverUrl }: { agentId: string; homeser
         if (!abort.signal.aborted) setError(agentManagerError(failure));
       });
     return () => abort.abort();
-  }, [agentId, homeserverUrl, mx]);
+  }, [agentId, gateway, mx]);
   return (
     <Box direction="Column" gap="200">
       <Text size="H5">Recent executions</Text>
@@ -266,10 +267,10 @@ function ExecutionHistory({ agentId, homeserverUrl }: { agentId: string; homeser
 }
 
 export function AgentManager({
-  homeserverUrl,
+  gateway,
   requestClose,
 }: {
-  homeserverUrl: string;
+  gateway: AgentManagerConfig;
   requestClose: () => void;
 }) {
   const mx = useMatrixClient();
@@ -283,13 +284,13 @@ export function AgentManager({
 
   useEffect(() => {
     const abort = new AbortController();
-    requestAgentManager<ManagedAgent[]>(mx, homeserverUrl, '', { signal: abort.signal })
+    requestAgentManager<ManagedAgent[]>(mx, gateway, '', { signal: abort.signal })
       .then(setAgents)
       .catch((failure) => {
         if (!abort.signal.aborted) setError(agentManagerError(failure));
       });
     return () => abort.abort();
-  }, [homeserverUrl, mx, reload]);
+  }, [gateway, mx, reload]);
 
   const save = async (updated: ManagedAgent) => {
     setBusy(true);
@@ -298,7 +299,7 @@ export function AgentManager({
     try {
       const result = await requestAgentManager<ManagedAgent>(
         mx,
-        homeserverUrl,
+        gateway,
         `/${encodeURIComponent(updated.id)}`,
         { method: 'PUT', body: JSON.stringify(updated) }
       );
@@ -373,11 +374,7 @@ export function AgentManager({
                   />
                   {saved && <Text role="status">Agent saved.</Text>}
                   {agent && (
-                    <ExecutionHistory
-                      key={agent.id}
-                      agentId={agent.id}
-                      homeserverUrl={homeserverUrl}
-                    />
+                    <ExecutionHistory key={agent.id} agentId={agent.id} gateway={gateway} />
                   )}
                 </>
               )}

@@ -23,6 +23,7 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm run check:eslint
+      - run: npm test
       - name: Build the Web/PWA image
         run: docker build --platform linux/amd64 -t rimpo-web:ci .
       - uses: actions/setup-python@v6

@@ -6,6 +6,8 @@ export type HashRouterConfig = {
   basename?: string;
 };
 
+export type AgentManagerConfig = { homeserverUrl: string; gatewayUrl?: string };
+
 export type ClientConfig = {
   defaultHomeserver?: number;
   homeserverList?: string[];
@@ -21,7 +23,7 @@ export type ClientConfig = {
 
   hashRouter?: HashRouterConfig;
   agents?: RoomAgent[];
-  agentManager?: { homeserverUrl: string };
+  agentManager?: AgentManagerConfig;
 };
 
 const ClientConfigContext = createContext<ClientConfig | null>(null);

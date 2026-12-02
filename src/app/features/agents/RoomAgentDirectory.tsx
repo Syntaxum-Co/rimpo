@@ -19,17 +19,16 @@ export const useRoomAgentDirectory = () => useContext(DirectoryContext);
 export function RoomAgentDirectory({ room, children }: { room: Room; children: ReactNode }) {
   const { agents, agentManager } = useClientConfig();
   const managed = !!agentManager;
-  const url = agentManager?.homeserverUrl;
   const encrypted = useStateEvent(room, StateEvent.RoomEncryption);
   const member = useStateEvent(room, StateEvent.RoomMember, room.client.getUserId() ?? '');
   const membership = member?.getContent().membership ?? room.getMyMembership();
   const active = !encrypted && membership === Membership.Join;
-  const canQuery = active && !!url && agentManagerAvailable(room.client, url);
+  const canQuery = active && !!agentManager && agentManagerAvailable(room.client, agentManager);
   const [directory, setDirectory] = useState<RoomAgent[]>(EMPTY_AGENTS);
   const staticAgents = useMemo(() => getRoomAgents(agents, room.roomId), [agents, room.roomId]);
 
   useEffect(() => {
-    if (!url || !canQuery) return undefined;
+    if (!agentManager || !canQuery) return undefined;
     let current: AbortController | undefined;
     const refresh = () => {
       current?.abort();
@@ -37,7 +36,7 @@ export function RoomAgentDirectory({ room, children }: { room: Room; children: R
       current = request;
       requestWorkspaceGateway<Omit<RoomAgent, 'roomIds'>[]>(
         room.client,
-        url,
+        agentManager,
         `/rooms/${encodeURIComponent(room.roomId)}/agents`,
         { signal: request.signal }
       )
@@ -66,7 +65,7 @@ export function RoomAgentDirectory({ room, children }: { room: Room; children: R
       window.removeEventListener('focus', refresh);
       window.removeEventListener(AGENT_DIRECTORY_CHANGED, invalidate);
     };
-  }, [canQuery, room, url]);
+  }, [agentManager, canQuery, room]);
 
   const roomAgents = managed ? directory : staticAgents;
   const value = active && (!managed || canQuery) ? roomAgents : EMPTY_AGENTS;

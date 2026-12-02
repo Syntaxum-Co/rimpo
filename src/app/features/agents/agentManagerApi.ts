@@ -1,5 +1,7 @@
 import type { MatrixClient } from 'matrix-js-sdk';
+import type { AgentManagerConfig } from '../../hooks/useClientConfig';
 import type { ProviderId } from './providers';
+import { currentGatewayRuntime, workspaceGatewayBase } from './gatewayEndpoint';
 
 export type ManagedAgent = {
   id: string;
@@ -23,37 +25,31 @@ export type AgentExecution = {
   usage?: { cost_usd?: number | null };
 };
 
-export const agentManagerAvailable = (mx: MatrixClient, homeserverUrl?: string) => {
-  const secureOrigin =
-    window.location.protocol === 'https:' ||
-    (window.location.protocol === 'http:' &&
-      ['localhost', '127.0.0.1', '[::1]'].includes(window.location.hostname));
-  return (
-    secureOrigin &&
-    !('__TAURI_INTERNALS__' in window) &&
-    typeof homeserverUrl === 'string' &&
-    homeserverUrl.replace(/\/+$/, '') === mx.getHomeserverUrl().replace(/\/+$/, '')
-  );
-};
+const gatewayBase = (mx: MatrixClient, config?: AgentManagerConfig) =>
+  workspaceGatewayBase(config, mx.getHomeserverUrl(), currentGatewayRuntime());
+
+export const agentManagerAvailable = (mx: MatrixClient, config?: AgentManagerConfig): boolean =>
+  gatewayBase(mx, config) !== undefined;
 
 export async function requestWorkspaceGateway<T>(
   mx: MatrixClient,
-  homeserverUrl: string,
+  config: AgentManagerConfig,
   path: string,
   options?: RequestInit
 ): Promise<T> {
   const token = mx.getAccessToken();
-  if (!agentManagerAvailable(mx, homeserverUrl) || !token) {
+  const base = gatewayBase(mx, config);
+  if (!base || !token) {
     throw new Error('Sign in with the configured workspace homeserver.');
   }
 
-  const response = await fetch(`/rimpo-gateway/v1/workspace${path}`, {
+  const response = await fetch(`${base}${path}`, {
     ...options,
     headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
     credentials: 'omit',
     redirect: 'error',
     cache: 'no-store',
-    mode: 'same-origin',
+    mode: base.startsWith('/') ? 'same-origin' : 'cors',
   });
   if (response.status === 401 || response.status === 403) {
     throw new Error('Workspace administrator access is required.');
@@ -72,12 +68,27 @@ export async function requestWorkspaceGateway<T>(
 
 export function requestAgentManager<T>(
   mx: MatrixClient,
-  homeserverUrl: string,
+  config: AgentManagerConfig,
   path: string,
   options?: RequestInit
 ): Promise<T> {
-  return requestWorkspaceGateway(mx, homeserverUrl, `/agents${path}`, options);
+  return requestWorkspaceGateway(mx, config, `/agents${path}`, options);
 }
+
+export type AgentDirectoryEntry = {
+  id: string;
+  name: string;
+  matrixUserId: string;
+  description: string;
+  provider: ProviderId;
+  model: string;
+  roomIds: string[];
+};
+
+export const fetchAgentDirectory = (
+  mx: MatrixClient,
+  config: AgentManagerConfig
+): Promise<AgentDirectoryEntry[]> => requestWorkspaceGateway(mx, config, '/directory/agents');
 
 export const AGENT_DIRECTORY_CHANGED = 'rimpo:agent-directory-changed';
 
