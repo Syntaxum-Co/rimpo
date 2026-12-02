@@ -10,16 +10,34 @@ let nextId = 0;
 const layerOf = (state: LayerState): string | undefined =>
   typeof state?.rimpoLayer === 'string' ? state.rimpoLayer : undefined;
 
+const goBack = (steps: number) => {
+  if (steps > 0) window.history.go(-steps);
+};
+
 const listen = () => {
   if (listening) return;
   listening = true;
-  window.addEventListener('popstate', (event) => stack.handlePop(layerOf(event.state)));
+  // Landing on the entry of a layer that already closed skips over it.
+  window.addEventListener('popstate', (event) => goBack(stack.handlePop(layerOf(event.state))));
+};
+
+// Layers that close in the same tick (a sheet and the screen under it) go back in one step:
+// history.back() is async, so separate calls would each see the same current entry.
+let flushPending = false;
+const flushSoon = () => {
+  if (flushPending) return;
+  flushPending = true;
+  window.setTimeout(() => {
+    flushPending = false;
+    goBack(stack.flush(layerOf(window.history.state)));
+  }, 0);
 };
 
 /**
  * Lets the Android back gesture close a layer (sheet, pushed screen). While `open`, the layer
  * owns one history entry; back calls `onClose`. Closing it any other way goes back over that
- * entry once.
+ * entry, together with any other layer that closed in the same tick. If something navigated
+ * on top of the entry first, the entry is skipped when back reaches it instead.
  */
 export function useBackLayer(open: boolean, onClose: () => void): void {
   const closeRef = useRef(onClose);
@@ -53,10 +71,7 @@ export function useBackLayer(open: boolean, onClose: () => void): void {
         pendingClose.current = undefined;
         const id = idRef.current;
         idRef.current = undefined;
-        if (id === undefined || !stack.pop(id)) return;
-        // If something navigated on top of the entry meanwhile, leave history alone: the
-        // stale entry then works as a plain entry for the previous screen.
-        if (layerOf(window.history.state) === id) window.history.back();
+        if (id !== undefined && stack.pop(id)) flushSoon();
       }, 0);
     };
   }, [open]);

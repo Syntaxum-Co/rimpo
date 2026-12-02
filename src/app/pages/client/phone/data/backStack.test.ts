@@ -100,4 +100,61 @@ describe('createBackStack', () => {
     expect(first).toHaveBeenCalledTimes(1);
     expect(second).not.toHaveBeenCalled();
   });
+
+  it('goes back over two layers that closed by themselves together', () => {
+    const stack = createBackStack();
+    const closeScreen = vi.fn();
+    const closeSheet = vi.fn();
+    stack.push('screen', closeScreen);
+    stack.push('sheet', closeSheet);
+
+    stack.pop('sheet');
+    stack.pop('screen');
+
+    // History still sits on the sheet's entry: both entries go in one step.
+    expect(stack.flush('sheet')).toBe(2);
+    // That popstate lands below both layers and closes nothing more.
+    expect(stack.handlePop(undefined)).toBe(0);
+    expect(closeScreen).not.toHaveBeenCalled();
+    expect(closeSheet).not.toHaveBeenCalled();
+  });
+
+  it('skips the entry of a lower layer that closed while a higher one stayed open', () => {
+    const stack = createBackStack();
+    const closeSheet = vi.fn();
+    stack.push('screen', vi.fn());
+    stack.push('sheet', closeSheet);
+
+    stack.pop('screen');
+    // The sheet still owns the top entry: nothing to go back over yet.
+    expect(stack.flush('sheet')).toBe(0);
+
+    // Back closes the sheet and lands on the screen's dead entry: go back once more.
+    expect(stack.handlePop('screen')).toBe(1);
+    expect(closeSheet).toHaveBeenCalledTimes(1);
+    expect(stack.handlePop(undefined)).toBe(0);
+  });
+
+  it('keeps a closed layer entry when something navigated on top of it', () => {
+    const stack = createBackStack();
+    stack.push('sheet', vi.fn());
+    stack.pop('sheet');
+
+    // A route was pushed over the sheet's entry before the flush.
+    expect(stack.flush(undefined)).toBe(0);
+    // Back from that route lands on the dead entry and skips it.
+    expect(stack.handlePop('sheet')).toBe(1);
+    expect(stack.handlePop(undefined)).toBe(0);
+  });
+
+  it('goes back once for a single layer that closed by itself', () => {
+    const stack = createBackStack();
+    stack.push('screen', vi.fn());
+    stack.push('sheet', vi.fn());
+
+    stack.pop('sheet');
+
+    expect(stack.flush('sheet')).toBe(1);
+    expect(stack.flush('screen')).toBe(0);
+  });
 });

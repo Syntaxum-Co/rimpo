@@ -12,7 +12,17 @@ const FLING_PX_PER_MS = 0.5;
 // A finger that stopped for longer than this before lifting is not flinging.
 const FLING_WINDOW_MS = 100;
 
+// Open sheets, oldest first: Escape closes only the last one.
+const openSheets: object[] = [];
+
 type Drag = { pointerId: number; startY: number; lastY: number; lastT: number; velocity: number };
+
+const clearDragStyle = (panel: HTMLElement | null, scrim: HTMLElement | null) => {
+  panel?.style.removeProperty('transition');
+  panel?.style.removeProperty('transform');
+  scrim?.style.removeProperty('transition');
+  scrim?.style.removeProperty('opacity');
+};
 
 type BottomSheetProps = {
   open: boolean;
@@ -44,6 +54,8 @@ export function BottomSheet({ open, onClose, title, children }: BottomSheetProps
   // Paint the closed position first, then slide up.
   useEffect(() => {
     if (!open || !mounted) return undefined;
+    // A sheet reopened during its exit may still hold the position a drag dismissed it from.
+    clearDragStyle(panelRef.current, scrimRef.current);
     const frame = window.requestAnimationFrame(() => setShown(true));
     return () => window.cancelAnimationFrame(frame);
   }, [open, mounted]);
@@ -56,27 +68,30 @@ export function BottomSheet({ open, onClose, title, children }: BottomSheetProps
     return () => previous?.focus({ preventScroll: true });
   }, [mounted]);
 
-  // Escape closes it too (keyboards, desktop testing).
+  // Escape closes it too (keyboards, desktop testing). Depends on `open` only, so a new
+  // onClose each render does not move this sheet to the top of `openSheets`.
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose;
   useEffect(() => {
     if (!open) return undefined;
+    const token = {};
+    openSheets.push(token);
     const handleKeyDown = (event: globalThis.KeyboardEvent) => {
-      if (event.key === 'Escape') onClose();
+      if (event.key === 'Escape' && openSheets[openSheets.length - 1] === token) {
+        closeRef.current();
+      }
     };
     document.addEventListener('keydown', handleKeyDown);
-    return () => document.removeEventListener('keydown', handleKeyDown);
-  }, [open, onClose]);
+    return () => {
+      openSheets.splice(openSheets.indexOf(token), 1);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [open]);
 
-  const setDragStyle = (offset: number | undefined) => {
+  const setDragStyle = (offset: number) => {
     const panel = panelRef.current;
     const scrim = scrimRef.current;
     if (!panel || !scrim) return;
-    if (offset === undefined) {
-      panel.style.removeProperty('transition');
-      panel.style.removeProperty('transform');
-      scrim.style.removeProperty('transition');
-      scrim.style.removeProperty('opacity');
-      return;
-    }
     panel.style.transition = 'none';
     panel.style.transform = `translateY(${offset}px)`;
     scrim.style.transition = 'none';
@@ -111,15 +126,20 @@ export function BottomSheet({ open, onClose, title, children }: BottomSheetProps
     drag.current = undefined;
     const offset = Math.max(0, current.lastY - current.startY);
     const height = panelRef.current?.offsetHeight ?? 0;
-    // Clearing the inline position lets the transition carry the sheet from where it was
-    // released, back up or off screen.
-    setDragStyle(undefined);
     const dismissed =
       event.type === 'pointerup' &&
       offset > 0 &&
       (offset >= height * DISMISS_SHARE ||
         (current.velocity > FLING_PX_PER_MS && event.timeStamp - current.lastT < FLING_WINDOW_MS));
-    if (dismissed) onClose();
+    const panel = panelRef.current;
+    const scrim = scrimRef.current;
+    clearDragStyle(panel, scrim);
+    if (!dismissed) return; // the transition carries it back up from where it was released
+    // Slide on down from the release point; clearing the inline position would first pull
+    // it back toward the open position until the closed class applies.
+    if (panel) panel.style.transform = 'translateY(100%)';
+    if (scrim) scrim.style.opacity = '0';
+    onClose();
   };
 
   if (!mounted) return null;
