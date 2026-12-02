@@ -189,8 +189,9 @@ jobs:
     runs-on: ubuntu-24.04
     permissions:
       contents: write
+    # Serialize publishing so an older run can't finish after a newer one.
     concurrency:
-      group: client-release-${{ github.sha }}
+      group: client-release
       cancel-in-progress: false
     steps:
       - uses: actions/download-artifact@v7
@@ -202,32 +203,62 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          tag="build-$GITHUB_SHA"
-          title="Rimpo build ${GITHUB_SHA:0:12}"
+          # A single release whose tag is moved to the newest green commit of main.
+          # Asset names are fixed so README links like
+          # /releases/latest/download/rimpo-windows-x64-setup.exe never change.
+          tag=latest-build
+          head=$(gh api "repos/$GH_REPO/commits/main" --jq .sha)
+          if [[ "$head" != "$GITHUB_SHA" ]]; then
+            echo "::notice::main has moved on to $head, leaving the release to that run"
+            exit 0
+          fi
+
           staging=$(mktemp -d)
           trap 'rm -rf -- "$staging"' EXIT
           assets=()
           while IFS= read -r -d '' file; do
             relative="${file#artifacts/}"
-            target="${relative%%/*}"
-            destination="$staging/$target-${file##*/}"
+            case "${relative%%/*}:${file##*/}" in
+              rimpo-android:*.apk) name=rimpo-android-debug.apk ;;
+              rimpo-android:*.aab) name=rimpo-android.aab ;;
+              rimpo-desktop-aarch64-apple-darwin:*.dmg) name=rimpo-macos-apple-silicon.dmg ;;
+              rimpo-desktop-x86_64-apple-darwin:*.dmg) name=rimpo-macos-intel.dmg ;;
+              rimpo-desktop-x86_64-pc-windows-msvc:*.exe) name=rimpo-windows-x64-setup.exe ;;
+              rimpo-desktop-x86_64-pc-windows-msvc:*.msi) name=rimpo-windows-x64.msi ;;
+              rimpo-desktop-x86_64-unknown-linux-gnu:*.AppImage) name=rimpo-linux-x86_64.AppImage ;;
+              rimpo-desktop-x86_64-unknown-linux-gnu:*.deb) name=rimpo-linux-amd64.deb ;;
+              rimpo-web-docker-amd64:*.tar.gz) name=rimpo-web-docker-amd64.tar.gz ;;
+              *)
+                echo "::error::Unexpected build output: $relative"
+                exit 1
+                ;;
+            esac
             test -s "$file"
-            if [[ -e "$destination" ]]; then
-              echo "::error::Duplicate release asset: $destination"
+            if [[ -e "$staging/$name" ]]; then
+              echo "::error::Duplicate release asset: $name"
               exit 1
             fi
-            cp -- "$file" "$destination"
-            assets+=("$destination")
+            cp -- "$file" "$staging/$name"
+            assets+=("$staging/$name")
           done < <(find artifacts -type f \( -name '*.apk' -o -name '*.aab' -o -name '*.dmg' -o -name '*.exe' -o -name '*.msi' -o -name '*.deb' -o -name '*.AppImage' -o -name '*.tar.gz' \) -print0)
-          test "${#assets[@]}" -ge 9
+          test "${#assets[@]}" -eq 9
 
-          if ! gh release view "$tag" >/dev/null 2>&1; then
-            gh release create "$tag" --target "$GITHUB_SHA" --title "$title" \
-              --draft --prerelease --latest=false \
-              --notes "Automated Rimpo build from commit $GITHUB_SHA. [Build and test logs]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID). Android includes a debug-signed APK and an AAB for distribution signing."
-          fi
-          is_draft=$(gh release view "$tag" --json isDraft --jq .isDraft)
-          if [[ "$is_draft" == true ]]; then
+          title="Rimpo latest build"
+          notes="Built from $GITHUB_SHA on $(date -u '+%Y-%m-%d'). [Build and test logs]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID).
+
+          These are test builds: installers are not code-signed or notarized yet. The Android APK is debug-signed; the AAB is for store signing."
+          notes=$(sed 's/^ *//' <<< "$notes")
+
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh api --method PATCH "repos/$GH_REPO/git/refs/tags/$tag" -f sha="$GITHUB_SHA" -F force=true > /dev/null
             gh release upload "$tag" "${assets[@]}" --clobber
-            gh release edit "$tag" --draft=false --prerelease --latest=false
+            gh release edit "$tag" --title "$title" --notes "$notes" --prerelease=false --latest
+          else
+            gh release create "$tag" "${assets[@]}" --target "$GITHUB_SHA" --title "$title" --notes "$notes" --latest
           fi
+
+          # Earlier versions of this workflow made one release and tag per commit.
+          gh release list --limit 100 --json tagName --jq '.[].tagName | select(startswith("build-"))' |
+            while read -r old; do
+              gh release delete "$old" --yes --cleanup-tag
+            done

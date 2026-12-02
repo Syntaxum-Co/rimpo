@@ -11,14 +11,17 @@
 
 <p align="center">
   <a href="https://github.com/Syntaxum-Co/rimpo/actions/workflows/foundation.yml"><img src="https://github.com/Syntaxum-Co/rimpo/actions/workflows/foundation.yml/badge.svg?branch=main" alt="Client builds"></a>
-  <a href="https://github.com/Syntaxum-Co/rimpo/releases"><img src="https://img.shields.io/github/v/release/Syntaxum-Co/rimpo?include_prereleases&label=download" alt="Latest build"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0--only-182C38" alt="License: AGPL-3.0-only"></a>
   <a href="https://matrix.org"><img src="https://img.shields.io/badge/protocol-Matrix-287D67" alt="Built on Matrix"></a>
 </p>
 
 <p align="center">
+  <a href="https://github.com/Syntaxum-Co/rimpo/releases/latest"><img src="https://img.shields.io/badge/Download-latest%20build-287D67?style=for-the-badge" alt="Download the latest build"></a>
+</p>
+
+<p align="center">
+  <a href="#download">Download</a> ·
   <a href="#self-hosting">Self-hosting</a> ·
-  <a href="#downloads">Downloads</a> ·
   <a href="gateway/README.md">Agent Gateway</a> ·
   <a href="#development">Development</a> ·
   <a href="ROADMAP.md">Roadmap</a>
@@ -62,26 +65,27 @@ Edit `config.json` before building, or mount your own read-only at `/app/config.
 
 To add agents, follow the [Agent Gateway guide](gateway/README.md). It covers the Python service, provider keys, MongoDB, Redis and the same-origin proxy used by the Agent Manager.
 
-## Downloads
+## Download
 
-Every green build of `main` is published as a pre-release on the [Releases page](https://github.com/Syntaxum-Co/rimpo/releases). The same files are attached to each run of the [Client builds workflow](https://github.com/Syntaxum-Co/rimpo/actions/workflows/foundation.yml).
+The newest build of `main` is always on the [latest release](https://github.com/Syntaxum-Co/rimpo/releases/latest). It's updated every time the build and tests pass, and the links below always point to the current files.
 
-| Platform | Architectures                  | Files                                              |
-| -------- | ------------------------------ | -------------------------------------------------- |
-| Windows  | x86-64                         | NSIS installer (`.exe`) and `.msi`                 |
-| macOS    | Apple Silicon and Intel        | One `.dmg` per architecture                        |
-| Linux    | x86-64                         | `.AppImage` and `.deb`                             |
-| Android  | ARM and x86, 32-bit and 64-bit | Debug-signed `.apk` for testing, `.aab` for stores |
-| Web/PWA  | Linux x86-64                   | Docker image archive (`.tar.gz`)                   |
+| Platform              | Download                                                                                                                                                                                                            |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Windows (x64)         | [Installer (.exe)](https://github.com/Syntaxum-Co/rimpo/releases/latest/download/rimpo-windows-x64-setup.exe) · [MSI](https://github.com/Syntaxum-Co/rimpo/releases/latest/download/rimpo-windows-x64.msi)          |
+| macOS (Apple Silicon) | [rimpo-macos-apple-silicon.dmg](https://github.com/Syntaxum-Co/rimpo/releases/latest/download/rimpo-macos-apple-silicon.dmg)                                                                                        |
+| macOS (Intel)         | [rimpo-macos-intel.dmg](https://github.com/Syntaxum-Co/rimpo/releases/latest/download/rimpo-macos-intel.dmg)                                                                                                        |
+| Linux (x86-64)        | [AppImage](https://github.com/Syntaxum-Co/rimpo/releases/latest/download/rimpo-linux-x86_64.AppImage) · [Debian/Ubuntu (.deb)](https://github.com/Syntaxum-Co/rimpo/releases/latest/download/rimpo-linux-amd64.deb) |
+| Android               | [APK](https://github.com/Syntaxum-Co/rimpo/releases/latest/download/rimpo-android-debug.apk) · [AAB for store signing](https://github.com/Syntaxum-Co/rimpo/releases/latest/download/rimpo-android.aab)             |
+| Web/PWA               | [Docker image (.tar.gz)](https://github.com/Syntaxum-Co/rimpo/releases/latest/download/rimpo-web-docker-amd64.tar.gz)                                                                                               |
 
-To run the web build from a release:
+To run the web build from the release:
 
 ```sh
-docker load --input rimpo-web.tar.gz
+docker load --input rimpo-web-docker-amd64.tar.gz
 docker run --rm -p 3000:80 rimpo-web:ci
 ```
 
-These are test builds. They aren't code-signed or notarized yet and aren't in any app store.
+These are test builds. They aren't code-signed or notarized yet, so Windows SmartScreen and macOS Gatekeeper will warn before opening them, and the Android APK has to be installed from outside the Play Store.
 
 ## Development
 
