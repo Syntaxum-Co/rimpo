@@ -2,9 +2,21 @@ name: Agent Gateway
 
 on:
   push:
-    paths: ['gateway/**', 'compose.agents.yaml', '.github/workflows/gateway.yml']
+    paths:
+      [
+        'gateway/**',
+        'compose.agents.yaml',
+        '.github/workflows/gateway.yml',
+        'scripts/start-ci-synapse.sh',
+      ]
   pull_request:
-    paths: ['gateway/**', 'compose.agents.yaml', '.github/workflows/gateway.yml']
+    paths:
+      [
+        'gateway/**',
+        'compose.agents.yaml',
+        '.github/workflows/gateway.yml',
+        'scripts/start-ci-synapse.sh',
+      ]
   workflow_dispatch:
 
 permissions:
@@ -50,13 +62,15 @@ jobs:
           test_dir=$(mktemp -d)
           (
             cd "$test_dir"
-            python -m synapse.app.homeserver --server-name 127.0.0.1:8008 --config-path homeserver.yaml --generate-config --report-stats=no
-            exec python -m synapse.app.homeserver --config-path homeserver.yaml
+            exec bash "$GITHUB_WORKSPACE/scripts/start-ci-synapse.sh"
           ) > "$test_dir/synapse.log" 2>&1 &
           synapse_pid=$!
           trap 'kill "$synapse_pid" 2>/dev/null || true' EXIT
           export GATEWAY_TEST_PASSWORD=$(openssl rand -hex 18)
-          curl --fail --silent --show-error --retry 20 --retry-delay 1 --retry-connrefused "$GATEWAY_TEST_MATRIX/_matrix/client/versions" >/dev/null
+          curl --fail --silent --show-error --retry 20 --retry-delay 1 --retry-connrefused "$GATEWAY_TEST_MATRIX/_matrix/client/versions" >/dev/null || {
+            grep -E 'Error during startup|^[[:alnum:]_.]+(Error|Exception):' "$test_dir/synapse.log" >&2 || true
+            exit 1
+          }
           for user in alice bob; do
             register_new_matrix_user -c "$test_dir/homeserver.yaml" --no-admin -u "$user" -p "$GATEWAY_TEST_PASSWORD" "$GATEWAY_TEST_MATRIX"
           done

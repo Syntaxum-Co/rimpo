@@ -36,25 +36,7 @@ jobs:
           test_dir=$(mktemp -d)
           (
             cd "$test_dir"
-            python -m synapse.app.homeserver --server-name 127.0.0.1:8008 --config-path homeserver.yaml --generate-config --report-stats=no
-            python - <<'PYTHON'
-          from pathlib import Path
-
-          import yaml
-
-          path = Path("homeserver.yaml")
-          config = yaml.safe_load(path.read_text())
-          config["listeners"] = [
-              {
-                  "port": 8008,
-                  "bind_addresses": ["127.0.0.1"],
-                  "type": "http",
-                  "resources": [{"names": ["client"]}],
-              },
-          ]
-          path.write_text(yaml.safe_dump(config))
-          PYTHON
-            exec python -m synapse.app.homeserver --config-path homeserver.yaml
+            exec bash "$GITHUB_WORKSPACE/scripts/start-ci-synapse.sh"
           ) > "$test_dir/synapse.log" 2>&1 &
           synapse_pid=$!
           trap 'docker rm -f rimpo-web-smoke >/dev/null 2>&1 || true; kill "$synapse_pid" 2>/dev/null || true' EXIT
