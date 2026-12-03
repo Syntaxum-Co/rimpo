@@ -52,6 +52,11 @@ def invocation_from_event(
     acknowledgment = f"--{agent.provider} "
     if not body.startswith(acknowledgment):
         return None
+    thread_root_id = (
+        relation.get("event_id")
+        if isinstance(relation, dict) and relation.get("rel_type") == "m.thread"
+        else None
+    )
     try:
         return Invocation(
             event_id=event.get("event_id"),
@@ -59,9 +64,24 @@ def invocation_from_event(
             sender=sender,
             prompt=body.removeprefix(acknowledgment).strip(),
             provider=agent.provider,
+            thread_root_id=thread_root_id,
         )
     except ValidationError:
         return None
+
+
+def answer_relation(job: dict) -> dict:
+    """Reply to the request; inside a thread, keep the answer in that thread."""
+    reply = {"m.in_reply_to": {"event_id": job["event_id"]}}
+    thread_root_id = job.get("thread_root_id")
+    if not thread_root_id:
+        return reply
+    return {
+        "rel_type": "m.thread",
+        "event_id": thread_root_id,
+        "is_falling_back": False,
+        **reply,
+    }
 
 
 class Worker:
@@ -189,7 +209,7 @@ class Worker:
                 "msgtype": "m.notice",
                 "body": f"{completion.text}\n\nGerado com {PROVIDER_NAMES[agent.provider]} ({agent.model}).",
                 "m.mentions": {},
-                "m.relates_to": {"m.in_reply_to": {"event_id": job["event_id"]}},
+                "m.relates_to": answer_relation(job),
             },
         )
         report = Report(

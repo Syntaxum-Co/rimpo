@@ -2,3 +2,4 @@ export * from './ThreadSummary';
 export * from './useThreadInfo';
 export * from './timeAgo';
 export * from './useThreadParams';
+export * from './ThreadPanel';

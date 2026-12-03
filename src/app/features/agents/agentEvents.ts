@@ -30,11 +30,21 @@ export const getRoomAgents = (agents: RoomAgent[] | undefined, roomId: string): 
 export const buildAgentMessage = (
   matrixUserId: string,
   prompt: string,
-  provider: ProviderId = 'openrouter'
+  provider: ProviderId | undefined,
+  threadRootId?: string
 ) => ({
   msgtype: MsgType.Text as const,
-  body: `--${provider} ${prompt.trim()}`,
+  body: `--${provider ?? 'openrouter'} ${prompt.trim()}`,
   'm.mentions': { user_ids: [matrixUserId] },
+  // Called from a thread: the request, and so the agent's answer, stay in that thread.
+  ...(threadRootId && {
+    'm.relates_to': {
+      rel_type: RelationType.Thread,
+      event_id: threadRootId,
+      is_falling_back: true,
+      'm.in_reply_to': { event_id: threadRootId },
+    },
+  }),
 });
 
 export const readAgentReport = (event: MatrixEvent, agents: RoomAgent[]) => {

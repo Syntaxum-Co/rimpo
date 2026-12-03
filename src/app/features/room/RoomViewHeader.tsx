@@ -73,6 +73,7 @@ import { useCallEmbed, useCallStart } from '../../hooks/useCallEmbed';
 import { useLivekitSupport } from '../../hooks/useLivekitSupport';
 import { webRTCSupported } from '../../utils/rtc';
 import { useRoomPeopleDrawer } from '../../state/roomPeopleDrawer';
+import { useThreadParams } from './thread/useThreadParams';
 
 type RoomMenuProps = {
   room: Room;
@@ -417,6 +418,7 @@ export function RoomViewHeader({ callView }: { callView?: boolean }) {
     : undefined;
 
   const [peopleDrawer, setPeopleDrawer] = useRoomPeopleDrawer(room.roomId);
+  const { closeThreadPanel } = useThreadParams();
 
   const handleSearchClick = () => {
     const searchParams: _SearchPathSearchParams = {
@@ -443,6 +445,7 @@ export function RoomViewHeader({ callView }: { callView?: boolean }) {
       openSettings(room.roomId, parentSpace?.roomId, RoomSettingsPage.MembersPage);
       return;
     }
+    if (!peopleDrawer) closeThreadPanel();
     setPeopleDrawer(!peopleDrawer);
   };
 
