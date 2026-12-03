@@ -958,6 +958,7 @@ export const Message = as<'div', MessageProps>(
                 )}
                 <IconButton
                   onClick={onReplyClick}
+                  aria-label="Reply"
                   data-event-id={mEvent.getId()}
                   variant="SurfaceVariant"
                   size="300"
@@ -968,6 +969,7 @@ export const Message = as<'div', MessageProps>(
                 {!isThreadedMessage && (
                   <IconButton
                     onClick={(ev) => onReplyClick(ev, true)}
+                    aria-label="Reply in Thread"
                     data-event-id={mEvent.getId()}
                     variant="SurfaceVariant"
                     size="300"
