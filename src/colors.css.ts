@@ -199,6 +199,13 @@ const darkThemeData = {
 
 export const rimpoSidebar = '#182C38';
 
+// Coral is the complement of the petrol and mint brand. Use it sparingly, only
+// for things that need attention: mentions and highlighted unread counts.
+export const rimpoAccent = {
+  Main: '#E9765A',
+  OnMain: '#3A1206',
+};
+
 export const lightTheme = createTheme(color, {
   ...silverThemeData,
   Background: {
@@ -251,29 +258,29 @@ const rimpoDarkSurface = {
   OnContainer: '#F4F8F6',
 };
 
-// Content areas use a near-neutral graphite so the petrol workspace navigation
-// stands apart from the conversation in dark mode.
+// Content areas are deep petrol tones from the same family as the workspace
+// navigation, so the sidebar and the conversation read as one app in dark mode.
 const rimpoDarkContent = {
   Background: {
-    Container: '#0F1518',
-    ContainerHover: '#161E22',
-    ContainerActive: '#1E282D',
-    ContainerLine: '#263238',
-    OnContainer: '#F4F8F6',
+    Container: '#0E171C',
+    ContainerHover: '#142128',
+    ContainerActive: '#1A2A33',
+    ContainerLine: '#22343E',
+    OnContainer: '#E8EFEC',
   },
   Surface: {
-    Container: '#131A1E',
-    ContainerHover: '#1A2328',
-    ContainerActive: '#222D33',
-    ContainerLine: '#2A363D',
-    OnContainer: '#F4F8F6',
+    Container: '#121F27',
+    ContainerHover: '#182831',
+    ContainerActive: '#1F313B',
+    ContainerLine: '#263A45',
+    OnContainer: '#E8EFEC',
   },
   SurfaceVariant: {
-    Container: '#1A2328',
-    ContainerHover: '#222D33',
-    ContainerActive: '#2A363D',
-    ContainerLine: '#34424A',
-    OnContainer: '#F4F8F6',
+    Container: '#182831',
+    ContainerHover: '#1F313B',
+    ContainerActive: '#263A45',
+    ContainerLine: '#2F4550',
+    OnContainer: '#E8EFEC',
   },
 };
 
