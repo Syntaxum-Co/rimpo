@@ -83,6 +83,13 @@ it locally:
    `MATRIX_TEST_BROWSER_CHANNEL=msedge` or `chrome`.
 
 Scenarios live in the `SCENARIOS` list and run in order; each one signs in through `login()`.
+`PHONE_SMOKE_ONLY=<scenario>` runs a single one, and `PHONE_SMOKE_SHOTS=<directory>` saves the
+screenshots some scenarios take.
+
+`verify_prompt` turns on secure messaging (cross-signing) for the second user from the desktop
+settings, and resets it on later runs so it knows the recovery key. From then on every new
+phone session of that user opens on "Protect this device"; `tests/matrix_smoke.py` checks the
+account's keys and skips the prompt when it appears.
 
 ## Code formatting
 

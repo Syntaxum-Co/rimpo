@@ -28,6 +28,15 @@ window.__rimpoUiMessages = [];
 window.rimpoAndroidUi = { postMessage: (message) => window.__rimpoUiMessages.push(JSON.parse(message)) };
 """
 
+# The dev server's TanStack Query button sits over the bottom-right corner (sheet actions).
+HIDE_DEV_TOOLS = """
+document.addEventListener('DOMContentLoaded', () => {
+  const style = document.createElement('style');
+  style.textContent = '.tsqd-parent-container { display: none !important; }';
+  document.head.appendChild(style);
+});
+"""
+
 
 def new_page(browser, viewport, client_config=None):
     context = browser.new_context(viewport=viewport, color_scheme="light")
@@ -42,6 +51,7 @@ def new_page(browser, viewport, client_config=None):
 
     context.route(web + "/config.json", configure)
     context.add_init_script(FAKE_ANDROID_BRIDGE)
+    context.add_init_script(HIDE_DEV_TOOLS)
     page = context.new_page()
     page.on("pageerror", lambda error: print("page error:", error, flush=True))
     return page
@@ -334,7 +344,143 @@ def sign_in_screen(browser):
     print("Phone sign-in screen", flush=True)
 
 
-SCENARIOS = [shell_tabs, conversations_and_switcher, sign_in_screen]
+def shot(page, name):
+    """Saves a screenshot when PHONE_SMOKE_SHOTS names a directory (local review only)."""
+    directory = os.environ.get("PHONE_SMOKE_SHOTS")
+    if directory:
+        page.wait_for_timeout(500)  # let screen and sheet transitions settle
+        page.screenshot(path=os.path.join(directory, name))
+
+
+def set_up_secure_messaging(page, password):
+    """Turns on cross-signing and secret storage from the desktop settings; returns the key."""
+    page.get_by_role("button", name="User Settings", exact=True).click()
+    page.get_by_role("button", name="Devices", exact=True).click()
+    enable = page.get_by_role("button", name="Enable", exact=True)
+    reset = page.get_by_role("button", name="Device verification options", exact=True)
+    expect(enable.or_(reset)).to_be_visible(timeout=30000)
+    if enable.count():
+        enable.click()
+    else:
+        # Left over from an earlier run: reset it, so this run knows the recovery key.
+        reset.click()
+        page.get_by_role("button", name="Reset", exact=True).click()  # the menu item
+        expect(page.get_by_text("Resetting device verification is permanent.")).to_be_visible()
+        page.get_by_role("button", name="Reset", exact=True).click()
+    page.get_by_role("button", name="Continue", exact=True).click()
+    # Synapse asks for the password only when keys are replaced, not on the first upload.
+    show = page.get_by_role("button", name="Show", exact=True)
+    password_field = page.locator("input[name=passwordInput]")
+    expect(show.or_(password_field)).to_be_visible(timeout=60000)
+    if password_field.count():
+        password_field.fill(password)
+        page.get_by_role("button", name="Continue", exact=True).last.click()
+    show.click(timeout=60000)
+    key = page.get_by_text(re.compile(r"^(\w{4} ){11}\w{4}$")).inner_text()
+    page.goto(web + "/home/")
+    return key
+
+
+def verify_prompt(browser):
+    (other, other_password), (user, password) = users
+    alice = api_login(other, other_password)
+    bob = api_login(user, password)
+    # An encrypted room with a message that no new session of bob can decrypt.
+    vault_name = f"vault-{stamp}"
+    vault_id = api("/createRoom", alice["access_token"], {
+        "name": vault_name, "preset": "private_chat", "invite": [bob["user_id"]],
+        "initial_state": [{"type": "m.room.encryption", "state_key": "",
+                           "content": {"algorithm": "m.megolm.v1.aes-sha2"}}],
+    })["room_id"]
+    api("/join/" + quote(vault_id, safe=""), bob["access_token"], {})
+    api(f"/rooms/{quote(vault_id, safe='')}/send/m.room.encrypted/{stamp}-sealed",
+        alice["access_token"], {
+            "algorithm": "m.megolm.v1.aes-sha2", "sender_key": "A" * 43,
+            "session_id": "B" * 43, "device_id": alice["device_id"],
+            "ciphertext": "AwgAEhAAAAAAAAAAAAAAAAAAAAAA",
+        }, method="PUT")
+
+    # A first session sets up secure messaging, as a desktop user would.
+    first = new_page(browser, DESKTOP)
+    login(first, user, password)
+    recovery_key = set_up_secure_messaging(first, password)
+    expect(first.get_by_role("heading", name="Protect this device")).to_have_count(0)
+
+    page = new_page(browser, PHONE)
+    login(page, user, password)
+    page.wait_for_url("**/verify/", timeout=60000)
+    expect(page.get_by_role("heading", name="Protect this device", exact=True)).to_be_visible()
+    for action in ("Confirm on another device", "Use recovery key", "Skip for now"):
+        expect(page.get_by_role("button", name=action, exact=True)).to_be_visible()
+    shot(page, "task-10-verify.png")
+    page.get_by_role("button", name="Skip for now", exact=True).click()
+    sheet = page.get_by_role("dialog", name="Skip verification?")
+    expect(sheet.get_by_text("encrypted messages won’t be readable", exact=False)).to_be_visible()
+    sheet.get_by_role("button", name="Skip", exact=True).click()
+    page.wait_for_url("**/home/")
+    banner = page.get_by_role("button", name="Verify this device to read encrypted messages")
+    expect(banner).to_be_visible(timeout=30000)
+    page.get_by_role("banner").get_by_role("button", name=re.compile("switch space")).click()
+    switcher = page.get_by_role("dialog", name="Your spaces")
+    switcher.get_by_role("button", name=re.compile("^Other rooms")).click()
+    expect(switcher).to_have_count(0)
+    vault_row = page.get_by_role("button", name=re.compile(re.escape(vault_name)))
+    expect(vault_row).to_contain_text("Encrypted message", timeout=30000)
+    expect(page.locator("body")).not_to_contain_text("DecryptionError")
+    expect(page.locator("body")).not_to_contain_text("Unable to decrypt")
+    shot(page, "task-10-banner.png")
+    # The prompt comes once per session: after a reload the list stays.
+    page.reload()
+    expect(banner).to_be_visible(timeout=60000)
+    page.wait_for_timeout(2000)
+    assert page.url.endswith("/home/"), page.url
+
+    # The banner opens the screen again; the first session confirms the emoji.
+    banner.click()
+    page.wait_for_url("**/verify/")
+    page.get_by_role("button", name="Confirm on another device", exact=True).click()
+    expect(page.get_by_text("Accept the request", exact=False)).to_be_visible()
+    # The first session shows Cinny's incoming request dialog.
+    expect(first.get_by_text("Click accept to start the verification process.")).to_be_visible(
+        timeout=30000)
+    first.get_by_role("button", name="Accept", exact=True).click()
+    emoji = page.get_by_role("list", name="Emoji to compare")
+    expect(emoji.get_by_role("listitem")).to_have_count(7, timeout=30000)
+    shot(page, "task-10-emoji.png")
+    first.get_by_role("button", name="They Match", exact=True).click()
+    page.get_by_role("button", name="They match", exact=True).click()
+    page.wait_for_url("**/home/", timeout=30000)
+    expect(banner).to_have_count(0, timeout=30000)
+    page.context.close()
+    first.context.close()
+
+    # Another new session uses the recovery key instead.
+    phone = new_page(browser, PHONE)
+    login(phone, user, password)
+    phone.wait_for_url("**/verify/", timeout=60000)
+    phone.get_by_role("button", name="Use recovery key", exact=True).click()
+    field = phone.get_by_role("textbox", name="Recovery key")
+    field.fill("EsTc aaaa bbbb cccc")
+    phone.get_by_role("button", name="Continue", exact=True).click()
+    expect(phone.get_by_text("doesn’t match", exact=False)).to_be_visible(timeout=30000)
+    field.fill(recovery_key)
+    phone.get_by_role("button", name="Continue", exact=True).click()
+    phone.wait_for_url("**/home/", timeout=60000)
+    expect(phone.get_by_role(
+        "button", name="Verify this device to read encrypted messages")).to_have_count(0, timeout=30000)
+    phone.context.close()
+
+    # Without secure messaging there is no prompt, and the screen offers to set it up.
+    plain = new_page(browser, PHONE)
+    login(plain, other, other_password)
+    plain.goto(web + "/verify/")
+    expect(plain.get_by_role("button", name="Set up secure messaging", exact=True)).to_be_visible(
+        timeout=60000)
+    plain.context.close()
+    print("Verification prompt, skip, banner, previews, emoji and recovery key verified.", flush=True)
+
+
+SCENARIOS = [shell_tabs, conversations_and_switcher, sign_in_screen, verify_prompt]
 
 with sync_playwright() as p:
     browser = p.chromium.launch(channel=os.environ.get("MATRIX_TEST_BROWSER_CHANNEL"))

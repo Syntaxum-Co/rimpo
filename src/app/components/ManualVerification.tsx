@@ -1,6 +1,7 @@
 import React, { MouseEventHandler, ReactNode, useCallback, useState } from 'react';
 import { Box, Text, Chip, Icon, RectCords, PopOut, Menu, config, MenuItem, color } from 'folds';
 import FocusTrap from 'focus-trap-react';
+import { MatrixClient } from 'matrix-js-sdk';
 import { Icons } from '../icons';
 import { stopPropagation } from '../utils/keyboard';
 import { SettingTile } from './setting-tile';
@@ -99,6 +100,28 @@ export function ManualVerificationMethodSwitcher({
   );
 }
 
+/**
+ * Verifies this device with the secret storage key: cross-signs it with the keys held there,
+ * and loads the key backup's private key so older messages can be restored.
+ */
+export const verifyWithRecoveryKey = async (
+  mx: MatrixClient,
+  secretStorageKeyId: string,
+  recoveryKey: Uint8Array
+): Promise<void> => {
+  const crypto = mx.getCrypto();
+  if (!crypto) {
+    throw new Error('Unexpected Error! Crypto object not found.');
+  }
+
+  storePrivateKey(secretStorageKeyId, recoveryKey);
+
+  await crypto.bootstrapCrossSigning({});
+  await crypto.bootstrapSecretStorage({});
+
+  await crypto.loadSessionBackupPrivateKeyFromSecretStorage();
+};
+
 type ManualVerificationTileProps = {
   secretStorageKeyId: string;
   secretStorageKeyContent: SecretStorageKeyContent;
@@ -119,19 +142,7 @@ export function ManualVerificationTile({
   );
 
   const verifyAndRestoreBackup = useCallback(
-    async (recoveryKey: Uint8Array) => {
-      const crypto = mx.getCrypto();
-      if (!crypto) {
-        throw new Error('Unexpected Error! Crypto object not found.');
-      }
-
-      storePrivateKey(secretStorageKeyId, recoveryKey);
-
-      await crypto.bootstrapCrossSigning({});
-      await crypto.bootstrapSecretStorage({});
-
-      await crypto.loadSessionBackupPrivateKeyFromSecretStorage();
-    },
+    (recoveryKey: Uint8Array) => verifyWithRecoveryKey(mx, secretStorageKeyId, recoveryKey),
     [mx, secretStorageKeyId]
   );
 

@@ -56,6 +56,7 @@ import { EntryAvatar, PhoneAvatar, SpaceSwitcherSheet, useEntryName } from './Sp
 import { NewConversationAction, NewConversationSheet } from './NewConversationSheet';
 import { RoomActionsSheet } from './RoomActionsSheet';
 import { JoinRoomSheet } from './JoinRoomSheet';
+import { VerifyBanner } from '../verify/VerifyBanner';
 import * as css from './conversations.css';
 
 const ROW_HEIGHT = 72;
@@ -332,6 +333,7 @@ export function Conversations() {
           </>
         }
       />
+      <VerifyBanner />
       <div className={css.chips} role="group" aria-label="Filter conversations">
         {CONVERSATION_FILTERS.map(({ key, label }) => (
           <button

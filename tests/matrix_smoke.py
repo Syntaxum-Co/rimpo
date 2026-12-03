@@ -32,6 +32,19 @@ def api(path, token=None, payload=None, method=None):
     with urllib.request.urlopen(req) as response:
         return json.load(response)
 
+def has_secure_messaging(auth):
+    """Whether the account has cross-signing keys (tests/phone_smoke.py sets them up for user 2)."""
+    keys = api("/keys/query", auth["access_token"], {"device_keys": {auth["user_id"]: []}})
+    return auth["user_id"] in keys.get("master_keys", {})
+
+def skip_phone_verification(page):
+    """A new phone session of such an account first lands on "Protect this device"."""
+    page.wait_for_url("**/verify/", timeout=60000)
+    page.get_by_role("button", name="Skip for now", exact=True).click()
+    page.get_by_role("dialog", name="Skip verification?").get_by_role(
+        "button", name="Skip", exact=True).click()
+    page.wait_for_url("**/home/")
+
 def choose_phone_entry(page, entry):
     """Picks a space (or Direct messages / Other rooms) in the phone space switcher."""
     page.get_by_role("banner").get_by_role("button", name=re.compile("switch space")).click(timeout=60000)
@@ -201,6 +214,8 @@ with sync_playwright() as p:
         login = result.value.json()
         assert login['user_id'].startswith('@' + user + ':')
         page.wait_for_url('**/home/', timeout=60000)
+        if viewport["width"] <= 750 and has_secure_messaging(login):
+            skip_phone_verification(page)
         if viewport["width"] > 1124:
             nav = page.get_by_role("navigation", name="Workspace navigation")
             expect(nav).to_have_css("background-color", "rgb(24, 44, 56)")

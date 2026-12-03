@@ -288,6 +288,7 @@ export function DeviceVerificationOptions() {
   return (
     <>
       <IconButton
+        aria-label="Device verification options"
         aria-pressed={!!menuCords}
         variant="SurfaceVariant"
         size="300"

@@ -13,6 +13,7 @@ import { BottomNav, BottomNavItem, PhoneScreen } from './chrome';
 import { cameFromConversations, PhoneTab, PhoneTabState, phoneLocation, tabSwitch } from './tabs';
 import { countUnreadRooms, isRoomUnread } from './data/conversations';
 import { useSpaceGraph } from './hooks/useSpaceGraph';
+import { useVerifyPrompt } from './hooks/useThisDeviceVerification';
 
 const TABS: Array<BottomNavItem & { key: PhoneTab }> = [
   { key: 'conversations', label: 'Conversations', icon: Icons.MessagesSquare, to: getHomePath() },
@@ -48,6 +49,7 @@ export function PhoneShell({ children }: { children: ReactNode }) {
   const { pathname } = location;
   const { tab, root } = phoneLocation(pathname);
   const unreadRooms = useUnreadRoomCount();
+  useVerifyPrompt();
   const tabs = useMemo(
     () =>
       TABS.map((item) => (item.key === 'conversations' ? { ...item, badge: unreadRooms } : item)),

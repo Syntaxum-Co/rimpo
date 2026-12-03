@@ -32,6 +32,7 @@ import {
   CREATE_PATH,
   AGENTS_PATH,
   SETTINGS_PATH,
+  VERIFY_DEVICE_PATH,
 } from './paths';
 import {
   getAppPathFromHref,
@@ -77,6 +78,7 @@ import { CallEmbedProvider } from '../components/CallEmbedProvider';
 import { AgentsTab } from './client/phone/agents/AgentsTab';
 import { Conversations } from './client/phone/conversations/Conversations';
 import { SettingsScreen } from './client/phone/settings/SettingsScreen';
+import { ProtectDevice } from './client/phone/verify/ProtectDevice';
 
 export const createRouter = (clientConfig: ClientConfig, screenSize: ScreenSize) => {
   const { hashRouter } = clientConfig;
@@ -309,6 +311,7 @@ export const createRouter = (clientConfig: ClientConfig, screenSize: ScreenSize)
         </Route>
         {mobile && <Route path={AGENTS_PATH} element={<AgentsTab />} />}
         {mobile && <Route path={SETTINGS_PATH} element={<SettingsScreen />} />}
+        {mobile && <Route path={VERIFY_DEVICE_PATH} element={<ProtectDevice />} />}
       </Route>
       <Route path="/*" element={<p>Page not found</p>} />
     </Route>

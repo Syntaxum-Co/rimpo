@@ -92,6 +92,9 @@ export const AGENTS_PATH = '/agents/';
 /** Phone only: profile and settings. */
 export const SETTINGS_PATH = '/settings/';
 
+/** Phone only: "Protect this device" (verify this session). */
+export const VERIFY_DEVICE_PATH = '/verify/';
+
 export const SPACE_SETTINGS_PATH = '/space-settings/';
 
 export const ROOM_SETTINGS_PATH = '/room-settings/';
