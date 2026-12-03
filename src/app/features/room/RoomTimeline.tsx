@@ -754,6 +754,11 @@ export function RoomTimeline({ room, eventId, roomInputRef, editor, phone }: Roo
     useCallback(() => roomInputRef.current, [roomInputRef])
   );
 
+  // Phones key rows by the local echo's transaction ID, which survives the remote echo,
+  // so a long-press that starts before the server confirms a message is not lost.
+  const rowKey = (mEvent: MatrixEvent): string =>
+    (phone && (mEvent.getTxnId() ?? mEvent.getUnsigned().transaction_id)) || mEvent.getId() || '';
+
   // Phones: the keyboard shrinks the timeline from below; keep the latest message in view.
   const isPhone = !!phone;
   useEffect(() => {
@@ -1104,7 +1109,7 @@ export function RoomTimeline({ room, eventId, roomInputRef, editor, phone }: Roo
           !answer.isRedacted();
         return (
           <Event
-            key={mEventId}
+            key={rowKey(mEvent)}
             data-message-item={item}
             data-message-id={mEventId}
             room={room}
@@ -1180,7 +1185,7 @@ export function RoomTimeline({ room, eventId, roomInputRef, editor, phone }: Roo
 
         return (
           <Message
-            key={mEvent.getId()}
+            key={rowKey(mEvent)}
             data-message-item={item}
             data-message-id={mEventId}
             room={room}
@@ -1264,7 +1269,7 @@ export function RoomTimeline({ room, eventId, roomInputRef, editor, phone }: Roo
 
         return (
           <Message
-            key={mEvent.getId()}
+            key={rowKey(mEvent)}
             data-message-item={item}
             data-message-id={mEventId}
             room={room}
@@ -1385,7 +1390,7 @@ export function RoomTimeline({ room, eventId, roomInputRef, editor, phone }: Roo
 
         return (
           <Message
-            key={mEvent.getId()}
+            key={rowKey(mEvent)}
             data-message-item={item}
             data-message-id={mEventId}
             room={room}
@@ -1462,7 +1467,7 @@ export function RoomTimeline({ room, eventId, roomInputRef, editor, phone }: Roo
 
         return (
           <Event
-            key={mEvent.getId()}
+            key={rowKey(mEvent)}
             data-message-item={item}
             data-message-id={mEventId}
             room={room}
@@ -1504,7 +1509,7 @@ export function RoomTimeline({ room, eventId, roomInputRef, editor, phone }: Roo
 
         return (
           <Event
-            key={mEvent.getId()}
+            key={rowKey(mEvent)}
             data-message-item={item}
             data-message-id={mEventId}
             room={room}
@@ -1547,7 +1552,7 @@ export function RoomTimeline({ room, eventId, roomInputRef, editor, phone }: Roo
 
         return (
           <Event
-            key={mEvent.getId()}
+            key={rowKey(mEvent)}
             data-message-item={item}
             data-message-id={mEventId}
             room={room}
@@ -1590,7 +1595,7 @@ export function RoomTimeline({ room, eventId, roomInputRef, editor, phone }: Roo
 
         return (
           <Event
-            key={mEvent.getId()}
+            key={rowKey(mEvent)}
             data-message-item={item}
             data-message-id={mEventId}
             room={room}
@@ -1641,7 +1646,7 @@ export function RoomTimeline({ room, eventId, roomInputRef, editor, phone }: Roo
 
         return (
           <Event
-            key={mEvent.getId()}
+            key={rowKey(mEvent)}
             data-message-item={item}
             data-message-id={mEventId}
             room={room}
@@ -1686,7 +1691,7 @@ export function RoomTimeline({ room, eventId, roomInputRef, editor, phone }: Roo
 
       return (
         <Event
-          key={mEvent.getId()}
+          key={rowKey(mEvent)}
           data-message-item={item}
           data-message-id={mEventId}
           room={room}
@@ -1736,7 +1741,7 @@ export function RoomTimeline({ room, eventId, roomInputRef, editor, phone }: Roo
 
       return (
         <Event
-          key={mEvent.getId()}
+          key={rowKey(mEvent)}
           data-message-item={item}
           data-message-id={mEventId}
           room={room}
@@ -1851,7 +1856,7 @@ export function RoomTimeline({ room, eventId, roomInputRef, editor, phone }: Roo
       if (dayDividerJSX) dayDivider = false;
 
       return (
-        <React.Fragment key={mEventId}>
+        <React.Fragment key={rowKey(mEvent)}>
           {newDividerJSX}
           {dayDividerJSX}
           {eventJSX}

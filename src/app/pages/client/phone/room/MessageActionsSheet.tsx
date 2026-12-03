@@ -155,7 +155,11 @@ export function MessageActionsSheet({
       {confirm ? (
         <div className={listCss.confirm}>
           <span>{confirmText[confirm]}</span>
-          {error && <span className={listCss.error}>{error}</span>}
+          {error && (
+            <span className={listCss.error} role="alert">
+              {error}
+            </span>
+          )}
           <div className={listCss.confirmActions}>
             <button
               type="button"
@@ -221,7 +225,11 @@ export function MessageActionsSheet({
               onClick={() => setConfirm('report')}
             />
           )}
-          {error && <div className={`${listCss.confirm} ${listCss.error}`}>{error}</div>}
+          {error && (
+            <div className={`${listCss.confirm} ${listCss.error}`} role="alert">
+              {error}
+            </div>
+          )}
         </>
       )}
     </BottomSheet>

@@ -768,6 +768,9 @@ export const Message = as<'div', MessageProps>(
             as="button"
             style={{ color: usernameColor }}
             data-user-id={senderId}
+            // Phones: a long-press on the name opens the profile (its contextmenu handler stops
+            // propagation), so the row's long-press timer must not start under it.
+            onPointerDown={phone ? (evt) => evt.stopPropagation() : undefined}
             onContextMenu={onUserClick}
             onClick={onUsernameClick}
           >

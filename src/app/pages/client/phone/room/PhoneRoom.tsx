@@ -8,6 +8,7 @@ import { useIsDirectRoom, useRoom } from '../../../../hooks/useRoom';
 import { useRoomName } from '../../../../hooks/useRoomMeta';
 import { getHomePath } from '../../../pathUtils';
 import { roomInfoPath } from '../data/roomInfo';
+import { BackLayer } from '../chrome';
 import { PhoneRoomHeader } from './PhoneRoomHeader';
 import { MessageActionsSheet } from './MessageActionsSheet';
 import { AttachSheet } from './AttachSheet';
@@ -53,6 +54,7 @@ export function PhoneRoom() {
       placeholder: direct ? `Message ${name}` : `Message #${name}`,
       // A function in state must be wrapped, or React would call it as an updater.
       onAttach: (picker: PickFiles) => setPick(() => picker),
+      BackLayer,
     }),
     [direct, name]
   );

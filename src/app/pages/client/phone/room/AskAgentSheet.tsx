@@ -1,4 +1,4 @@
-import React, { FormEvent, useEffect, useId, useState } from 'react';
+import React, { FormEvent, useEffect, useId, useRef, useState } from 'react';
 import { Icon } from 'folds';
 import { Room } from 'matrix-js-sdk';
 import { Icons } from '../../../../icons';
@@ -27,6 +27,18 @@ export function AskAgentSheet({ room, agents, open, onClose }: AskAgentSheetProp
   const agent = agents.find(({ matrixUserId }) => matrixUserId === selected) ?? agents[0];
   const provider = agent?.provider ?? 'openrouter';
 
+  // The request can outlive the sheet (closed, or the screen left): settle nothing then.
+  const alive = useRef(true);
+  const openRef = useRef(open);
+  openRef.current = open;
+  useEffect(() => {
+    // Set here too: StrictMode runs the cleanup once before the real mount.
+    alive.current = true;
+    return () => {
+      alive.current = false;
+    };
+  }, []);
+
   useEffect(() => {
     if (!open) return;
     setError(false);
@@ -40,13 +52,14 @@ export function AskAgentSheet({ room, agents, open, onClose }: AskAgentSheetProp
     setError(false);
     try {
       await sendAgentRequest(room, agent, prompt);
+      if (!alive.current) return;
       haptic('confirm');
       setPrompt('');
-      onClose();
+      if (openRef.current) onClose();
     } catch {
-      setError(true);
+      if (alive.current) setError(true);
     } finally {
-      setSending(false);
+      if (alive.current) setSending(false);
     }
   };
 

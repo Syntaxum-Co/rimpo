@@ -7,6 +7,7 @@ same environment (see HACKING.md).
 import json
 import os
 import re
+import time
 import urllib.error
 import urllib.request
 import uuid
@@ -559,20 +560,85 @@ def room_flow(browser):
 
     sheet = page.get_by_role("dialog", name="Message actions")
 
-    def press_last_message():
-        # A just-sent row is re-created when its local echo turns into the server's event; a
-        # press that spans that moment is lost, as on a device, so press again.
-        for _ in range(3):
-            long_press(page, messages.last.get_by_text("hello phone", exact=True))
-            try:
-                expect(sheet).to_be_visible(timeout=3000)
-                return
-            except AssertionError:
-                pass
+    def press_hello():
+        text = messages.filter(has_text="hello phone").last.get_by_text("hello phone", exact=True)
+        # A room that just opened is still scrolling to the bottom: press once the row settles.
+        text.scroll_into_view_if_needed()
+        previous = None
+        for _ in range(40):
+            current = text.bounding_box()
+            if current == previous:
+                break
+            previous = current
+            page.wait_for_timeout(100)
+        long_press(page, text)
         expect(sheet).to_be_visible()
 
+    # Emoji and Attach are 48 dp touch targets.
+    for name in ("Emoji", "Attach"):
+        box = composer.get_by_role("button", name=name, exact=True).bounding_box()
+        assert box["width"] >= 48 and box["height"] >= 48, (name, box)
+
+    # System back closes the emoji board first and stays in the room.
+    composer.get_by_role("button", name="Emoji", exact=True).click()
+    emoji_search = page.get_by_placeholder("Search", exact=True)
+    expect(emoji_search).to_be_visible()
+    page.go_back()
+    expect(emoji_search).to_have_count(0)
+    assert page.url == room_url, page.url
+    expect(bar.get_by_role("heading", name="release", exact=True)).to_be_visible()
+
+    # A press that starts on the local echo survives the server confirming the message. The
+    # send is held so the row still shows the local echo when the finger goes down; then the
+    # send goes through and Bob posts, so the timeline re-renders with the server ID while the
+    # finger is still down. The row must be the same element afterwards, and the sheet opens.
+    held = []
+    send_route = "**/rooms/*/send/m.room.message/*"
+    page.route(send_route, lambda route: held.append(route))
+    early = f"early press {stamp}"
+    field.click()
+    page.keyboard.type(early)
+    send.click()
+    echo = messages.filter(has_text=early)
+    expect(echo).to_have_count(1, timeout=30000)
+    for _ in range(100):
+        if held:
+            break
+        page.wait_for_timeout(50)
+    assert held, "the send request was not held"
+    assert echo.get_attribute("data-message-id").startswith("~")
+    echo.evaluate("(el) => { el.dataset.pressProbe = 'yes'; }")
+    # A finger, not a mouse: the new message moves the row under it, which would make a mouse
+    # leave the row. Touch pointers stay with the element they went down on.
+    box = echo.get_by_text(early, exact=True).bounding_box()
+    finger = [{"x": box["x"] + box["width"] / 2, "y": box["y"] + box["height"] / 2}]
+    cdp = page.context.new_cdp_session(page)
+    cdp.send("Emulation.setTouchEmulationEnabled", {"enabled": True, "maxTouchPoints": 1})
+    cdp.send("Input.dispatchTouchEvent", {"type": "touchStart", "touchPoints": finger})
+    pressed_at = time.monotonic()
+    with page.expect_request_finished(lambda request: "/send/m.room.message/" in request.url):
+        held.pop().continue_()
+    page.unroute(send_route)
+    api(f"/rooms/{quote(room_id, safe='')}/send/m.room.message/{stamp}-echo",
+        bob["access_token"], {"msgtype": "m.text", "body": f"echo check {stamp}"}, method="PUT")
+    page.wait_for_function(
+        "(text) => [...document.querySelectorAll('[data-message-id]')].some("
+        "(el) => el.textContent.includes(text) && el.dataset.messageId.startsWith('$'))",
+        arg=early, timeout=10000)
+    echoed_in = time.monotonic() - pressed_at
+    page.wait_for_timeout(max(0, int((0.7 - echoed_in) * 1000)))
+    cdp.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
+    cdp.send("Emulation.setTouchEmulationEnabled", {"enabled": False})
+    cdp.detach()
+    assert echo.get_attribute("data-message-id").startswith("$")
+    assert echo.get_attribute("data-press-probe") == "yes", "the row was re-created by the echo"
+    expect(sheet).to_be_visible()
+    print(f"Server echo reached the pressed row {echoed_in:.2f}s into the press.", flush=True)
+    page.go_back()
+    expect(sheet).to_have_count(0)
+
     # Long-press opens the actions sheet; back closes it and stays in the room.
-    press_last_message()
+    press_hello()
     for action in ("Reply", "Copy", "Edit", "Delete"):
         expect(sheet.get_by_role("button", name=action, exact=True)).to_be_visible()
     expect(sheet.get_by_role("group", name="Quick reactions")).to_be_visible()
@@ -583,7 +649,7 @@ def room_flow(browser):
     expect(bar.get_by_role("heading", name="release", exact=True)).to_be_visible()
 
     # Reply from the sheet puts the message above the composer.
-    press_last_message()
+    press_hello()
     sheet.get_by_role("button", name="Reply", exact=True).click()
     expect(sheet).to_have_count(0)
     cancel_reply = composer.get_by_role("button", name="Cancel reply", exact=True)
@@ -622,6 +688,30 @@ def room_flow(browser):
     page.wait_for_url("**/home/")
     page.wait_for_function("!(window.history.state && window.history.state.rimpoLayer)")
     assert history_index(page) == home_index, "the room's sheets leave no back entries behind"
+
+    # Pin a message from its sheet, open it from Pinned messages: it opens on the room screen,
+    # and one back still leaves the room.
+    api(f"/rooms/{quote(room_id, safe='')}/state/m.room.pinned_events", alice["access_token"],
+        {"pinned": []}, method="PUT")
+    open_room()
+    press_hello()
+    sheet.get_by_role("button", name="Pin", exact=True).click()
+    expect(sheet).to_have_count(0)
+    bar.get_by_role("button", name="More options", exact=True).click()
+    page.get_by_role("dialog", name="release").get_by_role(
+        "button", name="Pinned messages", exact=True).click()
+    pinned = page.get_by_role("dialog", name="Pinned messages")
+    expect(pinned.get_by_text("hello phone")).to_be_visible(timeout=30000)
+    expect(pinned.get_by_text("Pinned Messages", exact=True)).to_have_count(0)
+    shot(page, "task-11-pinned.png")
+    pinned.get_by_text("Open", exact=True).click()
+    expect(pinned).to_have_count(0)
+    page.wait_for_url(re.compile(re.escape(room_url.rstrip("/")) + r"/(\$|%24)[^/]+/?$"))
+    expect(bar.get_by_role("heading", name="release", exact=True)).to_be_visible()
+    page.go_back()
+    page.wait_for_url("**/home/")
+    page.wait_for_function("!(window.history.state && window.history.state.rimpoLayer)")
+    assert history_index(page) == home_index, "back from a pinned message leaves the room"
 
     # Keyboard (Review Focus 5): with the IME open, the composer sits right above it and a new
     # message keeps the timeline pinned to the bottom.

@@ -1,5 +1,6 @@
-import { style } from '@vanilla-extract/css';
+import { globalStyle, style } from '@vanilla-extract/css';
 import { color, toRem } from 'folds';
+import { EditorOptions } from '../../components/editor/Editor.css';
 
 /* Phone composer (RoomInput `phone` variant). Desktop and tablet never get these classes. */
 
@@ -26,6 +27,23 @@ export const PhoneComposerField = style({
   boxShadow: 'none',
   fontSize: toRem(15),
   lineHeight: toRem(22),
+});
+
+// The field's buttons fill its 48 dp height, so their slot needs no padding of its own.
+globalStyle(`${PhoneComposerField} ${EditorOptions}`, {
+  padding: 0,
+  gap: 0,
+});
+
+/** Emoji and Attach: a 48 dp touch target around the small glyph. */
+export const PhoneComposerIcon = style({
+  selectors: {
+    '&&': {
+      width: toRem(48),
+      height: toRem(48),
+      borderRadius: toRem(24),
+    },
+  },
 });
 
 export const PhoneSendButton = style({

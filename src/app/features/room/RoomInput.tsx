@@ -1,4 +1,5 @@
 import React, {
+  ComponentType,
   KeyboardEventHandler,
   RefObject,
   forwardRef,
@@ -129,6 +130,8 @@ export type PhoneComposerOptions = {
   placeholder: string;
   /** Opens the attach choices; each choice calls `pick`. */
   onAttach: (pick: PickFiles) => void;
+  /** Gives the emoji board a system-back entry while it is open, so back closes it first. */
+  BackLayer: ComponentType<{ open: boolean; onClose: () => void }>;
 };
 
 // Five lines of 15 sp text plus the field padding.
@@ -649,75 +652,87 @@ export const RoomInput = forwardRef<HTMLDivElement, RoomInputProps>(
                 )}
                 <UseStateProvider initial={undefined}>
                   {(emojiBoardTab: EmojiBoardTab | undefined, setEmojiBoardTab) => (
-                    <PopOut
-                      offset={16}
-                      alignOffset={-44}
-                      position="Top"
-                      align="End"
-                      anchor={
-                        emojiBoardTab === undefined
-                          ? undefined
-                          : emojiBtnRef.current?.getBoundingClientRect() ?? undefined
-                      }
-                      content={
-                        <EmojiBoard
-                          tab={emojiBoardTab}
-                          onTabChange={setEmojiBoardTab}
-                          imagePackRooms={imagePackRooms}
-                          returnFocusOnDeactivate={false}
-                          onEmojiSelect={handleEmoticonSelect}
-                          onCustomEmojiSelect={handleEmoticonSelect}
-                          onStickerSelect={handleStickerSelect}
-                          requestClose={() => {
-                            setEmojiBoardTab((t) => {
-                              if (t) {
-                                if (!mobileOrTablet()) ReactEditor.focus(editor);
-                                return undefined;
-                              }
-                              return t;
-                            });
-                          }}
+                    <>
+                      {phone && (
+                        <phone.BackLayer
+                          open={emojiBoardTab !== undefined}
+                          onClose={() => setEmojiBoardTab(undefined)}
                         />
-                      }
-                    >
-                      {!phone && !hideStickerBtn && (
+                      )}
+                      <PopOut
+                        offset={16}
+                        alignOffset={-44}
+                        position="Top"
+                        align="End"
+                        anchor={
+                          emojiBoardTab === undefined
+                            ? undefined
+                            : emojiBtnRef.current?.getBoundingClientRect() ?? undefined
+                        }
+                        content={
+                          <EmojiBoard
+                            tab={emojiBoardTab}
+                            onTabChange={setEmojiBoardTab}
+                            imagePackRooms={imagePackRooms}
+                            returnFocusOnDeactivate={false}
+                            onEmojiSelect={handleEmoticonSelect}
+                            onCustomEmojiSelect={handleEmoticonSelect}
+                            onStickerSelect={handleStickerSelect}
+                            requestClose={() => {
+                              setEmojiBoardTab((t) => {
+                                if (t) {
+                                  if (!mobileOrTablet()) ReactEditor.focus(editor);
+                                  return undefined;
+                                }
+                                return t;
+                              });
+                            }}
+                          />
+                        }
+                      >
+                        {!phone && !hideStickerBtn && (
+                          <IconButton
+                            aria-pressed={emojiBoardTab === EmojiBoardTab.Sticker}
+                            onClick={() => setEmojiBoardTab(EmojiBoardTab.Sticker)}
+                            variant="SurfaceVariant"
+                            size="300"
+                            radii="300"
+                          >
+                            <Icon
+                              src={Icons.Sticker}
+                              filled={emojiBoardTab === EmojiBoardTab.Sticker}
+                            />
+                          </IconButton>
+                        )}
                         <IconButton
-                          aria-pressed={emojiBoardTab === EmojiBoardTab.Sticker}
-                          onClick={() => setEmojiBoardTab(EmojiBoardTab.Sticker)}
+                          ref={emojiBtnRef}
+                          className={phone ? css.PhoneComposerIcon : undefined}
+                          aria-label={phone ? 'Emoji' : undefined}
+                          aria-pressed={
+                            hideStickerBtn ? !!emojiBoardTab : emojiBoardTab === EmojiBoardTab.Emoji
+                          }
+                          onClick={() => setEmojiBoardTab(EmojiBoardTab.Emoji)}
                           variant="SurfaceVariant"
                           size="300"
                           radii="300"
                         >
                           <Icon
-                            src={Icons.Sticker}
-                            filled={emojiBoardTab === EmojiBoardTab.Sticker}
+                            src={Icons.Smile}
+                            filled={
+                              hideStickerBtn
+                                ? !!emojiBoardTab
+                                : emojiBoardTab === EmojiBoardTab.Emoji
+                            }
                           />
                         </IconButton>
-                      )}
-                      <IconButton
-                        ref={emojiBtnRef}
-                        aria-label={phone ? 'Emoji' : undefined}
-                        aria-pressed={
-                          hideStickerBtn ? !!emojiBoardTab : emojiBoardTab === EmojiBoardTab.Emoji
-                        }
-                        onClick={() => setEmojiBoardTab(EmojiBoardTab.Emoji)}
-                        variant="SurfaceVariant"
-                        size="300"
-                        radii="300"
-                      >
-                        <Icon
-                          src={Icons.Smile}
-                          filled={
-                            hideStickerBtn ? !!emojiBoardTab : emojiBoardTab === EmojiBoardTab.Emoji
-                          }
-                        />
-                      </IconButton>
-                    </PopOut>
+                      </PopOut>
+                    </>
                   )}
                 </UseStateProvider>
                 {phone ? (
                   <IconButton
                     aria-label="Attach"
+                    className={css.PhoneComposerIcon}
                     onClick={() => phone.onAttach(pickFile)}
                     variant="SurfaceVariant"
                     size="300"

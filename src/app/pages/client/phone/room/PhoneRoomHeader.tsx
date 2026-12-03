@@ -7,6 +7,7 @@ import { useMediaAuthentication } from '../../../../hooks/useMediaAuthentication
 import { useIsDirectRoom, useRoom } from '../../../../hooks/useRoom';
 import { useRoomName } from '../../../../hooks/useRoomMeta';
 import { useRoomMembers } from '../../../../hooks/useRoomMembers';
+import { useRoomNavigate } from '../../../../hooks/useRoomNavigate';
 import { useSpaceOptionally } from '../../../../hooks/useSpace';
 import { Presence, useUserPresence } from '../../../../hooks/useUserPresence';
 import { roomToParentsAtom } from '../../../../state/room/roomToParents';
@@ -19,7 +20,7 @@ import { useRoomAgentDirectory } from '../../../../features/agents/RoomAgentDire
 import { useCallableRoomAgents } from '../../../../features/agents/RoomAgentControl';
 import { getHomeSearchPath, getSpaceSearchPath, withSearchParam } from '../../../pathUtils';
 import { _SearchPathSearchParams } from '../../../paths';
-import { BottomSheet, TopAppBar, TopAppBarAction } from '../chrome';
+import { afterLayersClose, BottomSheet, TopAppBar, TopAppBarAction } from '../chrome';
 import { ActionRow } from '../conversations/RoomActionsSheet';
 import { PhoneAvatar } from '../conversations/SpaceSwitcherSheet';
 import { RoomNotificationsSheet } from './RoomNotificationsSheet';
@@ -56,6 +57,7 @@ export function PhoneRoomHeader({
 }) {
   const mx = useMatrixClient();
   const navigate = useNavigate();
+  const { navigateRoom } = useRoomNavigate();
   const authenticated = useMediaAuthentication();
   const room = useRoom();
   const direct = useIsDirectRoom();
@@ -78,6 +80,13 @@ export function PhoneRoomHeader({
       : getHomeSearchPath();
     setSheet(undefined);
     navigate(withSearchParam(path, searchParams), { replace: true });
+  };
+
+  // The pinned message opens on this same screen: once the sheet is gone, the room's own entry
+  // becomes the message's, so one back still leaves the room.
+  const handlePinnedOpen = (roomId: string, eventId: string) => {
+    setSheet(undefined);
+    afterLayersClose(() => navigateRoom(roomId, eventId, { replace: true }));
   };
 
   const handleRoomInfo = () => {
@@ -137,8 +146,8 @@ export function PhoneRoomHeader({
         />
         <ActionRow icon={Icons.Info} label="Room info" onClick={handleRoomInfo} />
       </BottomSheet>
-      <BottomSheet open={sheet === 'pinned'} onClose={closeSheet} label="Pinned messages">
-        <RoomPinMenu room={room} requestClose={closeSheet} />
+      <BottomSheet open={sheet === 'pinned'} onClose={closeSheet} title="Pinned messages">
+        <RoomPinMenu room={room} requestClose={closeSheet} onOpen={handlePinnedOpen} hideHeader />
       </BottomSheet>
       <RoomNotificationsSheet
         roomId={room.roomId}

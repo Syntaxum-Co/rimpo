@@ -1,7 +1,7 @@
 import React, { ReactNode, useCallback, useMemo, useState } from 'react';
 import { Icon, IconSrc } from 'folds';
 import { MatrixEvent, MsgType } from 'matrix-js-sdk';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { Icons } from '../../../../icons';
 import { useMatrixClient } from '../../../../hooks/useMatrixClient';
 import { useMediaAuthentication } from '../../../../hooks/useMediaAuthentication';
@@ -23,7 +23,7 @@ import { RoomAvatar } from '../../../../components/room-avatar';
 import { UserAvatar } from '../../../../components/user-avatar';
 import { haptic } from '../../../../plugins/android/ui';
 import { getHomePath } from '../../../pathUtils';
-import { BottomSheet, ListRow, TopAppBar } from '../chrome';
+import { afterLayersClose, BottomSheet, ListRow, TopAppBar } from '../chrome';
 import { PhoneAvatar } from '../conversations/SpaceSwitcherSheet';
 import * as listCss from '../conversations/conversations.css';
 import { RoomNotificationMode } from '../../../../hooks/useRoomsNotificationPreferences';
@@ -79,7 +79,6 @@ const recentFiles = (events: MatrixEvent[]): MatrixEvent[] =>
 export function RoomInfo() {
   const mx = useMatrixClient();
   const navigate = useNavigate();
-  const location = useLocation();
   const authenticated = useMediaAuthentication();
   const room = useRoom();
   const direct = useIsDirectRoom();
@@ -116,10 +115,10 @@ export function RoomInfo() {
     setError(undefined);
     try {
       await mx.leave(room.roomId);
-      // Back over this sheet's entry, Room info and the room; on a cold deep link there is
-      // nothing below, so start over at Conversations.
-      if (location.key === 'default') navigate(getHomePath(), { replace: true });
-      else navigate(-3);
+      // Close the sheet first so its entry is gone, then put Conversations in place of Room
+      // info. How deep the room sits in history is unknown (deep links, sheets), so no -n.
+      setSheet(undefined);
+      afterLayersClose(() => navigate(getHomePath(), { replace: true }));
     } catch {
       setError('Couldn’t leave the room. Try again.');
       setLeaving(false);
@@ -248,7 +247,11 @@ export function RoomInfo() {
       <BottomSheet open={sheet === 'leave'} onClose={closeSheet} title={`Leave ${name}?`}>
         <div className={listCss.confirm}>
           <span>You will stop getting its messages.</span>
-          {error && <span className={listCss.error}>{error}</span>}
+          {error && (
+            <span className={listCss.error} role="alert">
+              {error}
+            </span>
+          )}
           <div className={listCss.confirmActions}>
             <button type="button" className={listCss.flatButton} onClick={closeSheet}>
               Cancel
