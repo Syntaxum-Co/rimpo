@@ -168,6 +168,17 @@ function AuthLayoutContent() {
   const step = getStep(location.pathname, searchParams, server, canPickServer);
   const [resolved, retry] = useResolvedServer(server, allowRegistration, step !== 'server');
 
+  // Phones: the server step's own history entry names it, so Back from the choices returns
+  // to it instead of reopening the remembered server's choices.
+  useEffect(() => {
+    if (!isPhone || step !== 'server' || parseStep(searchParams.get(STEP_PARAM)) === 'server') {
+      return;
+    }
+    navigate({ pathname: location.pathname, search: `?${STEP_PARAM}=server` }, { replace: true });
+    // searchParams is rebuilt every render; location.search is its stable source.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isPhone, step, navigate, location.pathname, location.search]);
+
   const goTo = useCallback(
     (nextStep: AuthStep, nextServer = server) => navigate(getAuthStepPath(nextServer, nextStep)),
     [navigate, server]

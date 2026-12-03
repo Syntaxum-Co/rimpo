@@ -374,8 +374,10 @@ def sign_in_screen(browser):
     expect(page.get_by_role("link", name="About")).to_have_count(0)
     expect(page.get_by_text("Built on Matrix")).to_have_count(0)
     expect(page.get_by_role("heading", name="Your team's workspace", exact=True)).to_be_visible()
-    description = page.get_by_text("on your company's own server", exact=False)
+    description = page.get_by_text("Team chat and AI agents on your own server.", exact=True)
     expect(description).to_be_in_viewport()
+    one_line = "(el) => el.getBoundingClientRect().height <= parseFloat(getComputedStyle(el).lineHeight) + 1"
+    assert description.evaluate(one_line), description.bounding_box()
     # The form is a bottom sheet with a 28 dp top radius, on the bottom edge.
     sheet = page.get_by_test_id("phone-auth-sheet")
     box = sheet.bounding_box()
@@ -429,7 +431,25 @@ def sign_in_screen(browser):
     change = page.get_by_role("button", name=re.compile(r"^Change server"))
     assert change.bounding_box()["height"] >= 48
     expect(page.get_by_role("link", name="Twitter")).to_have_count(0)
+    expect(page.get_by_role("link", name="Forgot password?", exact=True)).to_be_visible()
     shot(page, "task-18-sign-in.png")
+    # A wrong password is announced in plain words.
+    page.locator("input[name=usernameInput]").fill(users[1][0])
+    page.locator("input[name=passwordInput]").fill("not-the-password-" + stamp)
+    login_button.click()
+    expect(page.get_by_role("alert").filter(has_text="Wrong username or password.")).to_be_visible(
+        timeout=30000)
+    # Back walks the steps in reverse: sign-in, then the choices, then the server.
+    page.go_back()
+    expect(sign_in).to_be_visible(timeout=30000)
+    expect(page.locator("input[name=usernameInput]")).to_have_count(0)
+    page.go_back()
+    expect(page.get_by_role("textbox", name="Company server")).to_be_visible(timeout=30000)
+    expect(sign_in).to_have_count(0)
+    page.get_by_role("textbox", name="Company server").fill(hs)
+    page.get_by_role("button", name="Continue", exact=True).click()
+    sign_in.click(timeout=30000)
+    expect(page.locator("input[name=usernameInput]")).to_be_visible(timeout=30000)
     # Change goes back to the server step with the current server filled in.
     change.click()
     expect(page.get_by_role("textbox", name="Company server")).to_have_value(hs, timeout=30000)
@@ -438,9 +458,14 @@ def sign_in_screen(browser):
     page.get_by_role("button", name="Continue", exact=True).click()
     create.click(timeout=30000)
     expect(page.locator("input[name=confirmPasswordInput]")).to_be_visible(timeout=30000)
-    expect(page.get_by_role("button", name="Register", exact=True)).to_be_visible()
-    # The taller form leaves no room for the description: it is clipped away, not overlapped.
-    expect(description).not_to_be_in_viewport()
+    expect(page.locator("form").get_by_role("button", name="Create account", exact=True)
+           ).to_be_visible()
+    expect(page.get_by_text("Confirm password", exact=True)).to_be_visible()
+    # A taller form never covers the hero text: what doesn't fit is clipped away instead.
+    assert description.evaluate("""(el) => {
+        const text = el.getBoundingClientRect();
+        const sheet = document.querySelector('[data-testid=phone-auth-sheet]').getBoundingClientRect();
+        return text.left >= innerWidth || text.bottom <= sheet.top; }""")
     expect(page.get_by_role("heading", name="Your team's workspace")).to_be_in_viewport()
     shot(page, "task-18-register.png")
     page.context.close()
@@ -474,7 +499,20 @@ def sign_in_screen(browser):
     auth = PT_BR["Phone"]["auth"]
     expect(pt.get_by_role("heading", name=auth["headline"], exact=True)).to_be_visible(
         timeout=30000)
-    expect(pt.get_by_role("textbox", name=auth["server_label"])).to_be_visible()
+    pt_description = pt.get_by_text(auth["description"], exact=True)
+    assert pt_description.evaluate(one_line), pt_description.bounding_box()
+    pt_server = pt.get_by_role("textbox", name=auth["server_label"])
+    expect(pt_server).to_be_visible()
+    pt_server.fill(hs)
+    pt.get_by_role("button", name=PT_BR["Auth"]["continue"], exact=True).click()
+    pt.get_by_role("button", name=PT_BR["Auth"]["choose"]["login"], exact=True).click(
+        timeout=30000)
+    form = auth["form"]
+    expect(pt.get_by_text(form["username"], exact=True)).to_be_visible(timeout=30000)
+    expect(pt.get_by_text(form["password"], exact=True)).to_be_visible()
+    expect(pt.get_by_role("link", name=form["forgot_password"], exact=True)).to_be_visible()
+    expect(pt.locator("form").get_by_role("button", name=form["login"], exact=True)).to_be_visible()
+    shot(pt, "task-18-sign-in-pt-br.png")
     pt.context.close()
     print("Phone sign-in: dark sheet over the grid, keyboard, error, steps, register and pt-BR",
           flush=True)

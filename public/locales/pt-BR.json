@@ -281,11 +281,44 @@
     },
     "auth": {
       "headline": "O workspace da sua equipe",
-      "description": "Chat, salas e agentes de IA em um só lugar, no servidor da sua empresa.",
+      "description": "Chat e agentes de IA no seu servidor.",
       "server_label": "Servidor da empresa",
       "server_placeholder": "matrix.suaempresa.com",
       "server_hint": "Pergunte ao administrador se não souber.",
-      "register_failed": "Não foi possível criar a conta. Tente de novo ou fale com o administrador."
+      "register_failed": "Não foi possível criar a conta. Tente de novo ou fale com o administrador.",
+      "form": {
+        "hint_title": "Exemplos",
+        "hint_username": "Usuário:",
+        "hint_full_id": "ID completo:",
+        "hint_email": "E-mail:",
+        "username": "Usuário",
+        "password": "Senha",
+        "confirm_password": "Confirmar senha",
+        "forgot_password": "Esqueceu a senha?",
+        "login": "Entrar",
+        "register": "Criar conta",
+        "token": "Token de cadastro",
+        "token_optional": "Token de cadastro (opcional)",
+        "email": "E-mail",
+        "email_optional": "E-mail (opcional)",
+        "terms_before": "Aceito os",
+        "terms_link": "termos e condições do servidor",
+        "terms_after": ".",
+        "error_server_not_allowed": "Este app não pode entrar nesse servidor.",
+        "error_server_not_found": "Não encontramos o servidor desse endereço. Confira e tente de novo.",
+        "error_wrong_password": "Usuário ou senha incorretos.",
+        "error_deactivated": "Esta conta foi desativada.",
+        "error_login_invalid": "Não foi possível entrar. Confira seus dados e tente de novo.",
+        "error_rate_limited": "Muitas tentativas. Aguarde um pouco e tente de novo.",
+        "error_login_failed": "Não foi possível entrar. Tente de novo.",
+        "error_username_taken": "Esse nome de usuário já está em uso.",
+        "error_username_invalid": "Esse nome de usuário tem caracteres não permitidos.",
+        "error_username_reserved": "Esse nome de usuário é reservado.",
+        "error_password_weak": "Essa senha é fácil demais de adivinhar. Tente uma mais longa.",
+        "error_password_short": "Essa senha é curta demais.",
+        "error_register_closed": "Este servidor não aceita novas contas.",
+        "error_register_invalid": "Não foi possível criar a conta. Confira seus dados e tente de novo."
+      }
     }
   }
 }

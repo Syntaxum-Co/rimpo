@@ -4,6 +4,8 @@ import { describe, expect, it } from 'vitest';
 
 const ROOT = resolve(__dirname, '../../../../..');
 const PHONE_DIRS = ['src/app/pages/client/phone', 'src/app/pages/auth/phone'];
+/** Phone copy kept next to shared code: the password forms' words. */
+const PHONE_FILES = ['src/app/pages/auth/authFormCopy.ts'];
 const LOCALES = ['en', 'pt-BR'];
 
 type Tree = { [key: string]: string | Tree };
@@ -33,7 +35,10 @@ const leafKeys = (tree: Tree, prefix = ''): string[] =>
   );
 
 const phoneSources = (): Array<{ file: string; text: string }> =>
-  PHONE_DIRS.flatMap((dir) => sourceFiles(join(ROOT, dir))).map((file) => ({
+  [
+    ...PHONE_DIRS.flatMap((dir) => sourceFiles(join(ROOT, dir))),
+    ...PHONE_FILES.map((file) => join(ROOT, file)),
+  ].map((file) => ({
     file,
     text: readFileSync(file, 'utf8'),
   }));

@@ -153,18 +153,19 @@ globalStyle(`${sheet} ${TextField}:focus`, fieldFocus);
 globalStyle(`${sheet} ${TextField}[aria-invalid="true"]`, fieldInvalid);
 globalStyle(`${sheet} ${TextField}[data-found="true"]`, fieldFocus);
 
-// Folds inputs (login and register forms) draw their border on the wrapper.
-globalStyle(`${sheet} div:has(> input)`, field);
-globalStyle(`${sheet} div:has(> input:focus)`, fieldFocus);
-globalStyle(`${sheet} div:has(> input[aria-invalid="true"])`, fieldInvalid);
+// Folds text inputs (login and register forms) draw their border on the wrapper. Main's own
+// server field and checkboxes are left out, so nothing is styled twice.
+const foldsField = `${sheet} div:has(> input:not(${TextField}):not([type="checkbox"]))`;
+globalStyle(foldsField, field);
+globalStyle(`${foldsField}:has(> input:focus)`, fieldFocus);
+globalStyle(`${foldsField}:has(> input[aria-invalid="true"])`, fieldInvalid);
 globalStyle(`${sheet} input`, { fontSize: toRem(16) });
 globalStyle(`${sheet} input::placeholder`, { color: authColors.faint, opacity: 1 });
 
-globalStyle(`${sheet} label, ${sheet} ${FieldLabel}`, {
-  fontSize: toRem(13),
-  fontWeight: 600,
-  color: authColors.muted,
-});
+// The forms' folds labels; main's server label already has its own class.
+const label = { fontSize: toRem(13), fontWeight: 600, color: authColors.muted };
+globalStyle(`${sheet} label:not(${FieldLabel})`, label);
+globalStyle(`${sheet} ${FieldLabel}`, label);
 globalStyle(`${sheet} ${FieldMessage}`, { fontSize: toRem(13) });
 globalStyle(`${sheet} ${StepSubtitle}`, { fontSize: toRem(15) });
 globalStyle(`${sheet} ${CardNote}`, { fontSize: toRem(13) });

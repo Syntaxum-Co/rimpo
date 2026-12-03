@@ -281,11 +281,44 @@
     },
     "auth": {
       "headline": "Your team's workspace",
-      "description": "Chat, rooms and AI agents in one place, on your company's own server.",
+      "description": "Team chat and AI agents on your own server.",
       "server_label": "Company server",
       "server_placeholder": "matrix.example.com",
       "server_hint": "Ask your admin if you don't know it.",
-      "register_failed": "Couldn't create the account. Try again, or ask your admin."
+      "register_failed": "Couldn't create the account. Try again, or ask your admin.",
+      "form": {
+        "hint_title": "Examples",
+        "hint_username": "Username:",
+        "hint_full_id": "Full ID:",
+        "hint_email": "Email:",
+        "username": "Username",
+        "password": "Password",
+        "confirm_password": "Confirm password",
+        "forgot_password": "Forgot password?",
+        "login": "Login",
+        "register": "Create account",
+        "token": "Registration token",
+        "token_optional": "Registration token (optional)",
+        "email": "Email",
+        "email_optional": "Email (optional)",
+        "terms_before": "I accept the server's",
+        "terms_link": "terms and conditions",
+        "terms_after": ".",
+        "error_server_not_allowed": "This app can't sign in to that server.",
+        "error_server_not_found": "We couldn't find the server for that address. Check it and try again.",
+        "error_wrong_password": "Wrong username or password.",
+        "error_deactivated": "This account has been deactivated.",
+        "error_login_invalid": "Couldn't sign in. Check your details and try again.",
+        "error_rate_limited": "Too many attempts. Wait a moment and try again.",
+        "error_login_failed": "Couldn't sign in. Try again.",
+        "error_username_taken": "That username is already taken.",
+        "error_username_invalid": "That username has characters that aren't allowed.",
+        "error_username_reserved": "That username is reserved.",
+        "error_password_weak": "That password is too easy to guess. Try a longer one.",
+        "error_password_short": "That password is too short.",
+        "error_register_closed": "This server doesn't accept new accounts.",
+        "error_register_invalid": "Couldn't create the account. Check your details and try again."
+      }
     }
   }
 }

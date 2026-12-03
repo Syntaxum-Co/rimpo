@@ -10,6 +10,9 @@ import { useMatrixClient } from '../hooks/useMatrixClient';
 import { AsyncStatus, useAsyncCallback } from '../hooks/useAsyncCallback';
 import { verifyWithRecoveryKey } from '../utils/verifyWithRecoveryKey';
 
+// Also exported from here, its earlier home, so other imports and merges keep working.
+export { verifyWithRecoveryKey };
+
 export enum ManualVerificationMethod {
   RecoveryPassphrase = 'passphrase',
   RecoveryKey = 'key',
