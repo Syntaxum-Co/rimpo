@@ -4,8 +4,12 @@ Scenarios run in order, each in fresh browser contexts. Run after tests/matrix_s
 same environment (see HACKING.md).
 """
 
+import json
 import os
 import re
+import urllib.request
+import uuid
+from urllib.parse import quote
 from playwright.sync_api import expect, sync_playwright
 
 hs = os.environ["MATRIX_TEST_HOMESERVER"].rstrip("/")
@@ -15,6 +19,7 @@ users = [
     (os.environ["MATRIX_TEST_USER_2"], os.environ["MATRIX_TEST_PASSWORD_2"]),
 ]
 PHONE = {"width": 390, "height": 844}
+stamp = uuid.uuid4().hex[:6]
 DESKTOP = {"width": 1280, "height": 800}
 
 # Stands in for the Android activity's bridge so the bars messages the UI sends can be checked.
@@ -39,6 +44,28 @@ def new_page(browser, viewport):
     page = context.new_page()
     page.on("pageerror", lambda error: print("page error:", error, flush=True))
     return page
+
+
+def api(path, token=None, payload=None, method=None):
+    headers = {"Content-Type": "application/json"}
+    if token:
+        headers["Authorization"] = "Bearer " + token
+    request = urllib.request.Request(
+        hs + "/_matrix/client/v3" + path,
+        data=json.dumps(payload).encode() if payload is not None else None,
+        headers=headers,
+        method=method,
+    )
+    with urllib.request.urlopen(request) as response:
+        return json.load(response)
+
+
+def api_login(user, password):
+    return api("/login", payload={
+        "type": "m.login.password",
+        "identifier": {"type": "m.id.user", "user": user},
+        "password": password,
+    })
 
 
 def login(page, user, password):
@@ -71,7 +98,8 @@ def shell_tabs(browser):
     expect(page.locator("body")).to_have_class(re.compile(r"\bphone-ui\b"))
     nav = page.get_by_role("navigation", name="Primary")
     for label in ("Conversations", "Agents", "Activity"):
-        expect(nav.get_by_role("link", name=label, exact=True)).to_be_visible()
+        # A tab with unread rooms is named "<label>, <n> unread".
+        expect(nav.get_by_role("link", name=re.compile("^" + label))).to_be_visible()
         expect(nav.get_by_text(label, exact=True)).to_be_visible()
 
     nav_color = css_hex(nav.evaluate("(el) => getComputedStyle(el).backgroundColor"))
@@ -92,20 +120,20 @@ def shell_tabs(browser):
     page.emulate_media(color_scheme="light")
 
     home_index = history_index(page)
-    nav.get_by_role("link", name="Agents", exact=True).click()
+    nav.get_by_role("link", name=re.compile("^Agents")).click()
     page.wait_for_url("**/agents/")
     expect(page.get_by_role("heading", name="Agents", exact=True)).to_be_visible()
     assert history_index(page) == home_index + 1, "Conversations -> Agents pushes"
-    nav.get_by_role("link", name="Activity", exact=True).click()
+    nav.get_by_role("link", name=re.compile("^Activity")).click()
     page.wait_for_url("**/inbox/")
     assert history_index(page) == home_index + 1, "Agents -> Activity replaces"
     page.go_back()
     page.wait_for_url("**/home/")
     expect(nav).to_be_visible()
 
-    nav.get_by_role("link", name="Activity", exact=True).click()
+    nav.get_by_role("link", name=re.compile("^Activity")).click()
     page.wait_for_url("**/inbox/")
-    nav.get_by_role("link", name="Conversations", exact=True).click()
+    nav.get_by_role("link", name=re.compile("^Conversations")).click()
     page.wait_for_url("**/home/")
     assert history_index(page) == home_index, "Conversations goes back to its own entry"
 
@@ -122,7 +150,127 @@ def shell_tabs(browser):
     print("Phone shell tabs, back order and system bars verified; desktop unchanged.", flush=True)
 
 
-SCENARIOS = [shell_tabs]
+def long_press(page, locator):
+    box = locator.bounding_box()
+    page.mouse.move(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)
+    page.mouse.down()
+    page.wait_for_timeout(700)
+    page.mouse.up()
+
+
+def conversations_and_switcher(browser):
+    (user, password), (other, other_password) = users
+    alice = api_login(user, password)
+    bob = api_login(other, other_password)
+    token = alice["access_token"]
+    server_name = alice["user_id"].split(":", 1)[1]
+    space_name = f"Northwind {stamp}"
+    release_name = f"release-{stamp}"
+    random_name = f"random-{stamp}"
+    space_id = api("/createRoom", token, {
+        "name": space_name, "preset": "private_chat", "creation_content": {"type": "m.space"},
+    })["room_id"]
+    release_id = api("/createRoom", token, {"name": release_name, "preset": "private_chat"})["room_id"]
+    api(
+        f"/rooms/{quote(space_id, safe='')}/state/m.space.child/{quote(release_id, safe='')}",
+        token, {"via": [server_name]}, method="PUT",
+    )
+    random_id = api("/createRoom", token, {
+        "name": random_name, "preset": "private_chat", "invite": [bob["user_id"]],
+    })["room_id"]
+    api("/join/" + quote(random_id, safe=""), bob["access_token"], {})
+
+    page = new_page(browser, PHONE)
+    login(page, user, password)
+    bar = page.get_by_role("banner")
+    switcher = bar.get_by_role("button", name=re.compile(r"switch space", re.I))
+    expect(switcher).to_be_visible(timeout=60000)
+
+    def choose(entry):
+        switcher.click()
+        sheet = page.get_by_role("dialog", name="Your spaces")
+        expect(sheet).to_be_visible()
+        sheet.get_by_role("button", name=re.compile("^" + re.escape(entry))).click()
+        expect(sheet).to_have_count(0)
+        expect(bar.get_by_role("heading", name=entry)).to_be_visible()
+
+    def row(name):
+        return page.get_by_role("button", name=re.compile(re.escape(name)))
+
+    choose(space_name)
+    expect(row(release_name)).to_be_visible(timeout=30000)
+    expect(row(random_name)).to_have_count(0)
+
+    switcher.click()
+    sheet = page.get_by_role("dialog", name="Your spaces")
+    for entry in (space_name, "Direct messages", "Other rooms", "Join or create a space"):
+        expect(sheet.get_by_role("button", name=re.compile("^" + re.escape(entry)))).to_be_visible()
+    page.keyboard.press("Escape")
+    expect(sheet).to_have_count(0)
+
+    choose("Other rooms")
+    expect(row(random_name)).to_be_visible()
+    expect(row(release_name)).to_have_count(0)
+
+    page.reload()
+    expect(bar.get_by_role("heading", name="Other rooms")).to_be_visible(timeout=60000)
+    expect(row(random_name)).to_be_visible(timeout=30000)
+
+    # An unread message shows on the row and on the Conversations tab, and Mark as read clears it.
+    api(
+        f"/rooms/{quote(random_id, safe='')}/send/m.room.message/{stamp}-unread",
+        bob["access_token"], {"msgtype": "m.text", "body": "Deploy is out"}, method="PUT",
+    )
+    random_row = row(random_name)
+    expect(random_row).to_contain_text("Deploy is out", timeout=30000)
+    expect(random_row.get_by_label("1 unread")).to_be_visible()
+    nav = page.get_by_role("navigation", name="Primary")
+    expect(nav.get_by_role("link", name=re.compile(r"^Conversations, \d+ unread$"))).to_be_visible()
+    long_press(page, random_row)
+    actions = page.get_by_role("dialog", name=random_name)
+    expect(actions).to_be_visible()
+    for action in ("Mark as read", "Mute", "Favorite", "Leave"):
+        expect(actions.get_by_role("button", name=action, exact=True)).to_be_visible()
+    actions.get_by_role("button", name="Mark as read", exact=True).click()
+    expect(actions).to_have_count(0)
+    expect(random_row.get_by_label("1 unread")).to_have_count(0, timeout=30000)
+    long_press(page, random_row)
+    actions.get_by_role("button", name="Mute", exact=True).click()
+    expect(actions).to_have_count(0)
+    expect(random_row.get_by_label("Muted")).to_be_visible(timeout=30000)
+    long_press(page, random_row)
+    actions.get_by_role("button", name="Unmute", exact=True).click()
+    expect(random_row.get_by_label("Muted")).to_have_count(0, timeout=30000)
+
+    page.get_by_role("button", name="New conversation", exact=True).click()
+    new = page.get_by_role("dialog", name="New conversation")
+    for action in ("New message", "New room", "Join a room"):
+        expect(new.get_by_role("button", name=action, exact=True)).to_be_visible()
+    page.keyboard.press("Escape")
+    expect(new).to_have_count(0)
+
+    expect(bar.get_by_role("link", name="Search", exact=True).or_(
+        bar.get_by_role("button", name="Search", exact=True))).to_be_visible()
+    bar.get_by_role("button", name="Profile and settings", exact=True).click()
+    page.wait_for_url("**/settings/")
+    expect(page.get_by_role("heading", name="Settings", exact=True)).to_be_visible()
+    page.go_back()
+    page.wait_for_url("**/home/")
+
+    switcher.click()
+    page.get_by_role("dialog", name="Your spaces").get_by_role(
+        "button", name="Join or create a space", exact=True).click()
+    page.wait_for_url("**/spaces/")
+    expect(page.get_by_role("heading", name="Spaces", exact=True)).to_be_visible()
+    page.go_back()
+    page.wait_for_url("**/home/")
+    expect(bar.get_by_role("heading", name="Other rooms")).to_be_visible()
+    page.context.close()
+    print("Conversations list, space switcher, room actions and new conversation verified.",
+          flush=True)
+
+
+SCENARIOS = [shell_tabs, conversations_and_switcher]
 
 with sync_playwright() as p:
     browser = p.chromium.launch(channel=os.environ.get("MATRIX_TEST_BROWSER_CHANNEL"))

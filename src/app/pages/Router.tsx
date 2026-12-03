@@ -31,6 +31,7 @@ import {
   _SERVER_PATH,
   CREATE_PATH,
   AGENTS_PATH,
+  SETTINGS_PATH,
 } from './paths';
 import {
   getAppPathFromHref,
@@ -55,7 +56,6 @@ import { Spaces } from './client/space/Spaces';
 import { SidebarNav } from './client/SidebarNav';
 import { PageRoot } from '../components/page';
 import { ScreenSize } from '../hooks/useScreenSize';
-import { MobileConversations } from './client/home/MobileConversations';
 import { MobileFriendlyPageNav, MobileFriendlyClientNav } from './MobileFriendly';
 import { ClientInitStorageAtom } from './client/ClientInitStorageAtom';
 import { ClientNonUIFeatures } from './client/ClientNonUIFeatures';
@@ -75,6 +75,8 @@ import { getFallbackSession } from '../state/sessions';
 import { CallStatusRenderer } from './CallStatusRenderer';
 import { CallEmbedProvider } from '../components/CallEmbedProvider';
 import { AgentsTab } from './client/phone/agents/AgentsTab';
+import { Conversations } from './client/phone/conversations/Conversations';
+import { SettingsScreen } from './client/phone/settings/SettingsScreen';
 
 export const createRouter = (clientConfig: ClientConfig, screenSize: ScreenSize) => {
   const { hashRouter } = clientConfig;
@@ -169,7 +171,7 @@ export const createRouter = (clientConfig: ClientConfig, screenSize: ScreenSize)
             <PageRoot
               nav={
                 <MobileFriendlyPageNav path={HOME_PATH}>
-                  {mobile ? <MobileConversations /> : <Home />}
+                  {mobile ? <Conversations /> : <Home />}
                 </MobileFriendlyPageNav>
               }
             >
@@ -196,7 +198,7 @@ export const createRouter = (clientConfig: ClientConfig, screenSize: ScreenSize)
             <PageRoot
               nav={
                 <MobileFriendlyPageNav path={DIRECT_PATH}>
-                  <Direct />
+                  {mobile ? <Conversations /> : <Direct />}
                 </MobileFriendlyPageNav>
               }
             >
@@ -223,7 +225,7 @@ export const createRouter = (clientConfig: ClientConfig, screenSize: ScreenSize)
               <PageRoot
                 nav={
                   <MobileFriendlyPageNav path={SPACE_PATH}>
-                    <Space />
+                    {mobile ? <Conversations /> : <Space />}
                   </MobileFriendlyPageNav>
                 }
               >
@@ -306,6 +308,7 @@ export const createRouter = (clientConfig: ClientConfig, screenSize: ScreenSize)
           <Route path={_INVITES_PATH} element={<Invites />} />
         </Route>
         {mobile && <Route path={AGENTS_PATH} element={<AgentsTab />} />}
+        {mobile && <Route path={SETTINGS_PATH} element={<SettingsScreen />} />}
       </Route>
       <Route path="/*" element={<p>Page not found</p>} />
     </Route>

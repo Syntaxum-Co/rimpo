@@ -2,10 +2,11 @@ import { useMemo } from 'react';
 import { useAtomValue } from 'jotai';
 import { RoomToParents } from '../../../../../types/matrix/room';
 import { useMatrixClient } from '../../../../hooks/useMatrixClient';
+import { mDirectAtom } from '../../../../state/mDirectList';
 import { allRoomsAtom } from '../../../../state/room-list/roomList';
 import { roomToParentsAtom } from '../../../../state/room/roomToParents';
 import { isSpace } from '../../../../utils/room';
-import { SpaceGraph } from '../data/spaces';
+import { listEntries, roomsForEntry, SpaceEntry, SpaceGraph } from '../data/spaces';
 
 /** Builds the space tree from the joined rooms and their `m.space.child` parents. */
 export const buildSpaceGraph = (
@@ -35,5 +36,25 @@ export const useSpaceGraph = (): SpaceGraph => {
   return useMemo(
     () => buildSpaceGraph(rooms, roomToParents, (id) => isSpace(mx.getRoom(id))),
     [mx, rooms, roomToParents]
+  );
+};
+
+export type SpaceEntries = {
+  /** The switcher entries: top-level spaces, then direct messages and other rooms. */
+  entries: SpaceEntry[];
+  /** The rooms an entry lists (subspace rooms flattened in). */
+  roomsFor: (entry: SpaceEntry) => string[];
+};
+
+export const useSpaceEntries = (): SpaceEntries => {
+  const graph = useSpaceGraph();
+  const rooms = useAtomValue(allRoomsAtom);
+  const directs = useAtomValue(mDirectAtom);
+  return useMemo(
+    () => ({
+      entries: listEntries(graph, rooms, directs),
+      roomsFor: (entry: SpaceEntry) => roomsForEntry(entry, graph, rooms, directs),
+    }),
+    [graph, rooms, directs]
   );
 };

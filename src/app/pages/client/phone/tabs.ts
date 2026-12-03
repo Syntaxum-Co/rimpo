@@ -6,6 +6,7 @@ import {
   EXPLORE_PATH,
   HOME_PATH,
   INBOX_PATH,
+  SETTINGS_PATH,
   SPACE_PATH,
   SPACES_PATH,
 } from '../../paths';
@@ -19,7 +20,7 @@ const is = (path: string, pathname: string, end = true): boolean =>
   matchPath({ path, caseSensitive: true, end }, pathname) !== null;
 
 // Top-level pages that `SPACE_PATH` would otherwise take for a space.
-const NOT_A_SPACE = [SPACES_PATH, EXPLORE_PATH, CREATE_PATH];
+const NOT_A_SPACE = [SPACES_PATH, EXPLORE_PATH, CREATE_PATH, SETTINGS_PATH];
 
 export const phoneLocation = (pathname: string): PhoneLocation => {
   if (is(AGENTS_PATH, pathname, false)) return { tab: 'agents', root: is(AGENTS_PATH, pathname) };

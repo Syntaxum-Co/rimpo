@@ -89,6 +89,9 @@ export const INBOX_INVITES_PATH = `/inbox/${_INVITES_PATH}`;
 /** Phone only: the Agents tab. */
 export const AGENTS_PATH = '/agents/';
 
+/** Phone only: profile and settings. */
+export const SETTINGS_PATH = '/settings/';
+
 export const SPACE_SETTINGS_PATH = '/space-settings/';
 
 export const ROOM_SETTINGS_PATH = '/room-settings/';

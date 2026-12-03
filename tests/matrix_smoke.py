@@ -2,6 +2,7 @@
 
 import json
 import os
+import re
 import urllib.request
 import uuid
 from urllib.parse import quote
@@ -30,6 +31,14 @@ def api(path, token=None, payload=None, method=None):
         data=json.dumps(payload).encode() if payload is not None else None, headers=headers, method=method)
     with urllib.request.urlopen(req) as response:
         return json.load(response)
+
+def choose_phone_entry(page, entry):
+    """Picks a space (or Direct messages / Other rooms) in the phone space switcher."""
+    page.get_by_role("banner").get_by_role("button", name=re.compile("switch space")).click(timeout=60000)
+    sheet = page.get_by_role("dialog", name="Your spaces")
+    sheet.get_by_role("button", name=re.compile("^" + re.escape(entry))).click()
+    expect(sheet).to_have_count(0)
+    expect(page.get_by_role("banner").get_by_role("heading", name=entry)).to_be_visible()
 
 def exercise_agent_request(page, room, user, agent):
     room_path = "/rooms/" + quote(room, safe="")
@@ -228,8 +237,12 @@ with sync_playwright() as p:
         if page.viewport_size["width"] > 750:
             page.get_by_role("link", name="Spaces", exact=True).click()
         else:
-            # The phone shell has no sidebar; the space switcher replaces this page later.
-            page.goto(web + "/spaces/")
+            # The phone reaches spaces through the space switcher in the top app bar.
+            choose_phone_entry(page, space_name)
+            expect(page.get_by_role("button", name=channel_name, exact=False)).to_be_visible()
+            page.get_by_role("banner").get_by_role("button", name=re.compile("switch space")).click()
+            page.get_by_role("dialog", name="Your spaces").get_by_role(
+                "button", name="Join or create a space", exact=True).click()
         expect(page.get_by_role("heading", name="Spaces", exact=True)).to_be_visible()
         space_row = page.get_by_role("link", name=space_name, exact=False)
         expect(space_row).to_contain_text("Private")
@@ -266,9 +279,9 @@ with sync_playwright() as p:
             assert not any(event['type'] == 'm.room.message' for event in events)
         else:
             bob.goto(web + "/home/")
-            expect(bob.get_by_role("heading", name="Conversations")).to_be_visible()
+            choose_phone_entry(bob, "Other rooms")
             bob.get_by_role("button", name="Rooms", exact=True).click()
-            bob.get_by_role("link", name=name, exact=False).click()
+            bob.get_by_role("button", name=name, exact=False).click()
             room_path = "/rooms/" + quote(room, safe="")
             api(
                 f"{room_path}/send/m.room.message/{stamp}-html",

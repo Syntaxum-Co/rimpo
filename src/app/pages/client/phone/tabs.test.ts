@@ -20,6 +20,7 @@ describe('phoneLocation', () => {
     ['/spaces/', 'conversations'],
     ['/explore/', 'conversations'],
     ['/create', 'conversations'],
+    ['/settings/', 'conversations'],
     ['/agents/@notes:server/', 'agents'],
     ['/inbox/notifications/', 'activity'],
     ['/inbox/invites/', 'activity'],
