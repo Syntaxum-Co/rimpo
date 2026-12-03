@@ -1,5 +1,5 @@
 import { style } from '@vanilla-extract/css';
-import { DefaultReset, config, toRem } from 'folds';
+import { DefaultReset, color, config, toRem } from 'folds';
 
 export const MessageBase = style({
   position: 'relative',
@@ -13,7 +13,7 @@ export const MessageOptionsBase = style([
   {
     position: 'absolute',
     top: toRem(-30),
-    right: 0,
+    right: config.space.S200,
     zIndex: 1,
   },
 ]);
@@ -21,8 +21,25 @@ export const MessageOptionsBar = style([
   DefaultReset,
   {
     padding: config.space.S100,
+    backgroundColor: color.Surface.Container,
+    color: color.Surface.OnContainer,
+    border: `${config.borderWidth.B300} solid ${color.Surface.ContainerLine}`,
+    borderRadius: toRem(8),
+    boxShadow: `0 ${toRem(2)} ${toRem(8)} rgba(0, 0, 0, 0.12)`,
   },
 ]);
+
+export const CollapsedTime = style({
+  width: '100%',
+  paddingTop: toRem(3),
+  textAlign: 'center',
+  visibility: 'hidden',
+  selectors: {
+    [`${MessageBase}:hover &, ${MessageBase}:focus-within &`]: {
+      visibility: 'visible',
+    },
+  },
+});
 
 export const BubbleAvatarBase = style({
   paddingTop: 0,

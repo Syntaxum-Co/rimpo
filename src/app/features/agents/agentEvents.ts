@@ -1,4 +1,4 @@
-import { MatrixEvent, MsgType } from 'matrix-js-sdk';
+import { EventTimelineSet, MatrixEvent, MsgType, RelationType } from 'matrix-js-sdk';
 import { isProviderId, ProviderId } from './providers';
 
 export const AGENT_REPORT_EVENT = 'com.rimpo.agent.report';
@@ -60,4 +60,31 @@ export const readAgentReport = (event: MatrixEvent, agents: RoomAgent[]) => {
     return undefined;
   }
   return { agent, model: content.model, provider: content.provider, answerId: relation.event_id };
+};
+
+export type AgentReport = NonNullable<ReturnType<typeof readAgentReport>>;
+
+/**
+ * Finds the completed report that references an agent's answer, so the answer
+ * itself can carry the AI badge and the provider and model line.
+ */
+export const findAgentReportForAnswer = (
+  answer: MatrixEvent,
+  timelineSet: EventTimelineSet,
+  agents: RoomAgent[]
+): AgentReport | undefined => {
+  const answerId = answer.getId();
+  const sender = answer.getSender();
+  if (!answerId || !sender || answer.isRedacted()) return undefined;
+  if (answer.getContent().msgtype !== MsgType.Notice) return undefined;
+  if (!agents.some(({ matrixUserId }) => matrixUserId === sender)) return undefined;
+
+  const reports = timelineSet.relations
+    .getChildEventsForEvent(answerId, RelationType.Reference, AGENT_REPORT_EVENT)
+    ?.getRelations();
+  if (!reports) return undefined;
+  return reports
+    .filter((event) => event.getSender() === sender)
+    .map((event) => readAgentReport(event, agents))
+    .find((report) => report?.answerId === answerId);
 };

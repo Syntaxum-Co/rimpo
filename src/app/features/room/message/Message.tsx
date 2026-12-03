@@ -1,5 +1,6 @@
 import {
   Avatar,
+  Badge,
   Box,
   Button,
   Dialog,
@@ -675,6 +676,8 @@ export type MessageProps = {
   legacyUsernameColor?: boolean;
   hour24Clock: boolean;
   dateFormatString: string;
+  /** Provider and model line shown when this message is an agent's answer. */
+  agentLabel?: string;
 };
 export const Message = as<'div', MessageProps>(
   (
@@ -706,6 +709,7 @@ export const Message = as<'div', MessageProps>(
       legacyUsernameColor,
       hour24Clock,
       dateFormatString,
+      agentLabel,
       children,
       ...props
     },
@@ -714,6 +718,7 @@ export const Message = as<'div', MessageProps>(
     const mx = useMatrixClient();
     const useAuthentication = useMediaAuthentication();
     const senderId = mEvent.getSender() ?? '';
+    const compactLayout = messageLayout === MessageLayout.Compact;
 
     const [hover, setHover] = useState(false);
     const { hoverProps } = useHover({ onHoverChange: setHover });
@@ -734,15 +739,24 @@ export const Message = as<'div', MessageProps>(
 
     const usernameColor = legacyUsernameColor ? colorMXID(senderId) : tagColor;
 
+    const timeJSX = (
+      <Time
+        ts={mEvent.getTs()}
+        compact={compactLayout}
+        hour24Clock={hour24Clock}
+        dateFormatString={dateFormatString}
+      />
+    );
+
     const headerJSX = !collapse && (
       <Box
         gap="300"
-        direction={messageLayout === MessageLayout.Compact ? 'RowReverse' : 'Row'}
+        direction={compactLayout ? 'RowReverse' : 'Row'}
         justifyContent="SpaceBetween"
         alignItems="Baseline"
         grow="Yes"
       >
-        <Box alignItems="Center" gap="200">
+        <Box alignItems="Baseline" gap="200">
           <Username
             as="button"
             style={{ color: usernameColor }}
@@ -759,26 +773,35 @@ export const Message = as<'div', MessageProps>(
             </Text>
           </Username>
           {tagIconSrc && <PowerIcon size="100" iconSrc={tagIconSrc} />}
+          {agentLabel && (
+            <Badge as="span" size="300" variant="Primary" fill="Soft">
+              <Text as="span" size="L400">
+                AI
+              </Text>
+            </Badge>
+          )}
+          {!compactLayout && timeJSX}
         </Box>
         <Box shrink="No" gap="100">
           {messageLayout === MessageLayout.Modern && hover && (
-            <>
-              <Text as="span" size="T200" priority="300">
-                {senderId}
-              </Text>
-              <Text as="span" size="T200" priority="300">
-                |
-              </Text>
-            </>
+            <Text as="span" size="T200" priority="300">
+              {senderId}
+            </Text>
           )}
-          <Time
-            ts={mEvent.getTs()}
-            compact={messageLayout === MessageLayout.Compact}
-            hour24Clock={hour24Clock}
-            dateFormatString={dateFormatString}
-          />
+          {compactLayout && timeJSX}
         </Box>
       </Box>
+    );
+
+    // Grouped messages hide their time until the message is hovered or focused.
+    const collapsedTimeJSX = collapse && !compactLayout && (
+      <Time
+        className={css.CollapsedTime}
+        ts={mEvent.getTs()}
+        compact
+        hour24Clock={hour24Clock}
+        dateFormatString={dateFormatString}
+      />
     );
 
     const avatarJSX = !collapse && messageLayout !== MessageLayout.Compact && (
@@ -823,6 +846,11 @@ export const Message = as<'div', MessageProps>(
           />
         ) : (
           children
+        )}
+        {agentLabel && (
+          <Text size="T200" priority="300">
+            {agentLabel}
+          </Text>
         )}
         {reactions}
       </Box>
@@ -884,7 +912,7 @@ export const Message = as<'div', MessageProps>(
       >
         {!edit && (hover || !!menuAnchor || !!emojiBoardAnchor) && (
           <div className={css.MessageOptionsBase}>
-            <Menu className={css.MessageOptionsBar} variant="SurfaceVariant">
+            <Menu className={css.MessageOptionsBar} variant="Surface">
               <Box gap="100">
                 {canSendReaction && (
                   <PopOut
@@ -1128,12 +1156,16 @@ export const Message = as<'div', MessageProps>(
           </CompactLayout>
         )}
         {messageLayout === MessageLayout.Bubble && (
-          <BubbleLayout before={avatarJSX} header={headerJSX} onContextMenu={handleContextMenu}>
+          <BubbleLayout
+            before={avatarJSX || collapsedTimeJSX}
+            header={headerJSX}
+            onContextMenu={handleContextMenu}
+          >
             {msgContentJSX}
           </BubbleLayout>
         )}
         {messageLayout !== MessageLayout.Compact && messageLayout !== MessageLayout.Bubble && (
-          <ModernLayout before={avatarJSX} onContextMenu={handleContextMenu}>
+          <ModernLayout before={avatarJSX || collapsedTimeJSX} onContextMenu={handleContextMenu}>
             {headerJSX}
             {msgContentJSX}
           </ModernLayout>
@@ -1212,7 +1244,7 @@ export const Event = as<'div', EventProps>(
       >
         {(hover || !!menuAnchor) && (
           <div className={css.MessageOptionsBase}>
-            <Menu className={css.MessageOptionsBar} variant="SurfaceVariant">
+            <Menu className={css.MessageOptionsBar} variant="Surface">
               <Box gap="100">
                 <PopOut
                   anchor={menuAnchor}

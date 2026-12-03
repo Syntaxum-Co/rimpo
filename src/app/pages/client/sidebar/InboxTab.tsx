@@ -49,7 +49,7 @@ export function InboxTab() {
       <SidebarItemTooltip tooltip="Inbox">
         {(triggerRef) => (
           <SidebarAvatar as="button" ref={triggerRef} outlined onClick={handleInboxClick}>
-            <Icon src={Icons.Inbox} filled={inboxSelected} />
+            <Icon size="400" src={Icons.Inbox} />
           </SidebarAvatar>
         )}
       </SidebarItemTooltip>

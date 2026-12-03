@@ -86,6 +86,8 @@ export const MessageBase = recipe({
       marginTop: SpacingVar,
       padding: `${config.space.S100} ${config.space.S200} ${config.space.S100} ${config.space.S400}`,
       borderRadius: `0 ${config.radii.R400} ${config.radii.R400} 0`,
+      // Keeps lines readable on very wide screens: about 900px of text plus the avatar gutter.
+      maxWidth: toRem(960),
     },
   ],
   variants: {
@@ -176,7 +178,7 @@ export const Username = style({
 });
 
 export const UsernameBold = style({
-  fontWeight: 550,
+  fontWeight: 600,
 });
 
 export const MessageTextBody = recipe({

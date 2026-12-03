@@ -1,5 +1,5 @@
 import React, { RefObject, useEffect, useMemo, useRef } from 'react';
-import { Text, Box, Icon, config, Spinner, IconButton, Line, toRem } from 'folds';
+import { Text, Box, Button, Icon, config, Spinner, IconButton, Line, toRem } from 'folds';
 import { useAtomValue } from 'jotai';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { useInfiniteQuery } from '@tanstack/react-query';
@@ -238,17 +238,21 @@ export function MessageSearch({
       )}
 
       {msgSearchParams.term && groups.length === 0 && status === 'success' && (
-        <Box
-          className={ContainerColor({ variant: 'Warning' })}
-          style={{ padding: config.space.S300, borderRadius: config.radii.R400 }}
-          alignItems="Center"
-          gap="200"
-        >
-          <Icon size="200" src={Icons.Info} />
-          <Text>
-            No results found for <b>{`"${msgSearchParams.term}"`}</b>
-          </Text>
-        </Box>
+        <PageHeroEmpty>
+          <PageHeroSection>
+            <PageHero
+              icon={<Icon size="600" src={Icons.Search} />}
+              title="No Results"
+              subTitle={`Nothing matched "${msgSearchParams.term}". Try other keywords or filters.`}
+            >
+              <Box justifyContent="Center">
+                <Button variant="Secondary" size="300" onClick={handleSearchClear}>
+                  <Text size="B300">Clear Search</Text>
+                </Button>
+              </Box>
+            </PageHero>
+          </PageHeroSection>
+        </PageHeroEmpty>
       )}
 
       {((msgSearchParams.term && status === 'pending') ||
