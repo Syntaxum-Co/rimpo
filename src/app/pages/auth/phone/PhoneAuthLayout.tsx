@@ -4,7 +4,6 @@ import rimpoIcon from '../../../../../public/rimpo-icon.svg';
 import { ThemeKind, useSystemThemeKind } from '../../../hooks/useTheme';
 import { setSystemBars } from '../../../plugins/android/ui';
 import { resolveColor } from '../../../utils/resolveColor';
-import { ServerPicker } from '../ServerPicker';
 import * as css from './phoneAuth.css';
 
 type PhoneAuthLayoutProps = {
@@ -16,6 +15,8 @@ type PhoneAuthLayoutProps = {
   canChangeServer: boolean;
   /** Show the field now; otherwise the server is shown as text. */
   editingServer: boolean;
+  /** Why the last server entered was not accepted. */
+  serverError?: string;
   onEditServer: () => void;
   onCancelEdit: () => void;
   onServerChange: (server: string) => void;
@@ -33,6 +34,7 @@ export function PhoneAuthLayout({
   allowCustomServer,
   canChangeServer,
   editingServer,
+  serverError,
   onEditServer,
   onCancelEdit,
   onServerChange,
@@ -91,8 +93,21 @@ export function PhoneAuthLayout({
                 autoCorrect="off"
                 spellCheck={false}
                 defaultValue={server}
+                aria-invalid={!!serverError}
+                aria-describedby={serverError ? 'company-server-error' : undefined}
               />
             </label>
+            {serverError && (
+              <Text
+                as="p"
+                id="company-server-error"
+                role="alert"
+                size="T200"
+                style={{ color: color.Critical.Main }}
+              >
+                {serverError}
+              </Text>
+            )}
             <Button type="submit" variant="Primary" size="500">
               <Text as="span" size="B500">
                 Continue
@@ -109,16 +124,27 @@ export function PhoneAuthLayout({
           </form>
         )}
         {showField && !allowCustomServer && (
-          <div className={css.fieldWrap}>
-            <Text as="label" className={css.fieldLabel} htmlFor="workspace-server">
-              Company server
-            </Text>
-            <ServerPicker
-              server={server}
-              serverList={serverList}
-              allowCustomServer={false}
-              onServerChange={onServerChange}
-            />
+          <div className={css.body} role="group" aria-label="Company server">
+            {serverList.map((item) => (
+              <Button
+                key={item}
+                type="button"
+                variant={item === server ? 'Primary' : 'Secondary'}
+                fill={item === server ? 'Solid' : 'Soft'}
+                size="500"
+                aria-pressed={item === server}
+                onClick={() => onServerChange(item)}
+              >
+                <Text as="span" size="B500" truncate>
+                  {item}
+                </Text>
+              </Button>
+            ))}
+            {server && (
+              <button type="button" className={css.changeAction} onClick={onCancelEdit}>
+                Cancel
+              </button>
+            )}
           </div>
         )}
         {!showField && server && (

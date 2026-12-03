@@ -18,6 +18,7 @@ MatrixId = Annotated[
     str, StringConstraints(pattern=r"^@[^\s:]+:[^\s/]+$", max_length=255)
 ]
 RoomId = Annotated[str, StringConstraints(pattern=r"^![^\s/]+$", max_length=255)]
+EventId = Annotated[str, StringConstraints(pattern=r"^\$\S{1,254}$")]
 
 
 class RoomPolicy(BaseModel):
@@ -81,6 +82,8 @@ class Invocation(BaseModel):
     sender: MatrixId
     prompt: str = Field(min_length=1, max_length=4000)
     provider: ProviderId = "openrouter"
+    # Root of the m.thread the request was sent in; the answer is posted there too.
+    thread_root_id: EventId | None = None
 
 
 class Completion(BaseModel):

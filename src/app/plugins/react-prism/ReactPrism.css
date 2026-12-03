@@ -86,7 +86,7 @@ code .token.important {
 
 code .token.important,
 code .token.bold {
-  font-weight: bold;
+  font-weight: 600;
 }
 code .token.italic {
   font-style: italic;

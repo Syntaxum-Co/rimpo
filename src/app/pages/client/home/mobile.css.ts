@@ -18,7 +18,7 @@ export const Header = style({
   padding: '12px 18px',
 });
 
-export const Title = style({ margin: 0, fontSize: '1.65rem', fontWeight: 700 });
+export const Title = style({ margin: 0, fontSize: '1.65rem', fontWeight: 600 });
 
 export const Filters = style({
   display: 'flex',
@@ -66,7 +66,7 @@ export const Avatar = style({
   borderRadius: '50%',
   background: color.Primary.Container,
   color: color.Primary.OnContainer,
-  fontWeight: 700,
+  fontWeight: 600,
 });
 export const Summary = style({ display: 'grid', gap: 4, minWidth: 0 });
 export const Name = style({ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' });

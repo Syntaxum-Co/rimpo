@@ -41,7 +41,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
 
 def new_page(browser, viewport, client_config=None):
-    context = browser.new_context(viewport=viewport, color_scheme="light")
+    # English labels: the client follows the device language (pt-BR included).
+    context = browser.new_context(viewport=viewport, color_scheme="light", locale="en-US")
 
     def configure(route):
         original = route.fetch()
@@ -83,7 +84,13 @@ def api_login(user, password):
 
 def login(page, user, password):
     page.goto(web + "/login/")
-    page.locator("input[name=usernameInput]").fill(user, timeout=30000)
+    username = page.locator("input[name=usernameInput]")
+    sign_in = page.get_by_role("button", name="Sign in", exact=True)
+    # Wider screens first show the server's sign-in choices; phones go straight to the form.
+    expect(username.or_(sign_in)).to_be_visible(timeout=30000)
+    if sign_in.count():
+        sign_in.click()
+    username.fill(user, timeout=30000)
     page.locator("input[name=passwordInput]").fill(password)
     page.get_by_role("button", name="Login", exact=True).click()
     page.wait_for_url("**/home/", timeout=60000)

@@ -3,5 +3,91 @@
     "RoomCommon": {
       "changed_room_name": " changed room name"
     }
+  },
+  "Auth": {
+    "footer": {
+      "about": "About",
+      "built_on_matrix": "Built on Matrix"
+    },
+    "change": "Change",
+    "change_server": "Change server",
+    "change_server_label": "Change server ({{server}})",
+    "continue": "Continue",
+    "retry": "Try again",
+    "no_server_configured": "No workspace server has been configured. Contact your administrator.",
+    "server": {
+      "title": "Sign in to your workspace",
+      "subtitle": "Enter your organization's server.",
+      "label": "Server address",
+      "placeholder": "chat.yourcompany.com",
+      "suggestions": "Suggested servers",
+      "searching": "Looking for server…",
+      "found": "Server found: {{server}}",
+      "error_empty": "Enter the server address.",
+      "error_invalid": "That address doesn't look valid. E.g. chat.yourcompany.com",
+      "error_not_allowed": "This app can't connect to that server.",
+      "error_not_found": "We couldn't find a Matrix server at that address.",
+      "error_no_response": "The server didn't respond. Try again."
+    },
+    "choose": {
+      "login": "Sign in",
+      "sso": "Sign in with {{provider}}",
+      "register": "Create account",
+      "unsupported": "This app can't sign in to this server: it offers neither password nor SSO sign-in.",
+      "data_note": "Your data stays on this server."
+    },
+    "login": {
+      "no_account": "Don't have an account?",
+      "need_access": "Need access? Contact your workspace administrator."
+    },
+    "register": {
+      "have_account": "Already have an account?"
+    }
+  },
+  "Welcome": {
+    "greeting_morning": "Good morning, {{name}}",
+    "greeting_afternoon": "Good afternoon, {{name}}",
+    "greeting_evening": "Good evening, {{name}}",
+    "subtitle": "Team conversations and AI agents, on your own server.",
+    "connected_to": "Connected to {{server}}",
+    "checklist": {
+      "title": "Getting started",
+      "progress": "{{done}} of {{total}}",
+      "profile": "Complete your profile",
+      "space": "Join or create a space",
+      "invite": "Invite someone from your team",
+      "invite_hint": "Open a room or space and choose Invite from its menu.",
+      "agent": "Talk to an agent",
+      "all_done": "All set. Nice work.",
+      "dismiss": "Dismiss",
+      "done": "done"
+    },
+    "features": {
+      "title": "What you can do",
+      "agents_title": "Agents in the conversation",
+      "agents_text": "Call an agent into the room like you would a colleague. You see which provider and model answered.",
+      "agents_action": "Manage agents",
+      "agents_docs": "See how it works",
+      "data_title": "Your data, your server",
+      "data_text": "Rimpo talks straight to your Matrix homeserver. Nothing goes through us.",
+      "data_action": "Learn more",
+      "e2ee_title": "End-to-end encryption",
+      "e2ee_text": "Protected conversations and direct messages, verified per device.",
+      "e2ee_action": "View security",
+      "apps_title": "Everywhere",
+      "apps_text": "Web, Windows, macOS, Linux and Android, all in sync.",
+      "apps_action": "Get the apps"
+    },
+    "actions": {
+      "label": "Quick actions",
+      "create_room": "Create room",
+      "join_address": "Join with address",
+      "search": "Search messages",
+      "shortcut_tip": "Tip: <kbd>{{shortcut}}</kbd> to search rooms and people"
+    },
+    "footer": {
+      "whats_new": "What's new",
+      "help": "Help"
+    }
   }
 }

@@ -124,6 +124,35 @@ export function About({ requestClose }: AboutProps) {
                   >
                     <li>
                       <Text size="T300">
+                        rimpo is based on{' '}
+                        <a
+                          href="https://github.com/cinnyapp/cinny"
+                          rel="noreferrer noopener"
+                          target="_blank"
+                        >
+                          Cinny
+                        </a>{' '}
+                        by Ajay Bura and contributors. Both are licensed under the{' '}
+                        <a
+                          href="https://www.gnu.org/licenses/agpl-3.0.html"
+                          rel="noreferrer noopener"
+                          target="_blank"
+                        >
+                          GNU AGPL-3.0
+                        </a>
+                        ; the{' '}
+                        <a
+                          href="https://github.com/Syntaxum-Co/rimpo"
+                          rel="noreferrer noopener"
+                          target="_blank"
+                        >
+                          source code of rimpo
+                        </a>{' '}
+                        is available to everyone who uses it.
+                      </Text>
+                    </li>
+                    <li>
+                      <Text size="T300">
                         The{' '}
                         <a
                           href="https://github.com/matrix-org/matrix-js-sdk"

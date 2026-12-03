@@ -103,7 +103,7 @@ export function DirectTab() {
             onClick={handleDirectClick}
             onContextMenu={handleContextMenu}
           >
-            <Icon src={Icons.User} filled={directSelected} />
+            <Icon size="400" src={Icons.User} />
           </SidebarAvatar>
         )}
       </SidebarItemTooltip>

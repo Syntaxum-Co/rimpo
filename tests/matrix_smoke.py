@@ -102,12 +102,14 @@ def exercise_agent_request(page, room, user, agent):
     expect(page.get_by_text(f"{provider_name} · test/model", exact=True)).to_be_visible(timeout=30000)
     expect(page.get_by_text(f"{provider_name} · test/spoof", exact=True)).to_have_count(0)
     expect(page.get_by_text(answer, exact=True)).to_be_visible()
-    page.get_by_role("button", name="View answer").click()
+    # The loaded answer carries the AI badge and provider line, so the report card is hidden.
+    expect(page.get_by_text(answer, exact=True)).to_have_count(1)
+    expect(page.get_by_role("button", name="View answer")).to_have_count(0)
     print("Agent request, trusted report and fallback verified", flush=True)
 
 
 def exercise_registration_policy(browser, requires_captcha):
-    context = browser.new_context()
+    context = browser.new_context(locale="en-US")
 
     def configure(route):
         original = route.fetch()
@@ -159,25 +161,22 @@ def exercise_registration_policy(browser, requires_captcha):
 
 with sync_playwright() as p:
     browser = p.chromium.launch(executable_path=os.environ.get("MATRIX_TEST_CHROMIUM"))
-    manual = browser.new_context(color_scheme="light")
+    # English labels: the client follows the device language (pt-BR included).
+    manual = browser.new_context(color_scheme="light", locale="en-US")
     manual_page = manual.new_page()
     auth_requests = []
     manual_page.on("request", lambda request: auth_requests.append(request.url))
     manual_page.goto(web + "/")
-    logo = manual_page.get_by_role("img", name="Rimpo", exact=True)
-    expect(logo).to_be_visible()
-    light_logo = logo.get_attribute("src")
-    assert light_logo
-    manual_page.emulate_media(color_scheme="dark")
-    expect(logo).not_to_have_attribute("src", light_logo)
-    manual_page.emulate_media(color_scheme="light")
-    expect(logo).to_have_attribute("src", light_logo)
-    field = manual_page.get_by_label("Workspace server", exact=True)
+    # The sign-in pages use one brand theme, so there is no light/dark logo to swap anymore.
+    expect(manual_page.get_by_text("rimpo", exact=True)).to_be_visible()
+    expect(manual_page.get_by_role("heading", name="Sign in to your workspace")).to_be_visible()
+    field = manual_page.get_by_label("Server address", exact=True)
     expect(field).to_have_value("")
-    expect(manual_page.get_by_text("Enter the server address provided", exact=False)).to_be_visible()
+    expect(manual_page.get_by_text("Enter your organization's server.", exact=True)).to_be_visible()
     assert not any("/_matrix/" in url or "matrix.org" in url for url in auth_requests)
     field.fill(hs)
-    manual_page.get_by_role("button", name="Connect to workspace server").click()
+    manual_page.get_by_role("button", name="Continue", exact=True).click()
+    manual_page.get_by_role("button", name="Sign in", exact=True).click()
     expect(manual_page.get_by_role("button", name="Login", exact=True)).to_be_visible()
     assert not any("/register" in url for url in auth_requests)
     manual.close()
@@ -193,20 +192,29 @@ with sync_playwright() as p:
             "allowCustomHomeservers": False, "allowRegistration": False,
         })
     for user, password, viewport in test_users:
-        context = browser.new_context(viewport=viewport)
+        context = browser.new_context(viewport=viewport, locale="en-US")
         context.route(web + '/config.json', configure_agents)
         page = context.new_page()
         page.on('pageerror', lambda error: print('page error:', error, flush=True))
         auth_requests = []
         page.on("request", lambda request: auth_requests.append(request.url))
         page.goto(web + "/register/" + quote("unconfigured.invalid", safe="") + "/")
-        # Phones call it "Company server" (sign-in screen of the phone UI).
-        server_label = "Company server" if viewport["width"] <= 750 else "Workspace server"
-        expect(page.get_by_text(server_label + ": " + hs, exact=True)).to_be_visible()
-        expect(page.get_by_label(server_label, exact=True)).to_have_count(0)
+        phone = viewport["width"] <= 750
+        if phone:
+            # The phone sign-in screen shows the fixed server as text.
+            expect(page.get_by_text("Company server: " + hs, exact=True)).to_be_visible()
+            expect(page.get_by_label("Company server", exact=True)).to_have_count(0)
+        else:
+            # Wider screens show the server's sign-in choices first, without a server field.
+            # The server block names the server, then its base URL (here the same address).
+            expect(page.get_by_text(re.sub(r"^https?://", "", hs), exact=True).first).to_be_visible()
+            expect(page.get_by_label("Server address", exact=True)).to_have_count(0)
+            expect(page.get_by_role("button", name="Create account", exact=True)).to_have_count(0)
         expect(page.get_by_role("link", name="Register")).to_have_count(0)
         assert not any("unconfigured.invalid" in url and "/_matrix/" in url for url in auth_requests)
         assert not any("/_matrix/client/v3/register" in url for url in auth_requests)
+        if not phone:
+            page.get_by_role("button", name="Sign in", exact=True).click()
         page.locator('input[name=usernameInput]').fill(user, timeout=30000)
         page.locator('input[name=passwordInput]').fill(password)
         with page.expect_response(lambda response: response.url == hs + '/_matrix/client/v3/login' and response.request.method == 'POST') as result:

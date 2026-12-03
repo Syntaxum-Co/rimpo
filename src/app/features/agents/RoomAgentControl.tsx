@@ -33,7 +33,8 @@ import { PROVIDER_NAMES } from './providers';
 export const sendAgentRequest = async (
   room: Room,
   agent: RoomAgent,
-  prompt: string
+  prompt: string,
+  threadRootId?: string
 ): Promise<void> => {
   if (
     getStateEvent(room, StateEvent.RoomEncryption) ||
@@ -44,7 +45,7 @@ export const sendAgentRequest = async (
   }
   await room.client.sendMessage(
     room.roomId,
-    buildAgentMessage(agent.matrixUserId, prompt, agent.provider ?? 'openrouter')
+    buildAgentMessage(agent.matrixUserId, prompt, agent.provider ?? 'openrouter', threadRootId)
   );
 };
 
@@ -64,11 +65,12 @@ export const useCallableRoomAgents = (room: Room, agents: RoomAgent[]): RoomAgen
 
 type AgentRequestProps = {
   room: Room;
+  threadRootId?: string;
   agents: RoomAgent[];
   onClose: () => void;
 };
 
-function AgentRequest({ room, agents, onClose }: AgentRequestProps) {
+function AgentRequest({ room, threadRootId, agents, onClose }: AgentRequestProps) {
   const [selected, setSelected] = useState(agents[0]?.matrixUserId ?? '');
   const [prompt, setPrompt] = useState('');
   const [sending, setSending] = useState(false);
@@ -86,7 +88,7 @@ function AgentRequest({ room, agents, onClose }: AgentRequestProps) {
     setSending(true);
     setError(false);
     try {
-      await sendAgentRequest(room, agent, prompt);
+      await sendAgentRequest(room, agent, prompt, threadRootId);
       if (alive()) onClose();
     } catch {
       if (alive()) setError(true);
@@ -182,7 +184,15 @@ function AgentRequest({ room, agents, onClose }: AgentRequestProps) {
   );
 }
 
-function ConfiguredRoomAgents({ room, agents }: { room: Room; agents: RoomAgent[] }) {
+function ConfiguredRoomAgents({
+  room,
+  threadRootId,
+  agents,
+}: {
+  room: Room;
+  threadRootId?: string;
+  agents: RoomAgent[];
+}) {
   const [open, setOpen] = useState(false);
   const available = useCallableRoomAgents(room, agents);
   if (available.length === 0) return null;
@@ -198,14 +208,26 @@ function ConfiguredRoomAgents({ room, agents }: { room: Room; agents: RoomAgent[
       >
         <Icon src={Icons.Code} />
       </IconButton>
-      {open && <AgentRequest room={room} agents={available} onClose={() => setOpen(false)} />}
+      {open && (
+        <AgentRequest
+          room={room}
+          threadRootId={threadRootId}
+          agents={available}
+          onClose={() => setOpen(false)}
+        />
+      )}
     </>
   );
 }
 
-export function RoomAgentControl({ room }: { room: Room }) {
+export function RoomAgentControl({ room, threadRootId }: { room: Room; threadRootId?: string }) {
   const roomAgents = useRoomAgentDirectory();
   return roomAgents.length > 0 ? (
-    <ConfiguredRoomAgents key={room.roomId} room={room} agents={roomAgents} />
+    <ConfiguredRoomAgents
+      key={room.roomId}
+      room={room}
+      threadRootId={threadRootId}
+      agents={roomAgents}
+    />
   ) : null;
 }

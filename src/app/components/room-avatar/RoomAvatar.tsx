@@ -4,15 +4,18 @@ import React, { ComponentProps, ReactEventHandler, ReactNode, forwardRef, useSta
 import { Icons } from '../../icons';
 import * as css from './RoomAvatar.css';
 import { getRoomIconSrc } from '../../utils/room';
-import colorMXID from '../../../util/colorMXID';
 
 type RoomAvatarProps = {
+  // Kept so call sites stay unchanged; the fallback no longer derives its color from it.
+  // eslint-disable-next-line react/no-unused-prop-types
   roomId: string;
   src?: string;
   alt?: string;
   renderFallback: () => ReactNode;
+  /** Neutral surface fallback for places where the brand tint would be too loud. */
+  neutral?: boolean;
 };
-export function RoomAvatar({ roomId, src, alt, renderFallback }: RoomAvatarProps) {
+export function RoomAvatar({ src, alt, renderFallback, neutral }: RoomAvatarProps) {
   const [error, setError] = useState(false);
 
   const handleLoad: ReactEventHandler<HTMLImageElement> = (evt) => {
@@ -22,7 +25,14 @@ export function RoomAvatar({ roomId, src, alt, renderFallback }: RoomAvatarProps
   if (!src || error) {
     return (
       <AvatarFallback
-        style={{ backgroundColor: colorMXID(roomId ?? ''), color: color.Surface.Container }}
+        style={
+          neutral
+            ? {
+                backgroundColor: color.SurfaceVariant.Container,
+                color: color.SurfaceVariant.OnContainer,
+              }
+            : { backgroundColor: color.Primary.Container, color: color.Primary.OnContainer }
+        }
         className={css.RoomAvatar}
       >
         {renderFallback()}

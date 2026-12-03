@@ -7,8 +7,14 @@ export const Editor = style([
     backgroundColor: color.SurfaceVariant.Container,
     color: color.SurfaceVariant.OnContainer,
     boxShadow: `inset 0 0 0 ${config.borderWidth.B300} ${color.SurfaceVariant.ContainerLine}`,
-    borderRadius: config.radii.R400,
+    borderRadius: toRem(8),
     overflow: 'hidden',
+    transition: 'box-shadow 120ms ease-out',
+    selectors: {
+      '&:focus-within': {
+        boxShadow: `inset 0 0 0 ${config.borderWidth.B300} ${color.Primary.Main}`,
+      },
+    },
   },
 ]);
 

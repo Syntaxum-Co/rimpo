@@ -6,7 +6,7 @@ from pydantic import ValidationError
 
 from rimpo_gateway.integrations import Matrix, OpenRouter
 from rimpo_gateway.models import Agent, RoomPolicy
-from rimpo_gateway.worker import invocation_from_event
+from rimpo_gateway.worker import answer_relation, invocation_from_event
 
 ROOM = "!test:example.org"
 ALICE = "@alice:example.org"
@@ -638,3 +638,39 @@ def test_allowed_origins_parsing(monkeypatch):
     monkeypatch.setenv("RIMPO_GATEWAY_ALLOWED_ORIGINS", "https://a.example,*")
     with pytest.raises(ValueError):
         allowed_origins_from_env()
+
+
+def test_thread_requests_are_answered_in_the_same_thread(agent):
+    mention = {"m.mentions": {"user_ids": [AGENT]}}
+    in_thread = {
+        "m.relates_to": {
+            "rel_type": "m.thread",
+            "event_id": "$root",
+            "is_falling_back": True,
+            "m.in_reply_to": {"event_id": "$root"},
+        }
+    }
+    invocation = invocation_from_event(
+        agent, ROOM, event("--openrouter Summarize", **mention, **in_thread), {AGENT}
+    )
+    assert invocation.thread_root_id == "$root"
+    assert answer_relation(invocation.model_dump()) == {
+        "rel_type": "m.thread",
+        "event_id": "$root",
+        "is_falling_back": False,
+        "m.in_reply_to": {"event_id": "$msg"},
+    }
+
+    plain = invocation_from_event(
+        agent, ROOM, event("--openrouter Summarize", **mention), {AGENT}
+    )
+    assert plain.thread_root_id is None
+    assert answer_relation(plain.model_dump()) == {"m.in_reply_to": {"event_id": "$msg"}}
+
+    bad_root = {"m.relates_to": {"rel_type": "m.thread", "event_id": "not-an-event"}}
+    assert (
+        invocation_from_event(
+            agent, ROOM, event("--openrouter Summarize", **mention, **bad_root), {AGENT}
+        )
+        is None
+    )

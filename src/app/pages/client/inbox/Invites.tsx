@@ -17,9 +17,11 @@ import {
   config,
 } from 'folds';
 import { useAtomValue } from 'jotai';
+import { useNavigate } from 'react-router-dom';
 import { RoomTopicEventContent } from 'matrix-js-sdk/lib/types';
 import FocusTrap from 'focus-trap-react';
 import { MatrixClient, MatrixError, Room } from 'matrix-js-sdk';
+import { getExplorePath } from '../../pathUtils';
 import { Icons } from '../../../icons';
 import {
   Page,
@@ -427,6 +429,7 @@ function KnownInvites({
   hour24Clock,
   dateFormatString,
 }: KnownInvitesProps) {
+  const navigate = useNavigate();
   return (
     <Box direction="Column" gap="200">
       <Text size="H4">Primary</Text>
@@ -451,7 +454,13 @@ function KnownInvites({
               icon={<Icon size="600" src={Icons.Mail} />}
               title="No Invites"
               subTitle="When someone you share a room with sends you an invite, it’ll show up here."
-            />
+            >
+              <Box justifyContent="Center">
+                <Button variant="Secondary" size="300" onClick={() => navigate(getExplorePath())}>
+                  <Text size="B300">Explore Rooms</Text>
+                </Button>
+              </Box>
+            </PageHero>
           </PageHeroSection>
         </PageHeroEmpty>
       )}
