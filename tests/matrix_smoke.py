@@ -202,21 +202,19 @@ with sync_playwright() as p:
         page.on("request", lambda request: auth_requests.append(request.url))
         page.goto(web + "/register/" + quote("unconfigured.invalid", safe="") + "/")
         phone = viewport["width"] <= 750
+        # Every width shows the server's sign-in choices first, without a server field.
+        # The server block names the server, then its base URL (here the same address).
+        expect(page.get_by_text(re.sub(r"^https?://", "", hs), exact=True).first).to_be_visible()
+        expect(page.get_by_label("Server address", exact=True)).to_have_count(0)
+        expect(page.get_by_label("Company server", exact=True)).to_have_count(0)
+        expect(page.get_by_role("button", name="Create account", exact=True)).to_have_count(0)
         if phone:
-            # The phone sign-in screen shows the fixed server as text.
-            expect(page.get_by_text("Company server: " + hs, exact=True)).to_be_visible()
-            expect(page.get_by_label("Company server", exact=True)).to_have_count(0)
-        else:
-            # Wider screens show the server's sign-in choices first, without a server field.
-            # The server block names the server, then its base URL (here the same address).
-            expect(page.get_by_text(re.sub(r"^https?://", "", hs), exact=True).first).to_be_visible()
-            expect(page.get_by_label("Server address", exact=True)).to_have_count(0)
-            expect(page.get_by_role("button", name="Create account", exact=True)).to_have_count(0)
+            # Phones show it in the dark bottom sheet.
+            expect(page.get_by_test_id("phone-auth-sheet")).to_be_visible()
         expect(page.get_by_role("link", name="Register")).to_have_count(0)
         assert not any("unconfigured.invalid" in url and "/_matrix/" in url for url in auth_requests)
         assert not any("/_matrix/client/v3/register" in url for url in auth_requests)
-        if not phone:
-            page.get_by_role("button", name="Sign in", exact=True).click()
+        page.get_by_role("button", name="Sign in", exact=True).click()
         page.locator('input[name=usernameInput]').fill(user, timeout=30000)
         page.locator('input[name=passwordInput]').fill(password)
         with page.expect_response(lambda response: response.url == hs + '/_matrix/client/v3/login' and response.request.method == 'POST') as result:

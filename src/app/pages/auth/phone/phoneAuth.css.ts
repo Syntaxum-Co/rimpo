@@ -1,143 +1,198 @@
-import { style } from '@vanilla-extract/css';
-import { color, config, toRem } from 'folds';
+import { globalStyle, style } from '@vanilla-extract/css';
+import { toRem } from 'folds';
 import { rimpoSidebar } from '../../../../colors.css';
+import { CellArea } from '../../../components/auth-background';
+import { phoneFieldLine } from '../../client/phone/chrome/chrome.css';
+import {
+  CardNote,
+  FieldLabel,
+  FieldMessage,
+  InlineLink,
+  PrimaryButton,
+  SecondaryButton,
+  StepSubtitle,
+  Suggestion,
+  TextButton,
+  TextField,
+  authColors,
+} from '../styles.css';
 
-const FIELD_HEIGHT = toRem(56);
+/** The sheet's fill, also given to the Android navigation bar under it. */
+export const sheetColor = authColors.field;
 
-/** The whole screen: no card, the keyboard shrinks it and the form area scrolls. */
+const IME = 'var(--rimpo-inset-ime, 0px)';
+const TOP = 'var(--phone-top, 0px)';
+const BOTTOM = 'var(--phone-bottom, 0px)';
+const TOUCH = toRem(48);
+const HERO_SIDE = toRem(28);
+
+/** The grid fades out from the top; its cells only light up where it shows. */
+export const gridMask = 'linear-gradient(180deg, #000 0%, transparent 70%)';
+export const gridCells: CellArea = { top: 0, left: 0, width: 1, height: 0.5 };
+
+/** The whole screen, always dark: a petrol glow at the top over main's page color. */
 export const screen = style({
+  position: 'relative',
+  isolation: 'isolate',
   height: '100%',
   display: 'flex',
   flexDirection: 'column',
-  overflowY: 'auto',
-  overscrollBehavior: 'none',
-  backgroundColor: color.Surface.Container,
-  color: color.Surface.OnContainer,
+  overflow: 'hidden',
+  backgroundColor: authColors.page,
+  backgroundImage: `radial-gradient(120% 70% at 50% 0%, ${rimpoSidebar} 0%, ${authColors.page} 60%)`,
+  color: authColors.text,
 });
 
-/** Brand petrol, also behind the status bar: it grows by the top inset. */
-export const panel = style({
-  flex: '0 1 45%',
-  minHeight: `calc(${toRem(140)} + var(--phone-top, 0px))`,
-  boxSizing: 'border-box',
-  paddingTop: 'var(--phone-top, 0px)',
-  display: 'flex',
-  flexDirection: 'column',
-  alignItems: 'center',
-  justifyContent: 'center',
-  gap: toRem(8),
-  backgroundColor: rimpoSidebar,
-  color: '#F4F8F6',
-});
-
-export const appIcon = style({
-  width: toRem(64),
-  height: toRem(64),
-  borderRadius: toRem(16),
-  display: 'block',
-  boxShadow: `0 0 0 ${toRem(1)} rgba(244, 248, 246, 0.14), 0 ${toRem(4)} ${toRem(
-    16
-  )} rgba(0, 0, 0, 0.28)`,
-});
-
-export const wordmark = style({
-  margin: 0,
-  fontSize: toRem(24),
-  lineHeight: toRem(32),
-  fontWeight: 600,
-  letterSpacing: toRem(0.2),
-});
-
-export const tagline = style({
-  margin: 0,
-  fontSize: toRem(14),
-  lineHeight: toRem(20),
-  color: '#9FB5BC',
-});
-
-export const form = style({
-  flex: '1 0 auto',
-  display: 'flex',
-  flexDirection: 'column',
-  gap: toRem(16),
-  padding: `${toRem(24)} ${toRem(20)}`,
-  paddingBottom: `calc(${toRem(24)} + var(--phone-bottom, 0px))`,
-});
-
-export const fieldWrap = style({
-  position: 'relative',
-  display: 'flex',
-  flexDirection: 'column',
-});
-
-/** Outlined field: the label sits on the outline, like a Material outlined text field. */
-export const fieldLabel = style({
+export const grid = style({
   position: 'absolute',
-  top: toRem(-9),
-  left: toRem(12),
-  padding: `0 ${toRem(4)}`,
-  backgroundColor: color.Surface.Container,
-  color: color.Surface.OnContainer,
-  fontSize: toRem(12),
-  lineHeight: toRem(18),
-  fontWeight: 500,
+  inset: 0,
+  zIndex: 0,
   pointerEvents: 'none',
 });
 
-export const fieldInput = style({
+/**
+ * Takes the space above the sheet. Its items wrap into a second, clipped column when the
+ * keyboard leaves too little room: the description goes first, then the headline.
+ */
+export const hero = style({
+  position: 'relative',
+  zIndex: 1,
+  flex: '1 1 0',
+  minHeight: `calc(${TOP} + ${toRem(16)})`,
   boxSizing: 'border-box',
-  width: '100%',
-  height: FIELD_HEIGHT,
-  padding: `0 ${toRem(16)}`,
-  font: 'inherit',
-  fontSize: toRem(16),
-  color: color.Surface.OnContainer,
-  backgroundColor: 'transparent',
-  border: `${toRem(1)} solid ${color.SurfaceVariant.ContainerLine}`,
-  borderRadius: toRem(8),
-  outline: 'none',
-  selectors: {
-    '&:focus': {
-      borderColor: color.Primary.Main,
-      boxShadow: `inset 0 0 0 ${toRem(1)} ${color.Primary.Main}`,
-    },
-    '&::placeholder': { color: color.SurfaceVariant.OnContainer, opacity: 0.7 },
-  },
-});
-
-/** The server fixed by the configuration, shown as text. */
-export const serverRow = style({
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'space-between',
-  gap: toRem(12),
-  minHeight: toRem(48),
-  padding: `0 ${toRem(16)}`,
-  border: `${toRem(1)} solid ${color.SurfaceVariant.ContainerLine}`,
-  borderRadius: toRem(8),
-  fontSize: toRem(14),
-  overflowWrap: 'anywhere',
-});
-
-export const changeAction = style({
-  flexShrink: 0,
-  minHeight: toRem(48),
-  padding: `0 ${toRem(4)}`,
-  border: 'none',
-  background: 'none',
-  font: 'inherit',
-  fontWeight: 500,
-  color: color.Primary.Main,
-  selectors: {
-    '&:focus-visible': {
-      outline: `${toRem(2)} solid ${color.Other.FocusRing}`,
-      outlineOffset: toRem(-2),
-    },
-  },
-});
-
-export const body = style({
+  padding: `calc(${TOP} + ${toRem(56)}) ${HERO_SIDE} ${toRem(16)}`,
   display: 'flex',
   flexDirection: 'column',
-  gap: config.space.S400,
+  flexWrap: 'wrap',
+  alignContent: 'flex-start',
+  // The clip is the padding edge: this gap starts the second column past it.
+  columnGap: HERO_SIDE,
+  overflow: 'hidden',
+});
+
+export const appTile = style({
+  display: 'block',
+  flexShrink: 0,
+  width: toRem(64),
+  height: toRem(64),
+  borderRadius: toRem(18),
+  // An inset shadow would paint under the image, so the mint edge is an outline.
+  outline: `${toRem(1)} solid ${authColors.accentRing}`,
+  outlineOffset: toRem(-1),
+  boxShadow: `0 ${toRem(10)} ${toRem(30)} rgba(0, 0, 0, 0.4)`,
+});
+
+export const headline = style({
+  flexShrink: 0,
+  width: '100%',
+  margin: `${toRem(28)} 0 0`,
+  fontSize: toRem(30),
+  fontWeight: 700,
+  lineHeight: 1.15,
+  letterSpacing: '-0.025em',
+});
+
+/**
+ * Two balanced lines, as in the mockup. The cap sits on the text, not the heading, so the
+ * hero's first column stays full width and wrapped items stay out of sight.
+ */
+export const headlineText = style({
+  display: 'block',
+  maxWidth: toRem(280),
+  textWrap: 'balance',
+});
+
+export const description = style({
+  flexShrink: 0,
+  width: '100%',
+  margin: `${toRem(10)} 0 0`,
+  fontSize: toRem(15),
+  lineHeight: 1.45,
+  color: authColors.muted,
+});
+
+/**
+ * The form: a bottom sheet anchored to the keyboard. Its own bottom padding clears the
+ * navigation bar, which the keyboard covers while it is open.
+ */
+export const sheet = style({
+  position: 'relative',
+  zIndex: 1,
+  flex: '0 1 auto',
+  minHeight: 0,
+  marginBottom: IME,
+  overflowY: 'auto',
+  overscrollBehavior: 'contain',
+  boxSizing: 'border-box',
+  padding: `${toRem(24)} ${toRem(24)} calc(${toRem(24)} + max(0px, ${BOTTOM} - ${IME}))`,
+  backgroundColor: sheetColor,
+  borderRadius: `${toRem(28)} ${toRem(28)} 0 0`,
+  boxShadow: `0 -1px 0 ${authColors.cardLine}`,
+  color: authColors.text,
+});
+
+// Main's step components, sized for touch: 56 dp fields and 48 dp or larger targets.
+
+const field = {
+  minHeight: toRem(56),
+  borderRadius: toRem(14),
+  backgroundColor: authColors.page,
+  boxShadow: `inset 0 0 0 ${toRem(1.5)} ${phoneFieldLine}`,
+};
+const fieldFocus = { boxShadow: `inset 0 0 0 ${toRem(2)} ${authColors.accent}` };
+const fieldInvalid = { boxShadow: `inset 0 0 0 ${toRem(2)} ${authColors.errorLine}` };
+
+globalStyle(`${sheet} ${TextField}`, {
+  ...field,
+  height: toRem(56),
+  padding: `0 ${toRem(44)} 0 ${toRem(16)}`,
+  border: 'none',
+  fontSize: toRem(16),
+});
+globalStyle(`${sheet} ${TextField}:focus`, fieldFocus);
+globalStyle(`${sheet} ${TextField}[aria-invalid="true"]`, fieldInvalid);
+globalStyle(`${sheet} ${TextField}[data-found="true"]`, fieldFocus);
+
+// Folds inputs (login and register forms) draw their border on the wrapper.
+globalStyle(`${sheet} div:has(> input)`, field);
+globalStyle(`${sheet} div:has(> input:focus)`, fieldFocus);
+globalStyle(`${sheet} div:has(> input[aria-invalid="true"])`, fieldInvalid);
+globalStyle(`${sheet} input`, { fontSize: toRem(16) });
+globalStyle(`${sheet} input::placeholder`, { color: authColors.faint, opacity: 1 });
+
+globalStyle(`${sheet} label, ${sheet} ${FieldLabel}`, {
+  fontSize: toRem(13),
+  fontWeight: 600,
+  color: authColors.muted,
+});
+globalStyle(`${sheet} ${FieldMessage}`, { fontSize: toRem(13) });
+globalStyle(`${sheet} ${StepSubtitle}`, { fontSize: toRem(15) });
+globalStyle(`${sheet} ${CardNote}`, { fontSize: toRem(13) });
+
+const pill = {
+  minHeight: toRem(54),
+  borderRadius: toRem(27),
+  fontSize: toRem(16),
+  fontWeight: 700,
+};
+globalStyle(`${sheet} ${PrimaryButton}, ${sheet} ${SecondaryButton}`, pill);
+globalStyle(`${sheet} button[type="submit"]`, pill);
+// Folds buttons set their label's type on an inner span.
+globalStyle(`${sheet} button[type="submit"] > span`, { fontSize: toRem(16), fontWeight: 700 });
+globalStyle(`${sheet} a${PrimaryButton}`, { color: authColors.onAccent });
+globalStyle(`${sheet} a${SecondaryButton}`, { color: authColors.text });
+
+globalStyle(`${sheet} ${TextButton}, ${sheet} ${InlineLink}, ${sheet} ${Suggestion}`, {
+  display: 'inline-flex',
+  alignItems: 'center',
+  minHeight: TOUCH,
+});
+globalStyle(`${sheet} ${TextButton}`, { fontSize: toRem(14) });
+globalStyle(`${sheet} ${InlineLink}`, { padding: `0 ${toRem(4)}`, fontSize: toRem(14) });
+globalStyle(`${sheet} ${Suggestion}`, { padding: `0 ${toRem(16)}`, fontSize: toRem(14) });
+globalStyle(`${sheet} a`, { color: authColors.accent });
+globalStyle(`${sheet} a:not([class])`, {
+  display: 'inline-flex',
+  alignItems: 'center',
+  minHeight: TOUCH,
 });

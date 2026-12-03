@@ -280,12 +280,12 @@
       "title": "Configurações"
     },
     "auth": {
-      "tagline": "O workspace da sua equipe",
+      "headline": "O workspace da sua equipe",
+      "description": "Chat, salas e agentes de IA em um só lugar, no servidor da sua empresa.",
       "server_label": "Servidor da empresa",
       "server_placeholder": "matrix.suaempresa.com",
-      "server_hint": "Depois você entra com o login da empresa (SSO) ou com usuário e senha.",
-      "server_value": "Servidor da empresa: {{server}}",
-      "change": "Trocar"
+      "server_hint": "Pergunte ao administrador se não souber.",
+      "register_failed": "Não foi possível criar a conta. Tente de novo ou fale com o administrador."
     }
   }
 }

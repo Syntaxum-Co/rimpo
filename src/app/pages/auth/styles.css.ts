@@ -430,6 +430,33 @@ export const StepEnter = style({
   animation: `${stepIn} 250ms ease-out both`,
 });
 
+// Sideways, for phones: forwards leaves to the left, back leaves to the right.
+const slideOut = (x: string) =>
+  keyframes({
+    from: { opacity: 1, transform: 'translateX(0)' },
+    to: { opacity: 0, transform: `translateX(${x})` },
+  });
+const slideIn = (x: string) =>
+  keyframes({
+    from: { opacity: 0, transform: `translateX(${x})` },
+    to: { opacity: 1, transform: 'translateX(0)' },
+  });
+
+export const StepExitX = style({
+  animation: `${slideOut('-32px')} 200ms ease-in forwards`,
+  pointerEvents: 'none',
+});
+export const StepEnterX = style({
+  animation: `${slideIn('32px')} 250ms ease-out both`,
+});
+export const StepExitXBack = style({
+  animation: `${slideOut('32px')} 200ms ease-in forwards`,
+  pointerEvents: 'none',
+});
+export const StepEnterXBack = style({
+  animation: `${slideIn('-32px')} 250ms ease-out both`,
+});
+
 export const VisuallyHidden = style({
   position: 'absolute',
   width: 1,

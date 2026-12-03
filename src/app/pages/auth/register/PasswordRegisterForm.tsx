@@ -11,6 +11,7 @@ import {
   color,
 } from 'folds';
 import React, { ChangeEventHandler, useCallback, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   AuthDict,
   AuthType,
@@ -43,6 +44,7 @@ import { useRegisterEmail } from '../../../hooks/useRegisterEmail';
 import { ConfirmPasswordMatch } from '../../../components/ConfirmPasswordMatch';
 import { UIAFlowOverlay } from '../../../components/UIAFlowOverlay';
 import { RequestEmailTokenCallback, RequestEmailTokenResponse } from '../../../hooks/types';
+import { ScreenSize, useScreenSizeContext } from '../../../hooks/useScreenSize';
 
 export const SUPPORTED_REGISTER_STAGES = [
   AuthType.RegistrationToken,
@@ -181,6 +183,9 @@ export function PasswordRegisterForm({
   defaultEmail,
   defaultRegisterToken,
 }: PasswordRegisterFormProps) {
+  const { t } = useTranslation();
+  // Phones never show the server's own error text.
+  const isPhone = useScreenSizeContext() === ScreenSize.Mobile;
   const serverDiscovery = useAutoDiscoveryInfo();
   const baseUrl = serverDiscovery['m.homeserver'].base_url;
   const mx = useMemo(() => createClient({ baseUrl }), [baseUrl]);
@@ -385,7 +390,13 @@ export function PasswordRegisterForm({
           <FieldError message="Failed to register. Invalid request." />
         )}
         {registerError?.errcode === RegisterError.Unknown && (
-          <FieldError message={registerError.data.error ?? 'Failed to register. Unknown Reason.'} />
+          <FieldError
+            message={
+              isPhone
+                ? t('Phone.auth.register_failed')
+                : registerError.data.error ?? 'Failed to register. Unknown Reason.'
+            }
+          />
         )}
         <span data-spacing-node />
         <Button variant="Primary" size="500" type="submit">

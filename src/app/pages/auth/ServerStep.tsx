@@ -28,6 +28,14 @@ type ServerStepProps = {
   /** Called once a server answered; `onFound` runs right away, `onDone` after the check. */
   onFound: () => void;
   onDone: (serverName: string) => void;
+  /** Phones put the title above the form and use their own wording; desktop leaves these out. */
+  showHeading?: boolean;
+  label?: string;
+  placeholder?: string;
+  /** Shown under the field while there is no status to show. */
+  hint?: string;
+  /** Focus the field on mount. Phones only do so when editing a server, not on first launch. */
+  autoFocus?: boolean;
 };
 
 export function ServerStep({
@@ -37,6 +45,11 @@ export function ServerStep({
   allowRegistration,
   onFound,
   onDone,
+  showHeading = true,
+  label,
+  placeholder,
+  hint,
+  autoFocus = true,
 }: ServerStepProps) {
   const { t } = useTranslation();
   const inputRef = useRef<HTMLInputElement>(null);
@@ -50,11 +63,15 @@ export function ServerStep({
   useEffect(() => {
     mountedRef.current = true;
     // Editing an existing server: select it so it can be typed over.
-    inputRef.current?.focus();
-    inputRef.current?.select();
+    if (autoFocus) {
+      inputRef.current?.focus();
+      inputRef.current?.select();
+    }
     return () => {
       mountedRef.current = false;
     };
+    // Only on mount.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const submit = async (raw: string) => {
@@ -120,6 +137,8 @@ export function ServerStep({
     });
   } else if (hasError) {
     message = status.message;
+  } else if (hint) {
+    message = hint;
   }
 
   return (
@@ -128,16 +147,18 @@ export function ServerStep({
       noValidate
       style={{ display: 'flex', flexDirection: 'column', gap: 20 }}
     >
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-        <h1 className={css.StepTitle}>{t('Auth.server.title')}</h1>
-        <p className={css.StepSubtitle}>{t('Auth.server.subtitle')}</p>
-      </div>
+      {showHeading && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+          <h1 className={css.StepTitle}>{t('Auth.server.title')}</h1>
+          <p className={css.StepSubtitle}>{t('Auth.server.subtitle')}</p>
+        </div>
+      )}
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
         {allowCustomServer && (
           <>
             <label className={css.FieldLabel} htmlFor={inputId}>
-              {t('Auth.server.label')}
+              {label ?? t('Auth.server.label')}
             </label>
             <div className={css.FieldWrap}>
               <input
@@ -150,7 +171,7 @@ export function ServerStep({
                 autoCapitalize="none"
                 autoCorrect="off"
                 spellCheck={false}
-                placeholder={t('Auth.server.placeholder')}
+                placeholder={placeholder ?? t('Auth.server.placeholder')}
                 value={value}
                 readOnly={busy}
                 aria-invalid={hasError}
@@ -180,7 +201,9 @@ export function ServerStep({
           <div
             className={css.Suggestions}
             role="group"
-            aria-label={allowCustomServer ? t('Auth.server.suggestions') : t('Auth.server.label')}
+            aria-label={
+              allowCustomServer ? t('Auth.server.suggestions') : label ?? t('Auth.server.label')
+            }
           >
             {serverList.map((item) => (
               <button

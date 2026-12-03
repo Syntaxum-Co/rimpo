@@ -31,8 +31,6 @@ import {
   ServerResolveError,
   getCachedServer,
   getLastServer,
-  isValidServer,
-  normalizeServer,
   resolveServer,
   setLastServer,
 } from './serverResolve';
@@ -42,7 +40,7 @@ import { ChooseStep } from './ChooseStep';
 import { StepTransition } from './StepTransition';
 import { AuthStepContextProvider } from './AuthStepContext';
 import { ScreenSize, useScreenSizeContext } from '../../hooks/useScreenSize';
-import { PhoneAuthLayout } from './phone/PhoneAuthLayout';
+import { PhoneAuthLayout, usePhoneServerStepProps } from './phone/PhoneAuthLayout';
 
 const currentAuthPath = (pathname: string): string => {
   if (matchPath(LOGIN_PATH, pathname)) {
@@ -137,7 +135,6 @@ function AuthLayoutContent() {
 
   const clientConfig = useClientConfig();
   const isPhone = useScreenSizeContext() === ScreenSize.Mobile;
-  const [phoneServerError, setPhoneServerError] = useState<string>();
   const serverList = clientConfig.homeserverList ?? [];
   const allowCustomServer = clientConfig.allowCustomHomeservers === true;
   const allowRegistration = clientConfig.allowRegistration === true;
@@ -188,31 +185,10 @@ function AuthLayoutContent() {
     [goTo]
   );
 
-  // Phones: the server field lives in the phone layout and leads straight to the login form.
-  const handlePhoneServer = useCallback(
-    (value: string) => {
-      const serverName = normalizeServer(value);
-      if (!serverName || !isValidServer(serverName)) {
-        setPhoneServerError(
-          serverName ? t('Auth.server.error_invalid') : t('Auth.server.error_empty')
-        );
-        return;
-      }
-      if (!clientAllowedServer(clientConfig, serverName)) {
-        setPhoneServerError(t('Auth.server.error_not_allowed'));
-        return;
-      }
-      setPhoneServerError(undefined);
-      setLastServer(serverName);
-      goTo('login', serverName);
-    },
-    [t, clientConfig, goTo]
-  );
+  const phoneServerStepProps = usePhoneServerStepProps(!!server);
 
   let content: ReactNode;
-  if (step === 'server' && isPhone) {
-    content = null;
-  } else if (step === 'server') {
+  if (step === 'server') {
     content = (
       <ServerStep
         initialServer={server}
@@ -221,6 +197,7 @@ function AuthLayoutContent() {
         allowRegistration={allowRegistration}
         onFound={handleFound}
         onDone={handleServerDone}
+        {...(isPhone ? phoneServerStepProps : undefined)}
       />
     );
   } else if (!server) {
@@ -260,7 +237,7 @@ function AuthLayoutContent() {
               <AuthStepContextProvider
                 value={{ goTo, changeServer: canPickServer ? changeServer : undefined }}
               >
-                {step === 'choose' && !isPhone ? (
+                {step === 'choose' ? (
                   <ChooseStep
                     onChangeServer={canPickServer ? changeServer : undefined}
                     onLogin={() => goTo('login')}
@@ -277,21 +254,15 @@ function AuthLayoutContent() {
     );
   }
 
+  const stepKey = `${step}|${step === 'server' ? '' : server}`;
+
   if (isPhone) {
     return (
       <PhoneAuthLayout
-        server={server}
-        serverList={serverList}
-        allowCustomServer={allowCustomServer}
-        canChangeServer={canPickServer}
-        editingServer={step === 'server'}
-        serverError={phoneServerError}
-        onEditServer={changeServer}
-        onCancelEdit={() => {
-          setPhoneServerError(undefined);
-          goTo('login');
-        }}
-        onServerChange={handlePhoneServer}
+        step={step}
+        stepKey={stepKey}
+        backgroundRef={backgroundRef}
+        sheetRef={cardRef}
       >
         {content}
       </PhoneAuthLayout>
@@ -309,9 +280,7 @@ function AuthLayoutContent() {
           </div>
           <div className={css.AuthCard} ref={cardRef}>
             <div className={css.AuthCardContent}>
-              <StepTransition stepKey={`${step}|${step === 'server' ? '' : server}`}>
-                {content}
-              </StepTransition>
+              <StepTransition stepKey={stepKey}>{content}</StepTransition>
             </div>
           </div>
         </main>

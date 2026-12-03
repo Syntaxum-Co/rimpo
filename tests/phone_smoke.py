@@ -40,9 +40,9 @@ document.addEventListener('DOMContentLoaded', () => {
 """
 
 
-def new_page(browser, viewport, client_config=None):
-    # English labels: the client follows the device language (pt-BR included).
-    context = browser.new_context(viewport=viewport, color_scheme="light", locale="en-US")
+def new_page(browser, viewport, client_config=None, color_scheme="light", locale="en-US"):
+    # English labels by default: the client follows the device language (pt-BR included).
+    context = browser.new_context(viewport=viewport, color_scheme=color_scheme, locale=locale)
 
     def configure(route):
         original = route.fetch()
@@ -85,8 +85,10 @@ def api_login(user, password):
 def login(page, user, password):
     page.goto(web + "/login/")
     username = page.locator("input[name=usernameInput]")
-    sign_in = page.get_by_role("button", name="Sign in", exact=True)
-    # Wider screens first show the server's sign-in choices; phones go straight to the form.
+    # In English or in pt-BR, the device languages the scenarios use.
+    sign_in = page.get_by_role("button", name=re.compile(
+        "^(Sign in|" + re.escape(PT_BR["Auth"]["choose"]["login"]) + ")$"))
+    # The server's sign-in choices come first, then the form.
     expect(username.or_(sign_in)).to_be_visible(timeout=30000)
     if sign_in.count():
         sign_in.click()
@@ -318,49 +320,164 @@ def conversations_and_switcher(browser):
           flush=True)
 
 
+REGISTER_FLOWS = {"flows": [{"stages": ["m.login.dummy"]}], "session": "sign-in-smoke"}
+
+
+def offer_registration(page):
+    """Answers the registration flows query, so the server looks open to sign-ups."""
+    cors = {"access-control-allow-origin": "*", "access-control-allow-headers": "content-type"}
+
+    def answer(route):
+        if route.request.method == "OPTIONS":
+            route.fulfill(status=204, headers={**cors, "access-control-allow-methods": "POST"})
+        else:
+            route.fulfill(status=401, headers=cors, json=REGISTER_FLOWS)
+
+    page.context.route("**/_matrix/client/v3/register", answer)
+
+
+def record_step_slides(page):
+    """Keeps the transforms of every animation that starts in the sign-in sheet."""
+    page.evaluate("""() => {
+      window.__stepSlides = [];
+      document.addEventListener('animationstart', (event) => {
+        if (!event.target.closest('[data-testid=phone-auth-sheet]')) return;
+        event.target.getAnimations().forEach((animation) => {
+          window.__stepSlides.push(animation.effect.getKeyframes().map((k) => k.transform || ''));
+        });
+      }, true);
+    }""")
+
+
+def expect_step_slide(page):
+    page.wait_for_function("window.__stepSlides.some((t) => t.some((v) => v.includes('translateX')))")
+    page.evaluate("window.__stepSlides = []")
+
+
 def sign_in_screen(browser):
-    custom = {"homeserverList": [], "allowCustomHomeservers": True}
+    custom = {"homeserverList": [], "allowCustomHomeservers": True, "allowRegistration": True}
     page = new_page(browser, PHONE, custom)
+    offer_registration(page)
     page.goto(web + "/login/")
     expect(page.locator("body")).to_have_class(re.compile(r"\bphone-ui\b"), timeout=30000)
     server = page.get_by_role("textbox", name="Company server")
     expect(server).to_be_visible(timeout=30000)
-    expect(page.get_by_role("link", name="Twitter")).to_have_count(0)
+    expect(page.get_by_role("button", name="Continue", exact=True)).to_be_visible()
+    # Always dark, over main's grid, with no web footer.
+    screen = page.get_by_test_id("phone-auth")
+    assert css_hex(screen.evaluate("(el) => getComputedStyle(el).backgroundColor")) == "#0e171c"
+    grid = page.get_by_test_id("phone-auth-grid")
+    expect(grid).to_have_count(1)
+    assert grid.evaluate("""(el) => [...el.querySelectorAll('div')].some(
+        (d) => getComputedStyle(d).backgroundSize.startsWith('32px 32px'))""")
+    expect(page.locator("footer")).to_have_count(0)
     expect(page.get_by_role("link", name="About")).to_have_count(0)
-    expect(page.get_by_text("Your team's workspace")).to_be_visible()
-    # The petrol brand panel covers the top of the screen, under the status bar.
-    panel = page.get_by_test_id("phone-auth-panel")
-    box = panel.bounding_box()
-    assert 0.4 * PHONE["height"] <= box["height"] <= 0.5 * PHONE["height"], box
-    assert css_hex(panel.evaluate("(el) => getComputedStyle(el).backgroundColor")) == "#182c38"
+    expect(page.get_by_text("Built on Matrix")).to_have_count(0)
+    expect(page.get_by_role("heading", name="Your team's workspace", exact=True)).to_be_visible()
+    description = page.get_by_text("on your company's own server", exact=False)
+    expect(description).to_be_in_viewport()
+    # The form is a bottom sheet with a 28 dp top radius, on the bottom edge.
+    sheet = page.get_by_test_id("phone-auth-sheet")
+    box = sheet.bounding_box()
+    assert abs(box["y"] + box["height"] - PHONE["height"]) <= 1, box
+    radius = sheet.evaluate("""(el) => { const s = getComputedStyle(el);
+        return [s.borderTopLeftRadius, s.borderTopRightRadius, s.borderBottomLeftRadius]; }""")
+    assert radius == ["28px", "28px", "0px"], radius
+    assert css_hex(sheet.evaluate("(el) => getComputedStyle(el).backgroundColor")) == "#121f27"
+    for target in (server, page.get_by_role("button", name="Continue", exact=True)):
+        assert target.bounding_box()["height"] >= 48, target
     expect(page.locator("input[name=usernameInput]")).to_have_count(0)
-    shot(page, "signin.png")
+    page.wait_for_function("window.__rimpoUiMessages.some((m) => m.type === 'bars')")
+    assert last_bars(page) == {"type": "bars", "navColor": "#121f27", "navLightIcons": True}
+    shot(page, "task-18-server.png")
+    # The keyboard pushes the sheet up: it stays on top of it.
+    page.evaluate("document.documentElement.style.setProperty('--rimpo-inset-ime', '300px')")
+    server.focus()
+    page.wait_for_function("""() => { const r = document.querySelector('[data-testid=phone-auth-sheet]')
+        .getBoundingClientRect(); return Math.abs(r.bottom - (innerHeight - 300)) <= 1; }""")
+    expect(server).to_be_in_viewport()
+    shot(page, "task-18-server-keyboard.png")
+    # A server that does not answer gets a themed, plain-language error.
+    server.fill("127.0.0.1:9")
+    page.get_by_role("button", name="Continue", exact=True).click()
+    error = page.get_by_role("alert")
+    expect(error).to_have_text(re.compile(
+        r"^(The server didn't respond\. Try again\.|We couldn't find a Matrix server at that "
+        r"address\.)$"), timeout=30000)
+    assert css_hex(error.evaluate("(el) => getComputedStyle(el).color")) == "#f2a4a4"
+    shot(page, "task-18-error.png")
+    page.evaluate("document.documentElement.style.removeProperty('--rimpo-inset-ime')")
+    # Server, then the choose step, then the form: each step slides in horizontally.
+    record_step_slides(page)
     server.fill(hs)
     page.get_by_role("button", name="Continue", exact=True).click()
+    sign_in = page.get_by_role("button", name="Sign in", exact=True)
+    expect(sign_in).to_be_visible(timeout=30000)
+    expect_step_slide(page)
+    create = page.get_by_role("button", name="Create account", exact=True)
+    expect(create).to_be_visible()
+    for target in (sign_in, create):
+        assert target.bounding_box()["height"] >= 48, target
+    shot(page, "task-18-choose.png")
+    sign_in.click()
     expect(page.locator("input[name=usernameInput]")).to_be_visible(timeout=30000)
+    expect_step_slide(page)
     expect(page.locator("input[name=passwordInput]")).to_be_visible()
-    expect(page.get_by_role("button", name="Login", exact=True)).to_be_visible()
+    login_button = page.get_by_role("button", name="Login", exact=True)
+    expect(login_button).to_be_visible()
+    assert login_button.bounding_box()["height"] >= 48
+    change = page.get_by_role("button", name=re.compile(r"^Change server"))
+    assert change.bounding_box()["height"] >= 48
     expect(page.get_by_role("link", name="Twitter")).to_have_count(0)
-    page.wait_for_function("window.__rimpoUiMessages.some((m) => m.type === 'bars')")
-    shot(page, "signin-login.png")
-    # Change opens the field without the login form; Cancel brings the previous server back.
-    page.get_by_role("button", name="Change", exact=True).click()
-    expect(page.get_by_role("textbox", name="Company server")).to_have_value(hs)
+    shot(page, "task-18-sign-in.png")
+    # Change goes back to the server step with the current server filled in.
+    change.click()
+    expect(page.get_by_role("textbox", name="Company server")).to_have_value(hs, timeout=30000)
     expect(page.locator("input[name=usernameInput]")).to_have_count(0)
     expect(page.get_by_role("button", name="Login", exact=True)).to_have_count(0)
-    page.get_by_role("button", name="Cancel", exact=True).click()
-    expect(page.get_by_text("Company server: " + hs, exact=True)).to_be_visible()
-    expect(page.locator("input[name=usernameInput]")).to_be_visible()
-    # A server fixed by the configuration is shown as text, never as a field.
+    page.get_by_role("button", name="Continue", exact=True).click()
+    create.click(timeout=30000)
+    expect(page.locator("input[name=confirmPasswordInput]")).to_be_visible(timeout=30000)
+    expect(page.get_by_role("button", name="Register", exact=True)).to_be_visible()
+    # The taller form leaves no room for the description: it is clipped away, not overlapped.
+    expect(description).not_to_be_in_viewport()
+    expect(page.get_by_role("heading", name="Your team's workspace")).to_be_in_viewport()
+    shot(page, "task-18-register.png")
+    page.context.close()
+
+    # The dark app theme gets the same dark screen.
+    dark = new_page(browser, PHONE, custom, color_scheme="dark")
+    dark.goto(web + "/login/")
+    expect(dark.get_by_role("textbox", name="Company server")).to_be_visible(timeout=30000)
+    for test_id, expected in (("phone-auth", "#0e171c"), ("phone-auth-sheet", "#121f27")):
+        actual = dark.get_by_test_id(test_id).evaluate(
+            "(el) => getComputedStyle(el).backgroundColor")
+        assert css_hex(actual) == expected, (test_id, actual)
+    expect(dark.get_by_test_id("phone-auth-grid")).to_have_count(1)
+    dark.context.close()
+
+    # A server fixed by the configuration is never a field: the phone starts on the choose step.
     locked = new_page(browser, PHONE)
     locked.goto(web + "/login/")
-    expect(locked.get_by_text("Company server: " + hs, exact=True)).to_be_visible(timeout=30000)
+    expect(locked.get_by_text(re.sub(r"^https?://", "", hs), exact=True).first).to_be_visible(
+        timeout=30000)
     expect(locked.get_by_role("textbox", name="Company server")).to_have_count(0)
     expect(locked.get_by_role("button", name="Continue", exact=True)).to_have_count(0)
-    expect(locked.get_by_role("button", name="Login", exact=True)).to_be_visible()
-    page.context.close()
+    expect(locked.get_by_role("button", name="Create account", exact=True)).to_have_count(0)
+    locked.get_by_role("button", name="Sign in", exact=True).click()
+    expect(locked.get_by_role("button", name="Login", exact=True)).to_be_visible(timeout=30000)
     locked.context.close()
-    print("Phone sign-in screen", flush=True)
+
+    # The device language picks the copy.
+    pt = new_page(browser, PHONE, custom, locale="pt-BR")
+    pt.goto(web + "/login/")
+    auth = PT_BR["Phone"]["auth"]
+    expect(pt.get_by_role("heading", name=auth["headline"], exact=True)).to_be_visible(
+        timeout=30000)
+    expect(pt.get_by_role("textbox", name=auth["server_label"])).to_be_visible()
+    pt.context.close()
+    print("Phone sign-in: dark sheet over the grid, keyboard, error, steps, register and pt-BR",
+          flush=True)
 
 
 def set_up_secure_messaging(page, password):

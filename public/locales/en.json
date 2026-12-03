@@ -280,12 +280,12 @@
       "title": "Settings"
     },
     "auth": {
-      "tagline": "Your team's workspace",
+      "headline": "Your team's workspace",
+      "description": "Chat, rooms and AI agents in one place, on your company's own server.",
       "server_label": "Company server",
       "server_placeholder": "matrix.example.com",
-      "server_hint": "Then you sign in with your company login (SSO) or username and password.",
-      "server_value": "Company server: {{server}}",
-      "change": "Change"
+      "server_hint": "Ask your admin if you don't know it.",
+      "register_failed": "Couldn't create the account. Try again, or ask your admin."
     }
   }
 }
