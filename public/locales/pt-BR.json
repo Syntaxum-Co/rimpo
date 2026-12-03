@@ -222,7 +222,11 @@
       "pinned": "Mensagens fixadas",
       "info": "Informações da sala",
       "today": "Hoje",
-      "yesterday": "Ontem"
+      "yesterday": "Ontem",
+      "new_messages": "Novas mensagens",
+      "jump_unread": "Ir para não lidas",
+      "mark_read": "Marcar como lidas",
+      "jump_latest": "Ir para as mais recentes"
     },
     "composer": {
       "emoji": "Emoji",
@@ -242,6 +246,13 @@
       "not_found": "Tópico não encontrado",
       "not_found_hint": "A mensagem pode ter sido apagada, ou você não tem acesso a ela.",
       "read_only": "Você não pode publicar nesta sala."
+    },
+    "intro": {
+      "label": "Início da sala",
+      "beginning": "Este é o início da conversa.",
+      "created": "Criada por {{name}} · {{date}}",
+      "invite": "Convidar pessoas",
+      "old_room": "Abrir a sala antiga"
     },
     "notifications": {
       "title": "Notificações",
@@ -265,7 +276,8 @@
       "report_confirm": "Denunciar esta mensagem aos administradores do servidor?",
       "error_pin": "Não foi possível atualizar as mensagens fixadas. Tente de novo.",
       "error_delete": "Não foi possível apagar a mensagem. Tente de novo.",
-      "error_report": "Não foi possível denunciar a mensagem. Tente de novo."
+      "error_report": "Não foi possível denunciar a mensagem. Tente de novo.",
+      "reply_thread": "Responder no tópico"
     },
     "attach": {
       "title": "Anexar",
@@ -295,7 +307,8 @@
       "note_openrouter": "Este pedido é publicado nesta sala. Se autorizado, o Gateway envia seu texto e as instruções do agente para {{provider}} e para o provedor do modelo escolhido.",
       "error": "Não foi possível enviar o pedido. Confira a sala e tente de novo.",
       "sending": "Enviando…",
-      "send": "Enviar para {{provider}}"
+      "send": "Enviar para {{provider}}",
+      "completed": "{{agent}} concluiu um pedido"
     },
     "settings": {
       "title": "Configurações"

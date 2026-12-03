@@ -1,6 +1,6 @@
 import { globalStyle, style } from '@vanilla-extract/css';
 import { RecipeVariants, recipe } from '@vanilla-extract/recipes';
-import { DefaultReset, config, toRem } from 'folds';
+import { DefaultReset, color, config, toRem } from 'folds';
 import {
   AvatarBase,
   MessageTextBody,
@@ -8,13 +8,12 @@ import {
   UsernameBold,
 } from '../../components/message/layout/layout.css';
 import { MessageAvatar } from './message/styles.css';
-import { Mention } from '../../styles/CustomHtml.css';
 import {
   phoneMentionBg,
   phoneMentionOn,
   phoneMuted,
   phoneRaised,
-} from '../../pages/client/phone/chrome/chrome.css';
+} from '../../styles/phoneTokens.css';
 
 export const TimelineFloat = recipe({
   base: [
@@ -97,12 +96,32 @@ export const PhoneDayChip = style({
 });
 
 // A mention of the user: coral text on a coral tint. Other mentions keep main's neutral style.
-const mentionHighlight = Mention({ highlight: true }).split(' ').slice(-1)[0];
-globalStyle(`${PhoneTimeline} .${mentionHighlight}[data-mention-id^="@"]`, {
+globalStyle(`${PhoneTimeline} [data-mention-self]`, {
   backgroundColor: phoneMentionBg,
   color: phoneMentionOn,
   boxShadow: 'none',
   padding: `0 ${toRem(4)}`,
   borderRadius: toRem(5),
   fontWeight: 600,
+});
+
+/** "New messages": a quiet mint rule with its label, not a solid badge. */
+export const PhoneNewDivider = style({
+  display: 'flex',
+  alignItems: 'center',
+  gap: toRem(12),
+  padding: `${toRem(10)} ${toRem(16)}`,
+  color: color.Primary.Main,
+  fontSize: toRem(12),
+  lineHeight: toRem(16),
+  fontWeight: 600,
+  selectors: {
+    '&::before, &::after': {
+      content: '""',
+      flexGrow: 1,
+      height: toRem(1),
+      backgroundColor: 'currentColor',
+      opacity: 0.4,
+    },
+  },
 });

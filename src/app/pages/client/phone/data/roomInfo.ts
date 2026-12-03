@@ -18,3 +18,10 @@ export const roomThreadPath = (
   eventId: string | undefined,
   rootId: string
 ): string => `${roomBasePath(pathname, eventId)}thread/${encodeURIComponent(rootId)}/`;
+
+/** The room a thread screen sits over: `<base>/<room>/thread/<root>/` → `<base>/<room>/`. */
+export const roomPathOfThread = (pathname: string): string => {
+  const base = pathname.endsWith('/') ? pathname : `${pathname}/`;
+  const at = base.lastIndexOf('/thread/');
+  return at === -1 ? base : base.slice(0, at + 1);
+};

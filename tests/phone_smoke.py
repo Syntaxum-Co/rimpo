@@ -82,20 +82,23 @@ def api_login(user, password):
     })
 
 
-def login(page, user, password):
+def login(page, user, password, locale="en-US"):
+    """Signs in through the choose step and the form, with the button names of `locale`."""
     page.goto(web + "/login/")
     username = page.locator("input[name=usernameInput]")
-    # In English or in pt-BR, the device languages the scenarios use.
-    sign_in = page.get_by_role("button", name=re.compile(
-        "^(Sign in|" + re.escape(PT_BR["Auth"]["choose"]["login"]) + ")$"))
+    if locale == "pt-BR":
+        choose_name, submit_name = (PT_BR["Auth"]["choose"]["login"],
+                                    PT_BR["Phone"]["auth"]["form"]["login"])
+    else:
+        choose_name, submit_name = "Sign in", "Login"
+    sign_in = page.get_by_role("button", name=choose_name, exact=True)
     # The server's sign-in choices come first, then the form.
     expect(username.or_(sign_in)).to_be_visible(timeout=30000)
     if sign_in.count():
         sign_in.click()
     username.fill(user, timeout=30000)
     page.locator("input[name=passwordInput]").fill(password)
-    page.get_by_role("button", name=re.compile(
-        "^(Login|" + re.escape(PT_BR["Phone"]["auth"]["form"]["login"]) + ")$")).click()
+    page.get_by_role("button", name=submit_name, exact=True).click()
     page.wait_for_url("**/home/", timeout=60000)
 
 
@@ -1057,7 +1060,7 @@ def thread_flow(browser):
 
     # The mention of Alice is coral text on a coral tint; the agent's answer is an inset card
     # with a mint title row, and its code uses the mono font.
-    mention = page.locator(f'[data-mention-id="{alice["user_id"]}"]').last
+    mention = page.locator(f'[data-mention-id="{alice["user_id"]}"][data-mention-self]').last
     agent_card = page.locator(f'[data-message-id="{answer_id}"] [data-agent-card]')
     for scheme in ("light", "dark"):
         page.emulate_media(color_scheme=scheme)
@@ -1077,6 +1080,7 @@ def thread_flow(browser):
         code = agent_card.locator("code").first
         assert "JetBrains Mono" in code.evaluate("(el) => getComputedStyle(el).fontFamily")
         root_row.scroll_into_view_if_needed()
+        page.mouse.move(0, 0)
         shot(page, f"task-19-room-{scheme}.png")
     page.emulate_media(color_scheme="light")
 
@@ -1112,6 +1116,7 @@ def thread_flow(browser):
     expect(send).to_be_visible()
     send_box = send.bounding_box()
     assert round(send_box["width"]) == 48 and round(send_box["height"]) == 48, send_box
+    page.mouse.move(0, 0)
     for scheme in ("light", "dark"):
         page.emulate_media(color_scheme=scheme)
         shot(page, f"task-19-composer-{scheme}.png")
@@ -1152,6 +1157,20 @@ def thread_flow(browser):
         page.wait_for_timeout(200)
     else:
         raise AssertionError("the phone reply is not in the thread")
+    # The focused field keeps its plain pill: no inset focus ring along its rounded edge.
+    field.click()
+    pill = composer.locator("[data-phone-row] > div").first
+    assert pill.evaluate("(el) => getComputedStyle(el).boxShadow") == "none"
+    # "Also send to the room" is a 48 dp row with a switch.
+    also_send = composer.get_by_role("switch", name=f"Also send to #{room_name}")
+    expect(also_send).to_have_attribute("aria-checked", "false")
+    assert also_send.bounding_box()["height"] >= 48, also_send.bounding_box()
+    also_send.click()
+    expect(also_send).to_have_attribute("aria-checked", "true")
+    also_send.click()
+    expect(also_send).to_have_attribute("aria-checked", "false")
+    page.mouse.move(0, 0)
+    page.locator("body").evaluate("() => document.activeElement && document.activeElement.blur()")
     for scheme in ("light", "dark"):
         page.emulate_media(color_scheme=scheme)
         shot(page, f"task-19-thread-{scheme}.png")
@@ -1183,6 +1202,92 @@ def thread_flow(browser):
     page.wait_for_url("**/home/")
     page.wait_for_function("!(window.history.state && window.history.state.rimpoLayer)")
     assert history_index(page) == home_index, "the thread and the room leave no entries behind"
+
+    # "Reply in thread" from the message sheet starts a thread on a message that has none: the
+    # thread screen opens with its composer focused, and back returns to the room.
+    release_row.click()
+    expect(bar.get_by_role("heading", name=room_name, exact=True)).to_be_visible(timeout=30000)
+    mention_row = messages.filter(has_text=mention_text).last
+    long_press(page, mention_row.get_by_text("patch window", exact=False).last)
+    mention_id = mention_row.get_attribute("data-message-id")
+    long_press(page, mention_row)
+    expect(sheet).to_be_visible()
+    sheet.get_by_role("button", name="Reply in thread", exact=True).click()
+    expect(sheet).to_have_count(0)
+    page.wait_for_url(re.compile(r"/thread/(\$|%24)[^/]+/$"))
+    assert unquote(page.url).rstrip("/").endswith(mention_id), page.url
+    expect(bar.get_by_role("heading", name="Thread", exact=True)).to_be_visible()
+    page.wait_for_function(
+        "() => document.activeElement && document.activeElement.isContentEditable", timeout=10000)
+    started = f"started from the sheet {stamp}"
+    page.keyboard.type(started)
+    send.click()
+    expect(messages.filter(has_text=started)).to_have_count(1, timeout=30000)
+    page.go_back()
+    page.wait_for_url(room_url)
+    page.wait_for_function("!(window.history.state && window.history.state.rimpoLayer)")
+    expect(mention_row.get_by_role("button", name=re.compile(r"^Open thread"))).to_have_text(
+        re.compile(r"^\s*1 reply\s*$"), timeout=30000)
+    # "New messages" is a quiet mint rule, not main's solid green badge.
+    expect(page.get_by_text("New Messages", exact=True)).to_have_count(0)
+    page.go_back()
+    page.wait_for_url("**/home/")
+    assert history_index(page) == home_index, "the sheet's thread leaves no entries behind"
+
+    # A desktop thread link (`?thread=`) opens the phone thread screen. It is a cold load:
+    # the back arrow falls back to the thread's room, then to Chats.
+    page.goto(room_url + "?thread=" + quote(root_id, safe=""))
+    page.wait_for_url(re.compile(r"/thread/(\$|%24)[^/]+/$"), timeout=60000)
+    assert page.url == thread_url, (page.url, thread_url)
+    expect(page.get_by_text(reply_text, exact=True)).to_be_visible(timeout=60000)
+    bar.get_by_role("button", name="Back", exact=True).click()
+    page.wait_for_url(room_url + "/")
+    expect(bar.get_by_role("heading", name=room_name, exact=True)).to_be_visible()
+    bar.get_by_role("button", name="Back", exact=True).click()
+    page.wait_for_url("**/home/")
+    # A cold link straight to the thread, too.
+    page.goto(thread_url)
+    expect(bar.get_by_role("heading", name="Thread", exact=True)).to_be_visible(timeout=60000)
+    bar.get_by_role("button", name="Back", exact=True).click()
+    page.wait_for_url(room_url + "/")
+
+    # The start of a room is a phone intro: centered avatar, name, a muted "Created by" line and
+    # a 48 dp "Invite people" pill, not Cinny's card with its white "Invite Member" button.
+    start_alias = "#phone-smoke-start:" + alice["user_id"].split(":", 1)[1]
+    try:
+        api("/directory/room/" + quote(start_alias, safe=""))
+    except urllib.error.HTTPError as error:
+        if error.code != 404:
+            raise
+        api("/createRoom", alice["access_token"], {
+            "name": "start", "preset": "private_chat", "room_alias_name": "phone-smoke-start",
+        })
+    page.goto(web + "/home/")
+    find_room_row(page, "start").click()
+    expect(bar.get_by_role("heading", name="start", exact=True)).to_be_visible(timeout=30000)
+    intro = page.locator("[data-phone-intro]")
+    expect(intro).to_be_visible(timeout=30000)
+    expect(intro.get_by_role("heading", name="start", exact=True)).to_be_visible()
+    expect(intro).to_contain_text("Created by")
+    expect(page.get_by_text("Invite Member", exact=True)).to_have_count(0)
+    invite = intro.get_by_role("button", name="Invite people", exact=True)
+    invite_box = invite.bounding_box()
+    intro_box = intro.bounding_box()
+    assert invite_box["height"] >= 48, invite_box
+    assert abs(invite_box["x"] + invite_box["width"] / 2
+               - (intro_box["x"] + intro_box["width"] / 2)) <= 1, (invite_box, intro_box)
+    page.mouse.move(0, 0)
+    for scheme in ("light", "dark"):
+        page.emulate_media(color_scheme=scheme)
+        shot(page, f"task-19-intro-{scheme}.png")
+    page.emulate_media(color_scheme="light")
+    invite.click()
+    # Cinny's invite prompt (it has no dialog role, so look for its user field). Escape does not
+    # close it while the field has focus (Cinny's rule), so use its close button.
+    invite_field = page.get_by_placeholder("@username:server")
+    expect(invite_field).to_be_visible()
+    invite_field.locator("xpath=ancestor::*[.//header][1]").locator("header button").click()
+    expect(invite_field).to_have_count(0)
     page.context.close()
     print("Thread summary, thread screen, thread reply, day chips, mentions, agent card and "
           "back stack verified.", flush=True)
@@ -1358,7 +1463,7 @@ def visual_v2(browser):
     context.add_init_script(FAKE_ANDROID_BRIDGE)
     context.add_init_script(HIDE_DEV_TOOLS)
     pt = context.new_page()
-    login(pt, user, password)
+    login(pt, user, password, locale="pt-BR")
     pt_nav = pt.get_by_role("navigation", name=PT_BR["Phone"]["nav"]["label"])
     tabs = PT_BR["Phone"]["tabs"]
     for key in ("chats", "agents", "activity"):

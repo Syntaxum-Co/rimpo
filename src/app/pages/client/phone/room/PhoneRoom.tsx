@@ -1,4 +1,6 @@
-import React, { ReactNode, useCallback, useMemo, useState } from 'react';
+import React, { ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
+import { Room } from 'matrix-js-sdk';
+import { useSetAtom } from 'jotai';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { RoomView, RoomViewPhone } from '../../../../features/room/RoomView';
@@ -16,24 +18,33 @@ import { PhoneRoomHeader } from './PhoneRoomHeader';
 import { MessageActionsSheet } from './MessageActionsSheet';
 import { AttachSheet } from './AttachSheet';
 import { EmojiSheet } from './EmojiSheet';
+import { PhoneRoomIntro } from './PhoneRoomIntro';
+import {
+  threadComposerFocusAtom,
+  useThreadParams,
+} from '../../../../features/room/thread/useThreadParams';
 import * as css from './room.css';
 
 /**
  * Back for pushed phone screens, the same as system back: pop to the entry below, or, on a
- * cold deep link with nothing below, replace this screen with Conversations.
+ * cold deep link with nothing of the app below, replace this screen with `fallback`
+ * (Conversations unless the screen has a parent of its own, such as a thread's room).
  */
-export const usePhoneBack = (): (() => void) => {
+export const usePhoneBack = (fallback?: string): (() => void) => {
   const navigate = useNavigate();
   const location = useLocation();
   return useCallback(() => {
-    if (location.key === 'default') navigate(getHomePath(), { replace: true });
+    const first = location.key === 'default' || window.history.state?.idx === 0;
+    if (first) navigate(fallback ?? getHomePath(), { replace: true });
     else navigate(-1);
-  }, [navigate, location.key]);
+  }, [navigate, location.key, fallback]);
 };
 
 const renderMessageActions = (props: PhoneMessageActionsProps) => (
   <MessageActionsSheet {...props} />
 );
+
+const renderIntro = (room: Room) => <PhoneRoomIntro room={room} />;
 
 /** The phone timeline: the long-press sheet and the translated day and reply words. */
 export const usePhoneTimeline = (): RoomTimelinePhone => {
@@ -45,7 +56,13 @@ export const usePhoneTimeline = (): RoomTimelinePhone => {
         today: t('Phone.room.today'),
         yesterday: t('Phone.room.yesterday'),
         replies: (count: number) => t('Phone.thread.replies', { count }),
+        newMessages: t('Phone.room.new_messages'),
+        jumpToUnread: t('Phone.room.jump_unread'),
+        markAsRead: t('Phone.room.mark_read'),
+        jumpToLatest: t('Phone.room.jump_latest'),
+        agentCompleted: (agent: string) => t('Phone.agent.completed', { agent }),
       },
+      renderIntro,
     }),
     [t]
   );
@@ -100,11 +117,23 @@ export function PhoneRoom() {
     () => navigate(roomInfoPath(pathname, eventId), { replace: true }),
     [navigate, pathname, eventId]
   );
-  // A tap on a summary pushes the thread screen; back returns to the room.
+  const setThreadFocus = useSetAtom(threadComposerFocusAtom);
+  // A tap on a summary pushes the thread screen; back returns to the room. "Reply in thread"
+  // comes from the message sheet: it focuses the composer and takes the sheet's history entry,
+  // as Room info does, so back still returns to the room.
   const openThread = useCallback(
-    (rootId: string) => navigate(roomThreadPath(pathname, eventId, rootId)),
-    [navigate, pathname, eventId]
+    (rootId: string, focusComposer = false) => {
+      setThreadFocus(focusComposer ? rootId : undefined);
+      navigate(roomThreadPath(pathname, eventId, rootId), { replace: focusComposer });
+    },
+    [navigate, pathname, eventId, setThreadFocus]
   );
+
+  // Desktop thread links (`?thread=$root`) open the phone thread screen instead.
+  const { threadId: linkedThread } = useThreadParams();
+  useEffect(() => {
+    if (linkedThread) navigate(roomThreadPath(pathname, eventId, linkedThread), { replace: true });
+  }, [linkedThread, navigate, pathname, eventId]);
 
   const phone: RoomViewPhone = {
     header: <PhoneRoomHeader onBack={back} onRoomInfo={openRoomInfo} />,

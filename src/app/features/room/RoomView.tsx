@@ -63,8 +63,11 @@ export type RoomViewPhone = {
   header: ReactNode;
   timeline: RoomTimelinePhone;
   composer: PhoneComposerOptions;
-  /** Opens the phone thread screen; the desktop thread panel has no place on phones. */
-  onOpenThread: (rootId: string) => void;
+  /**
+   * Opens the phone thread screen; the desktop thread panel has no place on phones.
+   * `focusComposer` comes from "Reply in thread".
+   */
+  onOpenThread: (rootId: string, focusComposer?: boolean) => void;
 };
 
 export function RoomView({ eventId, phone }: { eventId?: string; phone?: RoomViewPhone }) {

@@ -222,7 +222,11 @@
       "pinned": "Pinned messages",
       "info": "Room info",
       "today": "Today",
-      "yesterday": "Yesterday"
+      "yesterday": "Yesterday",
+      "new_messages": "New messages",
+      "jump_unread": "Jump to unread",
+      "mark_read": "Mark as read",
+      "jump_latest": "Jump to latest"
     },
     "composer": {
       "emoji": "Emoji",
@@ -242,6 +246,13 @@
       "not_found": "Thread not found",
       "not_found_hint": "The message may have been deleted, or you can’t see it.",
       "read_only": "You can’t post in this room."
+    },
+    "intro": {
+      "label": "Start of the room",
+      "beginning": "This is the beginning of the conversation.",
+      "created": "Created by {{name}} · {{date}}",
+      "invite": "Invite people",
+      "old_room": "Open the old room"
     },
     "notifications": {
       "title": "Notifications",
@@ -265,7 +276,8 @@
       "report_confirm": "Report this message to your server admins?",
       "error_pin": "Couldn’t update pinned messages. Try again.",
       "error_delete": "Couldn’t delete the message. Try again.",
-      "error_report": "Couldn’t report the message. Try again."
+      "error_report": "Couldn’t report the message. Try again.",
+      "reply_thread": "Reply in thread"
     },
     "attach": {
       "title": "Attach",
@@ -295,7 +307,8 @@
       "note_openrouter": "This request is posted in this room. If authorized, the Gateway sends your text and the agent’s instructions to {{provider}} and the selected model provider.",
       "error": "Couldn’t send the request. Check the room and try again.",
       "sending": "Sending…",
-      "send": "Send to {{provider}}"
+      "send": "Send to {{provider}}",
+      "completed": "{{agent}} completed a request"
     },
     "settings": {
       "title": "Settings"

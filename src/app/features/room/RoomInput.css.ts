@@ -1,5 +1,6 @@
 import { globalStyle, style } from '@vanilla-extract/css';
 import { color, toRem } from 'folds';
+import { phoneFieldLine, phoneMuted } from '../../styles/phoneTokens.css';
 import { EditorOptions } from '../../components/editor/Editor.css';
 
 /* Phone composer (RoomInput `phone` variant). Desktop and tablet never get these classes. */
@@ -27,6 +28,11 @@ export const PhoneComposerField = style({
   boxShadow: 'none',
   fontSize: toRem(15),
   lineHeight: toRem(22),
+  selectors: {
+    // A filled pill: the caret and the keyboard show focus. The editor's inset focus ring
+    // would only show as a mint arc along the rounded top edge.
+    '&&:focus-within': { boxShadow: 'none' },
+  },
 });
 
 // The field's buttons fill its 48 dp height, so their slot needs no padding of its own.
@@ -74,7 +80,76 @@ export const PhoneComposerDock = style({
   paddingBottom: 'max(var(--rimpo-inset-ime, 0px), var(--phone-bottom, 0px))',
 });
 
-/** The thread composer's "Also send to the room" choice: a 48 dp touch target. */
+/** The thread composer's "Also send to the room" choice: a 48 dp row with a switch. */
 export const PhoneAlsoSend = style({
+  display: 'flex',
+  alignItems: 'center',
+  gap: toRem(12),
+  width: '100%',
   minHeight: toRem(48),
+  padding: `0 ${toRem(8)}`,
+  border: 'none',
+  borderRadius: toRem(12),
+  background: 'none',
+  color: color.Surface.OnContainer,
+  font: 'inherit',
+  textAlign: 'left',
+  cursor: 'default',
+  WebkitTapHighlightColor: 'transparent',
+  selectors: {
+    '&:focus-visible': {
+      outline: `${toRem(2)} solid ${color.Other.FocusRing}`,
+      outlineOffset: toRem(-2),
+    },
+  },
+});
+
+export const PhoneAlsoSendLabel = style({
+  flexGrow: 1,
+  minWidth: 0,
+  fontSize: toRem(14),
+  lineHeight: toRem(20),
+  color: phoneMuted,
+  overflow: 'hidden',
+  whiteSpace: 'nowrap',
+  textOverflow: 'ellipsis',
+});
+
+/** A switch in the Material 3 shape: 52 × 32 track, a thumb that grows when on. */
+export const PhoneSwitch = style({
+  position: 'relative',
+  flexShrink: 0,
+  width: toRem(52),
+  height: toRem(32),
+  borderRadius: toRem(16),
+  border: `${toRem(2)} solid ${phoneFieldLine}`,
+  backgroundColor: 'transparent',
+  transition: 'background-color 150ms, border-color 150ms',
+  selectors: {
+    '&::after': {
+      content: '""',
+      position: 'absolute',
+      top: '50%',
+      left: toRem(6),
+      width: toRem(16),
+      height: toRem(16),
+      borderRadius: '50%',
+      backgroundColor: phoneFieldLine,
+      transform: 'translateY(-50%)',
+      transition: 'left 150ms, width 150ms, height 150ms, background-color 150ms',
+    },
+    [`${PhoneAlsoSend}[aria-checked="true"] &`]: {
+      borderColor: color.Primary.Main,
+      backgroundColor: color.Primary.Main,
+    },
+    [`${PhoneAlsoSend}[aria-checked="true"] &::after`]: {
+      left: toRem(22),
+      width: toRem(24),
+      height: toRem(24),
+      backgroundColor: color.Primary.OnMain,
+    },
+  },
+  '@media': {
+    '(prefers-reduced-motion: reduce)': { transition: 'none' },
+  },
 });

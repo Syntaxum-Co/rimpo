@@ -88,6 +88,8 @@ export const renderMatrixMention = (
         {...customProps}
         className={css.Mention({ highlight: mx.getUserId() === userId })}
         data-mention-id={userId}
+        // Marks a mention of the signed-in user, for styles that single it out (phones).
+        data-mention-self={mx.getUserId() === userId ? '' : undefined}
       >
         {`@${
           (currentRoom && getMemberDisplayName(currentRoom, userId)) ?? getMxIdLocalPart(userId)

@@ -75,6 +75,7 @@ export function MessageActionsSheet({
   canSendReaction,
   canPinEvent,
   onReply,
+  onReplyInThread,
   onEdit,
   onReactionToggle,
 }: PhoneMessageActionsProps) {
@@ -103,6 +104,8 @@ export function MessageActionsSheet({
   const redacted = mEvent.isRedacted();
   const canDelete = !redacted && (canRedact || (canDeleteOwn && own));
   const pinned = pinnedEvents.includes(id);
+  // A thread root can be answered in its thread; a reply inside a thread cannot start another.
+  const inThread = mEvent.threadRootId !== undefined && mEvent.threadRootId !== id;
   const edited = getEditedEvent(id, mEvent, room.getUnfilteredTimelineSet());
   const text = messageText(mEvent, edited);
 
@@ -197,6 +200,13 @@ export function MessageActionsSheet({
               icon={Icons.ReplyArrow}
               label={t('Phone.message.reply')}
               onClick={() => act(() => onReply(id))}
+            />
+          )}
+          {onReplyInThread && !redacted && !inThread && (
+            <ActionRow
+              icon={Icons.ThreadPlus}
+              label={t('Phone.message.reply_thread')}
+              onClick={() => act(() => onReplyInThread(id))}
             />
           )}
           {text && (

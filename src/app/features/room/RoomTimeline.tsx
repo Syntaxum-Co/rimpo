@@ -264,6 +264,8 @@ export type PhoneMessageActionsProps = {
   canSendReaction: boolean;
   canPinEvent: boolean;
   onReply: (eventId: string) => void;
+  /** Opens the message's thread with its composer focused, starting one if needed. */
+  onReplyInThread?: (eventId: string) => void;
   onEdit: (eventId: string) => void;
   onReactionToggle: (eventId: string, key: string, shortcode?: string) => void;
 };
@@ -271,12 +273,19 @@ export type PhoneMessageActionsProps = {
 /** Phones: rows styled for touch, and long-press actions in a sheet instead of hover menus. */
 export type RoomTimelinePhone = {
   renderMessageActions: (props: PhoneMessageActionsProps) => ReactNode;
-  /** Translated words for the day chips and the thread root's reply count. */
+  /** Translated timeline words: day chips, dividers, floating chips and the report fallback. */
   labels: {
     today: string;
     yesterday: string;
     replies: (count: number) => string;
+    newMessages: string;
+    jumpToUnread: string;
+    markAsRead: string;
+    jumpToLatest: string;
+    agentCompleted: (agent: string) => string;
   };
+  /** The phone room intro, in place of Cinny's card at the start of the room. */
+  renderIntro: (room: Room) => ReactNode;
 };
 
 type RoomTimelineProps = {
@@ -1257,7 +1266,13 @@ export function RoomTimeline({
                       <Text size="L400">AI</Text>
                     </Badge>
                     <Text size="T300">
-                      <b>{report.agent.name}</b> completed a request
+                      {phone ? (
+                        phone.labels.agentCompleted(report.agent.name)
+                      ) : (
+                        <>
+                          <b>{report.agent.name}</b> completed a request
+                        </>
+                      )}
                     </Text>
                   </Box>
                   <Text size="T200" priority="300">
@@ -1978,16 +1993,23 @@ export function RoomTimeline({
     prevEvent = mEvent;
     isPrevRendered = !!eventJSX;
 
+    const phoneNewDividerJSX = phone && (
+      <div className={css.PhoneNewDivider} role="separator">
+        <span>{phone.labels.newMessages}</span>
+      </div>
+    );
     const newDividerJSX =
-      newDivider && eventJSX && eventSender !== mx.getUserId() ? (
-        <MessageBase space={messageSpacing}>
-          <TimelineDivider style={{ color: color.Success.Main }} variant="Inherit">
-            <Badge as="span" size="500" variant="Success" fill="Solid" radii="300">
-              <Text size="L400">New Messages</Text>
-            </Badge>
-          </TimelineDivider>
-        </MessageBase>
-      ) : null;
+      newDivider && eventJSX && eventSender !== mx.getUserId()
+        ? phoneNewDividerJSX || (
+            <MessageBase space={messageSpacing}>
+              <TimelineDivider style={{ color: color.Success.Main }} variant="Inherit">
+                <Badge as="span" size="500" variant="Success" fill="Solid" radii="300">
+                  <Text size="L400">New Messages</Text>
+                </Badge>
+              </TimelineDivider>
+            </MessageBase>
+          )
+        : null;
 
     const dayLabel = (ts: number): string => {
       if (today(ts)) return phone?.labels.today ?? 'Today';
@@ -2050,6 +2072,7 @@ export function RoomTimeline({
         canSendReaction,
         canPinEvent,
         onReply: replyTo,
+        onReplyInThread: !thread && onOpenThread ? (id) => onOpenThread(id, true) : undefined,
         onEdit: handleEdit,
         onReactionToggle: handleReactionToggle,
       })}
@@ -2062,7 +2085,7 @@ export function RoomTimeline({
             before={<Icon size="50" src={Icons.MessageUnread} />}
             onClick={handleJumpToUnread}
           >
-            <Text size="L400">Jump to Unread</Text>
+            <Text size="L400">{phone?.labels.jumpToUnread ?? 'Jump to Unread'}</Text>
           </Chip>
 
           <Chip
@@ -2072,7 +2095,7 @@ export function RoomTimeline({
             before={<Icon size="50" src={Icons.CheckTwice} />}
             onClick={handleMarkAsRead}
           >
-            <Text size="L400">Mark as Read</Text>
+            <Text size="L400">{phone?.labels.markAsRead ?? 'Mark as Read'}</Text>
           </Chip>
         </TimelineFloat>
       )}
@@ -2083,7 +2106,12 @@ export function RoomTimeline({
           style={{ minHeight: '100%', padding: `${config.space.S600} 0` }}
         >
           {thread && !canPaginateBack && rangeAtStart && renderThreadRoot()}
-          {!thread && !canPaginateBack && rangeAtStart && getItems().length > 0 && (
+          {!thread &&
+            !canPaginateBack &&
+            rangeAtStart &&
+            getItems().length > 0 &&
+            phone?.renderIntro(room)}
+          {!phone && !thread && !canPaginateBack && rangeAtStart && getItems().length > 0 && (
             <div
               style={{
                 padding: `${config.space.S700} ${config.space.S400} ${config.space.S600} ${
@@ -2173,7 +2201,7 @@ export function RoomTimeline({
             before={<Icon size="50" src={Icons.ArrowBottom} />}
             onClick={handleJumpToLatest}
           >
-            <Text size="L400">Jump to Latest</Text>
+            <Text size="L400">{phone?.labels.jumpToLatest ?? 'Jump to Latest'}</Text>
           </Chip>
         </TimelineFloat>
       )}

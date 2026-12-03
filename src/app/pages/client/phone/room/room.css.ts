@@ -1,6 +1,13 @@
 import { globalStyle, style } from '@vanilla-extract/css';
 import { color, toRem } from 'folds';
-import { phoneFieldLine, phoneMuted, phoneRaised, sheetActionButton } from '../chrome/chrome.css';
+import {
+  phoneFieldLine,
+  phoneMuted,
+  phoneRaised,
+  phoneSelectedBg,
+  phoneSelectedOn,
+  sheetActionButton,
+} from '../chrome/chrome.css';
 import { Base as emojiBoardBase } from '../../../../components/emoji-board/components/styles.css';
 
 const resetButton = {
@@ -211,3 +218,56 @@ export const threadReadOnly = style({
   lineHeight: toRem(20),
   color: phoneMuted,
 });
+
+/* Room intro (the start of a room) */
+
+export const intro = style({
+  display: 'flex',
+  flexDirection: 'column',
+  alignItems: 'center',
+  gap: toRem(6),
+  padding: `${toRem(32)} ${toRem(24)} ${toRem(20)}`,
+  textAlign: 'center',
+});
+
+export const introName = style({
+  margin: `${toRem(10)} 0 0`,
+  fontSize: toRem(20),
+  lineHeight: toRem(26),
+  fontWeight: 650,
+  letterSpacing: '-0.01em',
+  overflowWrap: 'anywhere',
+});
+
+export const introText = style({
+  margin: 0,
+  fontSize: toRem(15),
+  lineHeight: toRem(21),
+  overflowWrap: 'anywhere',
+});
+
+export const introMeta = style({
+  margin: 0,
+  fontSize: toRem(13),
+  lineHeight: toRem(18),
+  color: phoneMuted,
+});
+
+/** "Invite people": a tonal mint pill, 48 dp. */
+export const introButton = style({
+  ...resetButton,
+  display: 'inline-flex',
+  alignItems: 'center',
+  gap: toRem(8),
+  minHeight: toRem(48),
+  marginTop: toRem(10),
+  padding: `0 ${toRem(20)}`,
+  borderRadius: toRem(24),
+  backgroundColor: phoneSelectedBg,
+  color: phoneSelectedOn,
+  fontSize: toRem(14.5),
+  fontWeight: 600,
+  selectors: { '&:focus-visible': focusRing },
+});
+
+export const introLink = style([sheetActionButton, { marginTop: toRem(2) }]);

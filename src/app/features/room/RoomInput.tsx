@@ -827,10 +827,24 @@ export const RoomInput = forwardRef<HTMLDivElement, RoomInputProps>(
             </button>
           )}
         </div>
-        {threadRootId && (
+        {threadRootId && phone && (
+          // Phones: a 48 dp row with a switch, the phone's way to set a choice.
+          <button
+            type="button"
+            role="switch"
+            aria-checked={alsoSendToRoom}
+            className={css.PhoneAlsoSend}
+            onClick={() => setAlsoSendToRoom(!alsoSendToRoom)}
+          >
+            <span className={css.PhoneAlsoSendLabel}>
+              {phone.labels.alsoSendToRoom ?? `Also send to ${direct ? roomName : `#${roomName}`}`}
+            </span>
+            <span className={css.PhoneSwitch} aria-hidden />
+          </button>
+        )}
+        {threadRootId && !phone && (
           <Box
             as="label"
-            className={phone ? css.PhoneAlsoSend : undefined}
             alignItems="Center"
             gap="200"
             style={{ padding: `${config.space.S200} ${config.space.S100} 0`, cursor: 'pointer' }}
@@ -840,12 +854,10 @@ export const RoomInput = forwardRef<HTMLDivElement, RoomInputProps>(
               onClick={() => setAlsoSendToRoom(!alsoSendToRoom)}
               size="50"
               variant="Primary"
-              aria-label={
-                phone?.labels.alsoSendToRoom ?? `Also send to ${direct ? roomName : `#${roomName}`}`
-              }
+              aria-label={`Also send to ${direct ? roomName : `#${roomName}`}`}
             />
             <Text size="T200" priority="300">
-              {phone?.labels.alsoSendToRoom ?? `Also send to ${direct ? roomName : `#${roomName}`}`}
+              Also send to {direct ? roomName : `#${roomName}`}
             </Text>
           </Box>
         )}

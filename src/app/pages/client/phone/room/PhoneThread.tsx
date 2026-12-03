@@ -1,7 +1,9 @@
-import React, { useRef } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { Spinner } from 'folds';
 import { EventType, Room } from 'matrix-js-sdk';
-import { useParams } from 'react-router-dom';
+import { useLocation, useParams } from 'react-router-dom';
+import { useAtom } from 'jotai';
+import { ReactEditor } from 'slate-react';
 import { useTranslation } from 'react-i18next';
 import { useEditor } from '../../../../components/editor';
 import { Page } from '../../../../components/page';
@@ -10,6 +12,7 @@ import { RoomInput } from '../../../../features/room/RoomInput';
 import * as inputCss from '../../../../features/room/RoomInput.css';
 import { RoomTimeline } from '../../../../features/room/RoomTimeline';
 import { useLoadedThread } from '../../../../features/room/thread/ThreadPanel';
+import { threadComposerFocusAtom } from '../../../../features/room/thread/useThreadParams';
 import { useMatrixClient } from '../../../../hooks/useMatrixClient';
 import {
   PowerLevelsContextProvider,
@@ -21,6 +24,7 @@ import { useRoomCreators } from '../../../../hooks/useRoomCreators';
 import { useRoomName } from '../../../../hooks/useRoomMeta';
 import { useRoomPermissions } from '../../../../hooks/useRoomPermissions';
 import { TopAppBar } from '../chrome';
+import { roomPathOfThread } from '../data/roomInfo';
 import { usePhoneBack, usePhoneComposer, usePhoneTimeline } from './PhoneRoom';
 import * as css from './room.css';
 
@@ -36,8 +40,11 @@ function PhoneThreadView({ room, rootId }: { room: Room; rootId: string }) {
   const inputRef = useRef<HTMLDivElement>(null);
   const direct = useIsDirectRoom();
   const name = useRoomName(room);
-  const back = usePhoneBack();
+  const { pathname } = useLocation();
+  // A cold link to a thread has its room as the screen below.
+  const back = usePhoneBack(roomPathOfThread(pathname));
   const thread = useLoadedThread(room, rootId);
+  const [focusRequest, setFocusRequest] = useAtom(threadComposerFocusAtom);
   const timeline = usePhoneTimeline();
   const roomLabel = direct ? name : `#${name}`;
   const { composer, attachSheet } = usePhoneComposer(
@@ -49,6 +56,14 @@ function PhoneThreadView({ room, rootId }: { room: Room; rootId: string }) {
   const creators = useRoomCreators(room);
   const permissions = useRoomPermissions(creators, powerLevels);
   const canMessage = permissions.event(EventType.RoomMessage, mx.getSafeUserId());
+
+  // "Reply in thread" opens the thread with its composer ready to type, as main's panel does.
+  useEffect(() => {
+    if (!thread || focusRequest !== rootId) return;
+    setFocusRequest(undefined);
+    // Not cleared on re-render: clearing the request above re-runs this effect.
+    window.setTimeout(() => ReactEditor.focus(editor), 100);
+  }, [thread, focusRequest, rootId, editor, setFocusRequest]);
 
   return (
     <RoomAgentDirectory room={room}>
