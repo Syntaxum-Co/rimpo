@@ -29,7 +29,7 @@ import {
   useVerifierShowSas,
 } from '../../../../hooks/useVerificationRequest';
 import { decodeAndCheckRecoveryKey } from '../../../../components/SecretStorage';
-import { verifyWithRecoveryKey } from '../../../../components/ManualVerification';
+import { verifyWithRecoveryKey } from '../../../../utils/verifyWithRecoveryKey';
 import {
   RecoveryKeyDisplay,
   SetupVerification,
