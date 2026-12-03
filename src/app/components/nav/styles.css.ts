@@ -66,6 +66,7 @@ const NavItemBase = style({
     },
     '&[aria-selected=true]': {
       backgroundColor: ContainerActive,
+      boxShadow: `inset ${toRem(3)} 0 0 ${color.Primary.Main}`,
     },
     [`&:has(.${NavLink}:focus-visible)`]: {
       outline: `${config.borderWidth.B600} solid ${ContainerLine}`,
