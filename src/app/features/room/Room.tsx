@@ -23,6 +23,7 @@ import { useCallMembers, useCallSession } from '../../hooks/useCall';
 import { useRoomPeopleDrawer } from '../../state/roomPeopleDrawer';
 import * as css from './Room.css';
 import { ThreadPanel } from './thread/ThreadPanel';
+import { ThreadList } from './thread/ThreadList';
 import { useThreadParams } from './thread/useThreadParams';
 
 export function Room() {
@@ -35,7 +36,7 @@ export function Room() {
   const callEmbed = useCallEmbed();
 
   const [isDrawer, setDrawer] = useRoomPeopleDrawer(room.roomId);
-  const { threadId, closeThreadPanel } = useThreadParams();
+  const { threadId, threadList, openThread, openThreadList, closeThreadPanel } = useThreadParams();
   const [hideActivity] = useSetting(settingsAtom, 'hideActivity');
   const screenSize = useScreenSizeContext();
   const powerLevels = usePowerLevels(room);
@@ -58,8 +59,8 @@ export function Room() {
 
   // The thread panel takes the member list's place.
   useEffect(() => {
-    if (threadId) setDrawer(false);
-  }, [threadId, setDrawer]);
+    if (threadId || threadList) setDrawer(false);
+  }, [threadId, threadList, setDrawer]);
 
   const threadPanel =
     !callView && threadId ? (
@@ -71,6 +72,18 @@ export function Room() {
         fullScreen={screenSize === ScreenSize.Mobile}
       />
     ) : null;
+  const threadListPanel =
+    !callView && !threadPanel && threadList ? (
+      <ThreadList
+        room={room}
+        filter={threadList}
+        onFilterChange={openThreadList}
+        onOpenThread={(rootId) => openThread(rootId)}
+        onClose={closeThreadPanel}
+        fullScreen={screenSize === ScreenSize.Mobile}
+      />
+    ) : null;
+  const sidePanel = threadPanel ?? threadListPanel;
 
   return (
     <PowerLevelsContextProvider value={powerLevels}>
@@ -83,8 +96,8 @@ export function Room() {
             </Box>
           </Box>
         )}
-        {!callView && threadPanel && screenSize === ScreenSize.Mobile && threadPanel}
-        {!callView && !(threadPanel && screenSize === ScreenSize.Mobile) && (
+        {!callView && sidePanel && screenSize === ScreenSize.Mobile && sidePanel}
+        {!callView && !(sidePanel && screenSize === ScreenSize.Mobile) && (
           <Box grow="Yes" direction="Column">
             <RoomViewHeader />
             <Box grow="Yes">
@@ -101,13 +114,13 @@ export function Room() {
             <CallChatView />
           </>
         )}
-        {threadPanel && screenSize !== ScreenSize.Mobile && (
+        {sidePanel && screenSize !== ScreenSize.Mobile && (
           <Box className={css.MembersDrawerDock}>
             <Line variant="Background" direction="Vertical" size="300" />
-            {threadPanel}
+            {sidePanel}
           </Box>
         )}
-        {!callView && !threadPanel && screenSize === ScreenSize.Desktop && isDrawer && (
+        {!callView && !sidePanel && screenSize === ScreenSize.Desktop && isDrawer && (
           <Box className={css.MembersDrawerDock}>
             <Line variant="Background" direction="Vertical" size="300" />
             <MembersDrawer key={room.roomId} room={room} members={members} />

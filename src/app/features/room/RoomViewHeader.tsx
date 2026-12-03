@@ -418,7 +418,7 @@ export function RoomViewHeader({ callView }: { callView?: boolean }) {
     : undefined;
 
   const [peopleDrawer, setPeopleDrawer] = useRoomPeopleDrawer(room.roomId);
-  const { closeThreadPanel } = useThreadParams();
+  const { threadList, openThreadList, closeThreadPanel } = useThreadParams();
 
   const handleSearchClick = () => {
     const searchParams: _SearchPathSearchParams = {
@@ -600,6 +600,29 @@ export function RoomViewHeader({ callView }: { callView?: boolean }) {
               </FocusTrap>
             }
           />
+          {!callView && (
+            <TooltipProvider
+              position="Bottom"
+              offset={4}
+              tooltip={
+                <Tooltip>
+                  <Text>Threads</Text>
+                </Tooltip>
+              }
+            >
+              {(triggerRef) => (
+                <IconButton
+                  fill="None"
+                  ref={triggerRef}
+                  aria-label="Threads"
+                  aria-pressed={!!threadList}
+                  onClick={() => (threadList ? closeThreadPanel() : openThreadList('all'))}
+                >
+                  <Icon size="400" src={Icons.Thread} filled={!!threadList} />
+                </IconButton>
+              )}
+            </TooltipProvider>
+          )}
           {!room.isCallRoom() && livekitSupported && rtcSupported && hasCallPermission && (
             <CallButton />
           )}

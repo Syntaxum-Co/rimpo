@@ -1,0 +1,242 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import {
+  Box,
+  Chip,
+  Header,
+  Icon,
+  IconButton,
+  Scroll,
+  Spinner,
+  Text,
+  Tooltip,
+  TooltipProvider,
+  config,
+} from 'folds';
+import { Room, Thread, ThreadEvent } from 'matrix-js-sdk';
+import classNames from 'classnames';
+import { Icons } from '../../../icons';
+import { useMatrixClient } from '../../../hooks/useMatrixClient';
+import { useRoomName } from '../../../hooks/useRoomMeta';
+import { useIsDirectRoom } from '../../../hooks/useRoom';
+import { getMemberDisplayName, trimReplyFromBody } from '../../../utils/room';
+import { getMxIdLocalPart } from '../../../utils/matrix';
+import { ContainerColor } from '../../../styles/ContainerColor.css';
+import { ThreadListFilter } from './useThreadParams';
+import { timeAgo } from './timeAgo';
+import * as panelCss from './ThreadPanel.css';
+import * as css from './ThreadList.css';
+
+const getLastActivity = (thread: Thread): number =>
+  thread.replyToEvent?.getTs() ?? thread.rootEvent?.getTs() ?? 0;
+
+/** All threads the SDK knows for a room, most recent activity first. */
+const useRoomThreads = (room: Room): { threads: Thread[]; loading: boolean } => {
+  const [threads, setThreads] = useState(() => room.getThreads());
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let alive = true;
+    const update = () => setThreads([...room.getThreads()]);
+    room.on(ThreadEvent.New, update);
+    room.on(ThreadEvent.Update, update);
+    room.on(ThreadEvent.NewReply, update);
+    room.on(ThreadEvent.Delete, update);
+    room
+      .fetchRoomThreads()
+      .catch(() => undefined)
+      .finally(() => {
+        if (!alive) return;
+        update();
+        setLoading(false);
+      });
+    return () => {
+      alive = false;
+      room.removeListener(ThreadEvent.New, update);
+      room.removeListener(ThreadEvent.Update, update);
+      room.removeListener(ThreadEvent.NewReply, update);
+      room.removeListener(ThreadEvent.Delete, update);
+    };
+  }, [room]);
+
+  const sorted = useMemo(
+    () => [...threads].sort((a, b) => getLastActivity(b) - getLastActivity(a)),
+    [threads]
+  );
+  return { threads: sorted, loading };
+};
+
+type ThreadListItemProps = {
+  room: Room;
+  thread: Thread;
+  onOpen: (rootId: string) => void;
+};
+
+function ThreadListItem({ room, thread, onOpen }: ThreadListItemProps) {
+  const root = thread.rootEvent;
+  const senderId = root?.getSender() ?? '';
+  const author = getMemberDisplayName(room, senderId) ?? getMxIdLocalPart(senderId) ?? senderId;
+  const body = root?.getContent().body;
+  const replyCount = thread.length;
+  const lastActivity = getLastActivity(thread);
+
+  return (
+    <Box
+      as="button"
+      type="button"
+      className={css.ThreadListItem}
+      direction="Column"
+      gap="100"
+      onClick={() => onOpen(thread.id)}
+    >
+      <Box alignItems="Center" gap="200">
+        <Text as="span" size="T300" truncate style={{ fontWeight: config.fontWeight.W600 }}>
+          {author}
+        </Text>
+      </Box>
+      <Text as="span" size="T300" className={css.ThreadListExcerpt}>
+        {typeof body === 'string' ? trimReplyFromBody(body) : 'Message unavailable'}
+      </Text>
+      <Text as="span" size="T200" priority="300" className={css.ThreadListMeta}>
+        {replyCount} {replyCount === 1 ? 'reply' : 'replies'}
+        {lastActivity > 0 && ` · last reply ${timeAgo(lastActivity)}`}
+      </Text>
+    </Box>
+  );
+}
+
+type ThreadListProps = {
+  room: Room;
+  filter: ThreadListFilter;
+  onFilterChange: (filter: ThreadListFilter) => void;
+  onOpenThread: (rootId: string) => void;
+  onClose: () => void;
+  fullScreen?: boolean;
+};
+
+export function ThreadList({
+  room,
+  filter,
+  onFilterChange,
+  onOpenThread,
+  onClose,
+  fullScreen,
+}: ThreadListProps) {
+  const mx = useMatrixClient();
+  const roomName = useRoomName(room);
+  const direct = useIsDirectRoom();
+  const { threads, loading } = useRoomThreads(room);
+  const myUserId = mx.getUserId();
+
+  const visible =
+    filter === 'mine'
+      ? threads.filter(
+          (thread) =>
+            thread.hasCurrentUserParticipated || thread.rootEvent?.getSender() === myUserId
+        )
+      : threads;
+
+  return (
+    <Box
+      className={classNames(
+        panelCss.ThreadPanel,
+        fullScreen && panelCss.ThreadPanelFullScreen,
+        ContainerColor({ variant: 'Surface' })
+      )}
+      direction="Column"
+      shrink="No"
+      role="complementary"
+      aria-label="Threads"
+    >
+      <Header className={panelCss.ThreadPanelHeader} variant="Background" size="600">
+        <Box grow="Yes" alignItems="Center" gap="200">
+          {fullScreen && (
+            <IconButton variant="Background" onClick={onClose} aria-label="Back">
+              <Icon src={Icons.ArrowLeft} />
+            </IconButton>
+          )}
+          <Box grow="Yes" direction="Column" style={{ minWidth: 0 }}>
+            <Text size="H5" truncate>
+              Threads
+            </Text>
+            <Text size="T200" priority="300" truncate>
+              {direct ? roomName : `#${roomName}`}
+            </Text>
+          </Box>
+          {!fullScreen && (
+            <TooltipProvider
+              position="Bottom"
+              align="End"
+              offset={4}
+              tooltip={
+                <Tooltip>
+                  <Text>Close</Text>
+                </Tooltip>
+              }
+            >
+              {(triggerRef) => (
+                <IconButton
+                  ref={triggerRef}
+                  variant="Background"
+                  onClick={onClose}
+                  aria-label="Close threads"
+                >
+                  <Icon src={Icons.Cross} />
+                </IconButton>
+              )}
+            </TooltipProvider>
+          )}
+        </Box>
+      </Header>
+      <Box gap="200" style={{ padding: `${config.space.S300} ${config.space.S300} 0` }}>
+        <Chip
+          variant={filter === 'all' ? 'Primary' : 'Surface'}
+          aria-pressed={filter === 'all'}
+          outlined={filter !== 'all'}
+          radii="Pill"
+          onClick={() => onFilterChange('all')}
+        >
+          <Text size="T200">All</Text>
+        </Chip>
+        <Chip
+          variant={filter === 'mine' ? 'Primary' : 'Surface'}
+          aria-pressed={filter === 'mine'}
+          outlined={filter !== 'mine'}
+          radii="Pill"
+          onClick={() => onFilterChange('mine')}
+        >
+          <Text size="T200">My threads</Text>
+        </Chip>
+      </Box>
+      <Box grow="Yes" direction="Column" style={{ minHeight: 0 }}>
+        <Scroll size="300" hideTrack visibility="Hover">
+          <Box direction="Column" gap="100" style={{ padding: config.space.S200 }}>
+            {visible.map((thread) => (
+              <ThreadListItem key={thread.id} room={room} thread={thread} onOpen={onOpenThread} />
+            ))}
+            {loading && visible.length === 0 && (
+              <Box justifyContent="Center" style={{ padding: config.space.S500 }}>
+                <Spinner variant="Secondary" size="200" />
+              </Box>
+            )}
+            {!loading && visible.length === 0 && (
+              <Box
+                direction="Column"
+                alignItems="Center"
+                gap="200"
+                style={{ padding: config.space.S700 }}
+              >
+                <Icon size="400" src={Icons.Thread} />
+                <Text size="H6" align="Center">
+                  {filter === 'mine' ? 'No threads you are in' : 'No threads yet'}
+                </Text>
+                <Text size="T300" priority="300" align="Center">
+                  Use “Reply in Thread” on a message to start one.
+                </Text>
+              </Box>
+            )}
+          </Box>
+        </Scroll>
+      </Box>
+    </Box>
+  );
+}
