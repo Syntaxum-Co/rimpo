@@ -8,7 +8,7 @@ import { setSystemBars } from '../../../plugins/android/ui';
 import { allRoomsAtom } from '../../../state/room-list/roomList';
 import { roomToUnreadAtom } from '../../../state/room/roomToUnread';
 import { getAgentsPath, getHomePath, getInboxPath } from '../../pathUtils';
-import { BottomNav, BottomNavItem, PhoneScreen } from './chrome';
+import { BottomNav, BottomNavItem, PhoneScreen, resolveColor } from './chrome';
 import { cameFromConversations, PhoneTab, PhoneTabState, phoneLocation, tabSwitch } from './tabs';
 import { countUnreadRooms, isRoomUnread } from './data/conversations';
 import { useSpaceGraph } from './hooks/useSpaceGraph';
@@ -20,26 +20,6 @@ const TABS: Array<BottomNavItem & { key: PhoneTab }> = [
 ];
 
 const isTab = (key: string): key is PhoneTab => TABS.some((tab) => tab.key === key);
-
-const rgbToHex = (rgb: string): string | undefined => {
-  const channels = /^rgba?\(([^)]+)\)$/
-    .exec(rgb)?.[1]
-    .split(/[\s,/]+/)
-    .slice(0, 3)
-    .map(Number);
-  if (!channels || channels.length < 3 || channels.some(Number.isNaN)) return undefined;
-  return `#${channels.map((n) => Math.round(n).toString(16).padStart(2, '0')).join('')}`;
-};
-
-/** Resolves a theme color (a CSS variable) to `#RRGGBB` for the Android bridge. */
-const resolveColor = (value: string): string | undefined => {
-  const probe = document.createElement('span');
-  probe.style.color = value;
-  document.body.appendChild(probe);
-  const resolved = getComputedStyle(probe).color;
-  probe.remove();
-  return rgbToHex(resolved);
-};
 
 /** Rooms with unread messages across every switcher entry (spaces themselves excluded). */
 const useUnreadRoomCount = (): number => {

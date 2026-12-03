@@ -29,7 +29,7 @@ window.rimpoAndroidUi = { postMessage: (message) => window.__rimpoUiMessages.pus
 """
 
 
-def new_page(browser, viewport):
+def new_page(browser, viewport, client_config=None):
     context = browser.new_context(viewport=viewport, color_scheme="light")
 
     def configure(route):
@@ -37,6 +37,7 @@ def new_page(browser, viewport):
         route.fulfill(response=original, json={
             **original.json(), "homeserverList": [hs],
             "allowCustomHomeservers": False, "allowRegistration": False,
+            **(client_config or {}),
         })
 
     context.route(web + "/config.json", configure)
@@ -288,12 +289,50 @@ def conversations_and_switcher(browser):
           flush=True)
 
 
-SCENARIOS = [shell_tabs, conversations_and_switcher]
+def sign_in_screen(browser):
+    custom = {"homeserverList": [], "allowCustomHomeservers": True}
+    page = new_page(browser, PHONE, custom)
+    page.goto(web + "/login/")
+    expect(page.locator("body")).to_have_class(re.compile(r"\bphone-ui\b"), timeout=30000)
+    server = page.get_by_role("textbox", name="Company server")
+    expect(server).to_be_visible(timeout=30000)
+    expect(page.get_by_role("link", name="Twitter")).to_have_count(0)
+    expect(page.get_by_role("link", name="About")).to_have_count(0)
+    expect(page.get_by_text("Your team's workspace")).to_be_visible()
+    # The petrol brand panel covers the top of the screen, under the status bar.
+    panel = page.get_by_test_id("phone-auth-panel")
+    box = panel.bounding_box()
+    assert 0.4 * PHONE["height"] <= box["height"] <= 0.5 * PHONE["height"], box
+    assert css_hex(panel.evaluate("(el) => getComputedStyle(el).backgroundColor")) == "#182c38"
+    expect(page.locator("input[name=usernameInput]")).to_have_count(0)
+    page.screenshot(path=os.environ.get("PHONE_SIGNIN_SHOT", "signin.png"))
+    server.fill(hs)
+    page.get_by_role("button", name="Continue", exact=True).click()
+    expect(page.locator("input[name=usernameInput]")).to_be_visible(timeout=30000)
+    expect(page.locator("input[name=passwordInput]")).to_be_visible()
+    expect(page.get_by_role("button", name="Login", exact=True)).to_be_visible()
+    expect(page.get_by_role("link", name="Twitter")).to_have_count(0)
+    page.wait_for_function("window.__rimpoUiMessages.some((m) => m.type === 'bars')")
+    # A server fixed by the configuration is shown as text, never as a field.
+    locked = new_page(browser, PHONE)
+    locked.goto(web + "/login/")
+    expect(locked.get_by_text("Company server: " + hs, exact=True)).to_be_visible(timeout=30000)
+    expect(locked.get_by_role("textbox", name="Company server")).to_have_count(0)
+    expect(locked.get_by_role("button", name="Continue", exact=True)).to_have_count(0)
+    expect(locked.get_by_role("button", name="Login", exact=True)).to_be_visible()
+    page.screenshot(path=os.environ.get("PHONE_SIGNIN_SHOT", "signin.png").replace(".png", "-login.png"))
+    print("Phone sign-in screen", flush=True)
+
+
+SCENARIOS = [shell_tabs, conversations_and_switcher, sign_in_screen]
 
 with sync_playwright() as p:
     browser = p.chromium.launch(channel=os.environ.get("MATRIX_TEST_BROWSER_CHANNEL"))
     try:
+        only = os.environ.get("PHONE_SMOKE_ONLY")  # a scenario name, to run just that one
         for scenario in SCENARIOS:
+            if only and scenario.__name__ != only:
+                continue
             scenario(browser)
     finally:
         browser.close()

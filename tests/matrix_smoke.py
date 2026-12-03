@@ -187,8 +187,10 @@ with sync_playwright() as p:
         auth_requests = []
         page.on("request", lambda request: auth_requests.append(request.url))
         page.goto(web + "/register/" + quote("unconfigured.invalid", safe="") + "/")
-        expect(page.get_by_text("Workspace server: " + hs, exact=True)).to_be_visible()
-        expect(page.get_by_label("Workspace server", exact=True)).to_have_count(0)
+        # Phones call it "Company server" (sign-in screen of the phone UI).
+        server_label = "Company server" if viewport["width"] <= 750 else "Workspace server"
+        expect(page.get_by_text(server_label + ": " + hs, exact=True)).to_be_visible()
+        expect(page.get_by_label(server_label, exact=True)).to_have_count(0)
         expect(page.get_by_role("link", name="Register")).to_have_count(0)
         assert not any("unconfigured.invalid" in url and "/_matrix/" in url for url in auth_requests)
         assert not any("/_matrix/client/v3/register" in url for url in auth_requests)

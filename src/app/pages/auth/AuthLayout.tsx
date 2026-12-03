@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { Box, Header, Scroll, Spinner, Text, color } from 'folds';
 import {
   Outlet,
@@ -29,6 +29,8 @@ import { AuthFlowsLoader } from '../../components/AuthFlowsLoader';
 import { AuthFlowsProvider } from '../../hooks/useAuthFlows';
 import { AuthServerProvider } from '../../hooks/useAuthServer';
 import { tryDecodeURIComponent } from '../../utils/dom';
+import { ScreenSize, useScreenSizeContext } from '../../hooks/useScreenSize';
+import { PhoneAuthLayout } from './phone/PhoneAuthLayout';
 
 const currentAuthPath = (pathname: string): string => {
   if (matchPath(LOGIN_PATH, pathname)) {
@@ -71,6 +73,8 @@ export function AuthLayout() {
   const { server: urlEncodedServer } = useParams();
 
   const clientConfig = useClientConfig();
+  const isPhone = useScreenSizeContext() === ScreenSize.Mobile;
+  const [editingServer, setEditingServer] = useState(false);
 
   const defaultServer = clientDefaultServer(clientConfig);
   const requestedServer = urlEncodedServer ? tryDecodeURIComponent(urlEncodedServer) : '';
@@ -127,6 +131,82 @@ export function AuthLayout() {
   const showServerPicker =
     clientConfig.allowCustomHomeservers || (clientConfig.homeserverList?.length ?? 0) > 1;
 
+  const authBody = (
+    <>
+      {discoveryState.status === AsyncStatus.Loading && (
+        <AuthLayoutLoading message="Looking for homeserver..." />
+      )}
+      {discoveryState.status === AsyncStatus.Error && (
+        <AuthLayoutError message="Failed to find homeserver." />
+      )}
+      {autoDiscoveryError?.action === AutoDiscoveryAction.FAIL_PROMPT && (
+        <AuthLayoutError
+          message={`Failed to connect. Homeserver configuration found with ${autoDiscoveryError.host} appears unusable.`}
+        />
+      )}
+      {autoDiscoveryError?.action === AutoDiscoveryAction.FAIL_ERROR && (
+        <AuthLayoutError message="Failed to connect. Homeserver configuration base_url appears invalid." />
+      )}
+      {discoveryState.status === AsyncStatus.Success && autoDiscoveryInfo && (
+        <AuthServerProvider value={discoveryState.data.serverName}>
+          <AutoDiscoveryInfoProvider value={autoDiscoveryInfo}>
+            <SpecVersionsLoader
+              baseUrl={autoDiscoveryInfo['m.homeserver'].base_url}
+              fallback={() => (
+                <AuthLayoutLoading
+                  message={`Connecting to ${autoDiscoveryInfo['m.homeserver'].base_url}`}
+                />
+              )}
+              error={() => (
+                <AuthLayoutError message="Failed to connect. Either homeserver is unavailable at this moment or does not exist." />
+              )}
+            >
+              {(specVersions) => (
+                <SpecVersionsProvider value={specVersions}>
+                  <AuthFlowsLoader
+                    allowRegistration={clientConfig.allowRegistration === true}
+                    fallback={() => <AuthLayoutLoading message="Loading authentication flow..." />}
+                    error={() => (
+                      <AuthLayoutError message="Failed to get authentication flow information." />
+                    )}
+                  >
+                    {(authFlows) => (
+                      <AuthFlowsProvider value={authFlows}>
+                        <Outlet />
+                      </AuthFlowsProvider>
+                    )}
+                  </AuthFlowsLoader>
+                </SpecVersionsProvider>
+              )}
+            </SpecVersionsLoader>
+          </AutoDiscoveryInfoProvider>
+        </AuthServerProvider>
+      )}
+    </>
+  );
+
+  if (isPhone) {
+    return (
+      <PhoneAuthLayout
+        server={server}
+        serverList={clientConfig.homeserverList ?? []}
+        allowCustomServer={clientConfig.allowCustomHomeservers === true}
+        canChangeServer={showServerPicker}
+        editingServer={editingServer}
+        onEditServer={() => setEditingServer(true)}
+        onServerChange={(newServer) => {
+          setEditingServer(false);
+          selectServer(newServer);
+        }}
+      >
+        {!showServerPicker && !server && (
+          <AuthLayoutError message="No workspace server has been configured. Contact your administrator." />
+        )}
+        {authBody}
+      </PhoneAuthLayout>
+    );
+  }
+
   return (
     <Scroll variant="Background" visibility="Hover" size="300" hideTrack>
       <Box
@@ -163,57 +243,7 @@ export function AuthLayout() {
             {!showServerPicker && !server && (
               <AuthLayoutError message="No workspace server has been configured. Contact your administrator." />
             )}
-            {discoveryState.status === AsyncStatus.Loading && (
-              <AuthLayoutLoading message="Looking for homeserver..." />
-            )}
-            {discoveryState.status === AsyncStatus.Error && (
-              <AuthLayoutError message="Failed to find homeserver." />
-            )}
-            {autoDiscoveryError?.action === AutoDiscoveryAction.FAIL_PROMPT && (
-              <AuthLayoutError
-                message={`Failed to connect. Homeserver configuration found with ${autoDiscoveryError.host} appears unusable.`}
-              />
-            )}
-            {autoDiscoveryError?.action === AutoDiscoveryAction.FAIL_ERROR && (
-              <AuthLayoutError message="Failed to connect. Homeserver configuration base_url appears invalid." />
-            )}
-            {discoveryState.status === AsyncStatus.Success && autoDiscoveryInfo && (
-              <AuthServerProvider value={discoveryState.data.serverName}>
-                <AutoDiscoveryInfoProvider value={autoDiscoveryInfo}>
-                  <SpecVersionsLoader
-                    baseUrl={autoDiscoveryInfo['m.homeserver'].base_url}
-                    fallback={() => (
-                      <AuthLayoutLoading
-                        message={`Connecting to ${autoDiscoveryInfo['m.homeserver'].base_url}`}
-                      />
-                    )}
-                    error={() => (
-                      <AuthLayoutError message="Failed to connect. Either homeserver is unavailable at this moment or does not exist." />
-                    )}
-                  >
-                    {(specVersions) => (
-                      <SpecVersionsProvider value={specVersions}>
-                        <AuthFlowsLoader
-                          allowRegistration={clientConfig.allowRegistration === true}
-                          fallback={() => (
-                            <AuthLayoutLoading message="Loading authentication flow..." />
-                          )}
-                          error={() => (
-                            <AuthLayoutError message="Failed to get authentication flow information." />
-                          )}
-                        >
-                          {(authFlows) => (
-                            <AuthFlowsProvider value={authFlows}>
-                              <Outlet />
-                            </AuthFlowsProvider>
-                          )}
-                        </AuthFlowsLoader>
-                      </SpecVersionsProvider>
-                    )}
-                  </SpecVersionsLoader>
-                </AutoDiscoveryInfoProvider>
-              </AuthServerProvider>
-            )}
+            {authBody}
           </Box>
         </Box>
         <AuthFooter />
