@@ -195,3 +195,84 @@ Every green push to `main` is published to the latest release, so a half-finishe
 - How the phone route tree maps onto the existing routes (reuse paths so deep links and notifications keep working).
 - Exact inset mechanism after testing on devices.
 - Removing the current mobile adaptations (`MobileConversations`, mobile `SidebarNav`, mobile `ClientLayout` branch) once the new UI covers them.
+
+## Visual v2 and app feel (approved 2026-12-03)
+
+This section changes the earlier visual rules after main moved to a new palette, typography and sign-in. Where it conflicts with an earlier section, this section wins. Approved mockup: `docs/design/mockups/android-v2.html`.
+
+### Palette and type
+
+- Use main's tokens from `src/colors.css.ts` and `src/index.css`. Dark content is deep petrol (`#0E171C` background, `#121F27` surface, `#182831` raised), not graphite. Light content uses main's light theme.
+- Mint is for actions and selected states. In the dark theme that is `#8AD3B8`; in the light theme it is `#287D67`.
+- Coral `rimpoAccent.Main` (`#E9765A`) is for attention only: the mention badge in lists, mention highlights in messages, and the new-activity dot on the Activity tab. Plain unread counts stay mint.
+- Type is Inter, from main's `--font-primary`, and code uses JetBrains Mono (`--font-mono`). The large screen title is 26 sp at weight 650 with -0.02em tracking. Row names are 16 sp at weight 600.
+
+### App chrome
+
+- **Tab-root header.** The tab-root screens are Chats, Agents and Activity.
+  - The header has a 26 sp large title with the workspace name and a chevron under it. Tapping either opens the space switcher.
+  - The workspace tile sits on the left. The user avatar sits on the right and opens Settings.
+  - Under the title is a full-width search pill, 46 dp tall and fully rounded, that opens Search.
+  - In the dark theme the header background is a gradient from petrol `#182C38` under the status bar down to the content background. In the light theme it is flat.
+- **Filter chips.** Chips are 34 dp tall, fully rounded and filled with no outline. The selected chip uses a mint tint. A chip count uses the coral badge only for "Unread" when it contains mentions; otherwise the badge is mint.
+- **Bottom navigation.** It replaces the full-width Material bar.
+  - It is a floating pill holding the three tabs: 64 dp tall, radius 32, padding 6. Each tab is 76 dp wide with its icon above its label. The active tab gets a mint-tinted pill behind it.
+  - It is centered, with the FAB beside it as a separate 64 × 64 dp button with radius 22, mint in the dark theme and `#287D67` in the light theme. The FAB uses `PenSquare` (new message) on Chats, and is hidden on Agents and Activity unless a screen defines an action.
+  - A fade from transparent to the background, behind the bar, keeps list content readable as it scrolls under.
+  - The bar sits above `--phone-bottom`, and it hides on pushed screens.
+- **Lists.**
+  - Rows are 72 dp. Room avatars are 48 dp squares with radius 14, using a tinted background and a Lucide glyph or initials. People avatars are circles with a presence dot.
+  - Rooms with agents get a small mint `Bot` tag at the bottom-right of the avatar.
+  - Muted rooms show `BellOff` at 50% opacity.
+  - "Pinned" and "Recent" section labels appear only when favorites exist.
+
+### Room
+
+- Day separators are centered chips, 12 sp at weight 600, on the raised surface.
+- Thread summaries under a root message show as one line: stacked 20 dp avatars of the participants, then "N replies" in mint. Tapping the line opens a pushed thread screen, `/…/room/:roomId/thread/:eventId/`, which has the same timeline and composer as the room. The desktop side panel is never shown on phone.
+- Mentions are highlighted with a coral tint and coral text.
+- Agent reports render as an inset card on the surface color, with a hairline border and a mint title row.
+- The composer is a pill field, 48 dp minimum height and fully rounded, with emoji on the left and attach on the right inside the field. The 48 dp mint send circle appears only when there is text.
+- The emoji picker opens as a bottom sheet, not a popout.
+
+### Sign in
+
+- It follows main's new flow: server, then the choose step, then sign in or register, through the same `serverResolve` and step components. The phone presentation differs from desktop:
+  - The screen is always dark, using `authTheme`, with main's animated petrol grid fading from the top.
+  - The upper part holds the 64 dp app tile, a 30 sp headline "Your team's workspace", and a muted one-line description.
+  - The form lives in a bottom sheet with a 28 dp top radius, anchored to the keyboard (`--rimpo-inset-ime`). It has no centered card and no footer.
+  - Step changes slide horizontally, reusing main's `StepTransition`.
+
+### Language
+
+- Phone copy goes through i18n (`t()` keys in `public/locales/en.json`). English is the source and fallback. Every phone key also gets a `pt-BR` entry. The language follows the device, as on main.
+
+### Every screen native
+
+- No phone path may land on a desktop Cinny page or a centered modal. That covers:
+  - create room, new direct message, join or create a space, the space lobby and explore;
+  - every settings sub-page, pinned messages, the emoji and sticker pickers, and the user profile;
+  - room settings, invite, report, and confirm dialogs.
+- Each becomes a pushed phone screen or a bottom sheet built from the phone chrome.
+- An audit list in the device checklist records each screen and its phone version.
+
+### App feel and APK
+
+- **Native splash.** The Android 12+ SplashScreen API shows a petrol background and the app icon. The WebView background is set to the theme background before the first paint, so there is no white flash, and the splash holds until the first frame of the React app.
+- **No web tells on phone.**
+  - No text selection on chrome. Message text stays selectable through the action sheet's "Copy".
+  - `-webkit-tap-highlight-color: transparent`, `overscroll-behavior: none` on app scroll containers (the Android WebView shows no glow), and `touch-action: manipulation`.
+  - No pinch zoom, which Task 5 already covers.
+  - No hover styles under `(hover: none)`.
+  - No focus rings on touch, only `:focus-visible`.
+  - No link-styled navigation.
+- **Motion.**
+  - Pushed screens slide in from the right over 250 ms with standard easing, and the previous screen shifts left 30%.
+  - Sheets slide up and follow drag-to-dismiss.
+  - Tabs crossfade.
+  - All motion respects `prefers-reduced-motion`.
+- **Release APK.**
+  - R8 minify and resource shrinking for release.
+  - Per-ABI splits (`arm64-v8a`, `armeabi-v7a`, `x86_64`) plus a universal APK for the rolling release.
+  - The AAB keeps all ABIs.
+- **Bundle.** Desktop-only heavy paths (desktop settings modal, call UI, devtools) are lazy-loaded so they don't block phone first paint. The target is first contentful paint of the Chats screen under 1.5 s on a mid-range device from a warm start, recorded in the device checklist.
