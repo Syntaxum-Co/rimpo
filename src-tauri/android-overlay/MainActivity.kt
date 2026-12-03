@@ -118,7 +118,8 @@ class MainActivity : TauriActivity() {
     private fun applySystemBars(navColor: Int, navLightIcons: Boolean) {
         val controller = WindowCompat.getInsetsController(window, window.decorView)
         controller.isAppearanceLightStatusBars = false
-        controller.isAppearanceLightNavigationBars = navLightIcons
+        // Android's "light appearance" means dark icons, so light icons need it off.
+        controller.isAppearanceLightNavigationBars = !navLightIcons
         // From API 35 the navigation bar is always transparent and the page paints behind it.
         if (Build.VERSION.SDK_INT < 35) applyNavigationBarColor(navColor)
     }

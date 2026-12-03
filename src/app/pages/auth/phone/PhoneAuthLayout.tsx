@@ -3,7 +3,7 @@ import { Button, Text, color } from 'folds';
 import rimpoIcon from '../../../../../public/rimpo-icon.svg';
 import { ThemeKind, useSystemThemeKind } from '../../../hooks/useTheme';
 import { setSystemBars } from '../../../plugins/android/ui';
-import { resolveColor } from '../../client/phone/chrome';
+import { resolveColor } from '../../../utils/resolveColor';
 import { ServerPicker } from '../ServerPicker';
 import * as css from './phoneAuth.css';
 
@@ -17,6 +17,7 @@ type PhoneAuthLayoutProps = {
   /** Show the field now; otherwise the server is shown as text. */
   editingServer: boolean;
   onEditServer: () => void;
+  onCancelEdit: () => void;
   onServerChange: (server: string) => void;
   /** Discovery status, login flows and errors, once a server is set. */
   children: ReactNode;
@@ -33,6 +34,7 @@ export function PhoneAuthLayout({
   canChangeServer,
   editingServer,
   onEditServer,
+  onCancelEdit,
   onServerChange,
   children,
 }: PhoneAuthLayoutProps) {
@@ -96,9 +98,14 @@ export function PhoneAuthLayout({
                 Continue
               </Text>
             </Button>
-            <p className={css.hint}>
+            <Text as="p" size="T200" priority="300" align="Center">
               Then you sign in with your company login (SSO) or username and password.
-            </p>
+            </Text>
+            {server && (
+              <button type="button" className={css.changeAction} onClick={onCancelEdit}>
+                Cancel
+              </button>
+            )}
           </form>
         )}
         {showField && !allowCustomServer && (
@@ -124,7 +131,7 @@ export function PhoneAuthLayout({
             )}
           </div>
         )}
-        {children}
+        {!(showField && editingServer) && children}
       </div>
     </div>
   );

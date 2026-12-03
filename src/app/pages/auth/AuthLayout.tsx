@@ -194,13 +194,14 @@ export function AuthLayout() {
         canChangeServer={showServerPicker}
         editingServer={editingServer}
         onEditServer={() => setEditingServer(true)}
+        onCancelEdit={() => setEditingServer(false)}
         onServerChange={(newServer) => {
           setEditingServer(false);
           selectServer(newServer);
         }}
       >
         {!showServerPicker && !server && (
-          <AuthLayoutError message="No workspace server has been configured. Contact your administrator." />
+          <AuthLayoutError message="No company server has been configured. Contact your administrator." />
         )}
         {authBody}
       </PhoneAuthLayout>

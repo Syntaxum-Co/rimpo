@@ -136,14 +136,6 @@ export const changeAction = style({
   },
 });
 
-export const hint = style({
-  margin: 0,
-  textAlign: 'center',
-  fontSize: toRem(12),
-  lineHeight: toRem(16),
-  color: color.SurfaceVariant.OnContainer,
-});
-
 export const body = style({
   display: 'flex',
   flexDirection: 'column',

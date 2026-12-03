@@ -313,6 +313,15 @@ def sign_in_screen(browser):
     expect(page.get_by_role("button", name="Login", exact=True)).to_be_visible()
     expect(page.get_by_role("link", name="Twitter")).to_have_count(0)
     page.wait_for_function("window.__rimpoUiMessages.some((m) => m.type === 'bars')")
+    page.screenshot(path=os.environ.get("PHONE_SIGNIN_SHOT", "signin.png").replace(".png", "-login.png"))
+    # Change opens the field without the login form; Cancel brings the previous server back.
+    page.get_by_role("button", name="Change", exact=True).click()
+    expect(page.get_by_role("textbox", name="Company server")).to_have_value(hs)
+    expect(page.locator("input[name=usernameInput]")).to_have_count(0)
+    expect(page.get_by_role("button", name="Login", exact=True)).to_have_count(0)
+    page.get_by_role("button", name="Cancel", exact=True).click()
+    expect(page.get_by_text("Company server: " + hs, exact=True)).to_be_visible()
+    expect(page.locator("input[name=usernameInput]")).to_be_visible()
     # A server fixed by the configuration is shown as text, never as a field.
     locked = new_page(browser, PHONE)
     locked.goto(web + "/login/")
@@ -320,7 +329,8 @@ def sign_in_screen(browser):
     expect(locked.get_by_role("textbox", name="Company server")).to_have_count(0)
     expect(locked.get_by_role("button", name="Continue", exact=True)).to_have_count(0)
     expect(locked.get_by_role("button", name="Login", exact=True)).to_be_visible()
-    page.screenshot(path=os.environ.get("PHONE_SIGNIN_SHOT", "signin.png").replace(".png", "-login.png"))
+    page.context.close()
+    locked.context.close()
     print("Phone sign-in screen", flush=True)
 
 
