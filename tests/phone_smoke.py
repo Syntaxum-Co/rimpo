@@ -7,6 +7,7 @@ same environment (see HACKING.md).
 import json
 import os
 import re
+import urllib.error
 import urllib.request
 import uuid
 from urllib.parse import quote, unquote
@@ -100,6 +101,14 @@ def last_bars(page):
 def css_hex(rgb):
     parts = [int(n) for n in re.findall(r"\d+", rgb)[:3]]
     return "#" + "".join(f"{n:02x}" for n in parts)
+
+
+def shot(page, name):
+    """Saves a screenshot when PHONE_SMOKE_SHOTS names a directory (local review only)."""
+    directory = os.environ.get("PHONE_SMOKE_SHOTS")
+    if directory:
+        page.wait_for_timeout(500)  # let screen and sheet transitions settle
+        page.screenshot(path=os.path.join(directory, name))
 
 
 def shell_tabs(browser):
@@ -315,7 +324,7 @@ def sign_in_screen(browser):
     assert 0.4 * PHONE["height"] <= box["height"] <= 0.5 * PHONE["height"], box
     assert css_hex(panel.evaluate("(el) => getComputedStyle(el).backgroundColor")) == "#182c38"
     expect(page.locator("input[name=usernameInput]")).to_have_count(0)
-    page.screenshot(path=os.environ.get("PHONE_SIGNIN_SHOT", "signin.png"))
+    shot(page, "signin.png")
     server.fill(hs)
     page.get_by_role("button", name="Continue", exact=True).click()
     expect(page.locator("input[name=usernameInput]")).to_be_visible(timeout=30000)
@@ -323,7 +332,7 @@ def sign_in_screen(browser):
     expect(page.get_by_role("button", name="Login", exact=True)).to_be_visible()
     expect(page.get_by_role("link", name="Twitter")).to_have_count(0)
     page.wait_for_function("window.__rimpoUiMessages.some((m) => m.type === 'bars')")
-    page.screenshot(path=os.environ.get("PHONE_SIGNIN_SHOT", "signin.png").replace(".png", "-login.png"))
+    shot(page, "signin-login.png")
     # Change opens the field without the login form; Cancel brings the previous server back.
     page.get_by_role("button", name="Change", exact=True).click()
     expect(page.get_by_role("textbox", name="Company server")).to_have_value(hs)
@@ -342,14 +351,6 @@ def sign_in_screen(browser):
     page.context.close()
     locked.context.close()
     print("Phone sign-in screen", flush=True)
-
-
-def shot(page, name):
-    """Saves a screenshot when PHONE_SMOKE_SHOTS names a directory (local review only)."""
-    directory = os.environ.get("PHONE_SMOKE_SHOTS")
-    if directory:
-        page.wait_for_timeout(500)  # let screen and sheet transitions settle
-        page.screenshot(path=os.path.join(directory, name))
 
 
 def set_up_secure_messaging(page, password):
@@ -385,13 +386,21 @@ def verify_prompt(browser):
     (other, other_password), (user, password) = users
     alice = api_login(other, other_password)
     bob = api_login(user, password)
-    # An encrypted room with a message that no new session of bob can decrypt.
-    vault_name = f"vault-{stamp}"
-    vault_id = api("/createRoom", alice["access_token"], {
-        "name": vault_name, "preset": "private_chat", "invite": [bob["user_id"]],
-        "initial_state": [{"type": "m.room.encryption", "state_key": "",
-                           "content": {"algorithm": "m.megolm.v1.aes-sha2"}}],
-    })["room_id"]
+    # An encrypted room with a message that no new session of bob can decrypt. One room per
+    # account, found by its alias on later runs (Synapse rate-limits room creation).
+    vault_name = "Encrypted vault"
+    vault_alias = "#phone-smoke-vault:" + alice["user_id"].split(":", 1)[1]
+    try:
+        vault_id = api("/directory/room/" + quote(vault_alias, safe=""))["room_id"]
+    except urllib.error.HTTPError as error:
+        if error.code != 404:
+            raise
+        vault_id = api("/createRoom", alice["access_token"], {
+            "name": vault_name, "preset": "private_chat", "invite": [bob["user_id"]],
+            "room_alias_name": "phone-smoke-vault",
+            "initial_state": [{"type": "m.room.encryption", "state_key": "",
+                               "content": {"algorithm": "m.megolm.v1.aes-sha2"}}],
+        })["room_id"]
     api("/join/" + quote(vault_id, safe=""), bob["access_token"], {})
     api(f"/rooms/{quote(vault_id, safe='')}/send/m.room.encrypted/{stamp}-sealed",
         alice["access_token"], {
@@ -404,7 +413,17 @@ def verify_prompt(browser):
     first = new_page(browser, DESKTOP)
     login(first, user, password)
     recovery_key = set_up_secure_messaging(first, password)
-    expect(first.get_by_role("heading", name="Protect this device")).to_have_count(0)
+
+    # A new desktop session is unverified too, yet desktop never redirects to the phone screen.
+    desktop = new_page(browser, DESKTOP)
+    login(desktop, user, password)
+    desktop.get_by_role("button", name="User Settings", exact=True).click()
+    desktop.get_by_role("button", name="Devices", exact=True).click()
+    expect(desktop.get_by_text("Unverified", exact=True).first).to_be_visible(timeout=30000)
+    desktop.wait_for_timeout(2000)
+    assert desktop.url.endswith("/home/"), desktop.url
+    expect(desktop.get_by_role("heading", name="Protect this device")).to_have_count(0)
+    desktop.context.close()
 
     page = new_page(browser, PHONE)
     login(page, user, password)

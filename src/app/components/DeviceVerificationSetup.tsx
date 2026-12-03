@@ -69,8 +69,10 @@ function makeUIAAction<T>(
 
 type SetupVerificationProps = {
   onComplete: (recoveryKey: string) => void;
+  /** Shown instead of the raw error message when set up fails (the phone UI's plain copy). */
+  errorText?: string;
 };
-export function SetupVerification({ onComplete }: SetupVerificationProps) {
+export function SetupVerification({ onComplete, errorText }: SetupVerificationProps) {
   const mx = useMatrixClient();
   const alive = useAlive();
 
@@ -198,7 +200,7 @@ export function SetupVerification({ onComplete }: SetupVerificationProps) {
       </Button>
       {setupState.status === AsyncStatus.Error && (
         <Text size="T200" style={{ color: color.Critical.Main }}>
-          <b>{setupState.error ? setupState.error.message : 'Unexpected Error!'}</b>
+          <b>{errorText ?? (setupState.error ? setupState.error.message : 'Unexpected Error!')}</b>
         </Text>
       )}
       {nextAuthData !== null && uiaAction && (

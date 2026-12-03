@@ -91,6 +91,12 @@ Shown right after sign-in when the session isn't verified and the account has cr
 
 A text action "Skip for now" exists but warns that encrypted messages won't be readable. If the account has no cross-signing yet, offer to set it up instead. While unverified, the conversation list shows "Encrypted message" in previews (never the decryption error) and a slim banner "Verify this device to read encrypted messages" that opens this screen.
 
+As built (Task 10):
+
+- The screen opens once per session, on top of whatever was showing. Finishing it (verified, or "Skip for now") returns to the screen below, which is the conversation list (`/home/`) right after sign-in.
+- Back (system back or the app bar arrow) from that first-run prompt leaves it without the skip sheet. The banner stays on the conversation list until the device is verified.
+- The phone accepts the recovery key only. Accounts set up with a recovery passphrase verify from another device or with the key.
+
 ### 3. Conversations (home tab)
 
 - Top app bar: space avatar (32 dp, rounded square) + space name + chevron (`ChevronDown`), tapping opens the space switcher. Right side: search (`Search`) and your avatar (32 dp circle) which opens Profile & settings.

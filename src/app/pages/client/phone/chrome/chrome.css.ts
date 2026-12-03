@@ -318,6 +318,22 @@ export const sheetBody = style({
   paddingBottom: toRem(8),
 });
 
+/** Text actions at the end of a sheet (Cancel, Leave, Skip): 48 dp touch targets. */
+export const sheetActionButton = style({
+  border: 'none',
+  background: 'none',
+  color: color.Primary.Main,
+  font: 'inherit',
+  cursor: 'default',
+  minHeight: toRem(48),
+  minWidth: toRem(64),
+  padding: `0 ${toRem(16)}`,
+  borderRadius: toRem(8),
+  fontSize: toRem(14),
+  fontWeight: 500,
+  selectors: { '&:focus-visible': focusRing },
+});
+
 /* List row */
 
 export const listRow = style({

@@ -371,7 +371,10 @@ function SetupStep({ onDone }: { onDone: () => void }) {
           </PhoneButton>
         </>
       ) : (
-        <SetupVerification onComplete={setRecoveryKey} />
+        <SetupVerification
+          onComplete={setRecoveryKey}
+          errorText="Couldn’t set up secure messaging. Check your connection and try again."
+        />
       )}
     </div>
   );
@@ -398,17 +401,18 @@ export function ProtectDevice() {
   // A cold deep link has no entry below it to go back to.
   const coldLink = location.key === 'default';
 
-  const leave = useCallback(() => {
-    if (finished.current) return;
-    finished.current = true;
-    if (coldLink) navigate(getHomePath(), { replace: true });
-    else navigate(-1);
-  }, [coldLink, navigate]);
+  const leave = useCallback(
+    (verified = false) => {
+      if (finished.current) return;
+      finished.current = true;
+      if (verified) haptic('confirm');
+      if (coldLink) navigate(getHomePath(), { replace: true });
+      else navigate(-1);
+    },
+    [coldLink, navigate]
+  );
 
-  const handleVerified = useCallback(() => {
-    haptic('confirm');
-    leave();
-  }, [leave]);
+  const handleVerified = useCallback(() => leave(true), [leave]);
 
   // Verified in any way, including from another device while this screen is open. Setting up
   // secure messaging verifies the device too, but the recovery key must be shown first.
@@ -435,7 +439,7 @@ export function ProtectDevice() {
 
   return (
     <div className={css.screen}>
-      <TopAppBar title="Protect this device" onBack={leave} />
+      <TopAppBar title="Protect this device" onBack={() => leave()} />
       <div className={css.body}>
         {step === 'choose' && crossSigningActive && (
           <>
@@ -471,7 +475,7 @@ export function ProtectDevice() {
               </PhoneButton>
             </div>
             <div className={css.spacer} />
-            <PhoneButton variant="text" onClick={leave}>
+            <PhoneButton variant="text" onClick={() => leave()}>
               Not now
             </PhoneButton>
           </>

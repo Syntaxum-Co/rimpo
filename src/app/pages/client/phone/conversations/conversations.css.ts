@@ -1,6 +1,6 @@
 import { globalStyle, style, styleVariants } from '@vanilla-extract/css';
 import { color, toRem } from 'folds';
-import { listRow, listRowContent } from '../chrome/chrome.css';
+import { listRow, listRowContent, sheetActionButton } from '../chrome/chrome.css';
 
 const ellipsis = {
   overflow: 'hidden',
@@ -300,26 +300,12 @@ export const confirmActions = style({
   gap: toRem(8),
 });
 
-export const flatButton = style({
-  ...resetButton,
-  height: toRem(40),
-  padding: `0 ${toRem(16)}`,
-  borderRadius: toRem(8),
-  fontSize: toRem(14),
-  fontWeight: 500,
-  color: color.Primary.Main,
-});
+export const flatButton = sheetActionButton;
 
-export const criticalButton = style({
-  ...resetButton,
-  height: toRem(40),
-  padding: `0 ${toRem(16)}`,
-  borderRadius: toRem(8),
-  fontSize: toRem(14),
-  fontWeight: 500,
-  backgroundColor: color.Critical.Main,
-  color: color.Critical.OnMain,
-});
+export const criticalButton = style([
+  sheetActionButton,
+  { backgroundColor: color.Critical.Main, color: color.Critical.OnMain },
+]);
 
 export const error = style({
   color: color.Critical.Main,

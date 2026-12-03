@@ -27,21 +27,24 @@ export const useThisDeviceVerification = (): ThisDeviceVerification => {
   return { crossSigningActive, status };
 };
 
-// Storage can be unavailable (private modes, a WebView without DOM storage): then the prompt
-// may come again after a reload, which is harmless.
+// Storage can be unavailable (private modes, a WebView without DOM storage). The in-memory copy
+// still asks once per page load then, so the prompt never comes back on each navigation.
+let promptedInMemory: string | null = null;
+
 const readPrompted = (): string | null => {
   try {
-    return window.sessionStorage.getItem(VERIFY_PROMPT_KEY);
+    return window.sessionStorage.getItem(VERIFY_PROMPT_KEY) ?? promptedInMemory;
   } catch {
-    return null;
+    return promptedInMemory;
   }
 };
 
 const writePrompted = (deviceId: string) => {
+  promptedInMemory = deviceId;
   try {
     window.sessionStorage.setItem(VERIFY_PROMPT_KEY, deviceId);
   } catch {
-    // See readPrompted.
+    // See promptedInMemory.
   }
 };
 

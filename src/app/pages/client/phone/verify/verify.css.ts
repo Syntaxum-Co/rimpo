@@ -231,15 +231,7 @@ export const confirmActions = style({
   gap: toRem(8),
 });
 
-export const flatButton = style({
-  ...resetButton,
-  height: toRem(40),
-  padding: `0 ${toRem(16)}`,
-  borderRadius: toRem(8),
-  fontSize: toRem(14),
-  fontWeight: 500,
-  color: color.Primary.Main,
-});
+export { sheetActionButton as flatButton } from '../chrome/chrome.css';
 
 /* Banner on the conversation list */
 
