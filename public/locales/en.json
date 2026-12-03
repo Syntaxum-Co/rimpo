@@ -3,5 +3,11 @@
     "RoomCommon": {
       "changed_room_name": " changed room name"
     }
+  },
+  "Auth": {
+    "footer": {
+      "about": "About",
+      "built_on_matrix": "Built on Matrix"
+    }
   }
 }

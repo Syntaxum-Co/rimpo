@@ -1,5 +1,6 @@
-import React, { useCallback, useEffect } from 'react';
-import { Box, Header, Scroll, Spinner, Text, color } from 'folds';
+import React, { Suspense, useCallback, useEffect, useRef } from 'react';
+import classNames from 'classnames';
+import { Box, Scroll, Spinner, Text, color } from 'folds';
 import {
   Outlet,
   generatePath,
@@ -18,8 +19,9 @@ import {
 } from '../../hooks/useClientConfig';
 import { AsyncStatus, useAsyncCallback } from '../../hooks/useAsyncCallback';
 import { LOGIN_PATH, REGISTER_PATH, RESET_PASSWORD_PATH } from '../paths';
-import { RimpoWordmark } from '../../components/brand/RimpoWordmark';
-import { useSystemThemeKind } from '../../hooks/useTheme';
+import { AuthBackground, AuthBackgroundHandle } from '../../components/auth-background';
+import { authTheme } from '../../../colors.css';
+import rimpoIcon from '../../../../public/rimpo-icon.svg';
 import { ServerPicker } from './ServerPicker';
 import { AutoDiscoveryAction, autoDiscovery } from '../../cs-api';
 import { SpecVersionsLoader } from '../../components/SpecVersionsLoader';
@@ -64,9 +66,10 @@ function AuthLayoutError({ message }: { message: string }) {
   );
 }
 
-export function AuthLayout() {
+function AuthLayoutContent() {
   const navigate = useNavigate();
-  const themeKind = useSystemThemeKind();
+  const backgroundRef = useRef<AuthBackgroundHandle>(null);
+  const cardRef = useRef<HTMLDivElement>(null);
   const location = useLocation();
   const { server: urlEncodedServer } = useParams();
 
@@ -128,96 +131,100 @@ export function AuthLayout() {
     clientConfig.allowCustomHomeservers || (clientConfig.homeserverList?.length ?? 0) > 1;
 
   return (
-    <Scroll variant="Background" visibility="Hover" size="300" hideTrack>
-      <Box
-        className={css.AuthLayout}
-        direction="Column"
-        alignItems="Center"
-        justifyContent="SpaceBetween"
-        gap="400"
-      >
-        <Box direction="Column" className={css.AuthCard}>
-          <Header className={css.AuthHeader} size="600" variant="Surface">
-            <Box grow="Yes" direction="Row" gap="300" alignItems="Center">
-              <RimpoWordmark kind={themeKind} height={42} />
-            </Box>
-          </Header>
-          <Box className={css.AuthCardContent} direction="Column">
-            {showServerPicker && (
-              <Box direction="Column" gap="100">
-                <Text as="label" htmlFor="workspace-server" size="L400" priority="300">
-                  Workspace server
-                </Text>
-                <ServerPicker
-                  server={server}
-                  serverList={clientConfig.homeserverList ?? []}
-                  allowCustomServer={clientConfig.allowCustomHomeservers}
-                  onServerChange={selectServer}
+    <div className={classNames(authTheme, css.AuthLayout)}>
+      <AuthBackground ref={backgroundRef} background={css.authColors.page} />
+      <Scroll className={css.AuthScroll} visibility="Hover" size="300" hideTrack>
+        <main className={css.AuthMain}>
+          <div className={css.AuthBrand}>
+            <img src={rimpoIcon} width={28} height={28} alt="" />
+            <span>rimpo</span>
+          </div>
+          <Box direction="Column" className={css.AuthCard} ref={cardRef}>
+            <Box className={css.AuthCardContent} direction="Column">
+              {showServerPicker && (
+                <Box direction="Column" gap="100">
+                  <Text as="label" htmlFor="workspace-server" size="L400" priority="300">
+                    Workspace server
+                  </Text>
+                  <ServerPicker
+                    server={server}
+                    serverList={clientConfig.homeserverList ?? []}
+                    allowCustomServer={clientConfig.allowCustomHomeservers}
+                    onServerChange={selectServer}
+                  />
+                  {!server && (
+                    <Text size="T300">Enter the server address provided by your organization.</Text>
+                  )}
+                </Box>
+              )}
+              {!showServerPicker && server && <Text size="T300">Workspace server: {server}</Text>}
+              {!showServerPicker && !server && (
+                <AuthLayoutError message="No workspace server has been configured. Contact your administrator." />
+              )}
+              {discoveryState.status === AsyncStatus.Loading && (
+                <AuthLayoutLoading message="Looking for homeserver..." />
+              )}
+              {discoveryState.status === AsyncStatus.Error && (
+                <AuthLayoutError message="Failed to find homeserver." />
+              )}
+              {autoDiscoveryError?.action === AutoDiscoveryAction.FAIL_PROMPT && (
+                <AuthLayoutError
+                  message={`Failed to connect. Homeserver configuration found with ${autoDiscoveryError.host} appears unusable.`}
                 />
-                {!server && (
-                  <Text size="T300">Enter the server address provided by your organization.</Text>
-                )}
-              </Box>
-            )}
-            {!showServerPicker && server && <Text size="T300">Workspace server: {server}</Text>}
-            {!showServerPicker && !server && (
-              <AuthLayoutError message="No workspace server has been configured. Contact your administrator." />
-            )}
-            {discoveryState.status === AsyncStatus.Loading && (
-              <AuthLayoutLoading message="Looking for homeserver..." />
-            )}
-            {discoveryState.status === AsyncStatus.Error && (
-              <AuthLayoutError message="Failed to find homeserver." />
-            )}
-            {autoDiscoveryError?.action === AutoDiscoveryAction.FAIL_PROMPT && (
-              <AuthLayoutError
-                message={`Failed to connect. Homeserver configuration found with ${autoDiscoveryError.host} appears unusable.`}
-              />
-            )}
-            {autoDiscoveryError?.action === AutoDiscoveryAction.FAIL_ERROR && (
-              <AuthLayoutError message="Failed to connect. Homeserver configuration base_url appears invalid." />
-            )}
-            {discoveryState.status === AsyncStatus.Success && autoDiscoveryInfo && (
-              <AuthServerProvider value={discoveryState.data.serverName}>
-                <AutoDiscoveryInfoProvider value={autoDiscoveryInfo}>
-                  <SpecVersionsLoader
-                    baseUrl={autoDiscoveryInfo['m.homeserver'].base_url}
-                    fallback={() => (
-                      <AuthLayoutLoading
-                        message={`Connecting to ${autoDiscoveryInfo['m.homeserver'].base_url}`}
-                      />
-                    )}
-                    error={() => (
-                      <AuthLayoutError message="Failed to connect. Either homeserver is unavailable at this moment or does not exist." />
-                    )}
-                  >
-                    {(specVersions) => (
-                      <SpecVersionsProvider value={specVersions}>
-                        <AuthFlowsLoader
-                          allowRegistration={clientConfig.allowRegistration === true}
-                          fallback={() => (
-                            <AuthLayoutLoading message="Loading authentication flow..." />
-                          )}
-                          error={() => (
-                            <AuthLayoutError message="Failed to get authentication flow information." />
-                          )}
-                        >
-                          {(authFlows) => (
-                            <AuthFlowsProvider value={authFlows}>
-                              <Outlet />
-                            </AuthFlowsProvider>
-                          )}
-                        </AuthFlowsLoader>
-                      </SpecVersionsProvider>
-                    )}
-                  </SpecVersionsLoader>
-                </AutoDiscoveryInfoProvider>
-              </AuthServerProvider>
-            )}
+              )}
+              {autoDiscoveryError?.action === AutoDiscoveryAction.FAIL_ERROR && (
+                <AuthLayoutError message="Failed to connect. Homeserver configuration base_url appears invalid." />
+              )}
+              {discoveryState.status === AsyncStatus.Success && autoDiscoveryInfo && (
+                <AuthServerProvider value={discoveryState.data.serverName}>
+                  <AutoDiscoveryInfoProvider value={autoDiscoveryInfo}>
+                    <SpecVersionsLoader
+                      baseUrl={autoDiscoveryInfo['m.homeserver'].base_url}
+                      fallback={() => (
+                        <AuthLayoutLoading
+                          message={`Connecting to ${autoDiscoveryInfo['m.homeserver'].base_url}`}
+                        />
+                      )}
+                      error={() => (
+                        <AuthLayoutError message="Failed to connect. Either homeserver is unavailable at this moment or does not exist." />
+                      )}
+                    >
+                      {(specVersions) => (
+                        <SpecVersionsProvider value={specVersions}>
+                          <AuthFlowsLoader
+                            allowRegistration={clientConfig.allowRegistration === true}
+                            fallback={() => (
+                              <AuthLayoutLoading message="Loading authentication flow..." />
+                            )}
+                            error={() => (
+                              <AuthLayoutError message="Failed to get authentication flow information." />
+                            )}
+                          >
+                            {(authFlows) => (
+                              <AuthFlowsProvider value={authFlows}>
+                                <Outlet />
+                              </AuthFlowsProvider>
+                            )}
+                          </AuthFlowsLoader>
+                        </SpecVersionsProvider>
+                      )}
+                    </SpecVersionsLoader>
+                  </AutoDiscoveryInfoProvider>
+                </AuthServerProvider>
+              )}
+            </Box>
           </Box>
-        </Box>
-        <AuthFooter />
-      </Box>
-    </Scroll>
+        </main>
+      </Scroll>
+      <AuthFooter />
+    </div>
+  );
+}
+
+export function AuthLayout() {
+  return (
+    <Suspense fallback={<div className={classNames(authTheme, css.AuthLayout)} />}>
+      <AuthLayoutContent />
+    </Suspense>
   );
 }

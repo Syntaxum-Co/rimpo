@@ -310,6 +310,34 @@ const rimpoDarkThemeData = {
 
 export const darkTheme = createTheme(color, rimpoDarkThemeData);
 
+// Sign-in screens are always dark: the card sits on the animated petrol grid in
+// both the light and the dark theme.
+export const authTheme = createTheme(color, {
+  ...rimpoDarkThemeData,
+  Background: {
+    Container: '#121F27',
+    ContainerHover: '#182831',
+    ContainerActive: '#1F313B',
+    ContainerLine: '#263A45',
+    OnContainer: '#E8EFEC',
+  },
+  Surface: {
+    Container: '#121F27',
+    ContainerHover: '#182831',
+    ContainerActive: '#1F313B',
+    ContainerLine: '#22343E',
+    OnContainer: '#E8EFEC',
+  },
+  SurfaceVariant: {
+    Container: '#121F27',
+    ContainerHover: '#182831',
+    ContainerActive: '#1F313B',
+    ContainerLine: '#2F4550',
+    OnContainer: '#E8EFEC',
+  },
+  Critical: { ...rimpoDarkThemeData.Critical, Main: '#F2A4A4', MainLine: '#B55A5A' },
+});
+
 export const workspaceNavTheme = createTheme(color, {
   ...rimpoDarkThemeData,
   Background: { ...rimpoDarkSurface, Container: rimpoSidebar },
