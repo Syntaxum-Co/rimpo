@@ -31,8 +31,10 @@ export const AuthLayout = style({
 });
 
 export const AuthScroll = style({
-  position: 'relative',
+  position: 'absolute',
+  inset: 0,
   zIndex: 1,
+  overflowY: 'auto',
 });
 
 export const AuthMain = style({
@@ -148,4 +150,294 @@ export const AuthSpinner = style({
   '@media': {
     '(prefers-reduced-motion: reduce)': { animationDuration: '1.6s' },
   },
+});
+
+// ---- Steps ----------------------------------------------------------------
+
+const focusRing = {
+  outline: 'none',
+  boxShadow: `0 0 0 3px ${authColors.accentRing}, 0 0 0 1px ${authColors.accent}`,
+};
+
+export const StepTitle = style({
+  margin: 0,
+  fontSize: toRem(18),
+  fontWeight: 600,
+  lineHeight: 1.3,
+  color: authColors.text,
+});
+
+export const StepSubtitle = style({
+  margin: 0,
+  fontSize: toRem(13),
+  lineHeight: 1.45,
+  color: authColors.muted,
+});
+
+export const FieldLabel = style({
+  fontSize: toRem(12),
+  fontWeight: 600,
+  color: authColors.muted,
+});
+
+export const FieldWrap = style({
+  position: 'relative',
+});
+
+export const TextField = style({
+  width: '100%',
+  height: toRem(42),
+  padding: `0 ${toRem(40)} 0 ${toRem(12)}`,
+  backgroundColor: authColors.field,
+  color: authColors.text,
+  border: `1px solid ${authColors.fieldLine}`,
+  borderRadius: toRem(8),
+  fontSize: toRem(14),
+  fontFamily: 'inherit',
+  transition: 'border-color 150ms ease, box-shadow 150ms ease',
+  selectors: {
+    '&::placeholder': { color: authColors.faint, opacity: 1 },
+    '&:focus': {
+      outline: 'none',
+      borderColor: authColors.accent,
+      boxShadow: `0 0 0 3px ${authColors.accentRing}`,
+    },
+    '&[aria-invalid="true"]': { borderColor: authColors.errorLine },
+    '&[aria-invalid="true"]:focus': {
+      boxShadow: `0 0 0 3px rgba(181, 90, 90, 0.2)`,
+    },
+    '&[data-found="true"]': { borderColor: authColors.accent },
+  },
+});
+
+const drawCheck = keyframes({
+  from: { strokeDashoffset: 24 },
+  to: { strokeDashoffset: 0 },
+});
+
+export const FieldCheck = style({
+  position: 'absolute',
+  right: toRem(12),
+  top: '50%',
+  width: toRem(18),
+  height: toRem(18),
+  marginTop: toRem(-9),
+  color: authColors.accent,
+  pointerEvents: 'none',
+});
+
+export const FieldCheckPath = style({
+  strokeDasharray: 24,
+  strokeDashoffset: 24,
+  animation: `${drawCheck} 450ms ease-out forwards`,
+  '@media': {
+    '(prefers-reduced-motion: reduce)': { animation: 'none', strokeDashoffset: 0 },
+  },
+});
+
+export const FieldMessage = style({
+  minHeight: toRem(18),
+  fontSize: toRem(12),
+  lineHeight: 1.45,
+  color: authColors.muted,
+  display: 'flex',
+  alignItems: 'center',
+  gap: toRem(6),
+});
+
+export const FieldMessageError = style({ color: authColors.error });
+export const FieldMessageSuccess = style({ color: authColors.accent });
+
+const buttonBase = style({
+  width: '100%',
+  minHeight: toRem(42),
+  padding: `0 ${toRem(16)}`,
+  borderRadius: toRem(8),
+  fontFamily: 'inherit',
+  fontSize: toRem(14),
+  fontWeight: 600,
+  display: 'inline-flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+  gap: toRem(8),
+  cursor: 'pointer',
+  textDecoration: 'none',
+  transition: 'background-color 150ms ease, border-color 150ms ease, opacity 150ms ease',
+  selectors: {
+    '&:focus-visible': focusRing,
+    '&:disabled': { cursor: 'default', opacity: 0.75 },
+  },
+});
+
+export const PrimaryButton = style([
+  buttonBase,
+  {
+    backgroundColor: authColors.accent,
+    color: authColors.onAccent,
+    border: `1px solid ${authColors.accent}`,
+    selectors: {
+      '&:hover:not(:disabled)': { backgroundColor: '#A0DEC7' },
+    },
+  },
+]);
+
+export const SecondaryButton = style([
+  buttonBase,
+  {
+    backgroundColor: 'transparent',
+    color: authColors.text,
+    border: `1px solid ${authColors.secondaryLine}`,
+    selectors: {
+      '&:hover:not(:disabled)': { backgroundColor: 'rgba(232, 239, 236, 0.05)' },
+    },
+  },
+]);
+
+globalStyle(`${AuthCard} a${PrimaryButton}`, { color: authColors.onAccent });
+globalStyle(`${AuthCard} a${SecondaryButton}`, { color: authColors.text });
+
+export const TextButton = style({
+  alignSelf: 'flex-start',
+  padding: `${toRem(2)} ${toRem(4)}`,
+  margin: `0 ${toRem(-4)}`,
+  background: 'none',
+  border: 'none',
+  borderRadius: toRem(4),
+  color: authColors.muted,
+  fontFamily: 'inherit',
+  fontSize: toRem(12),
+  cursor: 'pointer',
+  selectors: {
+    '&:hover': { color: authColors.text },
+    '&:focus-visible': focusRing,
+  },
+});
+
+export const InlineLink = style({
+  padding: 0,
+  background: 'none',
+  border: 'none',
+  borderRadius: toRem(4),
+  color: authColors.accent,
+  fontFamily: 'inherit',
+  fontSize: 'inherit',
+  fontWeight: 600,
+  cursor: 'pointer',
+  selectors: {
+    '&:hover': { textDecoration: 'underline' },
+    '&:focus-visible': focusRing,
+  },
+});
+
+export const Suggestions = style({
+  display: 'flex',
+  flexWrap: 'wrap',
+  gap: toRem(6),
+});
+
+export const Suggestion = style({
+  padding: `${toRem(4)} ${toRem(10)}`,
+  borderRadius: toRem(999),
+  border: `1px solid ${authColors.secondaryLine}`,
+  background: 'transparent',
+  color: authColors.text,
+  fontFamily: 'inherit',
+  fontSize: toRem(12),
+  cursor: 'pointer',
+  selectors: {
+    '&:hover': { borderColor: authColors.accent },
+    '&:focus-visible': focusRing,
+    '&[aria-pressed="true"]': { borderColor: authColors.accent, color: authColors.accent },
+  },
+});
+
+export const ServerBlock = style({
+  display: 'flex',
+  alignItems: 'center',
+  gap: toRem(12),
+  minWidth: 0,
+});
+
+export const ServerInitial = style({
+  width: toRem(36),
+  height: toRem(36),
+  flexShrink: 0,
+  borderRadius: toRem(8),
+  backgroundColor: authColors.badge,
+  color: authColors.onBadge,
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+  fontSize: toRem(15),
+  fontWeight: 600,
+  textTransform: 'uppercase',
+});
+
+export const ServerInitialCompact = style({
+  width: toRem(28),
+  height: toRem(28),
+  fontSize: toRem(13),
+  borderRadius: toRem(6),
+});
+
+export const ServerName = style({
+  fontSize: toRem(14),
+  fontWeight: 600,
+  color: authColors.text,
+  overflow: 'hidden',
+  textOverflow: 'ellipsis',
+  whiteSpace: 'nowrap',
+});
+
+export const ServerAddress = style({
+  fontSize: toRem(12),
+  color: authColors.muted,
+  overflow: 'hidden',
+  textOverflow: 'ellipsis',
+  whiteSpace: 'nowrap',
+});
+
+export const CardNote = style({
+  margin: 0,
+  fontSize: toRem(11),
+  color: authColors.faint,
+  textAlign: 'center',
+});
+
+export const CardDivider = style({
+  height: 1,
+  backgroundColor: authColors.cardLine,
+  border: 'none',
+  margin: 0,
+});
+
+// ---- Step transitions -----------------------------------------------------
+
+const stepOut = keyframes({
+  from: { opacity: 1, transform: 'translateY(0)' },
+  to: { opacity: 0, transform: 'translateY(-8px)' },
+});
+const stepIn = keyframes({
+  from: { opacity: 0, transform: 'translateY(8px)' },
+  to: { opacity: 1, transform: 'translateY(0)' },
+});
+
+export const StepExit = style({
+  animation: `${stepOut} 200ms ease-in forwards`,
+  pointerEvents: 'none',
+});
+export const StepEnter = style({
+  animation: `${stepIn} 250ms ease-out both`,
+});
+
+export const VisuallyHidden = style({
+  position: 'absolute',
+  width: 1,
+  height: 1,
+  padding: 0,
+  margin: -1,
+  overflow: 'hidden',
+  clip: 'rect(0, 0, 0, 0)',
+  whiteSpace: 'nowrap',
+  border: 0,
 });
