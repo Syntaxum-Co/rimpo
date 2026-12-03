@@ -16,7 +16,7 @@ import { useSpaceEntries } from '../hooks/useSpaceGraph';
 import * as css from './conversations.css';
 
 type PhoneAvatarProps = {
-  size: 32 | 48;
+  size: 32 | 36 | 48;
   shape: keyof typeof css.avatarShape;
   children: ReactNode;
 };

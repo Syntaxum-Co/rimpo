@@ -1,12 +1,9 @@
-import React, { PointerEvent, ReactNode, useEffect, useRef } from 'react';
+import React, { PointerEvent, ReactNode } from 'react';
 import classNames from 'classnames';
 import { haptic } from '../../../../plugins/android/ui';
+import { useLongPress } from '../../../../hooks/useLongPress';
 import { useRipple } from './ripple';
 import * as css from './chrome.css';
-
-const LONG_PRESS_MS = 500;
-// A finger that moves further than this is scrolling, not pressing.
-const MOVE_TOLERANCE_PX = 10;
 
 type ListRowProps = {
   leading?: ReactNode;
@@ -30,46 +27,18 @@ export function ListRow({
   height = 72,
 }: ListRowProps) {
   const { ref, onPointerDown: ripple } = useRipple<HTMLButtonElement>();
-  const timer = useRef<number>();
-  const start = useRef<{ x: number; y: number }>();
-  const suppressClick = useRef(false);
-
-  const cancelPress = () => {
-    window.clearTimeout(timer.current);
-    timer.current = undefined;
-    start.current = undefined;
-  };
-
-  useEffect(() => {
-    const pending = timer;
-    return () => window.clearTimeout(pending.current);
-  }, []);
+  const longPress = useLongPress<HTMLButtonElement>(
+    onLongPress
+      ? () => {
+          haptic('tick');
+          onLongPress();
+        }
+      : undefined
+  );
 
   const handlePointerDown = (event: PointerEvent<HTMLButtonElement>) => {
     ripple(event);
-    suppressClick.current = false;
-    if (!onLongPress || event.button !== 0) return;
-    start.current = { x: event.clientX, y: event.clientY };
-    timer.current = window.setTimeout(() => {
-      timer.current = undefined;
-      suppressClick.current = true;
-      haptic('tick');
-      onLongPress();
-    }, LONG_PRESS_MS);
-  };
-
-  const handlePointerMove = (event: PointerEvent<HTMLButtonElement>) => {
-    if (!start.current) return;
-    const moved = Math.hypot(event.clientX - start.current.x, event.clientY - start.current.y);
-    if (moved > MOVE_TOLERANCE_PX) cancelPress();
-  };
-
-  const handleClick = () => {
-    if (suppressClick.current) {
-      suppressClick.current = false;
-      return;
-    }
-    onClick?.();
+    longPress.onPointerDown(event);
   };
 
   const content = (
@@ -96,14 +65,9 @@ export function ListRow({
       ref={ref}
       type="button"
       className={classNames(className, css.rippleHost)}
+      {...longPress}
       onPointerDown={handlePointerDown}
-      onPointerMove={handlePointerMove}
-      onPointerUp={cancelPress}
-      onPointerCancel={cancelPress}
-      onPointerLeave={cancelPress}
-      // The WebView opens a context menu on long-press; the row handles it instead.
-      onContextMenu={onLongPress ? (event) => event.preventDefault() : undefined}
-      onClick={handleClick}
+      onClick={onClick}
     >
       {content}
     </button>

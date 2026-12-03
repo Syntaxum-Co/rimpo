@@ -6,8 +6,8 @@ export const useFilePicker = <M extends boolean | undefined = undefined>(
   multiple?: M
 ) =>
   useCallback(
-    async (accept: string) => {
-      const file = await selectFile(accept, multiple);
+    async (accept: string, capture?: 'user' | 'environment') => {
+      const file = await selectFile(accept, multiple, capture);
       if (!file) return;
       onSelect(file);
     },

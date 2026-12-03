@@ -26,6 +26,42 @@ import { buildAgentMessage, MAX_AGENT_PROMPT_LENGTH, RoomAgent } from './agentEv
 
 import { PROVIDER_NAMES } from './providers';
 
+/**
+ * Posts an agent request in the room. Rejects when the room is encrypted or either side has
+ * left; the Gateway still decides whether the request is authorized.
+ */
+export const sendAgentRequest = async (
+  room: Room,
+  agent: RoomAgent,
+  prompt: string
+): Promise<void> => {
+  if (
+    getStateEvent(room, StateEvent.RoomEncryption) ||
+    room.getMyMembership() !== Membership.Join ||
+    room.getMember(agent.matrixUserId)?.membership !== Membership.Join
+  ) {
+    throw new Error('Agent request not possible in this room');
+  }
+  await room.client.sendMessage(
+    room.roomId,
+    buildAgentMessage(agent.matrixUserId, prompt, agent.provider ?? 'openrouter')
+  );
+};
+
+/** The room's agents that are joined and can be called here (none in encrypted rooms). */
+export const useCallableRoomAgents = (room: Room, agents: RoomAgent[]): RoomAgent[] => {
+  const encryption = useStateEvent(room, StateEvent.RoomEncryption);
+  const members = useRoomMembers(room.client, room.roomId);
+  if (encryption) return [];
+  return agents.filter(
+    ({ matrixUserId }) =>
+      matrixUserId !== room.client.getUserId() &&
+      members.some(
+        (member) => member.userId === matrixUserId && member.membership === Membership.Join
+      )
+  );
+};
+
 type AgentRequestProps = {
   room: Room;
   agents: RoomAgent[];
@@ -46,22 +82,11 @@ function AgentRequest({ room, agents, onClose }: AgentRequestProps) {
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!agent || inFlight.current || !prompt.trim()) return;
-    if (
-      getStateEvent(room, StateEvent.RoomEncryption) ||
-      room.getMyMembership() !== Membership.Join ||
-      room.getMember(agent.matrixUserId)?.membership !== Membership.Join
-    ) {
-      setError(true);
-      return;
-    }
     inFlight.current = true;
     setSending(true);
     setError(false);
     try {
-      await room.client.sendMessage(
-        room.roomId,
-        buildAgentMessage(agent.matrixUserId, prompt, provider)
-      );
+      await sendAgentRequest(room, agent, prompt);
       if (alive()) onClose();
     } catch {
       if (alive()) setError(true);
@@ -159,16 +184,8 @@ function AgentRequest({ room, agents, onClose }: AgentRequestProps) {
 
 function ConfiguredRoomAgents({ room, agents }: { room: Room; agents: RoomAgent[] }) {
   const [open, setOpen] = useState(false);
-  const encryption = useStateEvent(room, StateEvent.RoomEncryption);
-  const members = useRoomMembers(room.client, room.roomId);
-  const available = agents.filter(
-    ({ matrixUserId }) =>
-      matrixUserId !== room.client.getUserId() &&
-      members.some(
-        (member) => member.userId === matrixUserId && member.membership === Membership.Join
-      )
-  );
-  if (encryption || available.length === 0) return null;
+  const available = useCallableRoomAgents(room, agents);
+  if (available.length === 0) return null;
 
   return (
     <>

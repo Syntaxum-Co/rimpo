@@ -2,6 +2,7 @@
 import React, {
   Dispatch,
   MouseEventHandler,
+  ReactNode,
   RefObject,
   SetStateAction,
   useCallback,
@@ -100,6 +101,7 @@ import { markAsRead } from '../../utils/notifications';
 import { useDebounce } from '../../hooks/useDebounce';
 import { getResizeObserverEntry, useResizeObserver } from '../../hooks/useResizeObserver';
 import * as css from './RoomTimeline.css';
+import { haptic } from '../../plugins/android/ui';
 import { inSameDay, minuteDifference, timeDayMonthYear, today, yesterday } from '../../utils/time';
 import { createMentionElement, isEmptyEditor, moveCursor } from '../../components/editor';
 import { roomIdToReplyDraftAtomFamily } from '../../state/room/roomInputDrafts';
@@ -229,12 +231,39 @@ export const getEventIdAbsoluteIndex = (
   return baseIndex + eventIndex;
 };
 
+/** What the phone message actions sheet gets from the timeline. */
+export type PhoneMessageActionsProps = {
+  room: Room;
+  /**
+   * The message the sheet acts on; the sheet is open while set. The event object, not its ID:
+   * a local echo's ID changes when the server confirms it.
+   */
+  mEvent?: MatrixEvent;
+  onClose: () => void;
+  canRedact: boolean;
+  canDeleteOwn: boolean;
+  canSendReaction: boolean;
+  canPinEvent: boolean;
+  onReply: (eventId: string) => void;
+  onEdit: (eventId: string) => void;
+  onReactionToggle: (eventId: string, key: string, shortcode?: string) => void;
+};
+
+/** Phones: rows styled for touch, and long-press actions in a sheet instead of hover menus. */
+export type RoomTimelinePhone = {
+  renderMessageActions: (props: PhoneMessageActionsProps) => ReactNode;
+};
+
 type RoomTimelineProps = {
   room: Room;
   eventId?: string;
   roomInputRef: RefObject<HTMLElement>;
   editor: Editor;
+  phone?: RoomTimelinePhone;
 };
+
+// Phones collapse consecutive messages from one sender within five minutes (desktop: two).
+const PHONE_COLLAPSE_MINUTES = 5;
 
 const PAGINATION_LIMIT = 80;
 
@@ -436,11 +465,24 @@ const getRoomUnreadInfo = (room: Room, scrollTo = false) => {
   };
 };
 
-export function RoomTimeline({ room, eventId, roomInputRef, editor }: RoomTimelineProps) {
+export function RoomTimeline({ room, eventId, roomInputRef, editor, phone }: RoomTimelineProps) {
   const mx = useMatrixClient();
   const useAuthentication = useMediaAuthentication();
   const [hideActivity] = useSetting(settingsAtom, 'hideActivity');
-  const [messageLayout] = useSetting(settingsAtom, 'messageLayout');
+  const [layoutSetting] = useSetting(settingsAtom, 'messageLayout');
+  // Phones always use Slack-style rows.
+  const messageLayout = phone ? MessageLayout.Modern : layoutSetting;
+  const [phoneActionsEvent, setPhoneActionsEvent] = useState<MatrixEvent>();
+  const openPhoneActions = useCallback(
+    (id: string) => {
+      const target = room.findEventById(id);
+      if (!target) return;
+      haptic('tick');
+      setPhoneActionsEvent(target);
+    },
+    [room]
+  );
+  const closePhoneActions = useCallback(() => setPhoneActionsEvent(undefined), []);
   const [messageSpacing] = useSetting(settingsAtom, 'messageSpacing');
   const [legacyUsernameColor] = useSetting(settingsAtom, 'legacyUsernameColor');
   const direct = useIsDirectRoom();
@@ -712,6 +754,21 @@ export function RoomTimeline({ room, eventId, roomInputRef, editor }: RoomTimeli
     useCallback(() => roomInputRef.current, [roomInputRef])
   );
 
+  // Phones: the keyboard shrinks the timeline from below; keep the latest message in view.
+  const isPhone = !!phone;
+  useEffect(() => {
+    const scrollElement = isPhone ? getScrollElement() : null;
+    if (!scrollElement) return undefined;
+    let height = scrollElement.clientHeight;
+    const observer = new ResizeObserver(() => {
+      if (scrollElement.clientHeight === height) return;
+      height = scrollElement.clientHeight;
+      if (atBottomRef.current) scrollToBottom(scrollElement);
+    });
+    observer.observe(scrollElement);
+    return () => observer.disconnect();
+  }, [isPhone, getScrollElement]);
+
   const tryAutoMarkAsRead = useCallback(() => {
     const readUptoEventId = readUptoEventIdRef.current;
     if (!readUptoEventId) {
@@ -957,13 +1014,8 @@ export function RoomTimeline({ room, eventId, roomInputRef, editor }: RoomTimeli
     [mx, room, editor]
   );
 
-  const handleReplyClick: MouseEventHandler<HTMLButtonElement> = useCallback(
-    (evt, startThread = false) => {
-      const replyId = evt.currentTarget.getAttribute('data-event-id');
-      if (!replyId) {
-        console.warn('Button should have "data-event-id" attribute!');
-        return;
-      }
+  const replyTo = useCallback(
+    (replyId: string, startThread = false) => {
       const replyEvt = room.findEventById(replyId);
       if (!replyEvt) return;
       const editedReply = getEditedEvent(replyId, replyEvt, room.getUnfilteredTimelineSet());
@@ -985,6 +1037,18 @@ export function RoomTimeline({ room, eventId, roomInputRef, editor }: RoomTimeli
       }
     },
     [room, setReplyDraft, editor]
+  );
+
+  const handleReplyClick: MouseEventHandler<HTMLButtonElement> = useCallback(
+    (evt, startThread = false) => {
+      const replyId = evt.currentTarget.getAttribute('data-event-id');
+      if (!replyId) {
+        console.warn('Button should have "data-event-id" attribute!');
+        return;
+      }
+      replyTo(replyId, startThread);
+    },
+    [replyTo]
   );
 
   const handleReactionToggle = useCallback(
@@ -1063,7 +1127,13 @@ export function RoomTimeline({ room, eventId, roomInputRef, editor }: RoomTimeli
               }
               iconSrc={Icons.Code}
               content={
-                <Box grow="Yes" direction="Column" gap="100" alignItems="Start">
+                <Box
+                  className={phone ? css.PhoneAgentCard : undefined}
+                  grow="Yes"
+                  direction="Column"
+                  gap="100"
+                  alignItems="Start"
+                >
                   <Box gap="200" alignItems="Center" wrap="Wrap">
                     <Badge as="span" size="300" variant="Primary" fill="Soft">
                       <Text size="L400">AI</Text>
@@ -1128,6 +1198,8 @@ export function RoomTimeline({ room, eventId, roomInputRef, editor }: RoomTimeli
             onUserClick={handleUserClick}
             onUsernameClick={handleUsernameClick}
             onReplyClick={handleReplyClick}
+            onPhoneActions={phone ? openPhoneActions : undefined}
+            phoneSelected={phone ? phoneActionsEvent === mEvent : undefined}
             onReactionToggle={handleReactionToggle}
             onEditId={handleEdit}
             reply={
@@ -1210,6 +1282,8 @@ export function RoomTimeline({ room, eventId, roomInputRef, editor }: RoomTimeli
             onUserClick={handleUserClick}
             onUsernameClick={handleUsernameClick}
             onReplyClick={handleReplyClick}
+            onPhoneActions={phone ? openPhoneActions : undefined}
+            phoneSelected={phone ? phoneActionsEvent === mEvent : undefined}
             onReactionToggle={handleReactionToggle}
             onEditId={handleEdit}
             reply={
@@ -1328,6 +1402,8 @@ export function RoomTimeline({ room, eventId, roomInputRef, editor }: RoomTimeli
             onUserClick={handleUserClick}
             onUsernameClick={handleUsernameClick}
             onReplyClick={handleReplyClick}
+            onPhoneActions={phone ? openPhoneActions : undefined}
+            phoneSelected={phone ? phoneActionsEvent === mEvent : undefined}
             onReactionToggle={handleReactionToggle}
             reactions={
               reactionRelations && (
@@ -1726,7 +1802,7 @@ export function RoomTimeline({ room, eventId, roomInputRef, editor }: RoomTimeli
       prevEvent !== undefined &&
       prevEvent.getSender() === eventSender &&
       prevEvent.getType() === mEvent.getType() &&
-      minuteDifference(prevEvent.getTs(), mEvent.getTs()) < 2;
+      minuteDifference(prevEvent.getTs(), mEvent.getTs()) < (phone ? PHONE_COLLAPSE_MINUTES : 2);
 
     const eventJSX = reactionOrEditEvent(mEvent)
       ? null
@@ -1787,7 +1863,23 @@ export function RoomTimeline({ room, eventId, roomInputRef, editor }: RoomTimeli
   };
 
   return (
-    <Box grow="Yes" style={{ position: 'relative' }}>
+    <Box
+      grow="Yes"
+      className={phone ? css.PhoneTimeline : undefined}
+      style={{ position: 'relative' }}
+    >
+      {phone?.renderMessageActions({
+        room,
+        mEvent: phoneActionsEvent,
+        onClose: closePhoneActions,
+        canRedact,
+        canDeleteOwn,
+        canSendReaction,
+        canPinEvent,
+        onReply: replyTo,
+        onEdit: handleEdit,
+        onReactionToggle: handleReactionToggle,
+      })}
       {unreadInfo?.readUptoEventId && !unreadInfo?.inLiveTimeline && (
         <TimelineFloat position="Top">
           <Chip

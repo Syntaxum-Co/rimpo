@@ -28,11 +28,13 @@ type BottomSheetProps = {
   open: boolean;
   onClose: () => void;
   title?: string;
+  /** Accessible name when the sheet shows no title. */
+  label?: string;
   children: ReactNode;
 };
 
 /** Modal sheet: slides up over a scrim; closes by drag, scrim tap, Escape or back. */
-export function BottomSheet({ open, onClose, title, children }: BottomSheetProps) {
+export function BottomSheet({ open, onClose, title, label, children }: BottomSheetProps) {
   const [mounted, setMounted] = useState(open);
   const [shown, setShown] = useState(false);
   const panelRef = useRef<HTMLDivElement>(null);
@@ -151,7 +153,7 @@ export function BottomSheet({ open, onClose, title, children }: BottomSheetProps
         ref={panelRef}
         role="dialog"
         aria-modal="true"
-        aria-label={title}
+        aria-label={title ?? label}
         tabIndex={-1}
         className={css.sheetPanel}
       >

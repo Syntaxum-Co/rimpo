@@ -1,4 +1,4 @@
-import React, { useCallback, useRef } from 'react';
+import React, { ReactNode, useCallback, useRef } from 'react';
 import { Box, Text, config } from 'folds';
 import { EventType } from 'matrix-js-sdk';
 import { ReactEditor } from 'slate-react';
@@ -10,10 +10,11 @@ import { usePowerLevelsContext } from '../../hooks/usePowerLevels';
 import { useMatrixClient } from '../../hooks/useMatrixClient';
 import { useEditor } from '../../components/editor';
 import { RoomInputPlaceholder } from './RoomInputPlaceholder';
-import { RoomTimeline } from './RoomTimeline';
+import { RoomTimeline, RoomTimelinePhone } from './RoomTimeline';
 import { RoomViewTyping } from './RoomViewTyping';
 import { RoomTombstone } from './RoomTombstone';
-import { RoomInput } from './RoomInput';
+import { PhoneComposerOptions, RoomInput } from './RoomInput';
+import * as inputCss from './RoomInput.css';
 import { RoomViewFollowing, RoomViewFollowingPlaceholder } from './RoomViewFollowing';
 import { Page } from '../../components/page';
 import { useKeyDown } from '../../hooks/useKeyDown';
@@ -55,7 +56,15 @@ const shouldFocusMessageField = (evt: KeyboardEvent): boolean => {
   return true;
 };
 
-export function RoomView({ eventId }: { eventId?: string }) {
+/** Phones: the phone room screen's header, timeline and composer variants. */
+export type RoomViewPhone = {
+  /** Rendered above the timeline, inside the room's agent directory. */
+  header: ReactNode;
+  timeline: RoomTimelinePhone;
+  composer: PhoneComposerOptions;
+};
+
+export function RoomView({ eventId, phone }: { eventId?: string; phone?: RoomViewPhone }) {
   const roomInputRef = useRef<HTMLDivElement>(null);
   const roomViewRef = useRef<HTMLDivElement>(null);
 
@@ -91,8 +100,39 @@ export function RoomView({ eventId }: { eventId?: string }) {
     )
   );
 
+  const composerJSX = tombstoneEvent ? (
+    <RoomTombstone
+      roomId={roomId}
+      body={tombstoneEvent.getContent().body}
+      replacementRoomId={tombstoneEvent.getContent().replacement_room}
+    />
+  ) : (
+    <>
+      {canMessage && (
+        <RoomInput
+          room={room}
+          editor={editor}
+          roomId={roomId}
+          fileDropContainerRef={roomViewRef}
+          ref={roomInputRef}
+          phone={phone?.composer}
+        />
+      )}
+      {!canMessage && (
+        <RoomInputPlaceholder
+          style={{ padding: config.space.S200 }}
+          alignItems="Center"
+          justifyContent="Center"
+        >
+          <Text align="Center">You do not have permission to post in this room</Text>
+        </RoomInputPlaceholder>
+      )}
+    </>
+  );
+
   return (
     <RoomAgentDirectory key={roomId} room={room}>
+      {phone?.header}
       <Page ref={roomViewRef}>
         <Box grow="Yes" direction="Column">
           <RoomTimeline
@@ -101,42 +141,18 @@ export function RoomView({ eventId }: { eventId?: string }) {
             eventId={eventId}
             roomInputRef={roomInputRef}
             editor={editor}
+            phone={phone?.timeline}
           />
           <RoomViewTyping room={room} />
         </Box>
-        <Box shrink="No" direction="Column">
-          <div style={{ padding: `0 ${config.space.S400}` }}>
-            {tombstoneEvent ? (
-              <RoomTombstone
-                roomId={roomId}
-                body={tombstoneEvent.getContent().body}
-                replacementRoomId={tombstoneEvent.getContent().replacement_room}
-              />
-            ) : (
-              <>
-                {canMessage && (
-                  <RoomInput
-                    room={room}
-                    editor={editor}
-                    roomId={roomId}
-                    fileDropContainerRef={roomViewRef}
-                    ref={roomInputRef}
-                  />
-                )}
-                {!canMessage && (
-                  <RoomInputPlaceholder
-                    style={{ padding: config.space.S200 }}
-                    alignItems="Center"
-                    justifyContent="Center"
-                  >
-                    <Text align="Center">You do not have permission to post in this room</Text>
-                  </RoomInputPlaceholder>
-                )}
-              </>
-            )}
-          </div>
-          {hideActivity ? <RoomViewFollowingPlaceholder /> : <RoomViewFollowing room={room} />}
-        </Box>
+        {phone ? (
+          <div className={inputCss.PhoneComposerDock}>{composerJSX}</div>
+        ) : (
+          <Box shrink="No" direction="Column">
+            <div style={{ padding: `0 ${config.space.S400}` }}>{composerJSX}</div>
+            {hideActivity ? <RoomViewFollowingPlaceholder /> : <RoomViewFollowing room={room} />}
+          </Box>
+        )}
       </Page>
     </RoomAgentDirectory>
   );

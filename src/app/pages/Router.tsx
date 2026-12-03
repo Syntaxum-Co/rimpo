@@ -26,6 +26,7 @@ import {
   _JOIN_PATH,
   _LOBBY_PATH,
   _NOTIFICATIONS_PATH,
+  _ROOM_INFO_PATH,
   _ROOM_PATH,
   _SEARCH_PATH,
   _SERVER_PATH,
@@ -79,6 +80,8 @@ import { AgentsTab } from './client/phone/agents/AgentsTab';
 import { Conversations } from './client/phone/conversations/Conversations';
 import { SettingsScreen } from './client/phone/settings/SettingsScreen';
 import { ProtectDevice } from './client/phone/verify/ProtectDevice';
+import { PhoneRoom } from './client/phone/room/PhoneRoom';
+import { RoomInfo } from './client/phone/room/RoomInfo';
 
 export const createRouter = (clientConfig: ClientConfig, screenSize: ScreenSize) => {
   const { hashRouter } = clientConfig;
@@ -185,12 +188,20 @@ export const createRouter = (clientConfig: ClientConfig, screenSize: ScreenSize)
           <Route path={_CREATE_PATH} element={<HomeCreateRoom />} />
           <Route path={_JOIN_PATH} element={<p>join</p>} />
           <Route path={_SEARCH_PATH} element={<HomeSearch />} />
+          {mobile && (
+            <Route
+              path={_ROOM_INFO_PATH}
+              element={
+                <HomeRouteRoomProvider>
+                  <RoomInfo />
+                </HomeRouteRoomProvider>
+              }
+            />
+          )}
           <Route
             path={_ROOM_PATH}
             element={
-              <HomeRouteRoomProvider>
-                <Room />
-              </HomeRouteRoomProvider>
+              <HomeRouteRoomProvider>{mobile ? <PhoneRoom /> : <Room />}</HomeRouteRoomProvider>
             }
           />
         </Route>
@@ -210,12 +221,20 @@ export const createRouter = (clientConfig: ClientConfig, screenSize: ScreenSize)
         >
           {mobile ? null : <Route index element={<WelcomePage />} />}
           <Route path={_CREATE_PATH} element={<DirectCreate />} />
+          {mobile && (
+            <Route
+              path={_ROOM_INFO_PATH}
+              element={
+                <DirectRouteRoomProvider>
+                  <RoomInfo />
+                </DirectRouteRoomProvider>
+              }
+            />
+          )}
           <Route
             path={_ROOM_PATH}
             element={
-              <DirectRouteRoomProvider>
-                <Room />
-              </DirectRouteRoomProvider>
+              <DirectRouteRoomProvider>{mobile ? <PhoneRoom /> : <Room />}</DirectRouteRoomProvider>
             }
           />
         </Route>
@@ -251,12 +270,20 @@ export const createRouter = (clientConfig: ClientConfig, screenSize: ScreenSize)
           )}
           <Route path={_LOBBY_PATH} element={<Lobby />} />
           <Route path={_SEARCH_PATH} element={<SpaceSearch />} />
+          {mobile && (
+            <Route
+              path={_ROOM_INFO_PATH}
+              element={
+                <SpaceRouteRoomProvider>
+                  <RoomInfo />
+                </SpaceRouteRoomProvider>
+              }
+            />
+          )}
           <Route
             path={_ROOM_PATH}
             element={
-              <SpaceRouteRoomProvider>
-                <Room />
-              </SpaceRouteRoomProvider>
+              <SpaceRouteRoomProvider>{mobile ? <PhoneRoom /> : <Room />}</SpaceRouteRoomProvider>
             }
           />
         </Route>

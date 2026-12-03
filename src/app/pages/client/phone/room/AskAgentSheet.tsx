@@ -1,0 +1,112 @@
+import React, { FormEvent, useEffect, useId, useState } from 'react';
+import { Icon } from 'folds';
+import { Room } from 'matrix-js-sdk';
+import { Icons } from '../../../../icons';
+import { RoomAgent, MAX_AGENT_PROMPT_LENGTH } from '../../../../features/agents/agentEvents';
+import { sendAgentRequest } from '../../../../features/agents/RoomAgentControl';
+import { PROVIDER_NAMES } from '../../../../features/agents/providers';
+import { haptic } from '../../../../plugins/android/ui';
+import { BottomSheet, ListRow } from '../chrome';
+import * as listCss from '../conversations/conversations.css';
+import * as css from './room.css';
+
+type AskAgentSheetProps = {
+  room: Room;
+  agents: RoomAgent[];
+  open: boolean;
+  onClose: () => void;
+};
+
+/** Phone face of Cinny's agent request: pick an agent, write the request, post it in the room. */
+export function AskAgentSheet({ room, agents, open, onClose }: AskAgentSheetProps) {
+  const [selected, setSelected] = useState(agents[0]?.matrixUserId);
+  const fieldId = useId();
+  const [prompt, setPrompt] = useState('');
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState(false);
+  const agent = agents.find(({ matrixUserId }) => matrixUserId === selected) ?? agents[0];
+  const provider = agent?.provider ?? 'openrouter';
+
+  useEffect(() => {
+    if (!open) return;
+    setError(false);
+    setSending(false);
+  }, [open]);
+
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!agent || sending || !prompt.trim()) return;
+    setSending(true);
+    setError(false);
+    try {
+      await sendAgentRequest(room, agent, prompt);
+      haptic('confirm');
+      setPrompt('');
+      onClose();
+    } catch {
+      setError(true);
+    } finally {
+      setSending(false);
+    }
+  };
+
+  return (
+    <BottomSheet open={open} onClose={onClose} title="Ask an agent">
+      {agents.length === 1 && (
+        <ListRow height={56} title={agents[0].name} subtitle={agents[0].matrixUserId} />
+      )}
+      {agents.length > 1 &&
+        agents.map(({ matrixUserId, name }) => (
+          <ListRow
+            key={matrixUserId}
+            height={56}
+            title={name}
+            subtitle={matrixUserId}
+            trailing={
+              matrixUserId === agent?.matrixUserId ? (
+                <span role="img" aria-label="Selected" className={listCss.check}>
+                  <Icon src={Icons.Check} size="200" />
+                </span>
+              ) : undefined
+            }
+            onClick={() => {
+              haptic('tick');
+              setSelected(matrixUserId);
+            }}
+          />
+        ))}
+      <form className={listCss.form} onSubmit={submit}>
+        <div className={listCss.field}>
+          <span id={fieldId} className={listCss.fieldLabel}>
+            Request
+          </span>
+          <textarea
+            aria-labelledby={fieldId}
+            className={css.textArea}
+            value={prompt}
+            maxLength={MAX_AGENT_PROMPT_LENGTH}
+            disabled={sending}
+            onChange={(event) => setPrompt(event.currentTarget.value)}
+          />
+        </div>
+        <span className={css.note}>
+          This request is posted in this room. If authorized, the Gateway sends your text and the
+          agent’s instructions to {PROVIDER_NAMES[provider]}
+          {provider === 'openrouter' ? ' and the selected model provider' : ''}.
+        </span>
+        {error && (
+          <span role="alert" className={listCss.error}>
+            Couldn’t send the request. Check the room and try again.
+          </span>
+        )}
+        <button
+          type="submit"
+          className={`${listCss.fullButton} ${css.submit}`}
+          disabled={!agent || !prompt.trim() || sending}
+        >
+          {sending ? 'Sending…' : `Send to ${PROVIDER_NAMES[provider]}`}
+        </button>
+      </form>
+    </BottomSheet>
+  );
+}

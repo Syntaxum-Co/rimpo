@@ -1,0 +1,153 @@
+import React, { useCallback, useState } from 'react';
+import { useAtomValue } from 'jotai';
+import { useNavigate } from 'react-router-dom';
+import { Icons } from '../../../../icons';
+import { useMatrixClient } from '../../../../hooks/useMatrixClient';
+import { useMediaAuthentication } from '../../../../hooks/useMediaAuthentication';
+import { useIsDirectRoom, useRoom } from '../../../../hooks/useRoom';
+import { useRoomName } from '../../../../hooks/useRoomMeta';
+import { useRoomMembers } from '../../../../hooks/useRoomMembers';
+import { useSpaceOptionally } from '../../../../hooks/useSpace';
+import { Presence, useUserPresence } from '../../../../hooks/useUserPresence';
+import { roomToParentsAtom } from '../../../../state/room/roomToParents';
+import { getCanonicalAliasOrRoomId } from '../../../../utils/matrix';
+import { getDirectRoomAvatarUrl, getRoomAvatarUrl } from '../../../../utils/room';
+import { nameInitials } from '../../../../utils/common';
+import { RoomAvatar } from '../../../../components/room-avatar';
+import { RoomPinMenu } from '../../../../features/room/room-pin-menu';
+import { useRoomAgentDirectory } from '../../../../features/agents/RoomAgentDirectory';
+import { useCallableRoomAgents } from '../../../../features/agents/RoomAgentControl';
+import { getHomeSearchPath, getSpaceSearchPath, withSearchParam } from '../../../pathUtils';
+import { _SearchPathSearchParams } from '../../../paths';
+import { BottomSheet, TopAppBar, TopAppBarAction } from '../chrome';
+import { ActionRow } from '../conversations/RoomActionsSheet';
+import { PhoneAvatar } from '../conversations/SpaceSwitcherSheet';
+import { RoomNotificationsSheet } from './RoomNotificationsSheet';
+import { AskAgentSheet } from './AskAgentSheet';
+import * as css from './room.css';
+
+type Sheet = 'menu' | 'pinned' | 'notifications' | 'agents';
+
+/** "N members · Space" for rooms; "Online" for a direct chat partner who is online. */
+const useSubtitle = (): string | undefined => {
+  const mx = useMatrixClient();
+  const room = useRoom();
+  const direct = useIsDirectRoom();
+  const members = useRoomMembers(mx, room.roomId);
+  const space = useSpaceOptionally();
+  const roomToParents = useAtomValue(roomToParentsAtom);
+  const presence = useUserPresence(direct ? room.guessDMUserId() : '');
+  if (direct) return presence?.presence === Presence.Online ? 'Online' : undefined;
+  const joined = members.filter((member) => member.membership === 'join').length;
+  const count = `${joined} ${joined === 1 ? 'member' : 'members'}`;
+  const parentId = space?.roomId ?? Array.from(roomToParents.get(room.roomId) ?? [])[0];
+  const spaceName = parentId ? mx.getRoom(parentId)?.name : undefined;
+  return spaceName ? `${count} · ${spaceName}` : count;
+};
+
+/** The room's top app bar, with its overflow menu and the sheets it opens. */
+export function PhoneRoomHeader({
+  onBack,
+  onRoomInfo,
+}: {
+  onBack: () => void;
+  /** Opens Room info in place of the current history entry (the menu sheet's). */
+  onRoomInfo: () => void;
+}) {
+  const mx = useMatrixClient();
+  const navigate = useNavigate();
+  const authenticated = useMediaAuthentication();
+  const room = useRoom();
+  const direct = useIsDirectRoom();
+  const name = useRoomName(room);
+  const space = useSpaceOptionally();
+  const subtitle = useSubtitle();
+  const agents = useCallableRoomAgents(room, useRoomAgentDirectory());
+  const [sheet, setSheet] = useState<Sheet>();
+  const closeSheet = useCallback(() => setSheet(undefined), []);
+
+  const avatarSrc = direct
+    ? getDirectRoomAvatarUrl(mx, room, 96, authenticated)
+    : getRoomAvatarUrl(mx, room, 96, authenticated);
+
+  // Screens opened from a sheet replace the sheet's back entry, so back skips it.
+  const handleSearch = () => {
+    const searchParams: _SearchPathSearchParams = { rooms: room.roomId };
+    const path = space
+      ? getSpaceSearchPath(getCanonicalAliasOrRoomId(mx, space.roomId))
+      : getHomeSearchPath();
+    setSheet(undefined);
+    navigate(withSearchParam(path, searchParams), { replace: true });
+  };
+
+  const handleRoomInfo = () => {
+    setSheet(undefined);
+    onRoomInfo();
+  };
+
+  return (
+    <>
+      <TopAppBar
+        onBack={onBack}
+        leading={
+          <PhoneAvatar size={36} shape={direct ? 'circle' : 'square'}>
+            <RoomAvatar
+              roomId={room.roomId}
+              src={avatarSrc}
+              renderFallback={() => nameInitials(name)}
+            />
+          </PhoneAvatar>
+        }
+        title={
+          <>
+            {!direct && (
+              <span className={css.hash} aria-hidden>
+                #
+              </span>
+            )}
+            {name}
+          </>
+        }
+        subtitle={subtitle}
+        actions={
+          <>
+            {agents.length > 0 && (
+              <TopAppBarAction
+                icon={Icons.Sparkles}
+                label="Ask an agent"
+                onClick={() => setSheet('agents')}
+              />
+            )}
+            <TopAppBarAction
+              icon={Icons.EllipsisVertical}
+              label="More options"
+              onClick={() => setSheet('menu')}
+            />
+          </>
+        }
+      />
+      <BottomSheet open={sheet === 'menu'} onClose={closeSheet} title={name}>
+        <ActionRow icon={Icons.Search} label="Search in room" onClick={handleSearch} />
+        {/* One sheet hands over to the other; both back entries unwind together later. */}
+        <ActionRow icon={Icons.Pin} label="Pinned messages" onClick={() => setSheet('pinned')} />
+        <ActionRow
+          icon={Icons.Bell}
+          label="Notifications"
+          onClick={() => setSheet('notifications')}
+        />
+        <ActionRow icon={Icons.Info} label="Room info" onClick={handleRoomInfo} />
+      </BottomSheet>
+      <BottomSheet open={sheet === 'pinned'} onClose={closeSheet} label="Pinned messages">
+        <RoomPinMenu room={room} requestClose={closeSheet} />
+      </BottomSheet>
+      <RoomNotificationsSheet
+        roomId={room.roomId}
+        open={sheet === 'notifications'}
+        onClose={closeSheet}
+      />
+      {agents.length > 0 && (
+        <AskAgentSheet room={room} agents={agents} open={sheet === 'agents'} onClose={closeSheet} />
+      )}
+    </>
+  );
+}

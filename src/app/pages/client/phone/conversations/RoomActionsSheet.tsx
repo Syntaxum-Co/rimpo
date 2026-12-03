@@ -18,7 +18,8 @@ import * as css from './conversations.css';
 
 const FAVORITE_TAG = 'm.favourite';
 
-function ActionRow({
+/** A 56 dp sheet action with a leading icon; `critical` colors it as destructive. */
+export function ActionRow({
   icon,
   label,
   critical,

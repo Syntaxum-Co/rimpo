@@ -74,6 +74,7 @@ import { MemberPowerTag, StateEvent } from '../../../../types/matrix/room';
 import { PowerIcon } from '../../../components/power';
 import colorMXID from '../../../../util/colorMXID';
 import { getPowerTagIconSrc } from '../../../hooks/useMemberPowerTag';
+import { useLongPress } from '../../../hooks/useLongPress';
 
 export type ReactionHandler = (keyOrMxc: string, shortcode: string) => void;
 
@@ -675,6 +676,13 @@ export type MessageProps = {
   legacyUsernameColor?: boolean;
   hour24Clock: boolean;
   dateFormatString: string;
+  /**
+   * Phones: long-press (or the context menu) opens the actions sheet instead of the hover
+   * toolbar and the menu, which are not rendered.
+   */
+  onPhoneActions?: (eventId: string) => void;
+  /** Phones: the actions sheet is open for this message. */
+  phoneSelected?: boolean;
 };
 export const Message = as<'div', MessageProps>(
   (
@@ -706,6 +714,8 @@ export const Message = as<'div', MessageProps>(
       legacyUsernameColor,
       hour24Clock,
       dateFormatString,
+      onPhoneActions,
+      phoneSelected,
       children,
       ...props
     },
@@ -714,6 +724,16 @@ export const Message = as<'div', MessageProps>(
     const mx = useMatrixClient();
     const useAuthentication = useMediaAuthentication();
     const senderId = mEvent.getSender() ?? '';
+    const phone = !!onPhoneActions;
+    const longPress = useLongPress<HTMLDivElement>(
+      onPhoneActions && !edit
+        ? () => {
+            // Read at press time: a local echo gets its server ID after it was rendered.
+            const id = mEvent.getId();
+            if (id) onPhoneActions(id);
+          }
+        : undefined
+    );
 
     const [hover, setHover] = useState(false);
     const { hoverProps } = useHover({ onHoverChange: setHover });
@@ -738,7 +758,8 @@ export const Message = as<'div', MessageProps>(
       <Box
         gap="300"
         direction={messageLayout === MessageLayout.Compact ? 'RowReverse' : 'Row'}
-        justifyContent="SpaceBetween"
+        // Phones put the time right after the name, Slack style.
+        justifyContent={phone ? 'Start' : 'SpaceBetween'}
         alignItems="Baseline"
         grow="Yes"
       >
@@ -761,7 +782,7 @@ export const Message = as<'div', MessageProps>(
           {tagIconSrc && <PowerIcon size="100" iconSrc={tagIconSrc} />}
         </Box>
         <Box shrink="No" gap="100">
-          {messageLayout === MessageLayout.Modern && hover && (
+          {messageLayout === MessageLayout.Modern && hover && !phone && (
             <>
               <Text as="span" size="T200" priority="300">
                 {senderId}
@@ -829,6 +850,8 @@ export const Message = as<'div', MessageProps>(
     );
 
     const handleContextMenu: MouseEventHandler<HTMLDivElement> = (evt) => {
+      // Phones: the long-press handlers on the message handle it.
+      if (phone) return;
       if (evt.altKey || !window.getSelection()?.isCollapsed || edit) return;
       const tag = (evt.target as any).tagName;
       if (typeof tag === 'string' && tag.toLowerCase() === 'a') return;
@@ -876,13 +899,13 @@ export const Message = as<'div', MessageProps>(
         space={messageSpacing}
         collapse={collapse}
         highlight={highlight}
-        selected={!!menuAnchor || !!emojiBoardAnchor}
+        selected={!!menuAnchor || !!emojiBoardAnchor || !!phoneSelected}
         {...props}
-        {...hoverProps}
+        {...(phone ? longPress : hoverProps)}
         {...focusWithinProps}
         ref={ref}
       >
-        {!edit && (hover || !!menuAnchor || !!emojiBoardAnchor) && (
+        {!phone && !edit && (hover || !!menuAnchor || !!emojiBoardAnchor) && (
           <div className={css.MessageOptionsBase}>
             <Menu className={css.MessageOptionsBar} variant="SurfaceVariant">
               <Box gap="100">

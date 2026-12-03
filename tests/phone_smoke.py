@@ -499,7 +499,166 @@ def verify_prompt(browser):
     print("Verification prompt, skip, banner, previews, emoji and recovery key verified.", flush=True)
 
 
-SCENARIOS = [shell_tabs, conversations_and_switcher, sign_in_screen, verify_prompt]
+def room_flow(browser):
+    (user, password), (other, other_password) = users
+    alice = api_login(user, password)
+    bob = api_login(other, other_password)
+    # One "release" room per account, found by its alias on later runs (createRoom is rate-limited).
+    alias = "#phone-smoke-release:" + alice["user_id"].split(":", 1)[1]
+    try:
+        room_id = api("/directory/room/" + quote(alias, safe=""))["room_id"]
+    except urllib.error.HTTPError as error:
+        if error.code != 404:
+            raise
+        room_id = api("/createRoom", alice["access_token"], {
+            "name": "release", "preset": "private_chat", "invite": [bob["user_id"]],
+            "room_alias_name": "phone-smoke-release",
+        })["room_id"]
+    api("/join/" + quote(room_id, safe=""), bob["access_token"], {})
+
+    page = new_page(browser, PHONE)
+    login(page, user, password)
+    bar = page.get_by_role("banner")
+    bar.get_by_role("button", name=re.compile(r"switch space", re.I)).click(timeout=60000)
+    spaces = page.get_by_role("dialog", name="Your spaces")
+    spaces.get_by_role("button", name=re.compile("^Other rooms")).click()
+    expect(spaces).to_have_count(0)
+    release_row = page.get_by_role("button", name=re.compile(r"^release(?![-\w])"))
+    expect(release_row).to_be_visible(timeout=30000)
+    home_index = history_index(page)
+
+    def open_room():
+        release_row.click()
+        expect(bar.get_by_role("heading", name="release", exact=True)).to_be_visible(timeout=30000)
+
+    open_room()
+    room_url = page.url
+    expect(bar).to_contain_text("members")
+    expect(page.get_by_role("navigation", name="Primary")).to_have_count(0)
+
+    composer = page.locator("[data-phone-composer]")
+    field = composer.locator("[contenteditable=true]")
+    send = composer.get_by_role("button", name="Send", exact=True)
+    expect(field).to_be_visible(timeout=30000)
+    expect(composer).to_contain_text("Message #release")
+    expect(send).to_have_count(0)
+    # In a room the system navigation bar takes the composer's color.
+    composer_color = css_hex(composer.evaluate("(el) => getComputedStyle(el).backgroundColor"))
+    page.wait_for_function(
+        "(color) => [...window.__rimpoUiMessages].reverse()"
+        ".find((m) => m.type === 'bars')?.navColor === color", arg=composer_color)
+
+    field.click()
+    page.keyboard.type("hello phone")
+    expect(send).to_be_visible()
+    send.click()
+    expect(send).to_have_count(0)
+    messages = page.locator("[data-message-id]")
+    expect(messages.last).to_contain_text("hello phone", timeout=30000)
+    shot(page, "task-11-room.png")
+
+    sheet = page.get_by_role("dialog", name="Message actions")
+
+    def press_last_message():
+        # A just-sent row is re-created when its local echo turns into the server's event; a
+        # press that spans that moment is lost, as on a device, so press again.
+        for _ in range(3):
+            long_press(page, messages.last.get_by_text("hello phone", exact=True))
+            try:
+                expect(sheet).to_be_visible(timeout=3000)
+                return
+            except AssertionError:
+                pass
+        expect(sheet).to_be_visible()
+
+    # Long-press opens the actions sheet; back closes it and stays in the room.
+    press_last_message()
+    for action in ("Reply", "Copy", "Edit", "Delete"):
+        expect(sheet.get_by_role("button", name=action, exact=True)).to_be_visible()
+    expect(sheet.get_by_role("group", name="Quick reactions")).to_be_visible()
+    shot(page, "task-11-message-sheet.png")
+    page.go_back()
+    expect(sheet).to_have_count(0)
+    assert page.url == room_url, page.url
+    expect(bar.get_by_role("heading", name="release", exact=True)).to_be_visible()
+
+    # Reply from the sheet puts the message above the composer.
+    press_last_message()
+    sheet.get_by_role("button", name="Reply", exact=True).click()
+    expect(sheet).to_have_count(0)
+    cancel_reply = composer.get_by_role("button", name="Cancel reply", exact=True)
+    expect(cancel_reply).to_be_visible()
+    expect(composer).to_contain_text("hello phone")
+    cancel_reply.click()
+    expect(cancel_reply).to_have_count(0)
+
+    # Attach opens the attach sheet; back closes it.
+    composer.get_by_role("button", name="Attach", exact=True).click()
+    attach = page.get_by_role("dialog", name="Attach")
+    for action in ("Photo & video", "Camera", "File"):
+        expect(attach.get_by_role("button", name=action, exact=True)).to_be_visible()
+    shot(page, "task-11-attach.png")
+    page.go_back()
+    expect(attach).to_have_count(0)
+    assert page.url == room_url, page.url
+
+    # Overflow -> Room info is a pushed screen; back returns to the room.
+    bar.get_by_role("button", name="More options", exact=True).click()
+    more = page.get_by_role("dialog", name="release")
+    for action in ("Search in room", "Pinned messages", "Notifications", "Room info"):
+        expect(more.get_by_role("button", name=action, exact=True)).to_be_visible()
+    more.get_by_role("button", name="Room info", exact=True).click()
+    page.wait_for_url("**/info/")
+    expect(page.get_by_role("heading", name="Room info", exact=True)).to_be_visible()
+    for group in ("Members", "Files", "Notifications", "Encryption"):
+        expect(page.get_by_role("heading", name=group, exact=True)).to_be_visible()
+    expect(page.get_by_role("button", name="Leave room", exact=True)).to_be_visible()
+    shot(page, "task-11-room-info.png")
+    page.go_back()
+    page.wait_for_url(room_url)
+    expect(bar.get_by_role("heading", name="release", exact=True)).to_be_visible()
+
+    page.go_back()
+    page.wait_for_url("**/home/")
+    page.wait_for_function("!(window.history.state && window.history.state.rimpoLayer)")
+    assert history_index(page) == home_index, "the room's sheets leave no back entries behind"
+
+    # Keyboard (Review Focus 5): with the IME open, the composer sits right above it and a new
+    # message keeps the timeline pinned to the bottom.
+    open_room()
+    field.click()
+    page.evaluate("document.documentElement.style.setProperty('--rimpo-inset-ime', '300px')")
+    keyboard_top = PHONE["height"] - 300
+    page.wait_for_function(
+        "(top) => Math.abs(document.querySelector('[data-phone-composer]')"
+        ".getBoundingClientRect().bottom - top) <= 1", arg=keyboard_top)
+    incoming = f"keyboard check {stamp}"
+    api(f"/rooms/{quote(room_id, safe='')}/send/m.room.message/{stamp}-ime",
+        bob["access_token"], {"msgtype": "m.text", "body": incoming}, method="PUT")
+    message = page.get_by_text(incoming, exact=True)
+    expect(message).to_be_visible(timeout=30000)
+    composer_box = composer.bounding_box()
+    assert abs(composer_box["y"] + composer_box["height"] - keyboard_top) <= 1, composer_box
+    # The timeline scrolls smoothly to the new message, which ends up right above the composer.
+    for _ in range(30):
+        box = message.bounding_box()
+        if box["y"] >= 0 and box["y"] + box["height"] <= composer_box["y"] + 1:
+            break
+        page.wait_for_timeout(100)
+    else:
+        raise AssertionError(("new message hidden behind the composer", box, composer_box))
+    page.evaluate("document.documentElement.style.removeProperty('--rimpo-inset-ime')")
+
+    # The app bar's back arrow behaves like system back.
+    bar.get_by_role("button", name="Back", exact=True).click()
+    page.wait_for_url("**/home/")
+    assert history_index(page) == home_index, "the back arrow pops the room entry"
+    page.context.close()
+    print("Room screen, message sheet, composer, attach sheet, room info and keyboard verified.",
+          flush=True)
+
+
+SCENARIOS = [shell_tabs, conversations_and_switcher, sign_in_screen, verify_prompt, room_flow]
 
 with sync_playwright() as p:
     browser = p.chromium.launch(channel=os.environ.get("MATRIX_TEST_BROWSER_CHANNEL"))

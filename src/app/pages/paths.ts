@@ -41,6 +41,8 @@ export type _RoomSearchParams = {
   viaServers?: string;
 };
 export const _ROOM_PATH = ':roomIdOrAlias/:eventId?/';
+/** Phones: Room info, a pushed screen over the room. Event IDs start with `$`, never `info`. */
+export const _ROOM_INFO_PATH = ':roomIdOrAlias/info/';
 
 export const HOME_PATH = '/home/';
 export const HOME_CREATE_PATH = `/home/${_CREATE_PATH}`;
