@@ -678,6 +678,8 @@ export type MessageProps = {
   dateFormatString: string;
   /** Provider and model line shown when this message is an agent's answer. */
   agentLabel?: string;
+  /** Reply summary shown under a thread root in the main timeline. */
+  threadSummary?: ReactNode;
 };
 export const Message = as<'div', MessageProps>(
   (
@@ -710,6 +712,7 @@ export const Message = as<'div', MessageProps>(
       hour24Clock,
       dateFormatString,
       agentLabel,
+      threadSummary,
       children,
       ...props
     },
@@ -853,6 +856,7 @@ export const Message = as<'div', MessageProps>(
           </Text>
         )}
         {reactions}
+        {threadSummary}
       </Box>
     );
 
@@ -893,7 +897,9 @@ export const Message = as<'div', MessageProps>(
       }, 100);
     };
 
-    const isThreadedMessage = mEvent.threadRootId !== undefined;
+    // A thread root can still be answered in its thread; only replies inside a thread cannot.
+    const isThreadedMessage =
+      mEvent.threadRootId !== undefined && mEvent.threadRootId !== mEvent.getId();
 
     return (
       <MessageBase

@@ -1,4 +1,4 @@
-import { MatrixClient, ReceiptType } from 'matrix-js-sdk';
+import { MatrixClient, ReceiptType, Thread } from 'matrix-js-sdk';
 
 export async function markAsRead(mx: MatrixClient, roomId: string, privateReceipt: boolean) {
   const room = mx.getRoom(roomId);
@@ -18,6 +18,21 @@ export async function markAsRead(mx: MatrixClient, roomId: string, privateReceip
   if (timeline.length === 0) return;
   const latestEvent = getLatestValidEvent();
   if (latestEvent === null) return;
+
+  await mx.sendReadReceipt(
+    latestEvent,
+    privateReceipt ? ReceiptType.ReadPrivate : ReceiptType.Read
+  );
+}
+
+/** Sends a read receipt for the latest event of a thread. The SDK scopes it to the thread. */
+export async function markThreadAsRead(mx: MatrixClient, thread: Thread, privateReceipt: boolean) {
+  const events = thread.liveTimeline.getEvents();
+  const latestEvent = [...events].reverse().find((evt) => !evt.isSending());
+  const userId = mx.getUserId();
+  if (!latestEvent || !userId) return;
+  const latestId = latestEvent.getId();
+  if (!latestId || thread.hasUserReadEvent(userId, latestId)) return;
 
   await mx.sendReadReceipt(
     latestEvent,

@@ -23,6 +23,7 @@ import { useSetting } from '../../state/hooks/settings';
 import { useRoomPermissions } from '../../hooks/useRoomPermissions';
 import { useRoomCreators } from '../../hooks/useRoomCreators';
 import { useRoom } from '../../hooks/useRoom';
+import { useThreadParams } from './thread';
 
 const FN_KEYS_REGEX = /^F\d+$/;
 const shouldFocusMessageField = (evt: KeyboardEvent): boolean => {
@@ -63,6 +64,7 @@ export function RoomView({ eventId }: { eventId?: string }) {
 
   const room = useRoom();
   const { roomId } = room;
+  const { openThread } = useThreadParams();
   const editor = useEditor();
 
   const mx = useMatrixClient();
@@ -101,6 +103,7 @@ export function RoomView({ eventId }: { eventId?: string }) {
             eventId={eventId}
             roomInputRef={roomInputRef}
             editor={editor}
+            onOpenThread={openThread}
           />
           <RoomViewTyping room={room} />
         </Box>
