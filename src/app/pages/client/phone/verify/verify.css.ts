@@ -1,6 +1,6 @@
 import { keyframes, style } from '@vanilla-extract/css';
 import { color, toRem } from 'folds';
-import { phoneMuted, phoneRaised } from '../chrome/chrome.css';
+import { phoneFieldLine, phoneMuted, phoneRaised } from '../chrome/chrome.css';
 
 const focusRing = {
   outline: `${toRem(2)} solid ${color.Other.FocusRing}`,
@@ -92,7 +92,7 @@ export const primaryButton = style({
 
 export const outlinedButton = style({
   ...button,
-  border: `${toRem(1.5)} solid ${color.Surface.ContainerLine}`,
+  border: `${toRem(1.5)} solid ${phoneFieldLine}`,
   color: color.Primary.Main,
 });
 
@@ -183,7 +183,7 @@ export const fieldInput = style({
   height: toRem(56),
   padding: `0 ${toRem(16)}`,
   borderRadius: toRem(14),
-  border: `${toRem(1.5)} solid ${color.Surface.ContainerLine}`,
+  border: `${toRem(1.5)} solid ${phoneFieldLine}`,
   background: 'none',
   color: 'inherit',
   fontFamily: 'var(--font-mono)',

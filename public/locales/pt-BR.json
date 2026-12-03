@@ -136,7 +136,7 @@
       "unread_one": "{{count}} não lida",
       "unread_other": "{{count}} não lidas",
       "unread_mention_one": "{{count}} não lida, menciona você",
-      "unread_mention_other": "{{count}} não lidas, menciona você"
+      "unread_mention_other": "{{count}} não lidas, mencionam você"
     },
     "preview": {
       "encrypted": "Mensagem criptografada",
@@ -220,7 +220,7 @@
       "more": "Mais opções",
       "search": "Buscar na sala",
       "pinned": "Mensagens fixadas",
-      "info": "Dados da sala"
+      "info": "Informações da sala"
     },
     "notifications": {
       "title": "Notificações",

@@ -1,6 +1,6 @@
 import { style } from '@vanilla-extract/css';
 import { color, toRem } from 'folds';
-import { phoneRaised, sheetActionButton } from '../chrome/chrome.css';
+import { phoneFieldLine, phoneRaised, sheetActionButton } from '../chrome/chrome.css';
 
 const resetButton = {
   border: 'none',
@@ -71,7 +71,7 @@ export const textArea = style({
   minHeight: toRem(112),
   padding: toRem(14),
   borderRadius: toRem(14),
-  border: `${toRem(1.5)} solid ${color.Surface.ContainerLine}`,
+  border: `${toRem(1.5)} solid ${phoneFieldLine}`,
   background: 'none',
   color: 'inherit',
   font: 'inherit',

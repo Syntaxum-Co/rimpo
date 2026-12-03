@@ -5,11 +5,12 @@ import {
   listRow,
   listRowContent,
   listRowSubtitle,
-  NAV_DOCK_SPACE,
+  phoneFieldLine,
   phoneMuted,
   phoneRaised,
   phoneSelectedBg,
   phoneSelectedOn,
+  phoneTabRootList,
   sheetActionButton,
 } from '../chrome/chrome.css';
 
@@ -171,15 +172,7 @@ export const chipCountMention = style({
 
 /* List */
 
-export const list = style({
-  flexGrow: 1,
-  minHeight: 0,
-  overflowY: 'auto',
-  overscrollBehavior: 'contain',
-  paddingTop: toRem(2),
-  // The last row scrolls clear of the floating bar and FAB.
-  paddingBottom: NAV_DOCK_SPACE,
-});
+export const list = style([phoneTabRootList, { paddingTop: toRem(2) }]);
 
 /** The virtualized rows' sizer; each row sits in an absolutely positioned tile. */
 export const virtualList = style({
@@ -200,7 +193,7 @@ export const sectionLabel = style({
   lineHeight: toRem(16),
   fontWeight: 600,
   letterSpacing: '0.02em',
-  opacity: 0.55,
+  color: phoneMuted,
 });
 
 export const empty = style({
@@ -372,7 +365,7 @@ export const sheetSection = style({
   lineHeight: toRem(16),
   fontWeight: 600,
   letterSpacing: '0.02em',
-  opacity: 0.55,
+  color: phoneMuted,
 });
 
 export const sheetDivider = style({
@@ -456,7 +449,7 @@ export const fieldInput = style({
   height: toRem(56),
   padding: `0 ${toRem(16)}`,
   borderRadius: toRem(14),
-  border: `${toRem(1.5)} solid ${color.Surface.ContainerLine}`,
+  border: `${toRem(1.5)} solid ${phoneFieldLine}`,
   background: 'none',
   color: 'inherit',
   font: 'inherit',

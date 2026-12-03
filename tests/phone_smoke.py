@@ -771,6 +771,19 @@ def mark_all_read(token):
                 method="POST")
 
 
+def reject_invites(token):
+    """Leaves every pending invite, so nothing but a mention can light the Activity dot."""
+    sync_filter = json.dumps({
+        "room": {"timeline": {"limit": 1}, "state": {"lazy_load_members": True},
+                 "ephemeral": {"not_types": ["*"]}, "account_data": {"not_types": ["*"]}},
+        "presence": {"not_types": ["*"]}, "account_data": {"not_types": ["*"]},
+    })
+    invites = api("/sync?timeout=0&filter=" + quote(sync_filter), token).get(
+        "rooms", {}).get("invite", {})
+    for room_id in invites:
+        api(f"/rooms/{quote(room_id, safe='')}/leave", token, {}, method="POST")
+
+
 def visual_v2(browser):
     (user, password), (other, other_password) = users
     alice = api_login(user, password)
@@ -789,6 +802,7 @@ def visual_v2(browser):
         })["room_id"]
     api("/join/" + quote(room_id, safe=""), bob["access_token"], {})
     mark_all_read(token)
+    reject_invites(token)
     api(f"/rooms/{quote(room_id, safe='')}/send/m.room.message/{stamp}-plain",
         bob["access_token"], {"msgtype": "m.text", "body": "Release notes are up"}, method="PUT")
 

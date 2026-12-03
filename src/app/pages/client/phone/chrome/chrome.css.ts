@@ -55,8 +55,10 @@ export const phoneSelectedBg = selectedBgVar;
 export const phoneSelectedOn = selectedOnVar;
 export const phoneNavBg = navBgVar;
 export const phoneHeaderImage = headerImageVar;
-/** Secondary text (times, previews, inactive tabs). */
-export const phoneMuted = `color-mix(in srgb, ${color.Background.OnContainer} 64%, ${color.Background.Container})`;
+/** Secondary text (times, previews, labels): at least 4.5:1 on the background and surfaces. */
+export const phoneMuted = `color-mix(in srgb, ${color.Background.OnContainer} 70%, ${color.Background.Container})`;
+/** Borders of text fields and outlined buttons: at least 3:1 on the background and surfaces. */
+export const phoneFieldLine = `color-mix(in srgb, ${color.Background.OnContainer} 52%, ${color.Background.Container})`;
 /** The content background, nearly opaque, where the bottom bar's fade ends. */
 export const phoneFade = `color-mix(in srgb, ${color.Background.Container} 94%, transparent)`;
 
@@ -306,6 +308,15 @@ export const navDock = style({
 
 /** Room the dock takes over the end of a scrolled list, so the last row clears the bar. */
 export const NAV_DOCK_SPACE = `calc(${toRem(64 + 28 + 14 + 12)} + var(--phone-bottom))`;
+
+/** The scrolling list of a tab root (Chats, Agents, Activity): it ends clear of the dock. */
+export const phoneTabRootList = style({
+  flexGrow: 1,
+  minHeight: 0,
+  overflowY: 'auto',
+  overscrollBehavior: 'contain',
+  paddingBottom: NAV_DOCK_SPACE,
+});
 
 export const bottomNav = style({
   pointerEvents: 'auto',

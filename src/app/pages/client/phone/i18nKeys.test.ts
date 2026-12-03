@@ -32,13 +32,30 @@ const leafKeys = (tree: Tree, prefix = ''): string[] =>
     typeof value === 'string' ? [`${prefix}${name}`] : leafKeys(value, `${prefix}${name}.`)
   );
 
-/** Every translation key the phone screens use: `t('…')` calls and quoted `Phone.…` keys. */
+const phoneSources = (): Array<{ file: string; text: string }> =>
+  PHONE_DIRS.flatMap((dir) => sourceFiles(join(ROOT, dir))).map((file) => ({
+    file,
+    text: readFileSync(file, 'utf8'),
+  }));
+
+// `t('…')` with any quote, and `Phone.` keys quoted anywhere (literal maps of keys).
+const KEY_PATTERNS = [
+  /\bt\(\s*'([^'$]+)'/g,
+  /\bt\(\s*"([^"$]+)"/g,
+  /\bt\(\s*`([^`$]+)`/g,
+  /'(Phone\.[A-Za-z0-9_.]+)'/g,
+  /"(Phone\.[A-Za-z0-9_.]+)"/g,
+  /`(Phone\.[A-Za-z0-9_.]+)`/g,
+];
+
+/**
+ * Every translation key the phone screens use. This only sees keys: it cannot tell English
+ * written straight into JSX, which review has to catch.
+ */
 const usedKeys = (): Map<string, string> => {
   const keys = new Map<string, string>();
-  PHONE_DIRS.flatMap((dir) => sourceFiles(join(ROOT, dir))).forEach((file) => {
-    const text = readFileSync(file, 'utf8');
-    const patterns = [/\bt\(\s*'([^']+)'/g, /'(Phone\.[A-Za-z0-9_.]+)'/g];
-    patterns.forEach((pattern) => {
+  phoneSources().forEach(({ file, text }) => {
+    KEY_PATTERNS.forEach((pattern) => {
       Array.from(text.matchAll(pattern)).forEach((match) => keys.set(match[1], file));
     });
   });
@@ -50,6 +67,13 @@ describe('phone translations', () => {
 
   it('finds the keys the phone screens use', () => {
     expect(keys.size).toBeGreaterThan(50);
+  });
+
+  it('builds no key at run time (dynamic keys go through a literal map)', () => {
+    const dynamic = phoneSources()
+      .filter(({ text }) => /\bt\(\s*`[^`]*\$\{/.test(text) || /`Phone\.[^`]*\$\{/.test(text))
+      .map(({ file }) => file);
+    expect(dynamic).toEqual([]);
   });
 
   it.each(LOCALES)('has every phone key in %s.json', (lng) => {
