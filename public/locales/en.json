@@ -43,5 +43,51 @@
     "register": {
       "have_account": "Already have an account?"
     }
+  },
+  "Welcome": {
+    "greeting_morning": "Good morning, {{name}}",
+    "greeting_afternoon": "Good afternoon, {{name}}",
+    "greeting_evening": "Good evening, {{name}}",
+    "subtitle": "Team conversations and AI agents, on your own server.",
+    "connected_to": "Connected to {{server}}",
+    "checklist": {
+      "title": "Getting started",
+      "progress": "{{done}} of {{total}}",
+      "profile": "Complete your profile",
+      "space": "Join or create a space",
+      "invite": "Invite someone from your team",
+      "invite_hint": "Open a room or space and choose Invite from its menu.",
+      "agent": "Talk to an agent",
+      "all_done": "All set. Nice work.",
+      "dismiss": "Dismiss",
+      "done": "done"
+    },
+    "features": {
+      "title": "What you can do",
+      "agents_title": "Agents in the conversation",
+      "agents_text": "Call an agent into the room like you would a colleague. You see which provider and model answered.",
+      "agents_action": "Manage agents",
+      "agents_docs": "See how it works",
+      "data_title": "Your data, your server",
+      "data_text": "Rimpo talks straight to your Matrix homeserver. Nothing goes through us.",
+      "data_action": "Learn more",
+      "e2ee_title": "End-to-end encryption",
+      "e2ee_text": "Protected conversations and direct messages, verified per device.",
+      "e2ee_action": "View security",
+      "apps_title": "Everywhere",
+      "apps_text": "Web, Windows, macOS, Linux and Android, all in sync.",
+      "apps_action": "Get the apps"
+    },
+    "actions": {
+      "label": "Quick actions",
+      "create_room": "Create room",
+      "join_address": "Join with address",
+      "search": "Search messages",
+      "shortcut_tip": "Tip: <kbd>{{shortcut}}</kbd> to search rooms and people"
+    },
+    "footer": {
+      "whats_new": "What's new",
+      "help": "Help"
+    }
   }
 }
