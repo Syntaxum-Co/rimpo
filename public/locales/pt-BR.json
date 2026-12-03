@@ -1,0 +1,93 @@
+{
+  "Organisms": {
+    "RoomCommon": {
+      "changed_room_name": " mudou o nome da sala"
+    }
+  },
+  "Auth": {
+    "footer": {
+      "about": "Sobre",
+      "built_on_matrix": "Feito sobre Matrix"
+    },
+    "change": "Trocar",
+    "change_server": "Trocar servidor",
+    "change_server_label": "Trocar servidor ({{server}})",
+    "continue": "Continuar",
+    "retry": "Tentar de novo",
+    "no_server_configured": "Nenhum servidor foi configurado. Fale com o administrador.",
+    "server": {
+      "title": "Entre no seu workspace",
+      "subtitle": "Informe o servidor da sua organização.",
+      "label": "Endereço do servidor",
+      "placeholder": "chat.suaempresa.com",
+      "suggestions": "Servidores sugeridos",
+      "searching": "Procurando servidor…",
+      "found": "Servidor encontrado: {{server}}",
+      "error_empty": "Digite o endereço do servidor.",
+      "error_invalid": "Esse endereço não parece válido. Ex.: chat.suaempresa.com",
+      "error_not_allowed": "Este app não pode se conectar a esse servidor.",
+      "error_not_found": "Não encontramos um servidor Matrix nesse endereço.",
+      "error_no_response": "O servidor não respondeu. Tente de novo."
+    },
+    "choose": {
+      "login": "Entrar",
+      "sso": "Entrar com {{provider}}",
+      "register": "Criar conta",
+      "unsupported": "Este app não consegue entrar neste servidor: ele não oferece login por senha nem por SSO.",
+      "data_note": "Seus dados ficam neste servidor."
+    },
+    "login": {
+      "no_account": "Ainda não tem conta?",
+      "need_access": "Precisa de acesso? Fale com o administrador do workspace."
+    },
+    "register": {
+      "have_account": "Já tem conta?"
+    }
+  },
+  "Welcome": {
+    "greeting_morning": "Bom dia, {{name}}",
+    "greeting_afternoon": "Boa tarde, {{name}}",
+    "greeting_evening": "Boa noite, {{name}}",
+    "subtitle": "Conversas da equipe e agentes de IA, no seu próprio servidor.",
+    "connected_to": "Conectado a {{server}}",
+    "checklist": {
+      "title": "Primeiros passos",
+      "progress": "{{done}} de {{total}}",
+      "profile": "Complete seu perfil",
+      "space": "Entre ou crie um espaço",
+      "invite": "Convide alguém da equipe",
+      "invite_hint": "Abra uma sala ou espaço e escolha Convidar no menu.",
+      "agent": "Converse com um agente",
+      "all_done": "Tudo pronto. Bom trabalho.",
+      "dismiss": "Dispensar",
+      "done": "concluído"
+    },
+    "features": {
+      "title": "O que dá para fazer",
+      "agents_title": "Agentes na conversa",
+      "agents_text": "Chame um agente na sala como chamaria um colega. Você vê qual provedor e modelo respondeu.",
+      "agents_action": "Gerenciar agentes",
+      "agents_docs": "Ver como funciona",
+      "data_title": "Seus dados, seu servidor",
+      "data_text": "O Rimpo conversa direto com o seu homeserver Matrix. Nada passa por nós.",
+      "data_action": "Saiba mais",
+      "e2ee_title": "Criptografia de ponta a ponta",
+      "e2ee_text": "Conversas e mensagens diretas protegidas, verificadas por dispositivo.",
+      "e2ee_action": "Ver segurança",
+      "apps_title": "Em todo lugar",
+      "apps_text": "Web, Windows, macOS, Linux e Android, com tudo sincronizado.",
+      "apps_action": "Baixar apps"
+    },
+    "actions": {
+      "label": "Ações rápidas",
+      "create_room": "Criar sala",
+      "join_address": "Entrar com endereço",
+      "search": "Buscar mensagens",
+      "shortcut_tip": "Dica: <kbd>{{shortcut}}</kbd> para buscar salas e pessoas"
+    },
+    "footer": {
+      "whats_new": "Novidades",
+      "help": "Ajuda"
+    }
+  }
+}
