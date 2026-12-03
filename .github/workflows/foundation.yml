@@ -194,7 +194,7 @@ jobs:
       group: client-release
       cancel-in-progress: false
     steps:
-      - uses: actions/download-artifact@v7
+      - uses: actions/download-artifact@v8
         with:
           pattern: rimpo-*
           path: artifacts
