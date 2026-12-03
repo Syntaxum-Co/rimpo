@@ -9,7 +9,7 @@ import os
 import re
 import urllib.request
 import uuid
-from urllib.parse import quote
+from urllib.parse import quote, unquote
 from playwright.sync_api import expect, sync_playwright
 
 hs = os.environ["MATRIX_TEST_HOMESERVER"].rstrip("/")
@@ -246,8 +246,26 @@ def conversations_and_switcher(browser):
     new = page.get_by_role("dialog", name="New conversation")
     for action in ("New message", "New room", "Join a room"):
         expect(new.get_by_role("button", name=action, exact=True)).to_be_visible()
-    page.keyboard.press("Escape")
+    home_index = history_index(page)
+    new.get_by_role("button", name="Join a room", exact=True).click()
     expect(new).to_have_count(0)
+    join = page.get_by_role("dialog", name="Join a room")
+    address = join.get_by_role("textbox", name="Room address or link")
+    address.fill("release")
+    join.get_by_role("button", name="Join", exact=True).click()
+    expect(join.get_by_text("That isn’t a room address", exact=False)).to_be_visible()
+    expect(address).to_have_attribute("aria-invalid", "true")
+    address.fill(random_id)
+    join.get_by_role("button", name="Join", exact=True).click()
+    page.wait_for_url(lambda url: "/home/" + random_id in unquote(url))
+    expect(page.locator("[contenteditable=true]")).to_be_visible(timeout=30000)
+    expect(page.get_by_role("dialog")).to_have_count(0)
+    page.go_back()
+    page.wait_for_url("**/home/")
+    # Back lands on the Conversations entry itself; closed sheets' entries are skipped.
+    page.wait_for_function("!(window.history.state && window.history.state.rimpoLayer)")
+    assert history_index(page) == home_index, "the join sheets leave no back entries behind"
+    expect(bar.get_by_role("heading", name="Other rooms")).to_be_visible()
 
     expect(bar.get_by_role("link", name="Search", exact=True).or_(
         bar.get_by_role("button", name="Search", exact=True))).to_be_visible()

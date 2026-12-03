@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { MatrixEvent } from 'matrix-js-sdk';
 import { previewText } from '../data/preview';
-import { isPreviewEvent, PreviewEvent, previewInputFor } from './usePreview';
+import { isLiveTimelineEvent, isPreviewEvent, PreviewEvent, previewInputFor } from './usePreview';
 
 const ME = '@me:server';
 
@@ -83,5 +83,20 @@ describe('isPreviewEvent', () => {
       'm.relates_to': { rel_type: 'm.replace', event_id: '$orig' },
     });
     expect(isPreviewEvent(edit)).toBe(false);
+  });
+});
+
+describe('isLiveTimelineEvent', () => {
+  it('accepts live additions at the end of the timeline', () => {
+    expect(isLiveTimelineEvent(false, { liveEvent: true })).toBe(true);
+  });
+
+  it.each<[boolean | undefined, { liveEvent?: boolean } | undefined]>([
+    [true, { liveEvent: false }],
+    [false, { liveEvent: false }],
+    [false, undefined],
+    [undefined, {}],
+  ])('ignores back-pagination and non-live additions (%o, %o)', (toStart, data) => {
+    expect(isLiveTimelineEvent(toStart, data)).toBe(false);
   });
 });

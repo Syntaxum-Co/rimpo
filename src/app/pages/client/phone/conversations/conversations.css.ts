@@ -1,5 +1,6 @@
-import { style, styleVariants } from '@vanilla-extract/css';
+import { globalStyle, style, styleVariants } from '@vanilla-extract/css';
 import { color, toRem } from 'folds';
+import { listRow, listRowContent } from '../chrome/chrome.css';
 
 const ellipsis = {
   overflow: 'hidden',
@@ -130,6 +131,20 @@ export const list = style({
   overscrollBehavior: 'contain',
   // Room for the FAB over the last row.
   paddingBottom: toRem(88),
+});
+
+/** The virtualized rows' sizer; each row sits in an absolutely positioned tile. */
+export const virtualList = style({
+  position: 'relative',
+  width: '100%',
+});
+
+export const rowTile = style({});
+
+// Every row but the last keeps its divider: a virtual tile holds one row, which the chrome's
+// `:last-child` rule would otherwise treat as the end of the list.
+globalStyle(`${rowTile}:not(:last-child) ${listRow} ${listRowContent}`, {
+  borderBottomColor: color.Surface.ContainerLine,
 });
 
 export const empty = style({
@@ -308,4 +323,65 @@ export const criticalButton = style({
 
 export const error = style({
   color: color.Critical.Main,
+});
+
+/* Join a room */
+
+export const form = style({
+  display: 'flex',
+  flexDirection: 'column',
+  gap: toRem(16),
+  padding: `${toRem(4)} ${toRem(24)} ${toRem(16)}`,
+});
+
+export const field = style({
+  display: 'flex',
+  flexDirection: 'column',
+  gap: toRem(6),
+  fontSize: toRem(12),
+  lineHeight: toRem(16),
+});
+
+export const fieldLabel = style({
+  fontSize: toRem(12),
+  lineHeight: toRem(16),
+  fontWeight: 500,
+  opacity: 0.72,
+});
+
+export const fieldInput = style({
+  height: toRem(56),
+  padding: `0 ${toRem(16)}`,
+  borderRadius: toRem(8),
+  border: `${toRem(1)} solid ${color.Surface.OnContainer}`,
+  background: 'none',
+  color: 'inherit',
+  font: 'inherit',
+  fontSize: toRem(16),
+  outline: 'none',
+  selectors: {
+    '&:focus': {
+      borderColor: color.Primary.Main,
+      boxShadow: `inset 0 0 0 ${toRem(1)} ${color.Primary.Main}`,
+    },
+    '&[aria-invalid="true"]': {
+      borderColor: color.Critical.Main,
+      boxShadow: `inset 0 0 0 ${toRem(1)} ${color.Critical.Main}`,
+    },
+    '&::placeholder': { color: 'inherit', opacity: 0.48 },
+  },
+});
+
+export const fullButton = style({
+  ...resetButton,
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+  width: '100%',
+  height: toRem(48),
+  borderRadius: toRem(8),
+  backgroundColor: color.Primary.Main,
+  color: color.Primary.OnMain,
+  fontSize: toRem(16),
+  fontWeight: 500,
 });

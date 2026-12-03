@@ -108,14 +108,15 @@ type SpaceSwitcherSheetProps = {
   onJoinOrCreate: () => void;
 };
 
-/** "Your spaces": each space with its unread rooms, then direct messages and other rooms. */
-export function SpaceSwitcherSheet({
-  open,
-  onClose,
+/**
+ * The sheet's rows. Rendered only while the sheet is mounted, so the per-entry room lists and
+ * unread counts are not computed while it is closed.
+ */
+function SwitcherEntries({
   current,
   onSelect,
   onJoinOrCreate,
-}: SpaceSwitcherSheetProps) {
+}: Omit<SpaceSwitcherSheetProps, 'open' | 'onClose'>) {
   const { entries, roomsFor } = useSpaceEntries();
   const unread = useAtomValue(roomToUnreadAtom);
   const currentKey = entryKey(current);
@@ -133,7 +134,7 @@ export function SpaceSwitcherSheet({
   const others = entries.filter((entry) => entry.kind !== 'space');
 
   return (
-    <BottomSheet open={open} onClose={onClose} title="Your spaces">
+    <>
       {spaces.map(row)}
       {spaces.length > 0 && <div className={css.sheetDivider} />}
       {others.map(row)}
@@ -147,6 +148,21 @@ export function SpaceSwitcherSheet({
         title={<span className={css.sheetAction}>Join or create a space</span>}
         onClick={onJoinOrCreate}
       />
+    </>
+  );
+}
+
+/** "Your spaces": each space with its unread rooms, then direct messages and other rooms. */
+export function SpaceSwitcherSheet({
+  open,
+  onClose,
+  current,
+  onSelect,
+  onJoinOrCreate,
+}: SpaceSwitcherSheetProps) {
+  return (
+    <BottomSheet open={open} onClose={onClose} title="Your spaces">
+      <SwitcherEntries current={current} onSelect={onSelect} onJoinOrCreate={onJoinOrCreate} />
     </BottomSheet>
   );
 }

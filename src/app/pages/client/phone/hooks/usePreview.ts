@@ -7,6 +7,7 @@ import {
   RelationType,
   Room,
   RoomEvent,
+  RoomEventHandlerMap,
 } from 'matrix-js-sdk';
 import { useMatrixClient } from '../../../../hooks/useMatrixClient';
 import { PreviewInput, previewText } from '../data/preview';
@@ -69,42 +70,67 @@ export type RoomPreview = { text: string; timestamp?: number };
 
 /**
  * The row preview of a room: the last message as "Sender: text", and its time (else the room's
- * last activity). Re-read on each render; `useRoomListRevision` re-renders the list.
+ * last activity). The list computes it for the rows it renders, on each list revision.
  */
-export const usePreview = (room: Room, isDirect: boolean): RoomPreview => {
-  const mx = useMatrixClient();
+export const roomPreview = (room: Room, ownUserId: string, isDirect: boolean): RoomPreview => {
   const event = lastPreviewEvent(room);
   if (!event) {
     const active = room.getLastActiveTimestamp();
     return { text: '', timestamp: active > 0 ? active : undefined };
   }
   return {
-    text: previewText(previewInputFor(event, mx.getSafeUserId(), isDirect)),
+    text: previewText(previewInputFor(event, ownUserId, isDirect)),
     timestamp: event.getTs(),
   };
 };
 
+/** Live timeline additions only: back-pagination and timeline resets do not change a row. */
+export const isLiveTimelineEvent = (
+  toStartOfTimeline: boolean | undefined,
+  data: { liveEvent?: boolean } | undefined
+): boolean => !toStartOfTimeline && !!data?.liveEvent;
+
 /**
- * A counter that changes whenever something a conversation row shows may have changed: new
- * timeline events, decryption, names, tags and receipts. One set of listeners for the list.
+ * A counter that changes when something a conversation row shows may have changed: live
+ * timeline events, decryption, redactions, local echoes, names and tags. Unread counts reach
+ * the list through `roomToUnreadAtom`. Bursts (sync catch-up, key-backup restore) are
+ * coalesced into one change per animation frame, with one set of listeners for the list.
  */
 export const useRoomListRevision = (): number => {
   const mx = useMatrixClient();
   const [revision, bump] = useReducer((n: number) => n + 1, 0);
   useEffect(() => {
+    let frame: number | undefined;
+    const schedule = () => {
+      if (frame !== undefined) return;
+      frame = window.requestAnimationFrame(() => {
+        frame = undefined;
+        bump();
+      });
+    };
+    const onTimeline: RoomEventHandlerMap[RoomEvent.Timeline] = (
+      event,
+      room,
+      toStartOfTimeline,
+      removed,
+      data
+    ) => {
+      if (isLiveTimelineEvent(toStartOfTimeline, data)) schedule();
+    };
     const events = [
-      RoomEvent.Timeline,
       RoomEvent.Redaction,
       RoomEvent.Name,
       RoomEvent.Tags,
-      RoomEvent.Receipt,
       RoomEvent.LocalEchoUpdated,
     ] as const;
-    events.forEach((name) => mx.on(name, bump));
-    mx.on(MatrixEventEvent.Decrypted, bump);
+    mx.on(RoomEvent.Timeline, onTimeline);
+    events.forEach((name) => mx.on(name, schedule));
+    mx.on(MatrixEventEvent.Decrypted, schedule);
     return () => {
-      events.forEach((name) => mx.off(name, bump));
-      mx.off(MatrixEventEvent.Decrypted, bump);
+      if (frame !== undefined) window.cancelAnimationFrame(frame);
+      mx.off(RoomEvent.Timeline, onTimeline);
+      events.forEach((name) => mx.off(name, schedule));
+      mx.off(MatrixEventEvent.Decrypted, schedule);
     };
   }, [mx]);
   return revision;

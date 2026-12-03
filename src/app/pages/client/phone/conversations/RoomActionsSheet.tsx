@@ -91,8 +91,10 @@ export function RoomActionsSheet({ roomId, onClose }: RoomActionsSheetProps) {
   };
 
   const handleMarkAsRead = () => {
-    markAsRead(mx, room.roomId, hideActivity);
-    onClose();
+    run(
+      () => markAsRead(mx, room.roomId, hideActivity),
+      'Couldn’t mark the room as read. Try again.'
+    );
   };
 
   const handleMute = () => {
