@@ -1078,7 +1078,7 @@ export function RoomTimeline({ room, eventId, roomInputRef, editor }: RoomTimeli
                   {canOpenAnswer && (
                     <Button
                       type="button"
-                      variant="Secondary"
+                      variant="Primary"
                       fill="Soft"
                       size="300"
                       data-event-id={report.answerId}
