@@ -105,7 +105,7 @@ export function HomeTab() {
             onClick={handleHomeClick}
             onContextMenu={handleContextMenu}
           >
-            <Icon src={Icons.Home} filled={homeSelected} />
+            <Icon size="400" src={Icons.Home} />
           </SidebarAvatar>
         )}
       </SidebarItemTooltip>

@@ -12,8 +12,10 @@ type RoomAvatarProps = {
   src?: string;
   alt?: string;
   renderFallback: () => ReactNode;
+  /** Neutral surface fallback for places where the brand tint would be too loud. */
+  neutral?: boolean;
 };
-export function RoomAvatar({ src, alt, renderFallback }: RoomAvatarProps) {
+export function RoomAvatar({ src, alt, renderFallback, neutral }: RoomAvatarProps) {
   const [error, setError] = useState(false);
 
   const handleLoad: ReactEventHandler<HTMLImageElement> = (evt) => {
@@ -23,7 +25,14 @@ export function RoomAvatar({ src, alt, renderFallback }: RoomAvatarProps) {
   if (!src || error) {
     return (
       <AvatarFallback
-        style={{ backgroundColor: color.Primary.Container, color: color.Primary.OnContainer }}
+        style={
+          neutral
+            ? {
+                backgroundColor: color.SurfaceVariant.Container,
+                color: color.SurfaceVariant.OnContainer,
+              }
+            : { backgroundColor: color.Primary.Container, color: color.Primary.OnContainer }
+        }
         className={css.RoomAvatar}
       >
         {renderFallback()}

@@ -72,6 +72,7 @@ import { RoomSettingsPage } from '../../state/roomSettings';
 import { useCallEmbed, useCallStart } from '../../hooks/useCallEmbed';
 import { useLivekitSupport } from '../../hooks/useLivekitSupport';
 import { webRTCSupported } from '../../utils/rtc';
+import { useRoomPeopleDrawer } from '../../state/roomPeopleDrawer';
 
 type RoomMenuProps = {
   room: Room;
@@ -415,7 +416,7 @@ export function RoomViewHeader({ callView }: { callView?: boolean }) {
     ? mxcUrlToHttp(mx, avatarMxc, useAuthentication, 96, 96, 'crop') ?? undefined
     : undefined;
 
-  const [peopleDrawer, setPeopleDrawer] = useSetting(settingsAtom, 'isPeopleDrawer');
+  const [peopleDrawer, setPeopleDrawer] = useRoomPeopleDrawer(room.roomId);
 
   const handleSearchClick = () => {
     const searchParams: _SearchPathSearchParams = {
@@ -464,19 +465,20 @@ export function RoomViewHeader({ callView }: { callView?: boolean }) {
         )}
         <Box grow="Yes" alignItems="Center" gap="300">
           {screenSize !== ScreenSize.Mobile && (
-            <Avatar size="300">
+            <Avatar size="300" className={css.HeaderAvatar}>
               <RoomAvatar
                 roomId={room.roomId}
                 src={avatarUrl}
                 alt={name}
+                neutral
                 renderFallback={() => (
                   <RoomIcon size="200" joinRule={room.getJoinRule()} roomType={room.getType()} />
                 )}
               />
             </Avatar>
           )}
-          <Box direction="Column">
-            <Text size={topic ? 'H5' : 'H3'} truncate>
+          <Box direction="Column" style={{ minWidth: 0 }}>
+            <Text size="H5" className={css.HeaderName} truncate>
               {name}
             </Text>
             {topic && (
@@ -508,6 +510,7 @@ export function RoomViewHeader({ callView }: { callView?: boolean }) {
                       className={css.HeaderTopic}
                       size="T200"
                       priority="300"
+                      align="Left"
                       truncate
                     >
                       {topic}

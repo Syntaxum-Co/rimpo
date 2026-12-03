@@ -20,6 +20,8 @@ import { callChatAtom } from '../../state/callEmbed';
 import { CallChatView } from './CallChatView';
 import { useCallEmbed } from '../../hooks/useCallEmbed';
 import { useCallMembers, useCallSession } from '../../hooks/useCall';
+import { useRoomPeopleDrawer } from '../../state/roomPeopleDrawer';
+import * as css from './Room.css';
 
 export function Room() {
   const { eventId } = useParams();
@@ -30,7 +32,7 @@ export function Room() {
   const callMembers = useCallMembers(callSession);
   const callEmbed = useCallEmbed();
 
-  const [isDrawer] = useSetting(settingsAtom, 'isPeopleDrawer');
+  const [isDrawer] = useRoomPeopleDrawer(room.roomId);
   const [hideActivity] = useSetting(settingsAtom, 'hideActivity');
   const screenSize = useScreenSizeContext();
   const powerLevels = usePowerLevels(room);
@@ -53,7 +55,7 @@ export function Room() {
 
   return (
     <PowerLevelsContextProvider value={powerLevels}>
-      <Box grow="Yes">
+      <Box grow="Yes" className={css.RoomLayout}>
         {callView && (screenSize === ScreenSize.Desktop || !chat) && (
           <Box grow="Yes" direction="Column">
             <RoomViewHeader callView />
@@ -80,10 +82,10 @@ export function Room() {
           </>
         )}
         {!callView && screenSize === ScreenSize.Desktop && isDrawer && (
-          <>
+          <Box className={css.MembersDrawerDock}>
             <Line variant="Background" direction="Vertical" size="300" />
             <MembersDrawer key={room.roomId} room={room} members={members} />
-          </>
+          </Box>
         )}
       </Box>
     </PowerLevelsContextProvider>

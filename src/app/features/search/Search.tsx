@@ -285,6 +285,7 @@ export function Search({ requestClose }: SearchProps) {
                   direction="Column"
                   gap="100"
                 >
+                  <Icon size="400" src={result ? Icons.Search : Icons.Hash} />
                   <Text size="H6" align="Center">
                     {result ? 'No Match Found' : 'No Rooms'}
                   </Text>

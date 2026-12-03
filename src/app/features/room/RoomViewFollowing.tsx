@@ -68,10 +68,10 @@ export const RoomViewFollowing = as<'div', RoomViewFollowingProps>(
           {names.length > 0 && (
             <>
               <Icon style={{ opacity: config.opacity.P300 }} size="100" src={Icons.CheckTwice} />
-              <Text size="T300" truncate>
+              <Text size="T200" priority="300" truncate>
                 {names.length === 1 && (
                   <>
-                    <b>{names[0]}</b>
+                    <span>{names[0]}</span>
                     <Text as="span" size="Inherit" priority="300">
                       {' is following the conversation.'}
                     </Text>
@@ -79,11 +79,11 @@ export const RoomViewFollowing = as<'div', RoomViewFollowingProps>(
                 )}
                 {names.length === 2 && (
                   <>
-                    <b>{names[0]}</b>
+                    <span>{names[0]}</span>
                     <Text as="span" size="Inherit" priority="300">
                       {' and '}
                     </Text>
-                    <b>{names[1]}</b>
+                    <span>{names[1]}</span>
                     <Text as="span" size="Inherit" priority="300">
                       {' are following the conversation.'}
                     </Text>
@@ -91,15 +91,15 @@ export const RoomViewFollowing = as<'div', RoomViewFollowingProps>(
                 )}
                 {names.length === 3 && (
                   <>
-                    <b>{names[0]}</b>
+                    <span>{names[0]}</span>
                     <Text as="span" size="Inherit" priority="300">
                       {', '}
                     </Text>
-                    <b>{names[1]}</b>
+                    <span>{names[1]}</span>
                     <Text as="span" size="Inherit" priority="300">
                       {' and '}
                     </Text>
-                    <b>{names[2]}</b>
+                    <span>{names[2]}</span>
                     <Text as="span" size="Inherit" priority="300">
                       {' are following the conversation.'}
                     </Text>
@@ -107,19 +107,19 @@ export const RoomViewFollowing = as<'div', RoomViewFollowingProps>(
                 )}
                 {names.length > 3 && (
                   <>
-                    <b>{names[0]}</b>
+                    <span>{names[0]}</span>
                     <Text as="span" size="Inherit" priority="300">
                       {', '}
                     </Text>
-                    <b>{names[1]}</b>
+                    <span>{names[1]}</span>
                     <Text as="span" size="Inherit" priority="300">
                       {', '}
                     </Text>
-                    <b>{names[2]}</b>
+                    <span>{names[2]}</span>
                     <Text as="span" size="Inherit" priority="300">
                       {' and '}
                     </Text>
-                    <b>{names.length - 3} others</b>
+                    <span>{names.length - 3} others</span>
                     <Text as="span" size="Inherit" priority="300">
                       {' are following the conversation.'}
                     </Text>

@@ -33,7 +33,6 @@ import { useAtomValue, useSetAtom } from 'jotai';
 import {
   Badge,
   Box,
-  Button,
   Chip,
   ContainerColor,
   Icon,
@@ -129,7 +128,11 @@ import { useTheme } from '../../hooks/useTheme';
 import { useRoomCreatorsTag } from '../../hooks/useRoomCreatorsTag';
 import { usePowerLevelTags } from '../../hooks/usePowerLevelTags';
 import { useRoomAgentDirectory } from '../agents/RoomAgentDirectory';
-import { AGENT_REPORT_EVENT, readAgentReport } from '../agents/agentEvents';
+import {
+  AGENT_REPORT_EVENT,
+  findAgentReportForAnswer,
+  readAgentReport,
+} from '../agents/agentEvents';
 
 import { PROVIDER_NAMES } from '../agents/providers';
 
@@ -1038,6 +1041,9 @@ export function RoomTimeline({ room, eventId, roomInputRef, editor }: RoomTimeli
           answer?.getType() === MessageEvent.RoomMessage &&
           answer.getContent().msgtype === MsgType.Notice &&
           !answer.isRedacted();
+        // The answer already carries the AI badge and the provider line, so the
+        // separate card is only a fallback while the answer is not loaded.
+        if (canOpenAnswer) return null;
         return (
           <Event
             key={mEventId}
@@ -1075,18 +1081,6 @@ export function RoomTimeline({ room, eventId, roomInputRef, editor }: RoomTimeli
                   <Text size="T200" priority="300">
                     {PROVIDER_NAMES[report.provider]} · {report.model}
                   </Text>
-                  {canOpenAnswer && (
-                    <Button
-                      type="button"
-                      variant="Primary"
-                      fill="Soft"
-                      size="300"
-                      data-event-id={report.answerId}
-                      onClick={handleOpenReply}
-                    >
-                      View answer
-                    </Button>
-                  )}
                 </Box>
               }
             />
@@ -1107,6 +1101,7 @@ export function RoomTimeline({ room, eventId, roomInputRef, editor }: RoomTimeli
         const senderId = mEvent.getSender() ?? '';
         const senderDisplayName =
           getMemberDisplayName(room, senderId) ?? getMxIdLocalPart(senderId) ?? senderId;
+        const agentReport = findAgentReportForAnswer(mEvent, timelineSet, roomAgents);
 
         return (
           <Message
@@ -1163,6 +1158,9 @@ export function RoomTimeline({ room, eventId, roomInputRef, editor }: RoomTimeli
             legacyUsernameColor={legacyUsernameColor || direct}
             hour24Clock={hour24Clock}
             dateFormatString={dateFormatString}
+            agentLabel={
+              agentReport && `${PROVIDER_NAMES[agentReport.provider]} · ${agentReport.model}`
+            }
           >
             {mEvent.isRedacted() ? (
               <RedactedContent reason={mEvent.getUnsigned().redacted_because?.content.reason} />
@@ -1726,7 +1724,7 @@ export function RoomTimeline({ room, eventId, roomInputRef, editor }: RoomTimeli
       prevEvent !== undefined &&
       prevEvent.getSender() === eventSender &&
       prevEvent.getType() === mEvent.getType() &&
-      minuteDifference(prevEvent.getTs(), mEvent.getTs()) < 2;
+      minuteDifference(prevEvent.getTs(), mEvent.getTs()) < 5;
 
     const eventJSX = reactionOrEditEvent(mEvent)
       ? null
@@ -1757,15 +1755,18 @@ export function RoomTimeline({ room, eventId, roomInputRef, editor }: RoomTimeli
       dayDivider && eventJSX ? (
         <MessageBase space={messageSpacing}>
           <TimelineDivider variant="Surface">
-            <Badge as="span" size="500" variant="Secondary" fill="None" radii="300">
-              <Text size="L400">
-                {(() => {
-                  if (today(mEvent.getTs())) return 'Today';
-                  if (yesterday(mEvent.getTs())) return 'Yesterday';
-                  return timeDayMonthYear(mEvent.getTs());
-                })()}
-              </Text>
-            </Badge>
+            <Text
+              as="span"
+              size="T200"
+              priority="300"
+              style={{ padding: `0 ${config.space.S200}` }}
+            >
+              {(() => {
+                if (today(mEvent.getTs())) return 'Today';
+                if (yesterday(mEvent.getTs())) return 'Yesterday';
+                return timeDayMonthYear(mEvent.getTs());
+              })()}
+            </Text>
           </TimelineDivider>
         </MessageBase>
       ) : null;

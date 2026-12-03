@@ -15,7 +15,7 @@ export function SearchTab() {
       <SidebarItemTooltip tooltip="Search">
         {(triggerRef) => (
           <SidebarAvatar as="button" ref={triggerRef} outlined onClick={open}>
-            <Icon src={Icons.Search} filled={opened} />
+            <Icon size="400" src={Icons.Search} />
           </SidebarAvatar>
         )}
       </SidebarItemTooltip>
