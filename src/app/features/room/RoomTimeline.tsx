@@ -20,6 +20,7 @@ import {
   MatrixClient,
   MatrixEvent,
   MsgType,
+  RelationType,
   Room,
   RoomEvent,
   RoomEventHandlerMap,
@@ -167,6 +168,13 @@ const TimelineDivider = as<'div', { variant?: ContainerColor | 'Inherit' }>(
 
 export const getLiveTimeline = (room: Room): EventTimeline =>
   room.getUnfilteredTimelineSet().getLiveTimeline();
+
+/** The replied event, unless the reply is only the fallback a thread message carries. */
+const getShownReplyId = (mEvent: MatrixEvent): string | undefined => {
+  const relation = mEvent.getWireContent()['m.relates_to'];
+  if (relation?.rel_type === RelationType.Thread && relation.is_falling_back) return undefined;
+  return mEvent.replyEventId;
+};
 
 export const getEventTimeline = (
   room: Room,
@@ -1185,7 +1193,7 @@ export function RoomTimeline({
         const reactionRelations = getEventReactions(timelineSet, mEventId);
         const reactions = reactionRelations && reactionRelations.getSortedAnnotationsByKey();
         const hasReactions = reactions && reactions.length > 0;
-        const { replyEventId } = mEvent;
+        const replyEventId = getShownReplyId(mEvent);
         const threadRootId = thread ? undefined : mEvent.threadRootId;
         const highlighted = focusItem?.index === item && focusItem.highlight;
 
@@ -1282,7 +1290,7 @@ export function RoomTimeline({
         const reactionRelations = getEventReactions(timelineSet, mEventId);
         const reactions = reactionRelations && reactionRelations.getSortedAnnotationsByKey();
         const hasReactions = reactions && reactions.length > 0;
-        const { replyEventId } = mEvent;
+        const replyEventId = getShownReplyId(mEvent);
         const threadRootId = thread ? undefined : mEvent.threadRootId;
         const highlighted = focusItem?.index === item && focusItem.highlight;
 
