@@ -27,6 +27,7 @@ import {
   _LOBBY_PATH,
   _NOTIFICATIONS_PATH,
   _ROOM_INFO_PATH,
+  _ROOM_THREAD_PATH,
   _ROOM_PATH,
   _SEARCH_PATH,
   _SERVER_PATH,
@@ -82,6 +83,7 @@ import { SettingsScreen } from './client/phone/settings/SettingsScreen';
 import { ProtectDevice } from './client/phone/verify/ProtectDevice';
 import { PhoneRoom } from './client/phone/room/PhoneRoom';
 import { RoomInfo } from './client/phone/room/RoomInfo';
+import { PhoneThread } from './client/phone/room/PhoneThread';
 
 export const createRouter = (clientConfig: ClientConfig, screenSize: ScreenSize) => {
   const { hashRouter } = clientConfig;
@@ -198,6 +200,16 @@ export const createRouter = (clientConfig: ClientConfig, screenSize: ScreenSize)
               }
             />
           )}
+          {mobile && (
+            <Route
+              path={_ROOM_THREAD_PATH}
+              element={
+                <HomeRouteRoomProvider>
+                  <PhoneThread />
+                </HomeRouteRoomProvider>
+              }
+            />
+          )}
           <Route
             path={_ROOM_PATH}
             element={
@@ -227,6 +239,16 @@ export const createRouter = (clientConfig: ClientConfig, screenSize: ScreenSize)
               element={
                 <DirectRouteRoomProvider>
                   <RoomInfo />
+                </DirectRouteRoomProvider>
+              }
+            />
+          )}
+          {mobile && (
+            <Route
+              path={_ROOM_THREAD_PATH}
+              element={
+                <DirectRouteRoomProvider>
+                  <PhoneThread />
                 </DirectRouteRoomProvider>
               }
             />
@@ -276,6 +298,16 @@ export const createRouter = (clientConfig: ClientConfig, screenSize: ScreenSize)
               element={
                 <SpaceRouteRoomProvider>
                   <RoomInfo />
+                </SpaceRouteRoomProvider>
+              }
+            />
+          )}
+          {mobile && (
+            <Route
+              path={_ROOM_THREAD_PATH}
+              element={
+                <SpaceRouteRoomProvider>
+                  <PhoneThread />
                 </SpaceRouteRoomProvider>
               }
             />

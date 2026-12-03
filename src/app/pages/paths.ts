@@ -43,6 +43,8 @@ export type _RoomSearchParams = {
 export const _ROOM_PATH = ':roomIdOrAlias/:eventId?/';
 /** Phones: Room info, a pushed screen over the room. Event IDs start with `$`, never `info`. */
 export const _ROOM_INFO_PATH = ':roomIdOrAlias/info/';
+/** Phones: a thread, a pushed screen over the room. `thread` is never an event ID either. */
+export const _ROOM_THREAD_PATH = ':roomIdOrAlias/thread/:threadRootId/';
 
 export const HOME_PATH = '/home/';
 export const HOME_CREATE_PATH = `/home/${_CREATE_PATH}`;

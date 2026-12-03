@@ -104,6 +104,7 @@ import { ThreadSummary } from './thread/ThreadSummary';
 import { useDebounce } from '../../hooks/useDebounce';
 import { getResizeObserverEntry, useResizeObserver } from '../../hooks/useResizeObserver';
 import * as css from './RoomTimeline.css';
+import * as messageCss from './message/styles.css';
 import { haptic } from '../../plugins/android/ui';
 import { inSameDay, minuteDifference, timeDayMonthYear, today, yesterday } from '../../utils/time';
 import { createMentionElement, isEmptyEditor, moveCursor } from '../../components/editor';
@@ -270,6 +271,12 @@ export type PhoneMessageActionsProps = {
 /** Phones: rows styled for touch, and long-press actions in a sheet instead of hover menus. */
 export type RoomTimelinePhone = {
   renderMessageActions: (props: PhoneMessageActionsProps) => ReactNode;
+  /** Translated words for the day chips and the thread root's reply count. */
+  labels: {
+    today: string;
+    yesterday: string;
+    replies: (count: number) => string;
+  };
 };
 
 type RoomTimelineProps = {
@@ -1183,7 +1190,7 @@ export function RoomTimeline({
     if (thread || !onOpenThread) return undefined;
     const rootThread = room.getThread(rootId);
     return rootThread ? (
-      <ThreadSummary room={room} thread={rootThread} onOpen={onOpenThread} />
+      <ThreadSummary room={room} thread={rootThread} onOpen={onOpenThread} phone={!!phone} />
     ) : undefined;
   };
 
@@ -1239,7 +1246,7 @@ export function RoomTimeline({
               iconSrc={Icons.Code}
               content={
                 <Box
-                  className={phone ? css.PhoneAgentCard : undefined}
+                  className={phone ? messageCss.PhoneAgentCard : undefined}
                   grow="Yes"
                   direction="Column"
                   gap="100"
@@ -1893,18 +1900,24 @@ export function RoomTimeline({
           room.getUnfilteredTimelineSet(),
           false
         )}
-        <MessageBase space={messageSpacing}>
-          <TimelineDivider variant="Surface">
-            <Text
-              as="span"
-              size="T200"
-              priority="300"
-              style={{ padding: `0 ${config.space.S200}`, fontVariantNumeric: 'tabular-nums' }}
-            >
-              {replyCount} {replyCount === 1 ? 'reply' : 'replies'}
-            </Text>
-          </TimelineDivider>
-        </MessageBase>
+        {phone ? (
+          <div className={css.PhoneDayChipRow}>
+            <span className={css.PhoneDayChip}>{phone.labels.replies(replyCount)}</span>
+          </div>
+        ) : (
+          <MessageBase space={messageSpacing}>
+            <TimelineDivider variant="Surface">
+              <Text
+                as="span"
+                size="T200"
+                priority="300"
+                style={{ padding: `0 ${config.space.S200}`, fontVariantNumeric: 'tabular-nums' }}
+              >
+                {replyCount} {replyCount === 1 ? 'reply' : 'replies'}
+              </Text>
+            </TimelineDivider>
+          </MessageBase>
+        )}
       </>
     );
   };
@@ -1938,7 +1951,8 @@ export function RoomTimeline({
       newDivider = prevEvent?.getId() === readUptoEventIdRef.current;
     }
     if (!dayDivider) {
-      dayDivider = prevEvent ? !inSameDay(prevEvent.getTs(), mEvent.getTs()) : false;
+      // Phones also date the first message shown, as chat apps do; a thread has its root above.
+      dayDivider = prevEvent ? !inSameDay(prevEvent.getTs(), mEvent.getTs()) : !!phone && !thread;
     }
 
     const collapsed =
@@ -1975,25 +1989,35 @@ export function RoomTimeline({
         </MessageBase>
       ) : null;
 
+    const dayLabel = (ts: number): string => {
+      if (today(ts)) return phone?.labels.today ?? 'Today';
+      if (yesterday(ts)) return phone?.labels.yesterday ?? 'Yesterday';
+      return timeDayMonthYear(ts);
+    };
+    const phoneDayChipJSX = phone && (
+      <div className={css.PhoneDayChipRow} data-day-chip-row>
+        <span className={css.PhoneDayChip} data-day-chip>
+          {dayLabel(mEvent.getTs())}
+        </span>
+      </div>
+    );
     const dayDividerJSX =
-      dayDivider && eventJSX ? (
-        <MessageBase space={messageSpacing}>
-          <TimelineDivider variant="Surface">
-            <Text
-              as="span"
-              size="T200"
-              priority="300"
-              style={{ padding: `0 ${config.space.S200}` }}
-            >
-              {(() => {
-                if (today(mEvent.getTs())) return 'Today';
-                if (yesterday(mEvent.getTs())) return 'Yesterday';
-                return timeDayMonthYear(mEvent.getTs());
-              })()}
-            </Text>
-          </TimelineDivider>
-        </MessageBase>
-      ) : null;
+      dayDivider && eventJSX
+        ? phoneDayChipJSX || (
+            <MessageBase space={messageSpacing}>
+              <TimelineDivider variant="Surface">
+                <Text
+                  as="span"
+                  size="T200"
+                  priority="300"
+                  style={{ padding: `0 ${config.space.S200}` }}
+                >
+                  {dayLabel(mEvent.getTs())}
+                </Text>
+              </TimelineDivider>
+            </MessageBase>
+          )
+        : null;
 
     if (eventJSX && (newDividerJSX || dayDividerJSX)) {
       if (newDividerJSX) newDivider = false;

@@ -859,7 +859,7 @@ export const Message = as<'div', MessageProps>(
     const msgContentJSX = (
       <Box direction="Column" alignSelf="Start" style={{ maxWidth: '100%' }}>
         {reply}
-        {edit && onEditId ? (
+        {edit && onEditId && (
           <MessageEditor
             style={{
               maxWidth: '100%',
@@ -871,10 +871,23 @@ export const Message = as<'div', MessageProps>(
             imagePackRooms={imagePackRooms}
             onCancel={() => onEditId()}
           />
-        ) : (
-          children
         )}
-        {agentLabel && (
+        {!(edit && onEditId) &&
+          (phone && agentLabel ? (
+            // Phones: the agent's answer is a report card, titled with its provider and model.
+            <div className={css.PhoneAgentCard} data-agent-card>
+              <div className={css.PhoneAgentCardTitle} data-agent-card-title>
+                <Icon size="100" src={Icons.Bot} />
+                <Text as="span" size="Inherit" truncate>
+                  {agentLabel}
+                </Text>
+              </div>
+              {children}
+            </div>
+          ) : (
+            children
+          ))}
+        {agentLabel && !phone && (
           <Text size="T200" priority="300">
             {agentLabel}
           </Text>

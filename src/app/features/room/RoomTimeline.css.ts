@@ -1,6 +1,6 @@
 import { globalStyle, style } from '@vanilla-extract/css';
 import { RecipeVariants, recipe } from '@vanilla-extract/recipes';
-import { DefaultReset, color, config, toRem } from 'folds';
+import { DefaultReset, config, toRem } from 'folds';
 import {
   AvatarBase,
   MessageTextBody,
@@ -8,6 +8,13 @@ import {
   UsernameBold,
 } from '../../components/message/layout/layout.css';
 import { MessageAvatar } from './message/styles.css';
+import { Mention } from '../../styles/CustomHtml.css';
+import {
+  phoneMentionBg,
+  phoneMentionOn,
+  phoneMuted,
+  phoneRaised,
+} from '../../pages/client/phone/chrome/chrome.css';
 
 export const TimelineFloat = recipe({
   base: [
@@ -71,11 +78,31 @@ globalStyle(`${PhoneTimeline} .${messageTextBodyBase}`, {
   lineHeight: toRem(22),
 });
 
-/** The agent report as an inset card with a thin border. */
-export const PhoneAgentCard = style({
-  padding: `${toRem(8)} ${toRem(12)}`,
-  border: `${toRem(1)} solid ${color.Surface.ContainerLine}`,
-  borderRadius: toRem(8),
-  backgroundColor: color.SurfaceVariant.Container,
-  color: color.SurfaceVariant.OnContainer,
+/** Day separators: a centered chip on the raised surface. */
+export const PhoneDayChipRow = style({
+  display: 'flex',
+  justifyContent: 'center',
+  padding: `${toRem(10)} ${toRem(16)} ${toRem(6)}`,
+});
+
+export const PhoneDayChip = style({
+  padding: `${toRem(5)} ${toRem(12)}`,
+  borderRadius: toRem(12),
+  backgroundColor: phoneRaised,
+  color: phoneMuted,
+  fontSize: toRem(12),
+  lineHeight: toRem(16),
+  fontWeight: 600,
+  fontVariantNumeric: 'tabular-nums',
+});
+
+// A mention of the user: coral text on a coral tint. Other mentions keep main's neutral style.
+const mentionHighlight = Mention({ highlight: true }).split(' ').slice(-1)[0];
+globalStyle(`${PhoneTimeline} .${mentionHighlight}[data-mention-id^="@"]`, {
+  backgroundColor: phoneMentionBg,
+  color: phoneMentionOn,
+  boxShadow: 'none',
+  padding: `0 ${toRem(4)}`,
+  borderRadius: toRem(5),
+  fontWeight: 600,
 });

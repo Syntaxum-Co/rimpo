@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { roomInfoPath } from './roomInfo';
+import { roomInfoPath, roomThreadPath } from './roomInfo';
 
 describe('roomInfoPath', () => {
   it('adds info/ to a room path', () => {
@@ -15,6 +15,20 @@ describe('roomInfoPath', () => {
   it('drops the event segment of a room path at an event', () => {
     expect(roomInfoPath('/%23north%3Alocalhost/!abc%3Alocalhost/%24evt%2Fx/', '$evt/x')).toBe(
       '/%23north%3Alocalhost/!abc%3Alocalhost/info/'
+    );
+  });
+});
+
+describe('roomThreadPath', () => {
+  it('adds thread/<root>/ to a room path, with the root encoded', () => {
+    expect(roomThreadPath('/home/%23release%3Alocalhost/', undefined, '$root/x')).toBe(
+      '/home/%23release%3Alocalhost/thread/%24root%2Fx/'
+    );
+  });
+
+  it('drops the event segment of a room path at an event', () => {
+    expect(roomThreadPath('/%23north%3Alocalhost/!abc%3Alocalhost/%24evt/', '$evt', '$root')).toBe(
+      '/%23north%3Alocalhost/!abc%3Alocalhost/thread/%24root/'
     );
   });
 });

@@ -73,3 +73,8 @@ export const PhoneComposerDock = style({
   backgroundColor: color.Surface.Container,
   paddingBottom: 'max(var(--rimpo-inset-ime, 0px), var(--phone-bottom, 0px))',
 });
+
+/** The thread composer's "Also send to the room" choice: a 48 dp touch target. */
+export const PhoneAlsoSend = style({
+  minHeight: toRem(48),
+});

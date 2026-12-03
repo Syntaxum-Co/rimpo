@@ -22,9 +22,9 @@ import * as css from './ThreadPanel.css';
 
 /**
  * Loads the thread for a root event. On a reload with `?thread=` the SDK may not know the
- * thread yet, so the root is fetched and the thread created from it.
+ * thread yet, so the root is fetched and the thread created from it. `null` when it fails.
  */
-const useLoadedThread = (room: Room, rootId: string): Thread | undefined | null => {
+export const useLoadedThread = (room: Room, rootId: string): Thread | undefined | null => {
   const mx = useMatrixClient();
   const known = useRoomThread(room, rootId);
   const [failed, setFailed] = useState(false);

@@ -220,7 +220,28 @@
       "more": "Mais opções",
       "search": "Buscar na sala",
       "pinned": "Mensagens fixadas",
-      "info": "Informações da sala"
+      "info": "Informações da sala",
+      "today": "Hoje",
+      "yesterday": "Ontem"
+    },
+    "composer": {
+      "emoji": "Emoji",
+      "attach": "Anexar",
+      "send": "Enviar"
+    },
+    "thread": {
+      "title": "Tópico",
+      "placeholder": "Responder no tópico",
+      "also_send": "Enviar também em {{room}}",
+      "replies_one": "{{count}} resposta",
+      "replies_other": "{{count}} respostas",
+      "open_one": "Abrir tópico com {{count}} resposta",
+      "open_other": "Abrir tópico com {{count}} respostas",
+      "open_unread_one": "Abrir tópico com {{count}} resposta, não lida",
+      "open_unread_other": "Abrir tópico com {{count}} respostas, não lidas",
+      "not_found": "Tópico não encontrado",
+      "not_found_hint": "A mensagem pode ter sido apagada, ou você não tem acesso a ela.",
+      "read_only": "Você não pode publicar nesta sala."
     },
     "notifications": {
       "title": "Notificações",

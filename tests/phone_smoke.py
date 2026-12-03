@@ -60,12 +60,12 @@ def new_page(browser, viewport, client_config=None, color_scheme="light", locale
     return page
 
 
-def api(path, token=None, payload=None, method=None):
+def api(path, token=None, payload=None, method=None, version="v3"):
     headers = {"Content-Type": "application/json"}
     if token:
         headers["Authorization"] = "Bearer " + token
     request = urllib.request.Request(
-        hs + "/_matrix/client/v3" + path,
+        hs + "/_matrix/client/" + version + path,
         data=json.dumps(payload).encode() if payload is not None else None,
         headers=headers,
         method=method,
@@ -94,7 +94,8 @@ def login(page, user, password):
         sign_in.click()
     username.fill(user, timeout=30000)
     page.locator("input[name=passwordInput]").fill(password)
-    page.get_by_role("button", name="Login", exact=True).click()
+    page.get_by_role("button", name=re.compile(
+        "^(Login|" + re.escape(PT_BR["Phone"]["auth"]["form"]["login"]) + ")$")).click()
     page.wait_for_url("**/home/", timeout=60000)
 
 
@@ -106,6 +107,16 @@ def last_bars(page):
     return page.evaluate(
         "[...window.__rimpoUiMessages].reverse().find((m) => m.type === 'bars') || null"
     )
+
+
+def css_rgba(value):
+    """(r, g, b, alpha) of a computed color, `rgb()`/`rgba()` or `color(srgb …)` (color-mix)."""
+    numbers = [float(n) for n in re.findall(r"[\d.]+", value)]
+    if value.startswith("color(srgb"):
+        rgb = [round(n * 255) for n in numbers[:3]]
+    else:
+        rgb = [round(n) for n in numbers[:3]]
+    return (*rgb, numbers[3] if len(numbers) > 3 else 1.0)
 
 
 def css_hex(rgb):
@@ -664,11 +675,9 @@ def verify_prompt(browser):
     print("Verification prompt, skip, banner, previews, emoji and recovery key verified.", flush=True)
 
 
-def room_flow(browser):
-    (user, password), (other, other_password) = users
-    alice = api_login(user, password)
-    bob = api_login(other, other_password)
-    # One "release" room per account, found by its alias on later runs (createRoom is rate-limited).
+def release_room(alice, bob):
+    """Alice's "release" room with Bob in it, found by its alias on later runs (createRoom is
+    rate-limited)."""
     alias = "#phone-smoke-release:" + alice["user_id"].split(":", 1)[1]
     try:
         room_id = api("/directory/room/" + quote(alias, safe=""))["room_id"]
@@ -680,16 +689,31 @@ def room_flow(browser):
             "room_alias_name": "phone-smoke-release",
         })["room_id"]
     api("/join/" + quote(room_id, safe=""), bob["access_token"], {})
+    return room_id
 
-    page = new_page(browser, PHONE)
-    login(page, user, password)
+
+def find_room_row(page, name="release"):
+    """From Chats, switches to "Other rooms" and returns the row of the room with this name."""
     bar = page.get_by_role("banner")
     bar.get_by_role("button", name=re.compile(r"switch space", re.I)).click(timeout=60000)
     spaces = page.get_by_role("dialog", name="Your spaces")
     spaces.get_by_role("button", name=re.compile("^Other rooms")).click()
     expect(spaces).to_have_count(0)
-    release_row = page.get_by_role("button", name=re.compile(r"^release(?![-\w])"))
-    expect(release_row).to_be_visible(timeout=30000)
+    row = page.get_by_role("button", name=re.compile("^" + re.escape(name) + r"(?![-\w])"))
+    expect(row).to_be_visible(timeout=30000)
+    return row
+
+
+def room_flow(browser):
+    (user, password), (other, other_password) = users
+    alice = api_login(user, password)
+    bob = api_login(other, other_password)
+    room_id = release_room(alice, bob)
+
+    page = new_page(browser, PHONE)
+    login(page, user, password)
+    bar = page.get_by_role("banner")
+    release_row = find_room_row(page)
     home_index = history_index(page)
 
     def open_room():
@@ -743,14 +767,51 @@ def room_flow(browser):
         box = composer.get_by_role("button", name=name, exact=True).bounding_box()
         assert box["width"] >= 48 and box["height"] >= 48, (name, box)
 
-    # System back closes the emoji board first and stays in the room.
+    # The pill field holds Emoji on its left and Attach on its right.
+    # The row holds the field, then the send button while there is text.
+    field_box = composer.locator("[data-phone-row] > div").first.bounding_box()
+    text_box = field.bounding_box()
+    emoji_box = composer.get_by_role("button", name="Emoji", exact=True).bounding_box()
+    attach_box = composer.get_by_role("button", name="Attach", exact=True).bounding_box()
+    assert field_box["x"] <= emoji_box["x"] and emoji_box["x"] + emoji_box["width"] <= text_box["x"] + 1, (
+        field_box, emoji_box, text_box)
+    assert text_box["x"] + text_box["width"] <= attach_box["x"] + 1, (text_box, attach_box)
+    assert attach_box["x"] + attach_box["width"] <= field_box["x"] + field_box["width"] + 1, (
+        attach_box, field_box)
+
+    # The emoji board is a bottom sheet, not a popout; picking one puts it in the field, and
+    # system back closes the sheet first and stays in the room.
     composer.get_by_role("button", name="Emoji", exact=True).click()
-    emoji_search = page.get_by_placeholder("Search", exact=True)
+    emoji_sheet = page.get_by_role("dialog", name="Emoji")
+    expect(emoji_sheet).to_be_visible()
+    emoji_search = emoji_sheet.get_by_placeholder("Search", exact=True)
     expect(emoji_search).to_be_visible()
+    page.wait_for_timeout(400)  # the slide-up settles
+    sheet_box = emoji_sheet.bounding_box()
+    assert sheet_box["x"] == 0 and sheet_box["width"] == PHONE["width"], sheet_box
+    assert abs(sheet_box["y"] + sheet_box["height"] - PHONE["height"]) <= 1, sheet_box
+    radius = emoji_sheet.evaluate("(el) => parseFloat(getComputedStyle(el).borderTopLeftRadius)")
+    assert radius == 28, radius
+    for scheme in ("light", "dark"):
+        page.emulate_media(color_scheme=scheme)
+        shot(page, f"task-19-emoji-sheet-{scheme}.png")
+    page.emulate_media(color_scheme="light")
     page.go_back()
-    expect(emoji_search).to_have_count(0)
+    expect(emoji_sheet).to_have_count(0)
     assert page.url == room_url, page.url
     expect(bar.get_by_role("heading", name="release", exact=True)).to_be_visible()
+    composer.get_by_role("button", name="Emoji", exact=True).click()
+    expect(emoji_sheet).to_be_visible()
+    emoji_search.fill("rocket")
+    emoji_sheet.get_by_role("button", name=re.compile("rocket", re.I)).first.click()
+    expect(emoji_sheet).to_have_count(0)
+    expect(field).to_contain_text("🚀")
+    expect(send).to_be_visible()
+    field.click()
+    page.keyboard.press("Control+a")
+    page.keyboard.press("Backspace")
+    expect(send).to_have_count(0)
+    page.wait_for_function("!(window.history.state && window.history.state.rimpoLayer)")
 
     # A press that starts on the local echo survives the server confirming the message. The
     # send is held so the row still shows the local echo when the finger goes down; then the
@@ -910,6 +971,222 @@ def room_flow(browser):
     page.context.close()
     print("Room screen, message sheet, composer, attach sheet, room info and keyboard verified.",
           flush=True)
+
+def thread_flow(browser):
+    (user, password), (other, other_password) = users
+    alice = api_login(user, password)
+    bob = api_login(other, other_password)
+    # Screenshots want a short room that fits one screen; otherwise reuse "release" (createRoom
+    # is rate-limited).
+    room_name = f"blueteam-{stamp}" if os.environ.get("PHONE_SMOKE_SHOTS") else "release"
+    if room_name == "release":
+        room_id = release_room(alice, bob)
+    else:
+        room_id = api("/createRoom", alice["access_token"], {
+            "name": room_name, "preset": "private_chat", "invite": [bob["user_id"]],
+        })["room_id"]
+        api("/join/" + quote(room_id, safe=""), bob["access_token"], {})
+    room = quote(room_id, safe="")
+    display = api(f"/profile/{quote(alice['user_id'], safe='')}/displayname", alice["access_token"]
+                  ).get("displayname") or user
+
+    # Bob is the room's agent for this session: his answer, with its report, is an agent card.
+    answer_id = api(f"/rooms/{room}/send/m.room.message/{stamp}-agent", bob["access_token"], {
+        "msgtype": "m.notice", "body": "CVE-2025-15660 affects Redis 7.2 on two hosts.",
+        "format": "org.matrix.custom.html",
+        "formatted_body": "<code>CVE-2025-15660</code> affects Redis 7.2 on two hosts.",
+    }, method="PUT")["event_id"]
+    api(f"/rooms/{room}/send/com.rimpo.agent.report/{stamp}-agent-report", bob["access_token"], {
+        "version": 1, "status": "completed", "provider": "openrouter", "model": "test/model",
+        "execution_id": "b" * 64, "m.relates_to": {"rel_type": "m.reference", "event_id": answer_id},
+    }, method="PUT")
+    # Alice starts a thread root; Bob replies in the thread, then mentions Alice in the room.
+    root_text = f"thread root {stamp}"
+    root_id = api(f"/rooms/{room}/send/m.room.message/{stamp}-root", alice["access_token"],
+                  {"msgtype": "m.text", "body": root_text}, method="PUT")["event_id"]
+    reply_text = f"thread reply {stamp}"
+    api(f"/rooms/{room}/send/m.room.message/{stamp}-reply", bob["access_token"], {
+        "msgtype": "m.text", "body": reply_text,
+        "m.relates_to": {"rel_type": "m.thread", "event_id": root_id, "is_falling_back": True,
+                         "m.in_reply_to": {"event_id": root_id}},
+    }, method="PUT")
+    mention_text = f"can you take the patch window {stamp}?"
+    api(f"/rooms/{room}/send/m.room.message/{stamp}-mention", bob["access_token"], {
+        "msgtype": "m.text", "body": f"{display}: {mention_text}",
+        "format": "org.matrix.custom.html",
+        "formatted_body": f'<a href="https://matrix.to/#/{alice["user_id"]}">{display}</a>: '
+                          f"{mention_text}",
+        "m.mentions": {"user_ids": [alice["user_id"]]},
+    }, method="PUT")
+
+    page = new_page(browser, PHONE, client_config={"agents": [{
+        "matrixUserId": bob["user_id"], "name": "Sentinel", "roomIds": [room_id],
+        "provider": "openrouter"}]})
+    login(page, user, password)
+    bar = page.get_by_role("banner")
+    release_row = find_room_row(page, room_name)
+    home_index = history_index(page)
+    release_row.click()
+    expect(bar.get_by_role("heading", name=room_name, exact=True)).to_be_visible(timeout=30000)
+    room_url = page.url
+    messages = page.locator("[data-message-id]")
+
+    # The root shows a one-line summary: stacked 20 dp faces and "1 reply" in mint. The reply
+    # itself stays out of the room timeline.
+    root_row = page.locator(f'[data-message-id="{root_id}"]')
+    expect(root_row).to_contain_text(root_text, timeout=30000)
+    summary = root_row.get_by_role("button", name=re.compile(r"^Open thread"))
+    expect(summary).to_be_visible(timeout=30000)
+    expect(summary).to_have_text(re.compile(r"^\s*1 reply\s*$"))
+    # Main's unread dot depends on the server's thread notification counts, which this client
+    # does not request, so it is only reported here; it must be gone once the thread is read.
+    print("Thread summary unread before opening:",
+          summary.locator("[data-thread-unread]").count() > 0, flush=True)
+    faces = summary.locator("[data-thread-face]")
+    expect(faces).to_have_count(1)
+    for part in (faces.first, faces.first.locator(":scope > *").first):
+        face = part.bounding_box()
+        assert round(face["width"]) == 20 and round(face["height"]) == 20, face
+    count = summary.locator("[data-thread-count]")
+    assert count.bounding_box()["height"] <= 24, count.bounding_box()
+    summary_box = summary.bounding_box()
+    assert summary_box["height"] >= 48, summary_box
+    mint = css_hex(count.evaluate("(el) => getComputedStyle(el).color"))
+    assert mint != CORAL, mint
+    expect(messages.filter(has_text=reply_text)).to_have_count(0)
+
+    # The mention of Alice is coral text on a coral tint; the agent's answer is an inset card
+    # with a mint title row, and its code uses the mono font.
+    mention = page.locator(f'[data-mention-id="{alice["user_id"]}"]').last
+    agent_card = page.locator(f'[data-message-id="{answer_id}"] [data-agent-card]')
+    for scheme in ("light", "dark"):
+        page.emulate_media(color_scheme=scheme)
+        page.wait_for_timeout(300)
+        expect(mention).to_be_visible(timeout=30000)
+        red, green, blue, alpha = css_rgba(
+            mention.evaluate("(el) => getComputedStyle(el).backgroundColor"))
+        assert red > green > blue and alpha > 0, (scheme, red, green, blue, alpha)
+        red, green, blue, _ = css_rgba(mention.evaluate("(el) => getComputedStyle(el).color"))
+        assert red > green > blue, (scheme, red, green, blue)
+        expect(agent_card).to_be_visible(timeout=30000)
+        title = agent_card.locator("[data-agent-card-title]")
+        expect(title).to_contain_text("OpenRouter · test/model")
+        summary_mint = css_hex(count.evaluate("(el) => getComputedStyle(el).color"))
+        assert css_hex(title.evaluate("(el) => getComputedStyle(el).color")) == summary_mint
+        assert agent_card.evaluate("(el) => getComputedStyle(el).borderTopWidth") == "1px"
+        code = agent_card.locator("code").first
+        assert "JetBrains Mono" in code.evaluate("(el) => getComputedStyle(el).fontFamily")
+        root_row.scroll_into_view_if_needed()
+        shot(page, f"task-19-room-{scheme}.png")
+    page.emulate_media(color_scheme="light")
+
+    # Day separators are centered chips.
+    chip = page.locator("[data-day-chip]").last
+    expect(chip).to_have_count(1)
+    chip.scroll_into_view_if_needed()
+    chip_box = chip.bounding_box()
+    # Centered in the timeline's width (a desktop browser's scrollbar takes some of the screen).
+    row_box = chip.locator("xpath=..").bounding_box()
+    assert abs(chip_box["x"] + chip_box["width"] / 2 - (row_box["x"] + row_box["width"] / 2)) <= 1
+    assert row_box["width"] >= PHONE["width"] - 20, row_box
+    assert chip_box["width"] < PHONE["width"] / 2, chip_box
+    assert chip.evaluate("(el) => getComputedStyle(el).fontSize") == "12px"
+    assert chip.evaluate("(el) => parseFloat(getComputedStyle(el).borderTopLeftRadius)") >= 10
+    for scheme in ("light", "dark"):
+        page.emulate_media(color_scheme=scheme)
+        shot(page, f"task-19-day-chip-{scheme}.png")
+    page.emulate_media(color_scheme="light")
+    # The timeline only keeps a window of rows: back to the latest ones.
+    jump = page.get_by_role("button", name="Jump to Latest")
+    if jump.count():
+        jump.click()
+    expect(root_row).to_be_visible(timeout=30000)
+
+    # The composer while typing: the mint send circle appears.
+    composer = page.locator("[data-phone-composer]")
+    field = composer.locator("[contenteditable=true]")
+    send = composer.get_by_role("button", name="Send", exact=True)
+    field.click()
+    typed = "Starting tonight, runbook to follow"
+    page.keyboard.type(typed)
+    expect(send).to_be_visible()
+    send_box = send.bounding_box()
+    assert round(send_box["width"]) == 48 and round(send_box["height"]) == 48, send_box
+    for scheme in ("light", "dark"):
+        page.emulate_media(color_scheme=scheme)
+        shot(page, f"task-19-composer-{scheme}.png")
+    page.emulate_media(color_scheme="light")
+    field.click()
+    page.keyboard.press("End")
+    for _ in typed:
+        page.keyboard.press("Backspace")
+    expect(send).to_have_count(0)
+
+    # Tapping the summary pushes the thread screen; the desktop thread panel never mounts.
+    root_row.scroll_into_view_if_needed()
+    summary.click()
+    page.wait_for_url(re.compile(r"/thread/(\$|%24)[^/]+/$"))
+    thread_url = page.url
+    assert room_url.rstrip("/").rsplit("/", 1)[0] in thread_url, (room_url, thread_url)
+    expect(bar.get_by_role("heading", name="Thread", exact=True)).to_be_visible()
+    expect(bar).to_contain_text(room_name)
+    expect(page.get_by_role("complementary", name="Thread")).to_have_count(0)
+    expect(page.get_by_text(reply_text, exact=True)).to_be_visible(timeout=30000)
+    expect(page.get_by_text(root_text, exact=True)).to_be_visible()
+
+    # The thread has the same phone composer; a reply sent from it goes into the thread.
+    expect(composer).to_be_visible()
+    expect(send).to_have_count(0)
+    phone_reply = f"phone thread reply {stamp}"
+    field.click()
+    page.keyboard.type(phone_reply)
+    expect(send).to_be_visible()
+    send.click()
+    expect(send).to_have_count(0)
+    expect(messages.filter(has_text=phone_reply)).to_have_count(1, timeout=30000)
+    for _ in range(50):
+        chunk = api(f"/rooms/{room}/relations/{quote(root_id, safe='')}/m.thread",
+                    alice["access_token"], version="v1")["chunk"]
+        if any(event.get("content", {}).get("body") == phone_reply for event in chunk):
+            break
+        page.wait_for_timeout(200)
+    else:
+        raise AssertionError("the phone reply is not in the thread")
+    for scheme in ("light", "dark"):
+        page.emulate_media(color_scheme=scheme)
+        shot(page, f"task-19-thread-{scheme}.png")
+    page.emulate_media(color_scheme="light")
+
+    # The same long-press sheet and emoji sheet; back closes each and stays in the thread.
+    sheet = page.get_by_role("dialog", name="Message actions")
+    long_press(page, page.get_by_text(phone_reply, exact=True))
+    expect(sheet).to_be_visible()
+    expect(sheet.get_by_role("button", name="Reply", exact=True)).to_be_visible()
+    page.go_back()
+    expect(sheet).to_have_count(0)
+    assert page.url == thread_url, page.url
+    composer.get_by_role("button", name="Emoji", exact=True).click()
+    emoji_sheet = page.get_by_role("dialog", name="Emoji")
+    expect(emoji_sheet).to_be_visible()
+    page.go_back()
+    expect(emoji_sheet).to_have_count(0)
+    assert page.url == thread_url, page.url
+
+    # Back returns to the room, where the summary now counts two replies and is read; back
+    # again returns to Chats.
+    page.go_back()
+    page.wait_for_url(room_url)
+    expect(bar.get_by_role("heading", name=room_name, exact=True)).to_be_visible()
+    expect(summary).to_have_text(re.compile(r"^\s*2 replies\s*$"), timeout=30000)
+    expect(summary.locator("[data-thread-unread]")).to_have_count(0)
+    page.go_back()
+    page.wait_for_url("**/home/")
+    page.wait_for_function("!(window.history.state && window.history.state.rimpoLayer)")
+    assert history_index(page) == home_index, "the thread and the room leave no entries behind"
+    page.context.close()
+    print("Thread summary, thread screen, thread reply, day chips, mentions, agent card and "
+          "back stack verified.", flush=True)
+
 
 CORAL = "#e9765a"
 PT_BR = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "public",
@@ -1095,7 +1372,7 @@ def visual_v2(browser):
 
 SCENARIOS = [
     shell_tabs, conversations_and_switcher, sign_in_screen, verify_prompt, room_flow,
-    visual_v2,
+    thread_flow, visual_v2,
 ]
 
 with sync_playwright() as p:

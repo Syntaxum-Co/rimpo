@@ -4,8 +4,11 @@ import { describe, expect, it } from 'vitest';
 
 const ROOT = resolve(__dirname, '../../../../..');
 const PHONE_DIRS = ['src/app/pages/client/phone', 'src/app/pages/auth/phone'];
-/** Phone copy kept next to shared code: the password forms' words. */
-const PHONE_FILES = ['src/app/pages/auth/authFormCopy.ts'];
+/** Phone copy kept next to shared code: the password forms' words, the thread summary. */
+const PHONE_FILES = [
+  'src/app/pages/auth/authFormCopy.ts',
+  'src/app/features/room/thread/ThreadSummary.tsx',
+];
 const LOCALES = ['en', 'pt-BR'];
 
 type Tree = { [key: string]: string | Tree };

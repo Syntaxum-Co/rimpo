@@ -1,6 +1,7 @@
-import { style } from '@vanilla-extract/css';
+import { globalStyle, style } from '@vanilla-extract/css';
 import { color, toRem } from 'folds';
-import { phoneFieldLine, phoneRaised, sheetActionButton } from '../chrome/chrome.css';
+import { phoneFieldLine, phoneMuted, phoneRaised, sheetActionButton } from '../chrome/chrome.css';
+import { Base as emojiBoardBase } from '../../../../components/emoji-board/components/styles.css';
 
 const resetButton = {
   border: 'none',
@@ -153,4 +154,60 @@ export const moreButton = style([sheetActionButton, { margin: `0 0 ${toRem(8)} $
 
 export const submit = style({
   selectors: { '&:disabled': { opacity: 0.48 } },
+});
+
+/* Emoji sheet */
+
+/** Holds Cinny's emoji board at the sheet's full width. */
+export const emojiSheet = style({
+  display: 'flex',
+  height: `min(${toRem(420)}, 60vh)`,
+});
+
+// The board drops its popout frame: the sheet is its surface.
+globalStyle(`${emojiSheet} ${emojiBoardBase}`, {
+  width: '100%',
+  maxWidth: 'none',
+  height: '100%',
+  border: 'none',
+  borderRadius: 0,
+  boxShadow: 'none',
+  backgroundColor: 'transparent',
+});
+
+/* Thread screen */
+
+export const threadTimeline = style({
+  display: 'flex',
+  flexDirection: 'column',
+  flexGrow: 1,
+  minHeight: 0,
+});
+
+/** Loading, or a thread that could not be loaded: centered in the screen. */
+export const threadState = style({
+  display: 'flex',
+  flexDirection: 'column',
+  alignItems: 'center',
+  justifyContent: 'center',
+  gap: toRem(8),
+  flexGrow: 1,
+  padding: toRem(24),
+  textAlign: 'center',
+});
+
+export const threadStateTitle = style({
+  margin: 0,
+  fontSize: toRem(16),
+  lineHeight: toRem(22),
+  fontWeight: 600,
+});
+
+export const threadReadOnly = style({
+  margin: 0,
+  padding: `${toRem(14)} ${toRem(16)}`,
+  textAlign: 'center',
+  fontSize: toRem(14),
+  lineHeight: toRem(20),
+  color: phoneMuted,
 });

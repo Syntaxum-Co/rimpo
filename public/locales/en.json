@@ -220,7 +220,28 @@
       "more": "More options",
       "search": "Search in room",
       "pinned": "Pinned messages",
-      "info": "Room info"
+      "info": "Room info",
+      "today": "Today",
+      "yesterday": "Yesterday"
+    },
+    "composer": {
+      "emoji": "Emoji",
+      "attach": "Attach",
+      "send": "Send"
+    },
+    "thread": {
+      "title": "Thread",
+      "placeholder": "Reply in thread",
+      "also_send": "Also send to {{room}}",
+      "replies_one": "{{count}} reply",
+      "replies_other": "{{count}} replies",
+      "open_one": "Open thread with {{count}} reply",
+      "open_other": "Open thread with {{count}} replies",
+      "open_unread_one": "Open thread with {{count}} reply, unread",
+      "open_unread_other": "Open thread with {{count}} replies, unread",
+      "not_found": "Thread not found",
+      "not_found_hint": "The message may have been deleted, or you can’t see it.",
+      "read_only": "You can’t post in this room."
     },
     "notifications": {
       "title": "Notifications",

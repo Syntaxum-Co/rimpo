@@ -1,6 +1,7 @@
 import React, {
   ComponentType,
   KeyboardEventHandler,
+  ReactNode,
   RefObject,
   forwardRef,
   useCallback,
@@ -131,10 +132,12 @@ export type PickFiles = (accept: string, capture?: 'user' | 'environment') => vo
 /** The phone composer: placeholder, attach sheet, and a send button only while there is text. */
 export type PhoneComposerOptions = {
   placeholder: string;
+  /** Translated names of the field's buttons, and the thread's "also send" choice. */
+  labels: { emoji: string; attach: string; send: string; alsoSendToRoom?: string };
   /** Opens the attach choices; each choice calls `pick`. */
   onAttach: (pick: PickFiles) => void;
-  /** Gives the emoji board a system-back entry while it is open, so back closes it first. */
-  BackLayer: ComponentType<{ open: boolean; onClose: () => void }>;
+  /** Holds the emoji board in a bottom sheet; system back closes it. */
+  EmojiSheet: ComponentType<{ open: boolean; onClose: () => void; children: ReactNode }>;
 };
 
 // Five lines of 15 sp text plus the field padding.
@@ -262,6 +265,8 @@ export const RoomInput = forwardRef<HTMLDivElement, RoomInputProps>(
     const dropZoneVisible = useFileDropZone(fileDropContainerRef, handleFiles);
     const [hideStickerBtn, setHideStickerBtn] = useState(document.body.clientWidth < 500);
     const [hasText, setHasText] = useState(false);
+    const [phoneEmoji, setPhoneEmoji] = useState(false);
+    const closePhoneEmoji = useCallback(() => setPhoneEmoji(false), []);
     const handleChange = useCallback(() => setHasText(!isEmptyEditor(editor)), [editor]);
 
     const isComposing = useComposingCheck();
@@ -617,7 +622,10 @@ export const RoomInput = forwardRef<HTMLDivElement, RoomInputProps>(
             requestClose={handleCloseAutocomplete}
           />
         )}
-        <div className={phone ? css.PhoneComposerRow : undefined}>
+        <div
+          className={phone ? css.PhoneComposerRow : undefined}
+          data-phone-row={phone ? '' : undefined}
+        >
           <CustomEditor
             editableName={threadRootId ? 'ThreadInput' : 'RoomInput'}
             className={phone ? css.PhoneComposerField : undefined}
@@ -675,7 +683,19 @@ export const RoomInput = forwardRef<HTMLDivElement, RoomInputProps>(
               )
             }
             before={
-              !phone && (
+              phone ? (
+                <IconButton
+                  aria-label={phone.labels.emoji}
+                  aria-pressed={phoneEmoji}
+                  className={css.PhoneComposerIcon}
+                  onClick={() => setPhoneEmoji(true)}
+                  variant="SurfaceVariant"
+                  size="300"
+                  radii="300"
+                >
+                  <Icon src={Icons.Smile} filled={phoneEmoji} />
+                </IconButton>
+              ) : (
                 <IconButton
                   onClick={() => pickFile('*')}
                   variant="SurfaceVariant"
@@ -687,9 +707,20 @@ export const RoomInput = forwardRef<HTMLDivElement, RoomInputProps>(
               )
             }
             after={
-              <>
-                {!phone && <RoomAgentControl room={room} threadRootId={threadRootId} />}
-                {!phone && (
+              phone ? (
+                <IconButton
+                  aria-label={phone.labels.attach}
+                  className={css.PhoneComposerIcon}
+                  onClick={() => phone.onAttach(pickFile)}
+                  variant="SurfaceVariant"
+                  size="300"
+                  radii="300"
+                >
+                  <Icon src={Icons.Paperclip} />
+                </IconButton>
+              ) : (
+                <>
+                  <RoomAgentControl room={room} threadRootId={threadRootId} />
                   <IconButton
                     variant="SurfaceVariant"
                     size="300"
@@ -698,16 +729,8 @@ export const RoomInput = forwardRef<HTMLDivElement, RoomInputProps>(
                   >
                     <Icon src={toolbar ? Icons.AlphabetUnderline : Icons.Alphabet} />
                   </IconButton>
-                )}
-                <UseStateProvider initial={undefined}>
-                  {(emojiBoardTab: EmojiBoardTab | undefined, setEmojiBoardTab) => (
-                    <>
-                      {phone && (
-                        <phone.BackLayer
-                          open={emojiBoardTab !== undefined}
-                          onClose={() => setEmojiBoardTab(undefined)}
-                        />
-                      )}
+                  <UseStateProvider initial={undefined}>
+                    {(emojiBoardTab: EmojiBoardTab | undefined, setEmojiBoardTab) => (
                       <PopOut
                         offset={16}
                         alignOffset={-44}
@@ -739,7 +762,7 @@ export const RoomInput = forwardRef<HTMLDivElement, RoomInputProps>(
                           />
                         }
                       >
-                        {!phone && !hideStickerBtn && (
+                        {!hideStickerBtn && (
                           <IconButton
                             aria-pressed={emojiBoardTab === EmojiBoardTab.Sticker}
                             onClick={() => setEmojiBoardTab(EmojiBoardTab.Sticker)}
@@ -755,8 +778,6 @@ export const RoomInput = forwardRef<HTMLDivElement, RoomInputProps>(
                         )}
                         <IconButton
                           ref={emojiBtnRef}
-                          className={phone ? css.PhoneComposerIcon : undefined}
-                          aria-label={phone ? 'Emoji' : undefined}
                           aria-pressed={
                             hideStickerBtn ? !!emojiBoardTab : emojiBoardTab === EmojiBoardTab.Emoji
                           }
@@ -775,26 +796,13 @@ export const RoomInput = forwardRef<HTMLDivElement, RoomInputProps>(
                           />
                         </IconButton>
                       </PopOut>
-                    </>
-                  )}
-                </UseStateProvider>
-                {phone ? (
-                  <IconButton
-                    aria-label="Attach"
-                    className={css.PhoneComposerIcon}
-                    onClick={() => phone.onAttach(pickFile)}
-                    variant="SurfaceVariant"
-                    size="300"
-                    radii="300"
-                  >
-                    <Icon src={Icons.Paperclip} />
-                  </IconButton>
-                ) : (
+                    )}
+                  </UseStateProvider>
                   <IconButton onClick={submit} variant="Primary" size="300" radii="300">
                     <Icon src={Icons.Send} />
                   </IconButton>
-                )}
-              </>
+                </>
+              )
             }
             bottom={
               !phone &&
@@ -810,7 +818,7 @@ export const RoomInput = forwardRef<HTMLDivElement, RoomInputProps>(
             <button
               type="button"
               className={css.PhoneSendButton}
-              aria-label="Send"
+              aria-label={phone.labels.send}
               // The field keeps focus, so the keyboard stays open.
               onMouseDown={(evt) => evt.preventDefault()}
               onClick={submit}
@@ -822,6 +830,7 @@ export const RoomInput = forwardRef<HTMLDivElement, RoomInputProps>(
         {threadRootId && (
           <Box
             as="label"
+            className={phone ? css.PhoneAlsoSend : undefined}
             alignItems="Center"
             gap="200"
             style={{ padding: `${config.space.S200} ${config.space.S100} 0`, cursor: 'pointer' }}
@@ -831,12 +840,25 @@ export const RoomInput = forwardRef<HTMLDivElement, RoomInputProps>(
               onClick={() => setAlsoSendToRoom(!alsoSendToRoom)}
               size="50"
               variant="Primary"
-              aria-label={`Also send to ${direct ? roomName : `#${roomName}`}`}
+              aria-label={
+                phone?.labels.alsoSendToRoom ?? `Also send to ${direct ? roomName : `#${roomName}`}`
+              }
             />
             <Text size="T200" priority="300">
-              Also send to {direct ? roomName : `#${roomName}`}
+              {phone?.labels.alsoSendToRoom ?? `Also send to ${direct ? roomName : `#${roomName}`}`}
             </Text>
           </Box>
+        )}
+        {phone && (
+          <phone.EmojiSheet open={phoneEmoji} onClose={closePhoneEmoji}>
+            <EmojiBoard
+              imagePackRooms={imagePackRooms}
+              returnFocusOnDeactivate={false}
+              onEmojiSelect={handleEmoticonSelect}
+              onCustomEmojiSelect={handleEmoticonSelect}
+              requestClose={closePhoneEmoji}
+            />
+          </phone.EmojiSheet>
         )}
       </div>
     );

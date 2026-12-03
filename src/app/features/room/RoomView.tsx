@@ -57,14 +57,14 @@ const shouldFocusMessageField = (evt: KeyboardEvent): boolean => {
   return true;
 };
 
-const ignoreThreadOpen = () => undefined;
-
 /** Phones: the phone room screen's header, timeline and composer variants. */
 export type RoomViewPhone = {
   /** Rendered above the timeline, inside the room's agent directory. */
   header: ReactNode;
   timeline: RoomTimelinePhone;
   composer: PhoneComposerOptions;
+  /** Opens the phone thread screen; the desktop thread panel has no place on phones. */
+  onOpenThread: (rootId: string) => void;
 };
 
 export function RoomView({ eventId, phone }: { eventId?: string; phone?: RoomViewPhone }) {
@@ -145,9 +145,7 @@ export function RoomView({ eventId, phone }: { eventId?: string; phone?: RoomVie
             eventId={eventId}
             roomInputRef={roomInputRef}
             editor={editor}
-            // TODO(phone): thread screen. Phones keep the thread summaries, but the desktop
-            // thread panel has no place there, so tapping one does nothing for now.
-            onOpenThread={phone ? ignoreThreadOpen : openThread}
+            onOpenThread={phone ? phone.onOpenThread : openThread}
             phone={phone?.timeline}
           />
           <RoomViewTyping room={room} />
