@@ -1,5 +1,6 @@
 import React, { FormEventHandler, ReactNode, useEffect, useRef } from 'react';
 import { Button, Text, color } from 'folds';
+import { useTranslation } from 'react-i18next';
 import rimpoIcon from '../../../../../public/rimpo-icon.svg';
 import { ThemeKind, useSystemThemeKind } from '../../../hooks/useTheme';
 import { setSystemBars } from '../../../plugins/android/ui';
@@ -40,6 +41,7 @@ export function PhoneAuthLayout({
   onServerChange,
   children,
 }: PhoneAuthLayoutProps) {
+  const { t } = useTranslation();
   const themeKind = useSystemThemeKind();
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -75,20 +77,20 @@ export function PhoneAuthLayout({
       <div className={css.panel} data-testid="phone-auth-panel">
         <img className={css.appIcon} src={rimpoIcon} alt="" />
         <h1 className={css.wordmark}>rimpo</h1>
-        <p className={css.tagline}>Your team&apos;s workspace</p>
+        <p className={css.tagline}>{t('Phone.auth.tagline')}</p>
       </div>
       <div className={css.form}>
         {showField && allowCustomServer && (
           <form className={css.body} onSubmit={submit}>
             <label className={css.fieldWrap} htmlFor="company-server">
-              <span className={css.fieldLabel}>Company server</span>
+              <span className={css.fieldLabel}>{t('Phone.auth.server_label')}</span>
               <input
                 ref={inputRef}
                 id="company-server"
                 className={css.fieldInput}
                 type="text"
                 inputMode="url"
-                placeholder="matrix.example.com"
+                placeholder={t('Phone.auth.server_placeholder')}
                 autoCapitalize="none"
                 autoCorrect="off"
                 spellCheck={false}
@@ -110,21 +112,21 @@ export function PhoneAuthLayout({
             )}
             <Button type="submit" variant="Primary" size="500">
               <Text as="span" size="B500">
-                Continue
+                {t('Phone.common.continue')}
               </Text>
             </Button>
             <Text as="p" size="T200" priority="300" align="Center">
-              Then you sign in with your company login (SSO) or username and password.
+              {t('Phone.auth.server_hint')}
             </Text>
             {server && (
               <button type="button" className={css.changeAction} onClick={onCancelEdit}>
-                Cancel
+                {t('Phone.common.cancel')}
               </button>
             )}
           </form>
         )}
         {showField && !allowCustomServer && (
-          <div className={css.body} role="group" aria-label="Company server">
+          <div className={css.body} role="group" aria-label={t('Phone.auth.server_label')}>
             {serverList.map((item) => (
               <Button
                 key={item}
@@ -142,17 +144,17 @@ export function PhoneAuthLayout({
             ))}
             {server && (
               <button type="button" className={css.changeAction} onClick={onCancelEdit}>
-                Cancel
+                {t('Phone.common.cancel')}
               </button>
             )}
           </div>
         )}
         {!showField && server && (
           <div className={css.serverRow}>
-            <span>Company server: {server}</span>
+            <span>{t('Phone.auth.server_value', { server })}</span>
             {canChangeServer && (
               <button type="button" className={css.changeAction} onClick={onEditServer}>
-                Change
+                {t('Phone.auth.change')}
               </button>
             )}
           </div>

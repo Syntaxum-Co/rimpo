@@ -1,4 +1,5 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import type { PickFiles } from '../../../../features/room/RoomInput';
 import { Icons } from '../../../../icons';
 import { BottomSheet } from '../chrome';
@@ -15,23 +16,24 @@ type AttachSheetProps = {
  * browser still counts it as a user gesture; the picked files go to Cinny's upload board.
  */
 export function AttachSheet({ pick, onClose }: AttachSheetProps) {
+  const { t } = useTranslation();
   const choose = (accept: string, capture?: 'environment') => {
     pick?.(accept, capture);
     onClose();
   };
   return (
-    <BottomSheet open={!!pick} onClose={onClose} label="Attach">
+    <BottomSheet open={!!pick} onClose={onClose} label={t('Phone.attach.title')}>
       <ActionRow
         icon={Icons.Photo}
-        label="Photo & video"
+        label={t('Phone.attach.media')}
         onClick={() => choose('image/*,video/*')}
       />
       <ActionRow
         icon={Icons.Camera}
-        label="Camera"
+        label={t('Phone.attach.camera')}
         onClick={() => choose('image/*', 'environment')}
       />
-      <ActionRow icon={Icons.File} label="File" onClick={() => choose('*')} />
+      <ActionRow icon={Icons.File} label={t('Phone.attach.file')} onClick={() => choose('*')} />
     </BottomSheet>
   );
 }

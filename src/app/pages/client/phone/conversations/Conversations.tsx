@@ -1,9 +1,12 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import classNames from 'classnames';
 import { Icon } from 'folds';
 import { useAtomValue } from 'jotai';
+import { useTranslation } from 'react-i18next';
 import { useMatch, useNavigate } from 'react-router-dom';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { Icons } from '../../../../icons';
+import { workspaceNavTheme } from '../../../../../colors.css';
 import { useMatrixClient } from '../../../../hooks/useMatrixClient';
 import { useMediaAuthentication } from '../../../../hooks/useMediaAuthentication';
 import { useClientConfig } from '../../../../hooks/useClientConfig';
@@ -38,21 +41,27 @@ import {
   withSearchParam,
 } from '../../../pathUtils';
 import { _RoomSearchParams, DIRECT_PATH } from '../../../paths';
-import { Fab, TopAppBar, TopAppBarAction, useRipple } from '../chrome';
+import { LargeHeader, useRipple } from '../chrome';
 import { usePhoneEntry } from '../state';
+import { useShellFab } from '../shellFab';
 import { entryKey, SpaceEntry } from '../data/spaces';
 import {
   CONVERSATION_FILTERS,
   ConversationFilter,
+  ConversationItem,
   filterConversations,
   formatConversationTime,
+  isRoomMentioned,
   isRoomUnread,
+  sectionConversations,
+  unreadChipBadge,
   unreadCountOf,
 } from '../data/conversations';
+import { PreviewLabels } from '../data/preview';
 import { useSpaceEntries, useSpaceGraph } from '../hooks/useSpaceGraph';
 import { roomPreview, useRoomListRevision } from '../hooks/usePreview';
 import { ConversationRow } from './ConversationRow';
-import { EntryAvatar, PhoneAvatar, SpaceSwitcherSheet, useEntryName } from './SpaceSwitcherSheet';
+import { PhoneAvatar, SpaceSwitcherSheet, useEntryName } from './SpaceSwitcherSheet';
 import { NewConversationAction, NewConversationSheet } from './NewConversationSheet';
 import { RoomActionsSheet } from './RoomActionsSheet';
 import { JoinRoomSheet } from './JoinRoomSheet';
@@ -60,12 +69,35 @@ import { VerifyBanner } from '../verify/VerifyBanner';
 import * as css from './conversations.css';
 
 const ROW_HEIGHT = 72;
+const SECTION_HEIGHT = 34;
+const FAVORITE_TAG = 'm.favourite';
 
 const EMPTY_TEXT: Record<ConversationFilter, string> = {
-  all: 'No conversations here yet.',
-  unread: 'You’re all caught up.',
-  people: 'No direct messages here.',
-  rooms: 'No rooms here.',
+  all: 'Phone.conversations.empty_all',
+  unread: 'Phone.conversations.empty_unread',
+  people: 'Phone.conversations.empty_people',
+  rooms: 'Phone.conversations.empty_rooms',
+};
+
+const SECTION_LABEL = {
+  pinned: 'Phone.conversations.section_pinned',
+  recent: 'Phone.conversations.section_recent',
+};
+
+/** The preview words in the device language. */
+const usePreviewLabels = (): PreviewLabels => {
+  const { t } = useTranslation();
+  return useMemo(
+    () => ({
+      encrypted: t('Phone.preview.encrypted'),
+      you: t('Phone.preview.you'),
+      image: t('Phone.preview.image'),
+      video: t('Phone.preview.video'),
+      audio: t('Phone.preview.audio'),
+      file: t('Phone.preview.file'),
+    }),
+    [t]
+  );
 };
 
 /**
@@ -96,6 +128,7 @@ const useRouteEntry = (setEntry: (entry: SpaceEntry) => void) => {
 function OwnAvatar() {
   const mx = useMatrixClient();
   const navigate = useNavigate();
+  const { t } = useTranslation();
   const authenticated = useMediaAuthentication();
   const userId = mx.getSafeUserId();
   const profile = useUserProfile(userId);
@@ -108,7 +141,7 @@ function OwnAvatar() {
       ref={ref}
       type="button"
       className={css.ownAvatarButton}
-      aria-label="Profile and settings"
+      aria-label={t('Phone.conversations.profile')}
       onPointerDown={onPointerDown}
       onClick={() => navigate(getSettingsPath())}
     >
@@ -123,31 +156,30 @@ function OwnAvatar() {
   );
 }
 
-function SwitcherButton({ entry, onClick }: { entry: SpaceEntry; onClick: () => void }) {
+/** The current entry's 36 dp petrol tile: the space picture or initial, else an icon. */
+function WorkspaceMark({ entry }: { entry: SpaceEntry }) {
+  const mx = useMatrixClient();
+  const authenticated = useMediaAuthentication();
   const name = useEntryName(entry);
-  const { ref, onPointerDown } = useRipple<HTMLButtonElement>();
+  const room = entry.kind === 'space' ? mx.getRoom(entry.spaceId) : null;
+  const src = room ? getRoomAvatarUrl(mx, room, 96, authenticated) : undefined;
+  let mark: React.ReactNode = nameInitials(name).slice(0, 1);
+  if (src) mark = <img className={css.workspaceMarkImage} src={src} alt="" />;
+  else if (entry.kind !== 'space') {
+    mark = <Icon src={entry.kind === 'direct' ? Icons.User : Icons.Hash} size="200" />;
+  }
   return (
-    <button
-      ref={ref}
-      type="button"
-      className={css.switcherButton}
-      aria-haspopup="dialog"
-      aria-label={`${name}, switch space`}
-      onPointerDown={onPointerDown}
-      onClick={onClick}
-    >
-      <EntryAvatar entry={entry} />
-      <span className={css.switcherName}>{name}</span>
-      <Icon className={css.switcherChevron} src={Icons.ChevronDown} size="200" />
-    </button>
+    // The workspace navigation's theme: mint on petrol in light and dark alike.
+    <span className={classNames(workspaceNavTheme, css.workspaceMark)} aria-hidden>
+      {mark}
+    </span>
   );
 }
 
 type ConversationListProps = {
-  roomIds: string[];
+  items: ConversationItem[];
   filter: ConversationFilter;
-  agentIds: ReadonlySet<string | undefined>;
-  onScrolled: (scrolled: boolean) => void;
+  agentIds: readonly string[];
   onOpen: (roomId: string) => void;
   onLongPress: (roomId: string) => void;
   onJoin: () => void;
@@ -158,53 +190,63 @@ type ConversationListProps = {
  * their preview, time and avatar computed on each list revision.
  */
 function ConversationList({
-  roomIds,
+  items,
   filter,
   agentIds,
-  onScrolled,
   onOpen,
   onLongPress,
   onJoin,
 }: ConversationListProps) {
   const mx = useMatrixClient();
+  const { t, i18n } = useTranslation();
+  const labels = usePreviewLabels();
   const authenticated = useMediaAuthentication();
   const directs = useAtomValue(mDirectAtom);
   const unread = useAtomValue(roomToUnreadAtom);
   const preferences = useRoomsNotificationPreferencesContext();
   const scrollRef = useRef<HTMLDivElement>(null);
   const virtualizer = useVirtualizer({
-    count: roomIds.length,
+    count: items.length,
     getScrollElement: () => scrollRef.current,
-    estimateSize: () => ROW_HEIGHT,
+    estimateSize: (index) => (items[index].kind === 'section' ? SECTION_HEIGHT : ROW_HEIGHT),
     overscan: 10,
   });
   const ownUserId = mx.getSafeUserId();
   const now = Date.now();
+  const yesterday = t('Phone.conversations.yesterday');
 
   return (
-    <div
-      ref={scrollRef}
-      className={css.list}
-      onScroll={(event) => onScrolled(event.currentTarget.scrollTop > 0)}
-    >
-      {roomIds.length === 0 && (
+    <div ref={scrollRef} className={css.list}>
+      {items.length === 0 && (
         <div className={css.empty}>
-          <span>{EMPTY_TEXT[filter]}</span>
+          <span>{t(EMPTY_TEXT[filter])}</span>
           {filter === 'all' && (
             <button type="button" className={css.textButton} onClick={onJoin}>
-              Join a room
+              {t('Phone.new.join')}
             </button>
           )}
         </div>
       )}
       <div className={css.virtualList} style={{ height: virtualizer.getTotalSize() }}>
         {virtualizer.getVirtualItems().map((item) => {
-          const roomId = roomIds[item.index];
+          const entry = items[item.index];
+          if (entry.kind === 'section') {
+            return (
+              <VirtualTile
+                key={`section-${entry.section}`}
+                virtualItem={item}
+                ref={virtualizer.measureElement}
+              >
+                <h2 className={css.sectionLabel}>{t(SECTION_LABEL[entry.section])}</h2>
+              </VirtualTile>
+            );
+          }
+          const { roomId } = entry;
           const room = mx.getRoom(roomId);
           if (!room) return null;
           const isDirect = directs.has(roomId);
           const dmUser = isDirect ? room.guessDMUserId() : undefined;
-          const preview = roomPreview(room, ownUserId, isDirect);
+          const preview = roomPreview(room, ownUserId, isDirect, labels);
           return (
             <VirtualTile
               key={roomId}
@@ -221,10 +263,12 @@ function ConversationList({
                     : getRoomAvatarUrl(mx, room, 96, authenticated)
                 }
                 isDirect={isDirect}
+                dmUserId={dmUser}
+                sender={preview.sender}
                 preview={preview.text}
                 time={
                   preview.timestamp !== undefined
-                    ? formatConversationTime(preview.timestamp, now)
+                    ? formatConversationTime(preview.timestamp, now, i18n.language, yesterday)
                     : undefined
                 }
                 dateTime={
@@ -233,8 +277,9 @@ function ConversationList({
                     : undefined
                 }
                 unreadCount={unreadCountOf(unread, roomId)}
+                mention={isRoomMentioned(unread, roomId)}
                 muted={getRoomNotificationMode(preferences, roomId) === RoomNotificationMode.Mute}
-                agent={!!dmUser && agentIds.has(dmUser)}
+                agent={agentIds.some((id) => room.getMember(id)?.membership === 'join')}
                 onOpen={onOpen}
                 onLongPress={onLongPress}
               />
@@ -250,6 +295,7 @@ function ConversationList({
 export function Conversations() {
   const mx = useMatrixClient();
   const navigate = useNavigate();
+  const { t } = useTranslation();
   const { agents } = useClientConfig();
   const [entry, setEntry] = usePhoneEntry();
   const { roomsFor } = useSpaceEntries();
@@ -259,20 +305,34 @@ export function Conversations() {
   const [filter, setFilter] = useState<ConversationFilter>('all');
   const [sheet, setSheet] = useState<'switcher' | 'new' | 'join'>();
   const [actionsRoom, setActionsRoom] = useState<string>();
-  const [scrolled, setScrolled] = useState(false);
+  const entryName = useEntryName(entry);
 
   useRouteEntry(setEntry);
+  useShellFab({
+    icon: Icons.SquarePen,
+    label: t('Phone.new.title'),
+    onClick: () => setSheet('new'),
+  });
 
   const agentIds = useMemo(
-    () => new Set((Array.isArray(agents) ? agents : []).map((agent) => agent?.matrixUserId)),
+    () =>
+      (Array.isArray(agents) ? agents : [])
+        .map((agent) => agent?.matrixUserId)
+        .filter((id): id is string => typeof id === 'string'),
     [agents]
   );
 
   // Sorted on every render: the list revision re-renders it when activity changes.
-  const roomIds = filterConversations(roomsFor(entry).sort(factoryRoomIdByActivity(mx)), filter, {
+  const entryRooms = roomsFor(entry).sort(factoryRoomIdByActivity(mx));
+  const roomIds = filterConversations(entryRooms, filter, {
     isDirect: (id) => directs.has(id),
     isUnread: (id) => isRoomUnread(unread, id),
   });
+  const items = sectionConversations(
+    roomIds,
+    (id) => mx.getRoom(id)?.tags[FAVORITE_TAG] !== undefined
+  );
+  const unreadBadge = unreadChipBadge(entryRooms, unread);
 
   const closeSheet = useCallback(() => setSheet(undefined), []);
   const closeActions = useCallback(() => setActionsRoom(undefined), []);
@@ -319,22 +379,20 @@ export function Conversations() {
 
   return (
     <div className={css.screen}>
-      <TopAppBar
-        elevated={scrolled}
-        title={<SwitcherButton entry={entry} onClick={() => setSheet('switcher')} />}
-        actions={
-          <>
-            <TopAppBarAction
-              icon={Icons.Search}
-              label="Search"
-              onClick={() => navigate(getHomeSearchPath())}
-            />
-            <OwnAvatar />
-          </>
-        }
+      <LargeHeader
+        title={t('Phone.conversations.title')}
+        subtitle={entryName}
+        subtitleLabel={t('Phone.conversations.switch_space', { name: entryName })}
+        onSubtitle={() => setSheet('switcher')}
+        leading={<WorkspaceMark entry={entry} />}
+        trailing={<OwnAvatar />}
+        search={{
+          placeholder: t('Phone.conversations.search'),
+          onOpen: () => navigate(getHomeSearchPath()),
+        }}
       />
       <VerifyBanner />
-      <div className={css.chips} role="group" aria-label="Filter conversations">
+      <div className={css.chips} role="group" aria-label={t('Phone.conversations.filters')}>
         {CONVERSATION_FILTERS.map(({ key, label }) => (
           <button
             key={key}
@@ -343,22 +401,28 @@ export function Conversations() {
             aria-pressed={filter === key}
             onClick={() => setFilter(key)}
           >
-            {label}
+            {t(label)}
+            {key === 'unread' && unreadBadge.count > 0 && (
+              <span
+                data-count
+                className={classNames(css.chipCount, unreadBadge.mention && css.chipCountMention)}
+              >
+                {unreadBadge.count > 99 ? '99+' : unreadBadge.count}
+              </span>
+            )}
           </button>
         ))}
       </div>
       <ConversationList
         // A new entry or filter starts at the top.
         key={`${entryKey(entry)}/${filter}`}
-        roomIds={roomIds}
+        items={items}
         filter={filter}
         agentIds={agentIds}
-        onScrolled={setScrolled}
         onOpen={openRoom}
         onLongPress={setActionsRoom}
         onJoin={openJoin}
       />
-      <Fab icon={Icons.SquarePen} label="New conversation" onClick={() => setSheet('new')} />
       <SpaceSwitcherSheet
         open={sheet === 'switcher'}
         onClose={closeSheet}

@@ -1,8 +1,8 @@
 import React, { ReactNode } from 'react';
 import classNames from 'classnames';
+import { useTranslation } from 'react-i18next';
 import { Icon, IconSrc } from 'folds';
 import { Icons } from '../../../../icons';
-import { workspaceNavTheme } from '../../../../../colors.css';
 import { useRipple } from './ripple';
 import * as css from './chrome.css';
 
@@ -42,15 +42,18 @@ type TopAppBarProps = {
   elevated?: boolean;
 };
 
-/** Petrol top app bar that continues under the status bar in both themes. */
+/**
+ * Top app bar of pushed screens: the screen's own surface, continuing under the status bar,
+ * with a hairline under it. Tab roots use `LargeHeader` instead.
+ */
 export function TopAppBar({ title, subtitle, leading, actions, onBack, elevated }: TopAppBarProps) {
+  const { t } = useTranslation();
   return (
-    <header
-      data-chrome
-      className={classNames(workspaceNavTheme, css.topAppBar, elevated && css.topAppBarElevated)}
-    >
+    <header data-chrome className={classNames(css.topAppBar, elevated && css.topAppBarElevated)}>
       <div className={css.topAppBarRow}>
-        {onBack && <TopAppBarAction icon={Icons.ArrowLeft} label="Back" onClick={onBack} />}
+        {onBack && (
+          <TopAppBarAction icon={Icons.ArrowLeft} label={t('Phone.common.back')} onClick={onBack} />
+        )}
         {leading && <div className={css.topAppBarSlot}>{leading}</div>}
         <div className={css.topAppBarHeading}>
           <h1 className={css.topAppBarTitle}>{title}</h1>

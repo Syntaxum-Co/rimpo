@@ -1,6 +1,6 @@
 import { style } from '@vanilla-extract/css';
 import { color, toRem } from 'folds';
-import { sheetActionButton } from '../chrome/chrome.css';
+import { phoneRaised, sheetActionButton } from '../chrome/chrome.css';
 
 const resetButton = {
   border: 'none',
@@ -48,7 +48,7 @@ export const quickReaction = style({
   alignItems: 'center',
   justifyContent: 'center',
   borderRadius: '50%',
-  backgroundColor: color.SurfaceVariant.Container,
+  backgroundColor: phoneRaised,
   fontSize: toRem(22),
   lineHeight: 1,
   selectors: { '&:focus-visible': focusRing },
@@ -69,9 +69,9 @@ export const preview = style({
 
 export const textArea = style({
   minHeight: toRem(112),
-  padding: toRem(12),
-  borderRadius: toRem(8),
-  border: `${toRem(1)} solid ${color.Surface.OnContainer}`,
+  padding: toRem(14),
+  borderRadius: toRem(14),
+  border: `${toRem(1.5)} solid ${color.Surface.ContainerLine}`,
   background: 'none',
   color: 'inherit',
   font: 'inherit',
@@ -116,7 +116,8 @@ export const infoName = style({
   margin: 0,
   fontSize: toRem(20),
   lineHeight: toRem(28),
-  fontWeight: 500,
+  fontWeight: 650,
+  letterSpacing: '-0.01em',
   wordBreak: 'break-word',
 });
 
@@ -134,9 +135,10 @@ export const group = style({
 export const groupTitle = style({
   margin: 0,
   padding: `${toRem(16)} ${toRem(16)} ${toRem(4)}`,
-  fontSize: toRem(14),
-  lineHeight: toRem(20),
-  fontWeight: 500,
+  fontSize: toRem(12),
+  lineHeight: toRem(16),
+  fontWeight: 600,
+  letterSpacing: '0.02em',
   color: color.Primary.Main,
 });
 

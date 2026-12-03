@@ -1,6 +1,7 @@
 import React, { FormEvent, useEffect, useId, useRef, useState } from 'react';
 import { Icon } from 'folds';
 import { Room } from 'matrix-js-sdk';
+import { useTranslation } from 'react-i18next';
 import { Icons } from '../../../../icons';
 import { RoomAgent, MAX_AGENT_PROMPT_LENGTH } from '../../../../features/agents/agentEvents';
 import { sendAgentRequest } from '../../../../features/agents/RoomAgentControl';
@@ -19,6 +20,7 @@ type AskAgentSheetProps = {
 
 /** Phone face of Cinny's agent request: pick an agent, write the request, post it in the room. */
 export function AskAgentSheet({ room, agents, open, onClose }: AskAgentSheetProps) {
+  const { t } = useTranslation();
   const [selected, setSelected] = useState(agents[0]?.matrixUserId);
   const fieldId = useId();
   const [prompt, setPrompt] = useState('');
@@ -64,7 +66,7 @@ export function AskAgentSheet({ room, agents, open, onClose }: AskAgentSheetProp
   };
 
   return (
-    <BottomSheet open={open} onClose={onClose} title="Ask an agent">
+    <BottomSheet open={open} onClose={onClose} title={t('Phone.room.ask_agent')}>
       {agents.length === 1 && (
         <ListRow height={56} title={agents[0].name} subtitle={agents[0].matrixUserId} />
       )}
@@ -77,7 +79,7 @@ export function AskAgentSheet({ room, agents, open, onClose }: AskAgentSheetProp
             subtitle={matrixUserId}
             trailing={
               matrixUserId === agent?.matrixUserId ? (
-                <span role="img" aria-label="Selected" className={listCss.check}>
+                <span role="img" aria-label={t('Phone.common.selected')} className={listCss.check}>
                   <Icon src={Icons.Check} size="200" />
                 </span>
               ) : undefined
@@ -91,7 +93,7 @@ export function AskAgentSheet({ room, agents, open, onClose }: AskAgentSheetProp
       <form className={listCss.form} onSubmit={submit}>
         <div className={listCss.field}>
           <span id={fieldId} className={listCss.fieldLabel}>
-            Request
+            {t('Phone.agent.request')}
           </span>
           <textarea
             aria-labelledby={fieldId}
@@ -103,13 +105,13 @@ export function AskAgentSheet({ room, agents, open, onClose }: AskAgentSheetProp
           />
         </div>
         <span className={css.note}>
-          This request is posted in this room. If authorized, the Gateway sends your text and the
-          agent’s instructions to {PROVIDER_NAMES[provider]}
-          {provider === 'openrouter' ? ' and the selected model provider' : ''}.
+          {provider === 'openrouter'
+            ? t('Phone.agent.note_openrouter', { provider: PROVIDER_NAMES[provider] })
+            : t('Phone.agent.note', { provider: PROVIDER_NAMES[provider] })}
         </span>
         {error && (
           <span role="alert" className={listCss.error}>
-            Couldn’t send the request. Check the room and try again.
+            {t('Phone.agent.error')}
           </span>
         )}
         <button
@@ -117,7 +119,9 @@ export function AskAgentSheet({ room, agents, open, onClose }: AskAgentSheetProp
           className={`${listCss.fullButton} ${css.submit}`}
           disabled={!agent || !prompt.trim() || sending}
         >
-          {sending ? 'Sending…' : `Send to ${PROVIDER_NAMES[provider]}`}
+          {sending
+            ? t('Phone.agent.sending')
+            : t('Phone.agent.send', { provider: PROVIDER_NAMES[provider] })}
         </button>
       </form>
     </BottomSheet>

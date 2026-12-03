@@ -1,5 +1,6 @@
 import { keyframes, style } from '@vanilla-extract/css';
 import { color, toRem } from 'folds';
+import { phoneMuted, phoneRaised } from '../chrome/chrome.css';
 
 const focusRing = {
   outline: `${toRem(2)} solid ${color.Other.FocusRing}`,
@@ -37,16 +38,17 @@ export const body = style({
 
 export const heading = style({
   margin: 0,
-  fontSize: toRem(18),
-  lineHeight: toRem(24),
-  fontWeight: 500,
+  fontSize: toRem(22),
+  lineHeight: toRem(28),
+  fontWeight: 650,
+  letterSpacing: '-0.015em',
 });
 
 export const text = style({
   margin: 0,
-  fontSize: toRem(14),
-  lineHeight: toRem(20),
-  opacity: 0.8,
+  fontSize: toRem(15),
+  lineHeight: toRem(22),
+  color: phoneMuted,
 });
 
 export const actions = style({
@@ -61,7 +63,7 @@ export const spacer = style({
   flexGrow: 1,
 });
 
-/* Buttons: 48 dp, 8 dp radius; no pills. */
+/* Buttons: 52 dp, fully rounded, like the sign-in's Continue. */
 
 const button = {
   ...resetButton,
@@ -70,12 +72,12 @@ const button = {
   justifyContent: 'center',
   gap: toRem(8),
   width: '100%',
-  minHeight: toRem(48),
-  padding: `0 ${toRem(16)}`,
-  borderRadius: toRem(8),
+  minHeight: toRem(52),
+  padding: `0 ${toRem(20)}`,
+  borderRadius: toRem(26),
   fontSize: toRem(16),
   lineHeight: toRem(24),
-  fontWeight: 500,
+  fontWeight: 650,
   selectors: {
     ...resetButton.selectors,
     '&[aria-disabled="true"]': { opacity: 0.6 },
@@ -90,7 +92,7 @@ export const primaryButton = style({
 
 export const outlinedButton = style({
   ...button,
-  border: `${toRem(1)} solid ${color.Surface.ContainerLine}`,
+  border: `${toRem(1.5)} solid ${color.Surface.ContainerLine}`,
   color: color.Primary.Main,
 });
 
@@ -131,8 +133,8 @@ export const emojiGrid = style({
   margin: 0,
   padding: `${toRem(16)} ${toRem(8)}`,
   listStyle: 'none',
-  borderRadius: toRem(12),
-  border: `${toRem(1)} solid ${color.Surface.ContainerLine}`,
+  borderRadius: toRem(14),
+  backgroundColor: phoneRaised,
 });
 
 export const emojiItem = style({
@@ -180,11 +182,11 @@ export const fieldLabel = style({
 export const fieldInput = style({
   height: toRem(56),
   padding: `0 ${toRem(16)}`,
-  borderRadius: toRem(8),
-  border: `${toRem(1)} solid ${color.Surface.OnContainer}`,
+  borderRadius: toRem(14),
+  border: `${toRem(1.5)} solid ${color.Surface.ContainerLine}`,
   background: 'none',
   color: 'inherit',
-  fontFamily: 'monospace',
+  fontFamily: 'var(--font-mono)',
   fontSize: toRem(16),
   outline: 'none',
   selectors: {

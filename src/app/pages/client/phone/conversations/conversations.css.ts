@@ -1,6 +1,17 @@
 import { globalStyle, style, styleVariants } from '@vanilla-extract/css';
 import { color, toRem } from 'folds';
-import { listRow, listRowContent, sheetActionButton } from '../chrome/chrome.css';
+import { rimpoAccent, rimpoSidebar } from '../../../../../colors.css';
+import {
+  listRow,
+  listRowContent,
+  listRowSubtitle,
+  NAV_DOCK_SPACE,
+  phoneMuted,
+  phoneRaised,
+  phoneSelectedBg,
+  phoneSelectedOn,
+  sheetActionButton,
+} from '../chrome/chrome.css';
 
 const ellipsis = {
   overflow: 'hidden',
@@ -30,34 +41,32 @@ export const screen = style({
   minHeight: 0,
   display: 'flex',
   flexDirection: 'column',
+  backgroundColor: color.Background.Container,
+  color: color.Background.OnContainer,
 });
 
-/* Top app bar: space switcher and own avatar */
+/* Large header: workspace mark and own avatar */
 
-export const switcherButton = style({
-  ...resetButton,
+/** The workspace's 36 dp petrol tile, mint initial or icon, in both themes. */
+export const workspaceMark = style({
   display: 'flex',
   alignItems: 'center',
-  gap: toRem(12),
-  maxWidth: '100%',
-  height: toRem(48),
-  // The bar's heading pads its first child by 12 dp; the button takes 8 of it as tap area.
-  margin: `0 0 0 ${toRem(-8)}`,
-  padding: `0 ${toRem(8)}`,
-  borderRadius: toRem(8),
-  fontSize: toRem(18),
-  lineHeight: toRem(24),
-  fontWeight: 500,
+  justifyContent: 'center',
+  width: toRem(36),
+  height: toRem(36),
+  borderRadius: toRem(11),
+  overflow: 'hidden',
+  backgroundColor: rimpoSidebar,
+  color: color.Primary.Main,
+  boxShadow: `inset 0 0 0 ${toRem(1)} color-mix(in srgb, ${color.Primary.Main} 25%, transparent)`,
+  fontSize: toRem(15),
+  fontWeight: 700,
 });
 
-export const switcherName = style({
-  ...ellipsis,
-  minWidth: 0,
-});
-
-export const switcherChevron = style({
-  flexShrink: 0,
-  opacity: 0.72,
+export const workspaceMarkImage = style({
+  width: '100%',
+  height: '100%',
+  objectFit: 'cover',
 });
 
 export const ownAvatarButton = style({
@@ -68,6 +77,8 @@ export const ownAvatarButton = style({
   flexShrink: 0,
   width: toRem(48),
   height: toRem(48),
+  // A 48 dp target around the 32 dp avatar, flush with the header's edge.
+  marginRight: toRem(-8),
   padding: 0,
   borderRadius: '50%',
 });
@@ -76,8 +87,8 @@ export const ownAvatarButton = style({
 
 export const avatarShape = styleVariants({
   circle: { borderRadius: '50%' },
-  // 12 dp on 48 dp list avatars, 8 dp on the 32 dp bar and sheet avatars.
-  square: { borderRadius: '25%' },
+  // 14 dp on 48 dp list avatars, 11 dp on 36-38 dp ones.
+  square: { borderRadius: '29%' },
 });
 
 export const entryIcon = style({
@@ -90,13 +101,25 @@ export const entryIcon = style({
   color: color.Secondary.OnContainer,
 });
 
-/* Filter chips */
+/** A room without a picture: initials on a tint of the room's own hue (`--phone-tint`). */
+export const tint = style({
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+  width: '100%',
+  height: '100%',
+  backgroundColor: `color-mix(in srgb, var(--phone-tint) 30%, ${color.Background.Container})`,
+  color: 'var(--phone-tint)',
+  fontWeight: 700,
+});
+
+/* Filter chips: 34 dp, fully rounded, filled; the selected one takes a mint tint */
 
 export const chips = style({
   flexShrink: 0,
   display: 'flex',
   gap: toRem(8),
-  padding: `${toRem(8)} ${toRem(16)}`,
+  padding: `${toRem(12)} ${toRem(16)} ${toRem(6)}`,
   overflowX: 'auto',
   scrollbarWidth: 'none',
   selectors: { '&::-webkit-scrollbar': { display: 'none' } },
@@ -105,21 +128,45 @@ export const chips = style({
 export const chip = style({
   ...resetButton,
   flexShrink: 0,
-  height: toRem(32),
-  padding: `0 ${toRem(16)}`,
-  borderRadius: toRem(8),
-  border: `${toRem(1)} solid ${color.Surface.ContainerLine}`,
-  fontSize: toRem(14),
-  lineHeight: toRem(20),
-  fontWeight: 500,
+  display: 'flex',
+  alignItems: 'center',
+  gap: toRem(6),
+  height: toRem(34),
+  padding: `0 ${toRem(14)}`,
+  borderRadius: toRem(17),
+  backgroundColor: phoneRaised,
+  color: color.Background.OnContainer,
+  fontSize: toRem(13.5),
+  lineHeight: toRem(18),
+  fontWeight: 550,
+  whiteSpace: 'nowrap',
+  transition: 'background-color 150ms, color 150ms',
   selectors: {
     ...resetButton.selectors,
     '&[aria-pressed="true"]': {
-      backgroundColor: color.Primary.Container,
-      color: color.Primary.OnContainer,
-      borderColor: 'transparent',
+      backgroundColor: phoneSelectedBg,
+      color: phoneSelectedOn,
     },
   },
+});
+
+export const chipCount = style({
+  minWidth: toRem(18),
+  padding: `${toRem(1)} ${toRem(6)}`,
+  borderRadius: toRem(9),
+  backgroundColor: color.Primary.Main,
+  color: color.Primary.OnMain,
+  fontSize: toRem(11.5),
+  lineHeight: toRem(16),
+  fontWeight: 700,
+  textAlign: 'center',
+  fontVariantNumeric: 'tabular-nums',
+});
+
+/** Coral only for attention: the unread rooms include a mention. */
+export const chipCountMention = style({
+  backgroundColor: rimpoAccent.Main,
+  color: rimpoAccent.OnMain,
 });
 
 /* List */
@@ -129,8 +176,9 @@ export const list = style({
   minHeight: 0,
   overflowY: 'auto',
   overscrollBehavior: 'contain',
-  // Room for the FAB over the last row.
-  paddingBottom: toRem(88),
+  paddingTop: toRem(2),
+  // The last row scrolls clear of the floating bar and FAB.
+  paddingBottom: NAV_DOCK_SPACE,
 });
 
 /** The virtualized rows' sizer; each row sits in an absolutely positioned tile. */
@@ -141,10 +189,18 @@ export const virtualList = style({
 
 export const rowTile = style({});
 
-// Every row but the last keeps its divider: a virtual tile holds one row, which the chrome's
-// `:last-child` rule would otherwise treat as the end of the list.
-globalStyle(`${rowTile}:not(:last-child) ${listRow} ${listRowContent}`, {
-  borderBottomColor: color.Surface.ContainerLine,
+// Conversation rows have no dividers; the 72 dp rhythm separates them.
+globalStyle(`${rowTile} ${listRow}`, { gap: toRem(14) });
+globalStyle(`${rowTile} ${listRowContent}`, { borderBottomColor: 'transparent' });
+globalStyle(`${rowTile} ${listRowSubtitle}`, { opacity: 1 });
+
+export const sectionLabel = style({
+  padding: `${toRem(12)} ${toRem(20)} ${toRem(6)}`,
+  fontSize: toRem(12),
+  lineHeight: toRem(16),
+  fontWeight: 600,
+  letterSpacing: '0.02em',
+  opacity: 0.55,
 });
 
 export const empty = style({
@@ -152,87 +208,140 @@ export const empty = style({
   flexDirection: 'column',
   alignItems: 'flex-start',
   gap: toRem(16),
-  padding: `${toRem(24)} ${toRem(16)}`,
+  padding: `${toRem(24)} ${toRem(20)}`,
   fontSize: toRem(14),
   lineHeight: toRem(20),
+  color: phoneMuted,
 });
 
 export const textButton = style({
   ...resetButton,
   height: toRem(40),
-  padding: `0 ${toRem(16)}`,
-  borderRadius: toRem(8),
+  padding: `0 ${toRem(18)}`,
+  borderRadius: toRem(20),
   backgroundColor: color.Primary.Main,
   color: color.Primary.OnMain,
   fontSize: toRem(14),
-  fontWeight: 500,
-});
-
-/* Conversation row */
-
-export const rowName = style({
-  display: 'flex',
-  alignItems: 'center',
-  gap: toRem(6),
-  minWidth: 0,
-});
-
-export const rowNameText = style({
-  ...ellipsis,
-  minWidth: 0,
-  fontWeight: 400,
-});
-
-export const rowNameUnread = style({
-  fontWeight: 500,
-});
-
-export const aiTag = style({
-  flexShrink: 0,
-  padding: `0 ${toRem(4)}`,
-  borderRadius: toRem(4),
-  backgroundColor: color.Primary.Container,
-  color: color.Primary.OnContainer,
-  fontSize: toRem(10),
-  lineHeight: toRem(16),
   fontWeight: 600,
 });
 
-export const rowMeta = style({
-  alignSelf: 'stretch',
+/* Conversation row: name and time, then preview and count */
+
+export const rowAvatar = style({
+  position: 'relative',
   display: 'flex',
-  flexDirection: 'column',
-  alignItems: 'flex-end',
+});
+
+/** A small mint Bot tag on the avatar of rooms with agents. */
+export const agentTag = style({
+  position: 'absolute',
+  right: toRem(-3),
+  bottom: toRem(-3),
+  display: 'flex',
+  alignItems: 'center',
   justifyContent: 'center',
-  gap: toRem(4),
-  minWidth: toRem(24),
+  width: toRem(20),
+  height: toRem(20),
+  borderRadius: toRem(7),
+  backgroundColor: color.Background.Container,
+  selectors: {
+    '&::before': {
+      content: '""',
+      position: 'absolute',
+      inset: toRem(2.5),
+      borderRadius: toRem(5),
+      backgroundColor: color.Primary.Main,
+    },
+  },
+});
+
+export const agentTagIcon = style({
+  position: 'relative',
+  width: toRem(10),
+  height: toRem(10),
+  color: color.Primary.OnMain,
+});
+
+/** Read by screen readers only. */
+export const srOnly = style({
+  position: 'absolute',
+  width: 1,
+  height: 1,
+  overflow: 'hidden',
+  clip: 'rect(0 0 0 0)',
+  whiteSpace: 'nowrap',
+});
+
+export const presenceDot = style({
+  position: 'absolute',
+  right: toRem(-1),
+  bottom: toRem(-1),
+  width: toRem(14),
+  height: toRem(14),
+  borderRadius: '50%',
+  backgroundColor: color.Success.Main,
+  boxShadow: `0 0 0 ${toRem(3)} ${color.Background.Container}`,
+});
+
+export const rowLine = style({
+  display: 'flex',
+  alignItems: 'center',
+  gap: toRem(8),
+  minWidth: 0,
+});
+
+export const rowName = style({
+  ...ellipsis,
+  flexGrow: 1,
+  minWidth: 0,
+  fontSize: toRem(16),
+  lineHeight: toRem(22),
+  fontWeight: 600,
+  letterSpacing: '-0.005em',
 });
 
 export const rowTime = style({
+  flexShrink: 0,
   fontSize: toRem(12),
   lineHeight: toRem(16),
-  opacity: 0.72,
+  fontWeight: 400,
+  color: phoneMuted,
   fontVariantNumeric: 'tabular-nums',
 });
 
 export const rowTimeUnread = style({
   color: color.Primary.Main,
-  opacity: 1,
-  fontWeight: 500,
+  fontWeight: 600,
+});
+
+export const rowPreview = style({
+  ...ellipsis,
+  flexGrow: 1,
+  minWidth: 0,
+  marginTop: toRem(3),
+  fontSize: toRem(14),
+  lineHeight: toRem(20),
+  color: phoneMuted,
+});
+
+export const rowSender = style({
+  fontWeight: 600,
+  color: color.Background.OnContainer,
 });
 
 export const rowIndicators = style({
   display: 'flex',
   alignItems: 'center',
-  gap: toRem(4),
-  minHeight: toRem(20),
+  flexShrink: 0,
+  gap: toRem(6),
+  marginTop: toRem(3),
 });
 
 export const badge = style({
-  minWidth: toRem(20),
-  height: toRem(20),
-  padding: `0 ${toRem(6)}`,
-  borderRadius: toRem(10),
+  minWidth: toRem(22),
+  height: toRem(22),
+  padding: `0 ${toRem(7)}`,
+  borderRadius: toRem(11),
   display: 'flex',
   alignItems: 'center',
   justifyContent: 'center',
@@ -240,22 +349,30 @@ export const badge = style({
   color: color.Primary.OnMain,
   fontSize: toRem(12),
   lineHeight: 1,
-  fontWeight: 600,
+  fontWeight: 700,
   fontVariantNumeric: 'tabular-nums',
 });
 
+/** Coral, for a room whose unread messages mention you. */
+export const badgeMention = style({
+  backgroundColor: rimpoAccent.Main,
+  color: rimpoAccent.OnMain,
+});
+
 export const mutedIcon = style({
-  opacity: 0.56,
+  display: 'flex',
+  opacity: 0.5,
 });
 
 /* Sheets */
 
 export const sheetSection = style({
   padding: `${toRem(8)} ${toRem(24)} ${toRem(4)}`,
-  fontSize: toRem(14),
-  lineHeight: toRem(20),
-  fontWeight: 500,
-  opacity: 0.72,
+  fontSize: toRem(12),
+  lineHeight: toRem(16),
+  fontWeight: 600,
+  letterSpacing: '0.02em',
+  opacity: 0.55,
 });
 
 export const sheetDivider = style({
@@ -338,8 +455,8 @@ export const fieldLabel = style({
 export const fieldInput = style({
   height: toRem(56),
   padding: `0 ${toRem(16)}`,
-  borderRadius: toRem(8),
-  border: `${toRem(1)} solid ${color.Surface.OnContainer}`,
+  borderRadius: toRem(14),
+  border: `${toRem(1.5)} solid ${color.Surface.ContainerLine}`,
   background: 'none',
   color: 'inherit',
   font: 'inherit',
@@ -348,7 +465,7 @@ export const fieldInput = style({
   selectors: {
     '&:focus': {
       borderColor: color.Primary.Main,
-      boxShadow: `inset 0 0 0 ${toRem(1)} ${color.Primary.Main}`,
+      boxShadow: `inset 0 0 0 ${toRem(0.5)} ${color.Primary.Main}`,
     },
     '&[aria-invalid="true"]': {
       borderColor: color.Critical.Main,
@@ -364,10 +481,10 @@ export const fullButton = style({
   alignItems: 'center',
   justifyContent: 'center',
   width: '100%',
-  height: toRem(48),
-  borderRadius: toRem(8),
+  height: toRem(52),
+  borderRadius: toRem(26),
   backgroundColor: color.Primary.Main,
   color: color.Primary.OnMain,
   fontSize: toRem(16),
-  fontWeight: 500,
+  fontWeight: 650,
 });

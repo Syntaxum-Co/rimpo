@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import classNames from 'classnames';
 import { Icon, IconSrc } from 'folds';
+import { useTranslation } from 'react-i18next';
 import { Icons } from '../../../../icons';
 import { useMatrixClient } from '../../../../hooks/useMatrixClient';
 import {
@@ -53,6 +54,7 @@ type RoomActionsSheetProps = {
 /** Long-press actions on a conversation: Mark as read, Mute, Favorite and Leave (confirmed). */
 export function RoomActionsSheet({ roomId, onClose }: RoomActionsSheetProps) {
   const mx = useMatrixClient();
+  const { t } = useTranslation();
   const [hideActivity] = useSetting(settingsAtom, 'hideActivity');
   const preferences = useRoomsNotificationPreferencesContext();
   const [confirmLeave, setConfirmLeave] = useState(false);
@@ -92,10 +94,7 @@ export function RoomActionsSheet({ roomId, onClose }: RoomActionsSheetProps) {
   };
 
   const handleMarkAsRead = () => {
-    run(
-      () => markAsRead(mx, room.roomId, hideActivity),
-      'Couldn’t mark the room as read. Try again.'
-    );
+    run(() => markAsRead(mx, room.roomId, hideActivity), t('Phone.roomActions.error_read'));
   };
 
   const handleMute = () => {
@@ -108,7 +107,7 @@ export function RoomActionsSheet({ roomId, onClose }: RoomActionsSheetProps) {
           muted ? RoomNotificationMode.Unset : RoomNotificationMode.Mute,
           mode
         ),
-      'Couldn’t change notifications. Try again.'
+      t('Phone.common.error_notifications')
     );
   };
 
@@ -119,24 +118,24 @@ export function RoomActionsSheet({ roomId, onClose }: RoomActionsSheetProps) {
         favorite
           ? mx.deleteRoomTag(room.roomId, FAVORITE_TAG)
           : mx.setRoomTag(room.roomId, FAVORITE_TAG, {}),
-      'Couldn’t update favorites. Try again.'
+      t('Phone.roomActions.error_favorite')
     );
   };
 
   const handleLeave = () => {
     haptic('confirm');
-    run(() => mx.leave(room.roomId), 'Couldn’t leave the room. Try again.');
+    run(() => mx.leave(room.roomId), t('Phone.common.error_leave'));
   };
 
   return (
     <BottomSheet open={!!roomId} onClose={onClose} title={room.name}>
       {confirmLeave ? (
         <div className={css.confirm}>
-          <span>Leave {room.name}? You will stop getting its messages.</span>
+          <span>{t('Phone.roomActions.leave_confirm', { name: room.name })}</span>
           {error && <span className={css.error}>{error}</span>}
           <div className={css.confirmActions}>
             <button type="button" className={css.flatButton} onClick={() => setConfirmLeave(false)}>
-              Cancel
+              {t('Phone.common.cancel')}
             </button>
             <button
               type="button"
@@ -144,26 +143,30 @@ export function RoomActionsSheet({ roomId, onClose }: RoomActionsSheetProps) {
               aria-disabled={busy}
               onClick={handleLeave}
             >
-              {busy ? 'Leaving…' : 'Leave'}
+              {busy ? t('Phone.common.leaving') : t('Phone.common.leave')}
             </button>
           </div>
         </div>
       ) : (
         <>
-          <ActionRow icon={Icons.CheckTwice} label="Mark as read" onClick={handleMarkAsRead} />
+          <ActionRow
+            icon={Icons.CheckTwice}
+            label={t('Phone.roomActions.mark_read')}
+            onClick={handleMarkAsRead}
+          />
           <ActionRow
             icon={muted ? Icons.Bell : Icons.BellOff}
-            label={muted ? 'Unmute' : 'Mute'}
+            label={muted ? t('Phone.roomActions.unmute') : t('Phone.roomActions.mute')}
             onClick={handleMute}
           />
           <ActionRow
             icon={Icons.Star}
-            label={favorite ? 'Remove from favorites' : 'Favorite'}
+            label={favorite ? t('Phone.roomActions.unfavorite') : t('Phone.roomActions.favorite')}
             onClick={handleFavorite}
           />
           <ActionRow
             icon={Icons.LogOut}
-            label="Leave"
+            label={t('Phone.common.leave')}
             critical
             onClick={() => {
               setError(undefined);

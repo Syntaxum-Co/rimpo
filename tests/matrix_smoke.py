@@ -51,7 +51,9 @@ def choose_phone_entry(page, entry):
     sheet = page.get_by_role("dialog", name="Your spaces")
     sheet.get_by_role("button", name=re.compile("^" + re.escape(entry))).click()
     expect(sheet).to_have_count(0)
-    expect(page.get_by_role("banner").get_by_role("heading", name=entry)).to_be_visible()
+    # The header's title is "Chats"; the chosen entry is the switcher under it.
+    expect(page.get_by_role("banner").get_by_role(
+        "button", name=entry + ", switch space", exact=True)).to_be_visible()
 
 def exercise_agent_request(page, room, user, agent):
     room_path = "/rooms/" + quote(room, safe="")

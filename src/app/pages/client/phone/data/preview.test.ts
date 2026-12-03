@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PreviewInput, previewText } from './preview';
+import { PreviewInput, PreviewLabels, previewParts, previewText } from './preview';
 
 const base: PreviewInput = {
   kind: 'text',
@@ -86,5 +86,35 @@ describe('previewText', () => {
     const dm = { ...base, isDirect: true };
     expect(previewText({ ...dm, body: 'a'.repeat(140) })).toBe('a'.repeat(140));
     expect(previewText({ ...dm, body: 'a'.repeat(141) })).toBe(`${'a'.repeat(140)}…`);
+  });
+});
+
+describe('previewParts', () => {
+  it('splits the sender from the text so it can be shown in bold', () => {
+    expect(previewParts(base)).toEqual({ sender: 'Marcus', text: 'deploy is out' });
+    expect(previewParts({ ...base, isDirect: true })).toEqual({ text: 'deploy is out' });
+    expect(previewParts({ ...base, kind: 'emote', body: 'waves' })).toEqual({
+      text: 'Marcus waves',
+    });
+    expect(previewParts({ ...base, kind: 'other', body: undefined })).toEqual({ text: '' });
+  });
+
+  it('uses the labels it is given (translations)', () => {
+    const pt: PreviewLabels = {
+      encrypted: 'Mensagem criptografada',
+      you: 'Você',
+      image: 'Foto',
+      video: 'Vídeo',
+      audio: 'Áudio',
+      file: 'Arquivo',
+    };
+    expect(previewText({ ...base, kind: 'encrypted' }, pt)).toBe('Mensagem criptografada');
+    expect(previewText({ ...base, senderId: '@me:localhost', kind: 'image' }, pt)).toBe(
+      'Você: Foto'
+    );
+    expect(previewParts({ ...base, kind: 'file' }, pt)).toEqual({
+      sender: 'Marcus',
+      text: 'Arquivo',
+    });
   });
 });

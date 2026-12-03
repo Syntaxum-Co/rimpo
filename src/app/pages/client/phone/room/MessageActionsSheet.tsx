@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { MatrixEvent, MsgType } from 'matrix-js-sdk';
+import { useTranslation } from 'react-i18next';
 import { Icons } from '../../../../icons';
 import { useMatrixClient } from '../../../../hooks/useMatrixClient';
 import { useRecentEmoji } from '../../../../hooks/useRecentEmoji';
@@ -34,6 +35,7 @@ const messageText = (mEvent: MatrixEvent, edited?: MatrixEvent): string | undefi
 };
 
 function QuickReactions({ onReact }: { onReact: (key: string) => void }) {
+  const { t } = useTranslation();
   const mx = useMatrixClient();
   const recent = useRecentEmoji(mx, QUICK_REACTION_COUNT);
   const keys = useMemo(() => {
@@ -44,13 +46,13 @@ function QuickReactions({ onReact }: { onReact: (key: string) => void }) {
     return list;
   }, [recent]);
   return (
-    <div className={css.quickReactions} role="group" aria-label="Quick reactions">
+    <div className={css.quickReactions} role="group" aria-label={t('Phone.message.reactions')}>
       {keys.map((key) => (
         <button
           key={key}
           type="button"
           className={css.quickReaction}
-          aria-label={`React with ${key}`}
+          aria-label={t('Phone.message.react_with', { emoji: key })}
           onClick={() => onReact(key)}
         >
           {key}
@@ -77,6 +79,7 @@ export function MessageActionsSheet({
   onReactionToggle,
 }: PhoneMessageActionsProps) {
   const mx = useMatrixClient();
+  const { t } = useTranslation();
   const pinnedEvents = useRoomPinnedEvents(room);
   const [confirm, setConfirm] = useState<Confirm>();
   const [busy, setBusy] = useState(false);
@@ -128,30 +131,30 @@ export function MessageActionsSheet({
     if (!pinned) next.push(id);
     run(
       () => mx.sendStateEvent(room.roomId, StateEvent.RoomPinnedEvents as any, { pinned: next }),
-      'Couldn’t update pinned messages. Try again.'
+      t('Phone.message.error_pin')
     );
   };
 
   const confirmText: Record<Confirm, string> = {
-    delete: 'Delete this message? It will be removed for everyone.',
-    report: 'Report this message to your server admins?',
+    delete: t('Phone.message.delete_confirm'),
+    report: t('Phone.message.report_confirm'),
   };
 
   const handleConfirm = () => {
     if (confirm === 'delete') {
       haptic('confirm');
-      run(() => mx.redactEvent(room.roomId, id), 'Couldn’t delete the message. Try again.');
+      run(() => mx.redactEvent(room.roomId, id), t('Phone.message.error_delete'));
     }
     if (confirm === 'report') {
       run(
         () => mx.reportEvent(room.roomId, id, -50, 'Reported from the phone app'),
-        'Couldn’t report the message. Try again.'
+        t('Phone.message.error_report')
       );
     }
   };
 
   return (
-    <BottomSheet open={!!openEvent} onClose={onClose} label="Message actions">
+    <BottomSheet open={!!openEvent} onClose={onClose} label={t('Phone.message.title')}>
       {confirm ? (
         <div className={listCss.confirm}>
           <span>{confirmText[confirm]}</span>
@@ -166,7 +169,7 @@ export function MessageActionsSheet({
               className={listCss.flatButton}
               onClick={() => setConfirm(undefined)}
             >
-              Cancel
+              {t('Phone.common.cancel')}
             </button>
             <button
               type="button"
@@ -174,7 +177,7 @@ export function MessageActionsSheet({
               aria-disabled={busy}
               onClick={handleConfirm}
             >
-              {confirm === 'delete' ? 'Delete' : 'Report'}
+              {confirm === 'delete' ? t('Phone.message.delete') : t('Phone.message.report')}
             </button>
           </div>
         </div>
@@ -192,27 +195,35 @@ export function MessageActionsSheet({
           {!redacted && (
             <ActionRow
               icon={Icons.ReplyArrow}
-              label="Reply"
+              label={t('Phone.message.reply')}
               onClick={() => act(() => onReply(id))}
             />
           )}
           {text && (
             <ActionRow
               icon={Icons.Copy}
-              label="Copy"
+              label={t('Phone.message.copy')}
               onClick={() => act(() => copyToClipboard(text))}
             />
           )}
           {canEditEvent(mx, mEvent) && (
-            <ActionRow icon={Icons.Pencil} label="Edit" onClick={() => act(() => onEdit(id))} />
+            <ActionRow
+              icon={Icons.Pencil}
+              label={t('Phone.message.edit')}
+              onClick={() => act(() => onEdit(id))}
+            />
           )}
           {canPinEvent && !redacted && (
-            <ActionRow icon={Icons.Pin} label={pinned ? 'Unpin' : 'Pin'} onClick={handlePin} />
+            <ActionRow
+              icon={Icons.Pin}
+              label={pinned ? t('Phone.message.unpin') : t('Phone.message.pin')}
+              onClick={handlePin}
+            />
           )}
           {canDelete && (
             <ActionRow
               icon={Icons.Delete}
-              label="Delete"
+              label={t('Phone.message.delete')}
               critical
               onClick={() => setConfirm('delete')}
             />
@@ -220,7 +231,7 @@ export function MessageActionsSheet({
           {!own && (
             <ActionRow
               icon={Icons.Flag}
-              label="Report"
+              label={t('Phone.message.report')}
               critical
               onClick={() => setConfirm('report')}
             />

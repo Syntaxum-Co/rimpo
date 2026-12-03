@@ -1,4 +1,6 @@
 export * from './TopAppBar';
+export * from './LargeHeader';
+export * from './SearchPill';
 export * from './BottomNav';
 export * from './Fab';
 export * from './BottomSheet';

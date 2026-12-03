@@ -1,5 +1,6 @@
 import React, { useCallback, useMemo, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { RoomView, RoomViewPhone } from '../../../../features/room/RoomView';
 import type { PickFiles } from '../../../../features/room/RoomInput';
 import type { PhoneMessageActionsProps } from '../../../../features/room/RoomTimeline';
@@ -33,6 +34,7 @@ const renderMessageActions = (props: PhoneMessageActionsProps) => (
 
 /** The phone room screen: app bar, Slack-style timeline, and the composer above the keyboard. */
 export function PhoneRoom() {
+  const { t } = useTranslation();
   const { eventId } = useParams();
   const { pathname } = useLocation();
   const navigate = useNavigate();
@@ -51,12 +53,14 @@ export function PhoneRoom() {
 
   const composer = useMemo(
     () => ({
-      placeholder: direct ? `Message ${name}` : `Message #${name}`,
+      placeholder: direct
+        ? t('Phone.room.placeholder_direct', { name })
+        : t('Phone.room.placeholder', { name }),
       // A function in state must be wrapped, or React would call it as an updater.
       onAttach: (picker: PickFiles) => setPick(() => picker),
       BackLayer,
     }),
-    [direct, name]
+    [direct, name, t]
   );
   const timeline = useMemo(() => ({ renderMessageActions }), []);
 

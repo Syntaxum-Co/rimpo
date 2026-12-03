@@ -10,6 +10,7 @@ import React, {
 } from 'react';
 import classNames from 'classnames';
 import { useLocation, useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import {
   ShowSasCallbacks,
   VerificationPhase,
@@ -100,6 +101,7 @@ type CompareEmojiProps = { sas: ShowSasCallbacks };
 
 /** The 7 SAS emoji with their names, 4 per row, and the match / mismatch answers. */
 function CompareEmoji({ sas }: CompareEmojiProps) {
+  const { t } = useTranslation();
   const [confirming, setConfirming] = useState(false);
   const emoji = sas.sas.emoji ?? [];
 
@@ -111,10 +113,8 @@ function CompareEmoji({ sas }: CompareEmojiProps) {
 
   return (
     <>
-      <Intro title="Compare the emoji">
-        Check that your other device shows these emoji, in the same order.
-      </Intro>
-      <ul className={css.emojiGrid} aria-label="Emoji to compare">
+      <Intro title={t('Phone.verify.compare_title')}>{t('Phone.verify.compare_text')}</Intro>
+      <ul className={css.emojiGrid} aria-label={t('Phone.verify.compare_label')}>
         {emoji.map(([glyph, name], index) => (
           // eslint-disable-next-line react/no-array-index-key
           <li key={`${name}-${index}`} className={css.emojiItem}>
@@ -126,14 +126,14 @@ function CompareEmoji({ sas }: CompareEmojiProps) {
         ))}
       </ul>
       {confirming ? (
-        <Waiting>Waiting for your other device to confirm…</Waiting>
+        <Waiting>{t('Phone.verify.waiting_confirm')}</Waiting>
       ) : (
         <div className={css.actions}>
           <PhoneButton variant="primary" onClick={handleMatch}>
-            They match
+            {t('Phone.verify.match')}
           </PhoneButton>
           <PhoneButton variant="text" onClick={() => sas.mismatch()}>
-            They don’t match
+            {t('Phone.verify.mismatch')}
           </PhoneButton>
         </div>
       )}
@@ -149,6 +149,7 @@ type SasVerifierProps = {
 };
 
 function SasVerifier({ verifier, sas, onSas, onCancel }: SasVerifierProps) {
+  const { t } = useTranslation();
   useVerifierShowSas(verifier, onSas);
   useVerifierCancel(verifier, onCancel);
 
@@ -157,13 +158,14 @@ function SasVerifier({ verifier, sas, onSas, onCancel }: SasVerifierProps) {
     verifier.verify().catch(() => undefined);
   }, [verifier]);
 
-  if (!sas) return <Waiting>Starting the comparison…</Waiting>;
+  if (!sas) return <Waiting>{t('Phone.verify.starting')}</Waiting>;
   return <CompareEmoji sas={sas} />;
 }
 
 type SasStepProps = { request: VerificationRequest; onDone: () => void; onEnd: () => void };
 
 function SasStep({ request, onDone, onEnd }: SasStepProps) {
+  const { t } = useTranslation();
   const phase = useVerificationRequestPhase(request);
   const [sas, setSas] = useState<ShowSasCallbacks>();
   const { verifier } = request;
@@ -187,14 +189,12 @@ function SasStep({ request, onDone, onEnd }: SasStepProps) {
     return null; // the parent shows the outcome
   }
   if (phase === VerificationPhase.Ready || phase === VerificationPhase.Started) {
-    return <Waiting>Starting the comparison…</Waiting>;
+    return <Waiting>{t('Phone.verify.starting')}</Waiting>;
   }
   return (
     <>
-      <Intro title="Confirm on another device">
-        Accept the request in rimpo or another Matrix app where you’re already signed in.
-      </Intro>
-      <Waiting>Waiting for your other device…</Waiting>
+      <Intro title={t('Phone.verify.device')}>{t('Phone.verify.device_text')}</Intro>
+      <Waiting>{t('Phone.verify.waiting_device')}</Waiting>
     </>
   );
 }
@@ -203,6 +203,7 @@ type DeviceStepProps = { onDone: () => void; onBack: () => void };
 
 /** Sends a self-verification request and walks it through to the emoji comparison. */
 function DeviceStep({ onDone, onBack }: DeviceStepProps) {
+  const { t } = useTranslation();
   const mx = useMatrixClient();
   const [attempt, setAttempt] = useState(0);
   const [request, setRequest] = useState<VerificationRequest>();
@@ -247,17 +248,19 @@ function DeviceStep({ onDone, onBack }: DeviceStepProps) {
   if (outcome) {
     return (
       <>
-        <Intro title={outcome === 'failed' ? 'Couldn’t send the request' : 'Verification stopped'}>
-          {outcome === 'failed'
-            ? 'Check your connection and try again.'
-            : 'This device wasn’t verified. If the emoji didn’t match, try again or use your recovery key.'}
+        <Intro
+          title={
+            outcome === 'failed' ? t('Phone.verify.failed_title') : t('Phone.verify.stopped_title')
+          }
+        >
+          {outcome === 'failed' ? t('Phone.verify.failed_text') : t('Phone.verify.stopped_text')}
         </Intro>
         <div className={css.actions}>
           <PhoneButton variant="primary" onClick={() => setAttempt((n) => n + 1)}>
-            Try again
+            {t('Phone.common.try_again')}
           </PhoneButton>
           <PhoneButton variant="text" onClick={onBack}>
-            Back
+            {t('Phone.common.back')}
           </PhoneButton>
         </div>
       </>
@@ -269,11 +272,11 @@ function DeviceStep({ onDone, onBack }: DeviceStepProps) {
       {request ? (
         <SasStep request={request} onDone={onDone} onEnd={handleEnd} />
       ) : (
-        <Waiting>Sending the request…</Waiting>
+        <Waiting>{t('Phone.verify.sending')}</Waiting>
       )}
       <div className={css.spacer} />
       <PhoneButton variant="text" onClick={onBack}>
-        Cancel
+        {t('Phone.common.cancel')}
       </PhoneButton>
     </>
   );
@@ -284,6 +287,7 @@ function DeviceStep({ onDone, onBack }: DeviceStepProps) {
 type KeyStepProps = { keyId: string; onDone: () => void; onBack: () => void };
 
 function KeyStep({ keyId, onDone, onBack }: KeyStepProps) {
+  const { t } = useTranslation();
   const mx = useMatrixClient();
   const keyContent = useSecretStorageKeyContent(keyId);
   const [value, setValue] = useState('');
@@ -303,14 +307,14 @@ function KeyStep({ keyId, onDone, onBack }: KeyStepProps) {
       decoded = await decodeAndCheckRecoveryKey(mx, keyContent, typed);
     } catch {
       setBusy(false);
-      setError('That recovery key doesn’t match. Check it and try again.');
+      setError(t('Phone.verify.key_mismatch'));
       return;
     }
     try {
       await verifyWithRecoveryKey(mx, keyId, decoded);
     } catch {
       setBusy(false);
-      setError('Couldn’t verify this device. Check your connection and try again.');
+      setError(t('Phone.verify.key_failed'));
       return;
     }
     onDone();
@@ -318,11 +322,9 @@ function KeyStep({ keyId, onDone, onBack }: KeyStepProps) {
 
   return (
     <form className={css.form} onSubmit={handleSubmit} noValidate>
-      <Intro title="Use recovery key">
-        Enter the recovery key you saved when you set up secure messaging.
-      </Intro>
+      <Intro title={t('Phone.verify.key')}>{t('Phone.verify.key_text')}</Intro>
       <label className={css.field} htmlFor={fieldId}>
-        <span className={css.fieldLabel}>Recovery key</span>
+        <span className={css.fieldLabel}>{t('Phone.verify.key_label')}</span>
         <input
           id={fieldId}
           className={css.fieldInput}
@@ -347,10 +349,10 @@ function KeyStep({ keyId, onDone, onBack }: KeyStepProps) {
       )}
       <div className={css.actions}>
         <PhoneButton type="submit" variant="primary" busy={busy || !keyContent}>
-          {busy ? 'Checking…' : 'Continue'}
+          {busy ? t('Phone.verify.checking') : t('Phone.common.continue')}
         </PhoneButton>
         <PhoneButton variant="text" onClick={onBack} disabled={busy}>
-          Cancel
+          {t('Phone.common.cancel')}
         </PhoneButton>
       </div>
     </form>
@@ -360,6 +362,7 @@ function KeyStep({ keyId, onDone, onBack }: KeyStepProps) {
 /* Set up secure messaging (no cross-signing yet) */
 
 function SetupStep({ onDone }: { onDone: () => void }) {
+  const { t } = useTranslation();
   const [recoveryKey, setRecoveryKey] = useState<string>();
   return (
     <div className={css.setup}>
@@ -367,14 +370,11 @@ function SetupStep({ onDone }: { onDone: () => void }) {
         <>
           <RecoveryKeyDisplay recoveryKey={recoveryKey} />
           <PhoneButton variant="primary" onClick={onDone}>
-            Done
+            {t('Phone.common.done')}
           </PhoneButton>
         </>
       ) : (
-        <SetupVerification
-          onComplete={setRecoveryKey}
-          errorText="Couldn’t set up secure messaging. Check your connection and try again."
-        />
+        <SetupVerification onComplete={setRecoveryKey} errorText={t('Phone.verify.setup_failed')} />
       )}
     </div>
   );
@@ -390,6 +390,7 @@ type Step = 'choose' | 'device' | 'key' | 'setup';
  * after a warning. Leaving returns to the screen below (the conversation list after sign-in).
  */
 export function ProtectDevice() {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const location = useLocation();
   const { crossSigningActive, status } = useThisDeviceVerification();
@@ -439,44 +440,38 @@ export function ProtectDevice() {
 
   return (
     <div className={css.screen}>
-      <TopAppBar title="Protect this device" onBack={() => leave()} />
+      <TopAppBar title={t('Phone.verify.title')} onBack={() => leave()} />
       <div className={css.body}>
         {step === 'choose' && crossSigningActive && (
           <>
-            <Intro title="Confirm it’s you">
-              Verify this phone so it can read your encrypted messages. Use a device where you’re
-              already signed in, or your recovery key.
-            </Intro>
+            <Intro title={t('Phone.verify.choose_title')}>{t('Phone.verify.choose_text')}</Intro>
             <div className={css.actions}>
               <PhoneButton variant="primary" onClick={() => setStep('device')}>
-                Confirm on another device
+                {t('Phone.verify.device')}
               </PhoneButton>
               {keyId && (
                 <PhoneButton variant="outlined" onClick={() => setStep('key')}>
-                  Use recovery key
+                  {t('Phone.verify.key')}
                 </PhoneButton>
               )}
             </div>
             <div className={css.spacer} />
             <PhoneButton variant="text" onClick={() => setConfirmSkip(true)}>
-              Skip for now
+              {t('Phone.verify.skip_for_now')}
             </PhoneButton>
           </>
         )}
         {step === 'choose' && !crossSigningActive && (
           <>
-            <Intro title="Set up secure messaging">
-              Secure messaging keeps encrypted conversations readable on every device you sign in
-              to. You’ll get a recovery key to keep somewhere safe.
-            </Intro>
+            <Intro title={t('Phone.verify.setup')}>{t('Phone.verify.setup_text')}</Intro>
             <div className={css.actions}>
               <PhoneButton variant="primary" onClick={() => setStep('setup')}>
-                Set up secure messaging
+                {t('Phone.verify.setup')}
               </PhoneButton>
             </div>
             <div className={css.spacer} />
             <PhoneButton variant="text" onClick={() => leave()}>
-              Not now
+              {t('Phone.verify.not_now')}
             </PhoneButton>
           </>
         )}
@@ -489,19 +484,16 @@ export function ProtectDevice() {
       <BottomSheet
         open={confirmSkip}
         onClose={() => setConfirmSkip(false)}
-        title="Skip verification?"
+        title={t('Phone.verify.skip_title')}
       >
         <div className={css.confirm}>
-          <span>
-            Until you verify this device, encrypted messages won’t be readable on it. You can verify
-            it later from your conversations.
-          </span>
+          <span>{t('Phone.verify.skip_text')}</span>
           <div className={css.confirmActions}>
             <button type="button" className={css.flatButton} onClick={() => setConfirmSkip(false)}>
-              Cancel
+              {t('Phone.common.cancel')}
             </button>
             <button type="button" className={css.flatButton} onClick={handleSkip}>
-              Skip
+              {t('Phone.verify.skip')}
             </button>
           </div>
         </div>

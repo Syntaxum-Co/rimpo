@@ -19,12 +19,29 @@ export type PreviewInput = {
 
 const MAX_BODY = 140;
 
-const MEDIA_LABEL: Partial<Record<PreviewInput['kind'], string>> = {
+/** The words a preview uses, so the screen can pass translations. English by default. */
+export type PreviewLabels = {
+  encrypted: string;
+  you: string;
+  image: string;
+  video: string;
+  audio: string;
+  file: string;
+};
+
+export const ENGLISH_PREVIEW_LABELS: PreviewLabels = {
+  encrypted: 'Encrypted message',
+  you: 'You',
   image: 'Photo',
   video: 'Video',
   audio: 'Audio',
   file: 'File',
 };
+
+const MEDIA_KINDS = ['image', 'video', 'audio', 'file'] as const;
+type MediaKind = typeof MEDIA_KINDS[number];
+const isMedia = (kind: PreviewInput['kind']): kind is MediaKind =>
+  (MEDIA_KINDS as readonly string[]).includes(kind);
 
 const clean = (body: string): string => {
   const flat = body.replace(/\s+/g, ' ').trim();
@@ -38,16 +55,31 @@ const firstName = (name: string, senderId: string): string => {
   return match ? match[1] : senderId;
 };
 
-export const previewText = (input: PreviewInput): string => {
-  if (input.kind === 'encrypted' || input.kind === 'undecryptable') return 'Encrypted message';
+/** A preview as the row shows it: the sender (shown in bold) apart from the text. */
+export type PreviewParts = { sender?: string; text: string };
+
+export const previewParts = (
+  input: PreviewInput,
+  labels: PreviewLabels = ENGLISH_PREVIEW_LABELS
+): PreviewParts => {
+  if (input.kind === 'encrypted' || input.kind === 'undecryptable') {
+    return { text: labels.encrypted };
+  }
 
   const own = input.senderId === input.ownUserId;
-  const who = own ? 'You' : firstName(input.senderName, input.senderId);
-  const media = MEDIA_LABEL[input.kind];
-  const content = media ?? clean(input.body ?? '');
-  if (!content) return '';
+  const who = own ? labels.you : firstName(input.senderName, input.senderId);
+  const content = isMedia(input.kind) ? labels[input.kind] : clean(input.body ?? '');
+  if (!content) return { text: '' };
 
-  if (input.kind === 'emote') return `${who} ${content}`;
-  if (input.isDirect && !own) return content;
-  return `${who}: ${content}`;
+  if (input.kind === 'emote') return { text: `${who} ${content}` };
+  if (input.isDirect && !own) return { text: content };
+  return { sender: who, text: content };
+};
+
+export const previewText = (
+  input: PreviewInput,
+  labels: PreviewLabels = ENGLISH_PREVIEW_LABELS
+): string => {
+  const { sender, text } = previewParts(input, labels);
+  return sender ? `${sender}: ${text}` : text;
 };

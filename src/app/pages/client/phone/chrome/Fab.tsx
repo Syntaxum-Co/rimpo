@@ -11,7 +11,7 @@ type FabProps = {
   onClick: () => void;
 };
 
-/** Floating action button, bottom-right of the nearest positioned container. */
+/** Floating action button: 64 dp, 22 dp radius. `PhoneShell` puts it beside the bottom bar. */
 export function Fab({ icon, label, onClick }: FabProps) {
   const { ref, onPointerDown } = useRipple<HTMLButtonElement>();
   return (

@@ -89,5 +89,203 @@
       "whats_new": "What's new",
       "help": "Help"
     }
+  },
+  "Phone": {
+    "tabs": {
+      "chats": "Chats",
+      "agents": "Agents",
+      "activity": "Activity"
+    },
+    "nav": {
+      "label": "Primary",
+      "tab_unread": "{{label}}, {{unread}} unread",
+      "tab_new": "{{label}}, new activity"
+    },
+    "common": {
+      "back": "Back",
+      "cancel": "Cancel",
+      "continue": "Continue",
+      "current": "Current",
+      "selected": "Selected",
+      "done": "Done",
+      "try_again": "Try again",
+      "leave": "Leave",
+      "leaving": "Leaving…",
+      "error_leave": "Couldn’t leave the room. Try again.",
+      "error_notifications": "Couldn’t change notifications. Try again."
+    },
+    "conversations": {
+      "title": "Chats",
+      "switch_space": "{{name}}, switch space",
+      "search": "Search messages and people",
+      "profile": "Profile and settings",
+      "filters": "Filter conversations",
+      "filter_all": "All",
+      "filter_unread": "Unread",
+      "filter_people": "People",
+      "filter_rooms": "Rooms",
+      "empty_all": "No conversations here yet.",
+      "empty_unread": "You’re all caught up.",
+      "empty_people": "No direct messages here.",
+      "empty_rooms": "No rooms here.",
+      "section_pinned": "Pinned",
+      "section_recent": "Recent",
+      "yesterday": "Yesterday",
+      "agent": "with an agent",
+      "muted": "Muted",
+      "unread_one": "{{count}} unread",
+      "unread_other": "{{count}} unread",
+      "unread_mention_one": "{{count}} unread, mentions you",
+      "unread_mention_other": "{{count}} unread, mentions you"
+    },
+    "preview": {
+      "encrypted": "Encrypted message",
+      "you": "You",
+      "image": "Photo",
+      "video": "Video",
+      "audio": "Audio",
+      "file": "File"
+    },
+    "spaces": {
+      "title": "Your spaces",
+      "direct": "Direct messages",
+      "other": "Other rooms",
+      "space": "Space",
+      "join_or_create": "Join or create a space"
+    },
+    "new": {
+      "title": "New conversation",
+      "message": "New message",
+      "room": "New room",
+      "join": "Join a room"
+    },
+    "join": {
+      "label": "Room address or link",
+      "placeholder": "#room:server",
+      "invalid": "That isn’t a room address. Use one like #room:server or a matrix.to link.",
+      "submit": "Join"
+    },
+    "roomActions": {
+      "mark_read": "Mark as read",
+      "mute": "Mute",
+      "unmute": "Unmute",
+      "favorite": "Favorite",
+      "unfavorite": "Remove from favorites",
+      "leave_confirm": "Leave {{name}}? You will stop getting its messages.",
+      "error_read": "Couldn’t mark the room as read. Try again.",
+      "error_favorite": "Couldn’t update favorites. Try again."
+    },
+    "verify": {
+      "banner": "Verify this device to read encrypted messages",
+      "title": "Protect this device",
+      "choose_title": "Confirm it’s you",
+      "choose_text": "Verify this phone so it can read your encrypted messages. Use a device where you’re already signed in, or your recovery key.",
+      "device": "Confirm on another device",
+      "device_text": "Accept the request in rimpo or another Matrix app where you’re already signed in.",
+      "key": "Use recovery key",
+      "key_text": "Enter the recovery key you saved when you set up secure messaging.",
+      "key_label": "Recovery key",
+      "key_mismatch": "That recovery key doesn’t match. Check it and try again.",
+      "key_failed": "Couldn’t verify this device. Check your connection and try again.",
+      "checking": "Checking…",
+      "skip_for_now": "Skip for now",
+      "skip": "Skip",
+      "skip_title": "Skip verification?",
+      "skip_text": "Until you verify this device, encrypted messages won’t be readable on it. You can verify it later from your conversations.",
+      "setup": "Set up secure messaging",
+      "setup_text": "Secure messaging keeps encrypted conversations readable on every device you sign in to. You’ll get a recovery key to keep somewhere safe.",
+      "setup_failed": "Couldn’t set up secure messaging. Check your connection and try again.",
+      "not_now": "Not now",
+      "compare_title": "Compare the emoji",
+      "compare_text": "Check that your other device shows these emoji, in the same order.",
+      "compare_label": "Emoji to compare",
+      "match": "They match",
+      "mismatch": "They don’t match",
+      "waiting_confirm": "Waiting for your other device to confirm…",
+      "waiting_device": "Waiting for your other device…",
+      "starting": "Starting the comparison…",
+      "sending": "Sending the request…",
+      "failed_title": "Couldn’t send the request",
+      "failed_text": "Check your connection and try again.",
+      "stopped_title": "Verification stopped",
+      "stopped_text": "This device wasn’t verified. If the emoji didn’t match, try again or use your recovery key."
+    },
+    "room": {
+      "placeholder": "Message #{{name}}",
+      "placeholder_direct": "Message {{name}}",
+      "online": "Online",
+      "members_one": "{{count}} member",
+      "members_other": "{{count}} members",
+      "ask_agent": "Ask an agent",
+      "more": "More options",
+      "search": "Search in room",
+      "pinned": "Pinned messages",
+      "info": "Room info"
+    },
+    "notifications": {
+      "title": "Notifications",
+      "default": "Default",
+      "all": "All messages",
+      "mentions": "Mentions and keywords",
+      "mute": "Mute"
+    },
+    "message": {
+      "title": "Message actions",
+      "reactions": "Quick reactions",
+      "react_with": "React with {{emoji}}",
+      "reply": "Reply",
+      "copy": "Copy",
+      "edit": "Edit",
+      "pin": "Pin",
+      "unpin": "Unpin",
+      "delete": "Delete",
+      "report": "Report",
+      "delete_confirm": "Delete this message? It will be removed for everyone.",
+      "report_confirm": "Report this message to your server admins?",
+      "error_pin": "Couldn’t update pinned messages. Try again.",
+      "error_delete": "Couldn’t delete the message. Try again.",
+      "error_report": "Couldn’t report the message. Try again."
+    },
+    "attach": {
+      "title": "Attach",
+      "media": "Photo & video",
+      "camera": "Camera",
+      "file": "File"
+    },
+    "roomInfo": {
+      "members": "Members",
+      "show_fewer": "Show fewer",
+      "show_all_one": "Show all {{count}} members",
+      "show_all_other": "Show all {{count}} members",
+      "files": "Files",
+      "no_files": "No files in recent messages.",
+      "encryption": "Encryption",
+      "encrypted": "Encrypted",
+      "not_encrypted": "Not encrypted",
+      "encrypted_text": "Messages are end-to-end encrypted.",
+      "not_encrypted_text": "Messages are not end-to-end encrypted.",
+      "leave": "Leave room",
+      "leave_title": "Leave {{name}}?",
+      "leave_text": "You will stop getting its messages."
+    },
+    "agent": {
+      "request": "Request",
+      "note": "This request is posted in this room. If authorized, the Gateway sends your text and the agent’s instructions to {{provider}}.",
+      "note_openrouter": "This request is posted in this room. If authorized, the Gateway sends your text and the agent’s instructions to {{provider}} and the selected model provider.",
+      "error": "Couldn’t send the request. Check the room and try again.",
+      "sending": "Sending…",
+      "send": "Send to {{provider}}"
+    },
+    "settings": {
+      "title": "Settings"
+    },
+    "auth": {
+      "tagline": "Your team's workspace",
+      "server_label": "Company server",
+      "server_placeholder": "matrix.example.com",
+      "server_hint": "Then you sign in with your company login (SSO) or username and password.",
+      "server_value": "Company server: {{server}}",
+      "change": "Change"
+    }
   }
 }

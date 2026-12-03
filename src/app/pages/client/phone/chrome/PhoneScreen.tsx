@@ -19,10 +19,16 @@ const motionFor = (type: NavigationType): Motion => {
 export function PhoneScreen({
   children,
   fade,
+  root,
+  overlay,
 }: {
   children: ReactNode;
   /** Crossfade this path change whatever the navigation type (e.g. tab switches). */
   fade?: boolean;
+  /** A tab root: it sits on the content background. */
+  root?: boolean;
+  /** Floats over the screen without animating with it (the bottom bar). */
+  overlay?: ReactNode;
 }) {
   const { pathname } = useLocation();
   const navigationType = useNavigationType();
@@ -35,13 +41,17 @@ export function PhoneScreen({
   const { motion } = current.current;
 
   return (
-    <div className={css.phoneScreenFrame}>
+    <div
+      data-testid="phone-screen"
+      className={classNames(css.phoneScreenFrame, root && css.phoneScreenFrameRoot)}
+    >
       <div
         key={pathname}
         className={classNames(css.phoneScreenPage, motion && css.phoneScreenMotion[motion])}
       >
         {children}
       </div>
+      {overlay}
     </div>
   );
 }

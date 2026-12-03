@@ -10,7 +10,7 @@ import {
   RoomEventHandlerMap,
 } from 'matrix-js-sdk';
 import { useMatrixClient } from '../../../../hooks/useMatrixClient';
-import { PreviewInput, previewText } from '../data/preview';
+import { PreviewInput, PreviewLabels, previewParts } from '../data/preview';
 
 /** The parts of a `MatrixEvent` a preview reads. */
 export type PreviewEvent = Pick<
@@ -66,20 +66,25 @@ export const lastPreviewEvent = (room: Room): MatrixEvent | undefined => {
   return undefined;
 };
 
-export type RoomPreview = { text: string; timestamp?: number };
+export type RoomPreview = { sender?: string; text: string; timestamp?: number };
 
 /**
- * The row preview of a room: the last message as "Sender: text", and its time (else the room's
- * last activity). The list computes it for the rows it renders, on each list revision.
+ * The row preview of a room: the last message's sender and text, and its time (else the
+ * room's last activity). The list computes it for the rows it renders, on each list revision.
  */
-export const roomPreview = (room: Room, ownUserId: string, isDirect: boolean): RoomPreview => {
+export const roomPreview = (
+  room: Room,
+  ownUserId: string,
+  isDirect: boolean,
+  labels?: PreviewLabels
+): RoomPreview => {
   const event = lastPreviewEvent(room);
   if (!event) {
     const active = room.getLastActiveTimestamp();
     return { text: '', timestamp: active > 0 ? active : undefined };
   }
   return {
-    text: previewText(previewInputFor(event, ownUserId, isDirect)),
+    ...previewParts(previewInputFor(event, ownUserId, isDirect), labels),
     timestamp: event.getTs(),
   };
 };

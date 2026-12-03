@@ -1,0 +1,71 @@
+import { readdirSync, readFileSync, statSync } from 'fs';
+import { join, resolve } from 'path';
+import { describe, expect, it } from 'vitest';
+
+const ROOT = resolve(__dirname, '../../../../..');
+const PHONE_DIRS = ['src/app/pages/client/phone', 'src/app/pages/auth/phone'];
+const LOCALES = ['en', 'pt-BR'];
+
+type Tree = { [key: string]: string | Tree };
+
+const sourceFiles = (dir: string): string[] =>
+  readdirSync(dir).flatMap((name) => {
+    const path = join(dir, name);
+    if (statSync(path).isDirectory()) return sourceFiles(path);
+    return /\.tsx?$/.test(name) && !/\.(test|css)\.ts$/.test(name) ? [path] : [];
+  });
+
+const loadLocale = (lng: string): Tree =>
+  JSON.parse(readFileSync(join(ROOT, 'public/locales', `${lng}.json`), 'utf8'));
+
+const lookup = (tree: Tree, key: string): unknown =>
+  key.split('.').reduce<unknown>((node, part) => (node as Tree | undefined)?.[part], tree);
+
+/** A key resolves to a string, or to `_one` and `_other` plural forms. */
+const resolves = (tree: Tree, key: string): boolean =>
+  typeof lookup(tree, key) === 'string' ||
+  (typeof lookup(tree, `${key}_one`) === 'string' &&
+    typeof lookup(tree, `${key}_other`) === 'string');
+
+const leafKeys = (tree: Tree, prefix = ''): string[] =>
+  Object.entries(tree).flatMap(([name, value]) =>
+    typeof value === 'string' ? [`${prefix}${name}`] : leafKeys(value, `${prefix}${name}.`)
+  );
+
+/** Every translation key the phone screens use: `t('…')` calls and quoted `Phone.…` keys. */
+const usedKeys = (): Map<string, string> => {
+  const keys = new Map<string, string>();
+  PHONE_DIRS.flatMap((dir) => sourceFiles(join(ROOT, dir))).forEach((file) => {
+    const text = readFileSync(file, 'utf8');
+    const patterns = [/\bt\(\s*'([^']+)'/g, /'(Phone\.[A-Za-z0-9_.]+)'/g];
+    patterns.forEach((pattern) => {
+      Array.from(text.matchAll(pattern)).forEach((match) => keys.set(match[1], file));
+    });
+  });
+  return keys;
+};
+
+describe('phone translations', () => {
+  const keys = usedKeys();
+
+  it('finds the keys the phone screens use', () => {
+    expect(keys.size).toBeGreaterThan(50);
+  });
+
+  it.each(LOCALES)('has every phone key in %s.json', (lng) => {
+    const tree = loadLocale(lng);
+    const missing = Array.from(keys.keys()).filter((key) => !resolves(tree, key));
+    expect(missing).toEqual([]);
+  });
+
+  it('translates every English phone string to pt-BR', () => {
+    const en = loadLocale('en');
+    const pt = loadLocale('pt-BR');
+    const phone = en.Phone as Tree | undefined;
+    expect(phone).toBeDefined();
+    const missing = leafKeys(phone ?? {}, 'Phone.').filter(
+      (key) => typeof lookup(pt, key) !== 'string'
+    );
+    expect(missing).toEqual([]);
+  });
+});

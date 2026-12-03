@@ -89,5 +89,203 @@
       "whats_new": "Novidades",
       "help": "Ajuda"
     }
+  },
+  "Phone": {
+    "tabs": {
+      "chats": "Conversas",
+      "agents": "Agentes",
+      "activity": "Atividade"
+    },
+    "nav": {
+      "label": "Principal",
+      "tab_unread": "{{label}}, {{unread}} não lidas",
+      "tab_new": "{{label}}, nova atividade"
+    },
+    "common": {
+      "back": "Voltar",
+      "cancel": "Cancelar",
+      "continue": "Continuar",
+      "current": "Atual",
+      "selected": "Selecionado",
+      "done": "Concluir",
+      "try_again": "Tentar de novo",
+      "leave": "Sair",
+      "leaving": "Saindo…",
+      "error_leave": "Não foi possível sair da sala. Tente de novo.",
+      "error_notifications": "Não foi possível alterar as notificações. Tente de novo."
+    },
+    "conversations": {
+      "title": "Conversas",
+      "switch_space": "{{name}}, trocar de espaço",
+      "search": "Buscar mensagens e pessoas",
+      "profile": "Perfil e configurações",
+      "filters": "Filtrar conversas",
+      "filter_all": "Todas",
+      "filter_unread": "Não lidas",
+      "filter_people": "Pessoas",
+      "filter_rooms": "Salas",
+      "empty_all": "Ainda não há conversas aqui.",
+      "empty_unread": "Você está em dia.",
+      "empty_people": "Nenhuma mensagem direta aqui.",
+      "empty_rooms": "Nenhuma sala aqui.",
+      "section_pinned": "Fixadas",
+      "section_recent": "Recentes",
+      "yesterday": "Ontem",
+      "agent": "com agente",
+      "muted": "Silenciada",
+      "unread_one": "{{count}} não lida",
+      "unread_other": "{{count}} não lidas",
+      "unread_mention_one": "{{count}} não lida, menciona você",
+      "unread_mention_other": "{{count}} não lidas, menciona você"
+    },
+    "preview": {
+      "encrypted": "Mensagem criptografada",
+      "you": "Você",
+      "image": "Foto",
+      "video": "Vídeo",
+      "audio": "Áudio",
+      "file": "Arquivo"
+    },
+    "spaces": {
+      "title": "Seus espaços",
+      "direct": "Mensagens diretas",
+      "other": "Outras salas",
+      "space": "Espaço",
+      "join_or_create": "Entrar ou criar um espaço"
+    },
+    "new": {
+      "title": "Nova conversa",
+      "message": "Nova mensagem",
+      "room": "Nova sala",
+      "join": "Entrar em uma sala"
+    },
+    "join": {
+      "label": "Endereço ou link da sala",
+      "placeholder": "#sala:servidor",
+      "invalid": "Isso não é um endereço de sala. Use algo como #sala:servidor ou um link matrix.to.",
+      "submit": "Entrar"
+    },
+    "roomActions": {
+      "mark_read": "Marcar como lida",
+      "mute": "Silenciar",
+      "unmute": "Reativar notificações",
+      "favorite": "Favoritar",
+      "unfavorite": "Remover dos favoritos",
+      "leave_confirm": "Sair de {{name}}? Você vai parar de receber as mensagens dela.",
+      "error_read": "Não foi possível marcar a sala como lida. Tente de novo.",
+      "error_favorite": "Não foi possível atualizar os favoritos. Tente de novo."
+    },
+    "verify": {
+      "banner": "Verifique este aparelho para ler mensagens criptografadas",
+      "title": "Proteja este aparelho",
+      "choose_title": "Confirme que é você",
+      "choose_text": "Verifique este celular para que ele consiga ler suas mensagens criptografadas. Use um aparelho em que você já entrou, ou sua chave de recuperação.",
+      "device": "Confirmar em outro aparelho",
+      "device_text": "Aceite o pedido no rimpo ou em outro app Matrix em que você já entrou.",
+      "key": "Usar chave de recuperação",
+      "key_text": "Digite a chave de recuperação que você guardou ao configurar as mensagens seguras.",
+      "key_label": "Chave de recuperação",
+      "key_mismatch": "Essa chave de recuperação não confere. Confira e tente de novo.",
+      "key_failed": "Não foi possível verificar este aparelho. Confira sua conexão e tente de novo.",
+      "checking": "Conferindo…",
+      "skip_for_now": "Pular por enquanto",
+      "skip": "Pular",
+      "skip_title": "Pular a verificação?",
+      "skip_text": "Enquanto este aparelho não for verificado, as mensagens criptografadas não poderão ser lidas nele. Você pode verificar depois, pelas suas conversas.",
+      "setup": "Configurar mensagens seguras",
+      "setup_text": "As mensagens seguras deixam suas conversas criptografadas legíveis em todos os aparelhos em que você entrar. Você vai receber uma chave de recuperação para guardar em um lugar seguro.",
+      "setup_failed": "Não foi possível configurar as mensagens seguras. Confira sua conexão e tente de novo.",
+      "not_now": "Agora não",
+      "compare_title": "Compare os emojis",
+      "compare_text": "Confira se o outro aparelho mostra estes emojis, na mesma ordem.",
+      "compare_label": "Emojis para comparar",
+      "match": "São iguais",
+      "mismatch": "Não são iguais",
+      "waiting_confirm": "Esperando a confirmação do outro aparelho…",
+      "waiting_device": "Esperando o outro aparelho…",
+      "starting": "Iniciando a comparação…",
+      "sending": "Enviando o pedido…",
+      "failed_title": "Não foi possível enviar o pedido",
+      "failed_text": "Confira sua conexão e tente de novo.",
+      "stopped_title": "Verificação interrompida",
+      "stopped_text": "Este aparelho não foi verificado. Se os emojis não eram iguais, tente de novo ou use sua chave de recuperação."
+    },
+    "room": {
+      "placeholder": "Mensagem para #{{name}}",
+      "placeholder_direct": "Mensagem para {{name}}",
+      "online": "Online",
+      "members_one": "{{count}} membro",
+      "members_other": "{{count}} membros",
+      "ask_agent": "Pedir a um agente",
+      "more": "Mais opções",
+      "search": "Buscar na sala",
+      "pinned": "Mensagens fixadas",
+      "info": "Dados da sala"
+    },
+    "notifications": {
+      "title": "Notificações",
+      "default": "Padrão",
+      "all": "Todas as mensagens",
+      "mentions": "Menções e palavras-chave",
+      "mute": "Silenciar"
+    },
+    "message": {
+      "title": "Ações da mensagem",
+      "reactions": "Reações rápidas",
+      "react_with": "Reagir com {{emoji}}",
+      "reply": "Responder",
+      "copy": "Copiar",
+      "edit": "Editar",
+      "pin": "Fixar",
+      "unpin": "Desafixar",
+      "delete": "Apagar",
+      "report": "Denunciar",
+      "delete_confirm": "Apagar esta mensagem? Ela será removida para todos.",
+      "report_confirm": "Denunciar esta mensagem aos administradores do servidor?",
+      "error_pin": "Não foi possível atualizar as mensagens fixadas. Tente de novo.",
+      "error_delete": "Não foi possível apagar a mensagem. Tente de novo.",
+      "error_report": "Não foi possível denunciar a mensagem. Tente de novo."
+    },
+    "attach": {
+      "title": "Anexar",
+      "media": "Foto e vídeo",
+      "camera": "Câmera",
+      "file": "Arquivo"
+    },
+    "roomInfo": {
+      "members": "Membros",
+      "show_fewer": "Mostrar menos",
+      "show_all_one": "Mostrar o {{count}} membro",
+      "show_all_other": "Mostrar todos os {{count}} membros",
+      "files": "Arquivos",
+      "no_files": "Nenhum arquivo nas mensagens recentes.",
+      "encryption": "Criptografia",
+      "encrypted": "Criptografada",
+      "not_encrypted": "Sem criptografia",
+      "encrypted_text": "As mensagens têm criptografia de ponta a ponta.",
+      "not_encrypted_text": "As mensagens não têm criptografia de ponta a ponta.",
+      "leave": "Sair da sala",
+      "leave_title": "Sair de {{name}}?",
+      "leave_text": "Você vai parar de receber as mensagens dela."
+    },
+    "agent": {
+      "request": "Pedido",
+      "note": "Este pedido é publicado nesta sala. Se autorizado, o Gateway envia seu texto e as instruções do agente para {{provider}}.",
+      "note_openrouter": "Este pedido é publicado nesta sala. Se autorizado, o Gateway envia seu texto e as instruções do agente para {{provider}} e para o provedor do modelo escolhido.",
+      "error": "Não foi possível enviar o pedido. Confira a sala e tente de novo.",
+      "sending": "Enviando…",
+      "send": "Enviar para {{provider}}"
+    },
+    "settings": {
+      "title": "Configurações"
+    },
+    "auth": {
+      "tagline": "O workspace da sua equipe",
+      "server_label": "Servidor da empresa",
+      "server_placeholder": "matrix.suaempresa.com",
+      "server_hint": "Depois você entra com o login da empresa (SSO) ou com usuário e senha.",
+      "server_value": "Servidor da empresa: {{server}}",
+      "change": "Trocar"
+    }
   }
 }

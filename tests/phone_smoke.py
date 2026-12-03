@@ -125,12 +125,14 @@ def shell_tabs(browser):
     login(page, user, password)
     expect(page.locator("body")).to_have_class(re.compile(r"\bphone-ui\b"))
     nav = page.get_by_role("navigation", name="Primary")
-    for label in ("Conversations", "Agents", "Activity"):
+    for label in ("Chats", "Agents", "Activity"):
         # A tab with unread rooms is named "<label>, <n> unread".
         expect(nav.get_by_role("link", name=re.compile("^" + label))).to_be_visible()
         expect(nav.get_by_text(label, exact=True)).to_be_visible()
 
-    nav_color = css_hex(nav.evaluate("(el) => getComputedStyle(el).backgroundColor"))
+    # On tab roots the system navigation bar takes the content's background, under the pill.
+    content = page.get_by_test_id("phone-screen")
+    nav_color = css_hex(content.evaluate("(el) => getComputedStyle(el).backgroundColor"))
     expected_bars = {"type": "bars", "navColor": nav_color, "navLightIcons": False}
     for fresh_load in (False, True):
         if fresh_load:
@@ -142,7 +144,7 @@ def shell_tabs(browser):
     page.wait_for_function(
         "[...window.__rimpoUiMessages].reverse().find((m) => m.type === 'bars').navLightIcons"
     )
-    dark_color = css_hex(nav.evaluate("(el) => getComputedStyle(el).backgroundColor"))
+    dark_color = css_hex(content.evaluate("(el) => getComputedStyle(el).backgroundColor"))
     assert dark_color != nav_color
     assert last_bars(page) == {"type": "bars", "navColor": dark_color, "navLightIcons": True}
     page.emulate_media(color_scheme="light")
@@ -151,7 +153,7 @@ def shell_tabs(browser):
     nav.get_by_role("link", name=re.compile("^Agents")).click()
     page.wait_for_url("**/agents/")
     expect(page.get_by_role("heading", name="Agents", exact=True)).to_be_visible()
-    assert history_index(page) == home_index + 1, "Conversations -> Agents pushes"
+    assert history_index(page) == home_index + 1, "Chats -> Agents pushes"
     nav.get_by_role("link", name=re.compile("^Activity")).click()
     page.wait_for_url("**/inbox/")
     assert history_index(page) == home_index + 1, "Agents -> Activity replaces"
@@ -161,9 +163,9 @@ def shell_tabs(browser):
 
     nav.get_by_role("link", name=re.compile("^Activity")).click()
     page.wait_for_url("**/inbox/")
-    nav.get_by_role("link", name=re.compile("^Conversations")).click()
+    nav.get_by_role("link", name=re.compile("^Chats")).click()
     page.wait_for_url("**/home/")
-    assert history_index(page) == home_index, "Conversations goes back to its own entry"
+    assert history_index(page) == home_index, "Chats goes back to its own entry"
 
     page.goto(web + "/home/search/")
     expect(page.get_by_role("navigation", name="Primary")).to_have_count(0)
@@ -220,7 +222,7 @@ def conversations_and_switcher(browser):
         expect(sheet).to_be_visible()
         sheet.get_by_role("button", name=re.compile("^" + re.escape(entry))).click()
         expect(sheet).to_have_count(0)
-        expect(bar.get_by_role("heading", name=entry)).to_be_visible()
+        expect(bar.get_by_role("button", name=entry + ", switch space", exact=True)).to_be_visible()
 
     def row(name):
         return page.get_by_role("button", name=re.compile(re.escape(name)))
@@ -241,10 +243,11 @@ def conversations_and_switcher(browser):
     expect(row(release_name)).to_have_count(0)
 
     page.reload()
-    expect(bar.get_by_role("heading", name="Other rooms")).to_be_visible(timeout=60000)
+    expect(bar.get_by_role("button", name="Other rooms, switch space", exact=True)).to_be_visible(
+        timeout=60000)
     expect(row(random_name)).to_be_visible(timeout=30000)
 
-    # An unread message shows on the row and on the Conversations tab, and Mark as read clears it.
+    # An unread message shows on the row and on the Chats tab, and Mark as read clears it.
     api(
         f"/rooms/{quote(random_id, safe='')}/send/m.room.message/{stamp}-unread",
         bob["access_token"], {"msgtype": "m.text", "body": "Deploy is out"}, method="PUT",
@@ -253,7 +256,7 @@ def conversations_and_switcher(browser):
     expect(random_row).to_contain_text("Deploy is out", timeout=30000)
     expect(random_row.get_by_label("1 unread")).to_be_visible()
     nav = page.get_by_role("navigation", name="Primary")
-    expect(nav.get_by_role("link", name=re.compile(r"^Conversations, \d+ unread$"))).to_be_visible()
+    expect(nav.get_by_role("link", name=re.compile(r"^Chats, \d+ unread$"))).to_be_visible()
     long_press(page, random_row)
     actions = page.get_by_role("dialog", name=random_name)
     expect(actions).to_be_visible()
@@ -293,10 +296,9 @@ def conversations_and_switcher(browser):
     # Back lands on the Conversations entry itself; closed sheets' entries are skipped.
     page.wait_for_function("!(window.history.state && window.history.state.rimpoLayer)")
     assert history_index(page) == home_index, "the join sheets leave no back entries behind"
-    expect(bar.get_by_role("heading", name="Other rooms")).to_be_visible()
+    expect(bar.get_by_role("button", name="Other rooms, switch space", exact=True)).to_be_visible()
 
-    expect(bar.get_by_role("link", name="Search", exact=True).or_(
-        bar.get_by_role("button", name="Search", exact=True))).to_be_visible()
+    expect(bar.get_by_role("button", name="Search messages and people", exact=True)).to_be_visible()
     bar.get_by_role("button", name="Profile and settings", exact=True).click()
     page.wait_for_url("**/settings/")
     expect(page.get_by_role("heading", name="Settings", exact=True)).to_be_visible()
@@ -310,7 +312,7 @@ def conversations_and_switcher(browser):
     expect(page.get_by_role("heading", name="Spaces", exact=True)).to_be_visible()
     page.go_back()
     page.wait_for_url("**/home/")
-    expect(bar.get_by_role("heading", name="Other rooms")).to_be_visible()
+    expect(bar.get_by_role("button", name="Other rooms, switch space", exact=True)).to_be_visible()
     page.context.close()
     print("Conversations list, space switcher, room actions and new conversation verified.",
           flush=True)
@@ -754,8 +756,178 @@ def room_flow(browser):
     print("Room screen, message sheet, composer, attach sheet, room info and keyboard verified.",
           flush=True)
 
+CORAL = "#e9765a"
+PT_BR = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "public",
+                                    "locales", "pt-BR.json"), encoding="utf-8"))
 
-SCENARIOS = [shell_tabs, conversations_and_switcher, sign_in_screen, verify_prompt, room_flow]
+
+def mark_all_read(token):
+    """Sends a read receipt for the latest event of every joined room (clears old mentions)."""
+    for room_id in api("/joined_rooms", token)["joined_rooms"]:
+        room = quote(room_id, safe="")
+        chunk = api(f"/rooms/{room}/messages?dir=b&limit=1", token).get("chunk", [])
+        if chunk:
+            api(f"/rooms/{room}/receipt/m.read/{quote(chunk[0]['event_id'], safe='')}", token, {},
+                method="POST")
+
+
+def visual_v2(browser):
+    (user, password), (other, other_password) = users
+    alice = api_login(user, password)
+    bob = api_login(other, other_password)
+    token = alice["access_token"]
+    # One room per account, found by its alias on later runs (createRoom is rate-limited).
+    alias = "#phone-smoke-visual:" + alice["user_id"].split(":", 1)[1]
+    try:
+        room_id = api("/directory/room/" + quote(alias, safe=""))["room_id"]
+    except urllib.error.HTTPError as error:
+        if error.code != 404:
+            raise
+        room_id = api("/createRoom", token, {
+            "name": "visual", "preset": "private_chat", "invite": [bob["user_id"]],
+            "room_alias_name": "phone-smoke-visual",
+        })["room_id"]
+    api("/join/" + quote(room_id, safe=""), bob["access_token"], {})
+    mark_all_read(token)
+    api(f"/rooms/{quote(room_id, safe='')}/send/m.room.message/{stamp}-plain",
+        bob["access_token"], {"msgtype": "m.text", "body": "Release notes are up"}, method="PUT")
+
+    page = new_page(browser, PHONE)
+    login(page, user, password)
+    bar = page.get_by_role("banner")
+    nav = page.get_by_role("navigation", name="Primary")
+    fab = page.get_by_role("button", name="New conversation", exact=True)
+    title = bar.get_by_role("heading", name="Chats", exact=True)
+    expect(title).to_be_visible(timeout=60000)
+    bar.get_by_role("button", name=re.compile(r"switch space")).click()
+    switcher = page.get_by_role("dialog", name="Your spaces")
+    switcher.get_by_role("button", name=re.compile("^Other rooms")).click()
+    expect(switcher).to_have_count(0)
+    visual_row = page.get_by_role("button", name=re.compile(r"^visual(?![-\w])"))
+    expect(visual_row).to_contain_text("Release notes are up", timeout=30000)
+    chips = page.get_by_role("group", name="Filter conversations")
+    unread_chip = chips.get_by_role("button").filter(has_text="Unread")
+
+    def bg(locator):
+        return css_hex(locator.evaluate("(el) => getComputedStyle(el).backgroundColor"))
+
+    for scheme in ("light", "dark"):
+        page.emulate_media(color_scheme=scheme)
+        page.wait_for_timeout(300)
+        # The bottom bar is a floating pill, with the FAB beside it as its own button.
+        nav_box = nav.bounding_box()
+        radius = float(nav.evaluate("(el) => parseFloat(getComputedStyle(el).borderTopLeftRadius)"))
+        assert radius >= 28, (scheme, radius)
+        assert nav_box["width"] < PHONE["width"] - 32, (scheme, nav_box)
+        fab_box = fab.bounding_box()
+        assert fab.evaluate("(el, nav) => !nav.contains(el)", nav.element_handle())
+        assert fab_box["x"] >= nav_box["x"] + nav_box["width"], (scheme, fab_box, nav_box)
+        assert abs((fab_box["y"] + fab_box["height"] / 2)
+                   - (nav_box["y"] + nav_box["height"] / 2)) <= 2, (fab_box, nav_box)
+        # Large title, and the petrol gradient under the status bar in dark only.
+        assert title.evaluate("(el) => getComputedStyle(el).fontSize") == "26px"
+        header_image = bar.evaluate("(el) => getComputedStyle(el).backgroundImage")
+        assert ("gradient" in header_image) == (scheme == "dark"), (scheme, header_image)
+        # The selected chip stands out from the others.
+        selected_bg = bg(chips.locator("[aria-pressed=true]"))
+        others = chips.locator("[aria-pressed=false]")
+        for index in range(others.count()):
+            assert bg(others.nth(index)) != selected_bg, (scheme, index, selected_bg)
+        # Plain unread counts are mint (the theme's primary), never coral.
+        row_badge = visual_row.get_by_label("1 unread")
+        expect(row_badge).to_be_visible()
+        assert bg(row_badge) != CORAL, scheme
+        chip_badge = unread_chip.locator("[data-count]")
+        expect(chip_badge).to_be_visible()
+        assert bg(chip_badge) != CORAL, scheme
+        expect(nav.locator("[data-activity-dot]")).to_have_count(0)
+        shot(page, f"task-17-chats-{scheme}.png")
+
+    # A mention turns the row's badge, the Unread chip's count and the Activity dot coral.
+    display = api(f"/profile/{quote(alice['user_id'], safe='')}/displayname", token).get(
+        "displayname") or user
+    api(f"/rooms/{quote(room_id, safe='')}/send/m.room.message/{stamp}-mention",
+        bob["access_token"], {
+            "msgtype": "m.text", "body": f"{display}: can you check the release?",
+            "m.mentions": {"user_ids": [alice["user_id"]]},
+        }, method="PUT")
+    expect(visual_row).to_contain_text("can you check the release", timeout=30000)
+    mention_badge = visual_row.get_by_label(re.compile(r"mention", re.I))
+    expect(mention_badge).to_be_visible(timeout=30000)
+    assert bg(mention_badge) == CORAL
+    assert bg(unread_chip.locator("[data-count]")) == CORAL
+    expect(nav.locator("[data-activity-dot]")).to_be_visible()
+    mark_all_read(token)
+    expect(mention_badge).to_have_count(0, timeout=30000)
+
+    # Space switcher sheet, dark and light.
+    for scheme in ("light", "dark"):
+        page.emulate_media(color_scheme=scheme)
+        bar.get_by_role("button", name=re.compile(r"switch space")).click()
+        expect(switcher).to_be_visible()
+        shot(page, f"task-17-switcher-{scheme}.png")
+        page.keyboard.press("Escape")
+        expect(switcher).to_have_count(0)
+
+    # Room screen, dark and light.
+    visual_row.click()
+    expect(bar.get_by_role("heading", name="visual", exact=True)).to_be_visible(timeout=30000)
+    expect(nav).to_have_count(0)
+    expect(fab).to_have_count(0)
+    for scheme in ("light", "dark"):
+        page.emulate_media(color_scheme=scheme)
+        shot(page, f"task-17-room-{scheme}.png")
+    page.go_back()
+    page.wait_for_url("**/home/")
+
+    # Protect this device (this account has no secure messaging, so it offers to set it up).
+    page.goto(web + "/verify/")
+    expect(page.get_by_role("heading", name="Protect this device", exact=True)).to_be_visible(
+        timeout=60000)
+    expect(nav).to_have_count(0)
+    page.wait_for_timeout(2000)  # the reload's "Connecting…" bar clears
+    for scheme in ("light", "dark"):
+        page.emulate_media(color_scheme=scheme)
+        shot(page, f"task-17-verify-{scheme}.png")
+    page.go_back()
+    page.wait_for_url("**/home/")
+
+    # The search pill opens Search.
+    page.emulate_media(color_scheme="light")
+    bar.get_by_role("button", name="Search messages and people", exact=True).click()
+    page.wait_for_url("**/search/")
+    page.context.close()
+
+    # The device language picks the copy: pt-BR tab labels come from pt-BR.json.
+    context = browser.new_context(viewport=PHONE, color_scheme="light", locale="pt-BR")
+
+    def configure(route):
+        original = route.fetch()
+        route.fulfill(response=original, json={
+            **original.json(), "homeserverList": [hs],
+            "allowCustomHomeservers": False, "allowRegistration": False,
+        })
+
+    context.route(web + "/config.json", configure)
+    context.add_init_script(FAKE_ANDROID_BRIDGE)
+    context.add_init_script(HIDE_DEV_TOOLS)
+    pt = context.new_page()
+    login(pt, user, password)
+    pt_nav = pt.get_by_role("navigation", name=PT_BR["Phone"]["nav"]["label"])
+    tabs = PT_BR["Phone"]["tabs"]
+    for key in ("chats", "agents", "activity"):
+        expect(pt_nav.get_by_text(tabs[key], exact=True)).to_be_visible(timeout=60000)
+    expect(pt.get_by_role("banner").get_by_role("heading", name=tabs["chats"], exact=True)
+           ).to_be_visible()
+    context.close()
+    print("Visual v2: pill nav and FAB, large title, chips, badge colors, search and pt-BR "
+          "verified.", flush=True)
+
+
+SCENARIOS = [
+    shell_tabs, conversations_and_switcher, sign_in_screen, verify_prompt, room_flow,
+    visual_v2,
+]
 
 with sync_playwright() as p:
     browser = p.chromium.launch(channel=os.environ.get("MATRIX_TEST_BROWSER_CHANNEL"))

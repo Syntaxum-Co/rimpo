@@ -1,6 +1,6 @@
-import { globalStyle, keyframes, style, styleVariants } from '@vanilla-extract/css';
+import { createVar, globalStyle, keyframes, style, styleVariants } from '@vanilla-extract/css';
 import { color, config, toRem } from 'folds';
-import { rimpoSidebar } from '../../../../../colors.css';
+import { rimpoAccent, rimpoSidebar } from '../../../../../colors.css';
 
 // Motion: ~250 ms with the standard easing; reduced motion drops slides and ripples.
 const DURATION = '250ms';
@@ -17,6 +17,48 @@ const focusRing = {
   outline: `${toRem(2)} solid ${color.Other.FocusRing}`,
   outlineOffset: toRem(-2),
 } as const;
+
+/*
+ * Phone tokens (visual v2), built on main's theme colors. Light values are the default; dark
+ * themes override them on the body, so sheets portaled to the body get them too.
+ */
+const raisedVar = createVar();
+const selectedBgVar = createVar();
+const selectedOnVar = createVar();
+const navBgVar = createVar();
+const headerImageVar = createVar();
+
+globalStyle('body', {
+  vars: {
+    [raisedVar]: color.Background.ContainerHover,
+    [selectedBgVar]: color.Primary.Container,
+    [selectedOnVar]: color.Primary.OnContainer,
+    [navBgVar]: color.Surface.Container,
+    [headerImageVar]: 'none',
+  },
+});
+
+globalStyle('body.dark-theme, body.butter-theme', {
+  vars: {
+    [raisedVar]: color.SurfaceVariant.Container,
+    [selectedBgVar]: `color-mix(in srgb, ${color.Primary.Main} 16%, transparent)`,
+    [selectedOnVar]: color.Primary.Main,
+    [navBgVar]: color.Background.ContainerActive,
+    [headerImageVar]: `linear-gradient(180deg, ${rimpoSidebar} 0%, ${color.Background.Container} 100%)`,
+  },
+});
+
+/** Search pill, chips and other fills raised off the content background. */
+export const phoneRaised = raisedVar;
+/** Selected chip and active tab: a mint tint. */
+export const phoneSelectedBg = selectedBgVar;
+export const phoneSelectedOn = selectedOnVar;
+export const phoneNavBg = navBgVar;
+export const phoneHeaderImage = headerImageVar;
+/** Secondary text (times, previews, inactive tabs). */
+export const phoneMuted = `color-mix(in srgb, ${color.Background.OnContainer} 64%, ${color.Background.Container})`;
+/** The content background, nearly opaque, where the bottom bar's fade ends. */
+export const phoneFade = `color-mix(in srgb, ${color.Background.Container} 94%, transparent)`;
 
 /* Ripple */
 
@@ -75,15 +117,16 @@ export const iconButton = style({
   selectors: { '&:focus-visible': focusRing },
 });
 
-/* Top app bar */
+/* Top app bar (pushed screens): the screen's own surface with a hairline under it */
 
 export const topAppBar = style({
   flexShrink: 0,
   position: 'relative',
   zIndex: 1,
   paddingTop: 'var(--phone-top)',
-  backgroundColor: rimpoSidebar,
-  color: color.Background.OnContainer,
+  backgroundColor: 'inherit',
+  color: 'inherit',
+  borderBottom: `${toRem(1)} solid ${color.Background.ContainerLine}`,
   transition: `box-shadow ${DURATION} ${EASING}`,
 });
 
@@ -94,8 +137,9 @@ export const topAppBarElevated = style({
 export const topAppBarRow = style({
   display: 'flex',
   alignItems: 'center',
+  gap: toRem(2),
   height: toRem(64),
-  padding: `0 ${toRem(4)}`,
+  padding: `0 ${toRem(6)} 0 ${toRem(4)}`,
 });
 
 export const topAppBarHeading = style({
@@ -111,16 +155,17 @@ export const topAppBarHeading = style({
 export const topAppBarTitle = style({
   ...ellipsis,
   margin: 0,
-  fontSize: toRem(18),
-  lineHeight: toRem(24),
-  fontWeight: 500,
+  fontSize: toRem(16.5),
+  lineHeight: toRem(22),
+  fontWeight: 650,
+  letterSpacing: '-0.01em',
 });
 
 export const topAppBarSubtitle = style({
   ...ellipsis,
-  fontSize: toRem(13),
-  lineHeight: toRem(18),
-  opacity: 0.72,
+  fontSize: toRem(12),
+  lineHeight: toRem(16),
+  color: phoneMuted,
 });
 
 export const topAppBarSlot = style({
@@ -130,62 +175,184 @@ export const topAppBarSlot = style({
   selectors: { '&:first-child': { paddingLeft: toRem(12) } },
 });
 
-/* Bottom navigation */
+/* Large header (tab roots): 26 sp title, workspace under it, search pill */
 
-export const bottomNav = style({
+export const largeHeader = style({
   flexShrink: 0,
-  display: 'flex',
-  height: `calc(${toRem(64)} + var(--phone-bottom))`,
-  paddingBottom: 'var(--phone-bottom)',
+  position: 'relative',
+  zIndex: 1,
+  padding: `calc(var(--phone-top) + ${toRem(6)}) ${toRem(16)} ${toRem(10)}`,
   backgroundColor: color.Background.Container,
+  // Petrol under the status bar, fading into the content (dark themes only).
+  backgroundImage: phoneHeaderImage,
   color: color.Background.OnContainer,
-  borderTop: `${toRem(1)} solid ${color.Background.ContainerLine}`,
 });
 
-export const bottomNavItem = style({
-  flex: 1,
+export const largeHeaderTop = style({
+  display: 'flex',
+  alignItems: 'center',
+  gap: toRem(12),
+  height: toRem(56),
+});
+
+/** Leading mark and title; one tap target when the subtitle has an action. */
+export const largeHeaderMain = style({
+  position: 'relative',
+  flexGrow: 1,
   minWidth: 0,
   display: 'flex',
-  flexDirection: 'column',
   alignItems: 'center',
-  justifyContent: 'center',
-  gap: toRem(4),
+  gap: toRem(12),
+  alignSelf: 'stretch',
+});
+
+export const largeHeaderHit = style({
+  position: 'absolute',
+  inset: `${toRem(4)} ${toRem(-8)}`,
+  zIndex: 1,
+  padding: 0,
+  border: 'none',
+  borderRadius: toRem(14),
+  background: 'none',
   color: 'inherit',
-  textDecoration: 'none',
   cursor: 'default',
   selectors: { '&:focus-visible': focusRing },
 });
 
+export const largeHeaderText = style({
+  flexGrow: 1,
+  minWidth: 0,
+  display: 'flex',
+  flexDirection: 'column',
+});
+
+export const largeHeaderTitle = style({
+  ...ellipsis,
+  margin: 0,
+  fontSize: toRem(26),
+  lineHeight: toRem(32),
+  fontWeight: 650,
+  letterSpacing: '-0.02em',
+});
+
+export const largeHeaderSubtitle = style({
+  display: 'flex',
+  alignItems: 'center',
+  gap: toRem(2),
+  minWidth: 0,
+  marginTop: toRem(-2),
+  fontSize: toRem(12),
+  lineHeight: toRem(16),
+  fontWeight: 500,
+  opacity: 0.65,
+});
+
+export const largeHeaderSubtitleText = style({
+  ...ellipsis,
+  minWidth: 0,
+});
+
+export const largeHeaderSlot = style({
+  display: 'flex',
+  alignItems: 'center',
+  flexShrink: 0,
+});
+
+/* Search pill */
+
+export const searchPill = style({
+  display: 'flex',
+  alignItems: 'center',
+  gap: toRem(10),
+  width: '100%',
+  height: toRem(46),
+  marginTop: toRem(6),
+  padding: `0 ${toRem(16)}`,
+  border: 'none',
+  borderRadius: toRem(23),
+  backgroundColor: phoneRaised,
+  color: phoneMuted,
+  font: 'inherit',
+  fontSize: toRem(15),
+  lineHeight: toRem(20),
+  textAlign: 'start',
+  cursor: 'default',
+  selectors: { '&:focus-visible': focusRing },
+});
+
+export const searchPillText = style({
+  ...ellipsis,
+  minWidth: 0,
+});
+
+/* Bottom navigation: a floating pill with the FAB beside it, over a fade */
+
+export const navDock = style({
+  position: 'absolute',
+  left: 0,
+  right: 0,
+  bottom: 0,
+  zIndex: 2,
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+  gap: toRem(12),
+  padding: `${toRem(28)} ${toRem(20)} calc(${toRem(14)} + var(--phone-bottom))`,
+  // Rows scrolling under the bar fade out rather than meeting a hard edge.
+  backgroundImage: `linear-gradient(180deg, transparent 0%, ${phoneFade} 45%)`,
+  // The fade is decoration: taps go through it to the rows, except on the bar and the FAB.
+  pointerEvents: 'none',
+});
+
+/** Room the dock takes over the end of a scrolled list, so the last row clears the bar. */
+export const NAV_DOCK_SPACE = `calc(${toRem(64 + 28 + 14 + 12)} + var(--phone-bottom))`;
+
+export const bottomNav = style({
+  pointerEvents: 'auto',
+  display: 'flex',
+  gap: toRem(4),
+  height: toRem(64),
+  padding: toRem(6),
+  borderRadius: toRem(32),
+  backgroundColor: phoneNavBg,
+  color: phoneMuted,
+  boxShadow: `0 ${toRem(8)} ${toRem(24)} ${color.Other.Shadow}, inset 0 0 0 ${toRem(
+    1
+  )} color-mix(in srgb, ${color.Background.OnContainer} 6%, transparent)`,
+});
+
+export const bottomNavItem = style({
+  position: 'relative',
+  width: toRem(76),
+  display: 'flex',
+  flexDirection: 'column',
+  alignItems: 'center',
+  justifyContent: 'center',
+  gap: toRem(2),
+  borderRadius: toRem(26),
+  color: 'inherit',
+  textDecoration: 'none',
+  cursor: 'default',
+  transition: `background-color ${DURATION} ${EASING}, color ${DURATION} ${EASING}`,
+  selectors: {
+    '&:focus-visible': focusRing,
+    '&[aria-current="page"]': {
+      backgroundColor: phoneSelectedBg,
+      color: phoneSelectedOn,
+    },
+  },
+});
+
 export const bottomNavIcon = style({
   position: 'relative',
-  width: toRem(64),
-  height: toRem(32),
   display: 'flex',
   alignItems: 'center',
   justifyContent: 'center',
 });
 
-export const bottomNavPill = style({
-  position: 'absolute',
-  inset: 0,
-  borderRadius: toRem(16),
-  transition: `background-color ${DURATION} ${EASING}`,
-});
-
-export const bottomNavPillActive = style({
-  backgroundColor: color.Primary.Container,
-});
-
-export const bottomNavGlyph = style({
-  position: 'relative',
-  selectors: {
-    [`${bottomNavItem}[aria-current="page"] &`]: { color: color.Primary.OnContainer },
-  },
-});
-
 export const bottomNavBadge = style({
   position: 'absolute',
-  top: toRem(2),
+  top: toRem(-5),
   left: `calc(50% + ${toRem(6)})`,
   minWidth: toRem(16),
   height: toRem(16),
@@ -196,41 +363,49 @@ export const bottomNavBadge = style({
   justifyContent: 'center',
   backgroundColor: color.Primary.Main,
   color: color.Primary.OnMain,
-  fontSize: toRem(11),
+  fontSize: toRem(10.5),
   lineHeight: 1,
-  fontWeight: 600,
+  fontWeight: 700,
   fontVariantNumeric: 'tabular-nums',
+});
+
+/** Coral: something new on the tab needs attention (mentions, invites). */
+export const bottomNavDot = style({
+  position: 'absolute',
+  top: toRem(7),
+  left: toRem(44),
+  width: toRem(8),
+  height: toRem(8),
+  borderRadius: toRem(4),
+  backgroundColor: rimpoAccent.Main,
 });
 
 export const bottomNavLabel = style({
   ...ellipsis,
   maxWidth: '100%',
-  fontSize: toRem(12),
-  lineHeight: toRem(16),
-  fontWeight: 500,
-  selectors: {
-    [`${bottomNavItem}[aria-current="page"] &`]: { fontWeight: 600 },
-  },
+  fontSize: toRem(11),
+  lineHeight: toRem(14),
+  fontWeight: 600,
 });
 
-/* Floating action button */
+/* Floating action button, beside the bottom bar */
 
 export const fab = style({
-  position: 'absolute',
-  right: toRem(16),
-  bottom: toRem(16),
-  zIndex: 1,
-  width: toRem(56),
-  height: toRem(56),
+  pointerEvents: 'auto',
+  flexShrink: 0,
+  width: toRem(64),
+  height: toRem(64),
   display: 'flex',
   alignItems: 'center',
   justifyContent: 'center',
   padding: 0,
   border: 'none',
-  borderRadius: toRem(16),
+  borderRadius: toRem(22),
   backgroundColor: color.Primary.Main,
   color: color.Primary.OnMain,
-  boxShadow: `0 ${toRem(2)} ${toRem(6)} ${color.Other.Shadow}`,
+  boxShadow: `0 ${toRem(8)} ${toRem(24)} color-mix(in srgb, ${
+    color.Primary.Main
+  } 32%, transparent)`,
   cursor: 'default',
   selectors: {
     '&:focus-visible': {
@@ -305,9 +480,10 @@ export const sheetTitle = style({
   ...ellipsis,
   margin: 0,
   padding: `0 ${toRem(24)} ${toRem(12)}`,
-  fontSize: toRem(16),
+  fontSize: toRem(17),
   lineHeight: toRem(24),
-  fontWeight: 500,
+  fontWeight: 650,
+  letterSpacing: '-0.01em',
 });
 
 export const sheetBody = style({
@@ -327,10 +503,10 @@ export const sheetActionButton = style({
   cursor: 'default',
   minHeight: toRem(48),
   minWidth: toRem(64),
-  padding: `0 ${toRem(16)}`,
-  borderRadius: toRem(8),
-  fontSize: toRem(14),
-  fontWeight: 500,
+  padding: `0 ${toRem(18)}`,
+  borderRadius: toRem(24),
+  fontSize: toRem(14.5),
+  fontWeight: 600,
   selectors: { '&:focus-visible': focusRing },
 });
 
@@ -430,6 +606,12 @@ export const phoneScreenFrame = style({
   overflow: 'hidden',
   backgroundColor: color.Surface.Container,
   color: color.Surface.OnContainer,
+});
+
+/** Tab roots sit on the content background, which the system navigation bar matches. */
+export const phoneScreenFrameRoot = style({
+  backgroundColor: color.Background.Container,
+  color: color.Background.OnContainer,
 });
 
 export const phoneScreenPage = style({

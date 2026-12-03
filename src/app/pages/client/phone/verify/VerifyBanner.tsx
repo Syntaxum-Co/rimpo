@@ -2,6 +2,7 @@ import React from 'react';
 import classNames from 'classnames';
 import { Icon } from 'folds';
 import { useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { Icons } from '../../../../icons';
 import { getVerifyDevicePath } from '../../../pathUtils';
 import { useRipple } from '../chrome';
@@ -16,6 +17,7 @@ import * as css from './verify.css';
  */
 export function VerifyBanner() {
   const navigate = useNavigate();
+  const { t } = useTranslation();
   const { crossSigningActive, status } = useThisDeviceVerification();
   const { ref, onPointerDown } = useRipple<HTMLButtonElement>();
 
@@ -30,7 +32,7 @@ export function VerifyBanner() {
       onClick={() => navigate(getVerifyDevicePath())}
     >
       <Icon className={css.bannerIcon} src={Icons.ShieldAlert} size="200" />
-      <span className={css.bannerText}>Verify this device to read encrypted messages</span>
+      <span className={css.bannerText}>{t('Phone.verify.banner')}</span>
       <Icon className={css.bannerChevron} src={Icons.ChevronRight} size="200" />
     </button>
   );

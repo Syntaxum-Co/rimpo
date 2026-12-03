@@ -1,4 +1,5 @@
 import React, { FormEvent, useEffect, useId, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { JoinAddress, parseJoinAddress } from '../../../../components/join-address-prompt';
 import { BottomSheet } from '../chrome';
 import * as css from './conversations.css';
@@ -12,6 +13,7 @@ type JoinRoomSheetProps = {
 
 /** "Join a room" by address or matrix.to link; the room screen then offers to join it. */
 export function JoinRoomSheet({ open, onClose, onJoin }: JoinRoomSheetProps) {
+  const { t } = useTranslation();
   const fieldId = useId();
   const errorId = useId();
   const [value, setValue] = useState('');
@@ -34,11 +36,11 @@ export function JoinRoomSheet({ open, onClose, onJoin }: JoinRoomSheetProps) {
   };
 
   return (
-    <BottomSheet open={open} onClose={onClose} title="Join a room">
+    <BottomSheet open={open} onClose={onClose} title={t('Phone.new.join')}>
       <form className={css.form} onSubmit={handleSubmit} noValidate>
         <div className={css.field}>
           <label htmlFor={fieldId} className={css.field}>
-            <span className={css.fieldLabel}>Room address or link</span>
+            <span className={css.fieldLabel}>{t('Phone.join.label')}</span>
             <input
               id={fieldId}
               className={css.fieldInput}
@@ -47,7 +49,7 @@ export function JoinRoomSheet({ open, onClose, onJoin }: JoinRoomSheetProps) {
                 setValue(event.target.value);
                 setInvalid(false);
               }}
-              placeholder="#room:server"
+              placeholder={t('Phone.join.placeholder')}
               autoComplete="off"
               autoCapitalize="none"
               autoCorrect="off"
@@ -59,12 +61,12 @@ export function JoinRoomSheet({ open, onClose, onJoin }: JoinRoomSheetProps) {
           </label>
           {invalid && (
             <span id={errorId} className={css.error}>
-              That isn’t a room address. Use one like #room:server or a matrix.to link.
+              {t('Phone.join.invalid')}
             </span>
           )}
         </div>
         <button type="submit" className={css.fullButton}>
-          Join
+          {t('Phone.join.submit')}
         </button>
       </form>
     </BottomSheet>

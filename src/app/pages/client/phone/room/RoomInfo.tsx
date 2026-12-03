@@ -2,6 +2,7 @@ import React, { ReactNode, useCallback, useMemo, useState } from 'react';
 import { Icon, IconSrc } from 'folds';
 import { MatrixEvent, MsgType } from 'matrix-js-sdk';
 import { useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { Icons } from '../../../../icons';
 import { useMatrixClient } from '../../../../hooks/useMatrixClient';
 import { useMediaAuthentication } from '../../../../hooks/useMediaAuthentication';
@@ -24,7 +25,7 @@ import { UserAvatar } from '../../../../components/user-avatar';
 import { haptic } from '../../../../plugins/android/ui';
 import { getHomePath } from '../../../pathUtils';
 import { afterLayersClose, BottomSheet, ListRow, TopAppBar } from '../chrome';
-import { PhoneAvatar } from '../conversations/SpaceSwitcherSheet';
+import { PhoneAvatar, TintedInitials } from '../conversations/SpaceSwitcherSheet';
 import * as listCss from '../conversations/conversations.css';
 import { RoomNotificationMode } from '../../../../hooks/useRoomsNotificationPreferences';
 import {
@@ -77,6 +78,7 @@ const recentFiles = (events: MatrixEvent[]): MatrixEvent[] =>
 
 /** Room info: a pushed screen with the room's header and grouped lists. */
 export function RoomInfo() {
+  const { t } = useTranslation();
   const mx = useMatrixClient();
   const navigate = useNavigate();
   const authenticated = useMediaAuthentication();
@@ -120,28 +122,28 @@ export function RoomInfo() {
       setSheet(undefined);
       afterLayersClose(() => navigate(getHomePath(), { replace: true }));
     } catch {
-      setError('Couldn’t leave the room. Try again.');
+      setError(t('Phone.common.error_leave'));
       setLeaving(false);
     }
   };
 
   return (
     <div className={css.screen}>
-      <TopAppBar title="Room info" onBack={back} />
+      <TopAppBar title={t('Phone.room.info')} onBack={back} />
       <div className={css.info}>
         <div className={css.infoHeader}>
           <PhoneAvatar size={48} shape={direct ? 'circle' : 'square'}>
             <RoomAvatar
               roomId={room.roomId}
               src={avatarSrc}
-              renderFallback={() => nameInitials(name)}
+              renderFallback={() => <TintedInitials id={room.roomId} name={name} />}
             />
           </PhoneAvatar>
           <p className={css.infoName}>{name}</p>
           {topic && <span className={css.infoTopic}>{topic}</span>}
         </div>
 
-        <Group title="Members">
+        <Group title={t('Phone.roomInfo.members')}>
           {shownMembers.map((member) => {
             const mxc = getMemberAvatarMxc(room, member.userId);
             const displayName =
@@ -176,14 +178,16 @@ export function RoomInfo() {
               className={css.moreButton}
               onClick={() => setShowAll((all) => !all)}
             >
-              {showAll ? 'Show fewer' : `Show all ${joined.length} members`}
+              {showAll
+                ? t('Phone.roomInfo.show_fewer')
+                : t('Phone.roomInfo.show_all', { count: joined.length })}
             </button>
           )}
         </Group>
 
-        <Group title="Files">
+        <Group title={t('Phone.roomInfo.files')}>
           {files.length === 0 ? (
-            <div className={css.groupNote}>No files in recent messages.</div>
+            <div className={css.groupNote}>{t('Phone.roomInfo.no_files')}</div>
           ) : (
             files.map((file) => (
               <ListRow
@@ -192,7 +196,7 @@ export function RoomInfo() {
                 leading={
                   <RowIcon src={FILE_ICONS[file.getContent().msgtype ?? ''] ?? Icons.File} />
                 }
-                title={String(file.getContent().body ?? 'File')}
+                title={String(file.getContent().body ?? t('Phone.attach.file'))}
                 subtitle={`${
                   getMemberDisplayName(room, file.getSender() ?? '') ?? file.getSender()
                 } · ${timeDayMonthYear(file.getTs())}`}
@@ -201,27 +205,27 @@ export function RoomInfo() {
           )}
         </Group>
 
-        <Group title="Notifications">
+        <Group title={t('Phone.notifications.title')}>
           <ListRow
             height={56}
             leading={
               <RowIcon src={mode === RoomNotificationMode.Mute ? Icons.BellOff : Icons.Bell} />
             }
-            title="Notifications"
-            subtitle={NOTIFICATION_MODE_LABELS[mode]}
+            title={t('Phone.notifications.title')}
+            subtitle={t(NOTIFICATION_MODE_LABELS[mode])}
             onClick={() => setSheet('notifications')}
           />
         </Group>
 
-        <Group title="Encryption">
+        <Group title={t('Phone.roomInfo.encryption')}>
           <ListRow
             height={56}
             leading={<RowIcon src={Icons.Lock} />}
-            title={encrypted ? 'Encrypted' : 'Not encrypted'}
+            title={encrypted ? t('Phone.roomInfo.encrypted') : t('Phone.roomInfo.not_encrypted')}
             subtitle={
               encrypted
-                ? 'Messages are end-to-end encrypted.'
-                : 'Messages are not end-to-end encrypted.'
+                ? t('Phone.roomInfo.encrypted_text')
+                : t('Phone.roomInfo.not_encrypted_text')
             }
           />
         </Group>
@@ -230,7 +234,7 @@ export function RoomInfo() {
           <ListRow
             height={56}
             leading={<RowIcon src={Icons.LogOut} critical />}
-            title={<span className={listCss.sheetCritical}>Leave room</span>}
+            title={<span className={listCss.sheetCritical}>{t('Phone.roomInfo.leave')}</span>}
             onClick={() => {
               setError(undefined);
               setSheet('leave');
@@ -244,9 +248,13 @@ export function RoomInfo() {
         open={sheet === 'notifications'}
         onClose={closeSheet}
       />
-      <BottomSheet open={sheet === 'leave'} onClose={closeSheet} title={`Leave ${name}?`}>
+      <BottomSheet
+        open={sheet === 'leave'}
+        onClose={closeSheet}
+        title={t('Phone.roomInfo.leave_title', { name })}
+      >
         <div className={listCss.confirm}>
-          <span>You will stop getting its messages.</span>
+          <span>{t('Phone.roomInfo.leave_text')}</span>
           {error && (
             <span className={listCss.error} role="alert">
               {error}
@@ -254,7 +262,7 @@ export function RoomInfo() {
           )}
           <div className={listCss.confirmActions}>
             <button type="button" className={listCss.flatButton} onClick={closeSheet}>
-              Cancel
+              {t('Phone.common.cancel')}
             </button>
             <button
               type="button"
@@ -262,7 +270,7 @@ export function RoomInfo() {
               aria-disabled={leaving}
               onClick={handleLeave}
             >
-              {leaving ? 'Leaving…' : 'Leave'}
+              {leaving ? t('Phone.common.leaving') : t('Phone.common.leave')}
             </button>
           </div>
         </div>

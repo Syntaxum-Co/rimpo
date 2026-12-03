@@ -1,5 +1,6 @@
 import React from 'react';
 import { Icon, IconSrc } from 'folds';
+import { useTranslation } from 'react-i18next';
 import { Icons } from '../../../../icons';
 import { BottomSheet, ListRow } from '../chrome';
 import * as css from './conversations.css';
@@ -7,9 +8,9 @@ import * as css from './conversations.css';
 export type NewConversationAction = 'message' | 'room' | 'join';
 
 const ACTIONS: ReadonlyArray<{ key: NewConversationAction; label: string; icon: IconSrc }> = [
-  { key: 'message', label: 'New message', icon: Icons.Message },
-  { key: 'room', label: 'New room', icon: Icons.Hash },
-  { key: 'join', label: 'Join a room', icon: Icons.LogIn },
+  { key: 'message', label: 'Phone.new.message', icon: Icons.Message },
+  { key: 'room', label: 'Phone.new.room', icon: Icons.Hash },
+  { key: 'join', label: 'Phone.new.join', icon: Icons.LogIn },
 ];
 
 type NewConversationSheetProps = {
@@ -20,8 +21,9 @@ type NewConversationSheetProps = {
 
 /** The FAB's sheet: start a direct message, create a room, or join one by address. */
 export function NewConversationSheet({ open, onClose, onChoose }: NewConversationSheetProps) {
+  const { t } = useTranslation();
   return (
-    <BottomSheet open={open} onClose={onClose} title="New conversation">
+    <BottomSheet open={open} onClose={onClose} title={t('Phone.new.title')}>
       {ACTIONS.map(({ key, label, icon }) => (
         <ListRow
           key={key}
@@ -31,7 +33,7 @@ export function NewConversationSheet({ open, onClose, onChoose }: NewConversatio
               <Icon src={icon} size="200" />
             </span>
           }
-          title={label}
+          title={t(label)}
           onClick={() => onChoose(key)}
         />
       ))}
