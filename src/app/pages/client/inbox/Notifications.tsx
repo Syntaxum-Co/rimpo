@@ -189,13 +189,23 @@ const useNotificationTimeline = (
   return [notificationTimeline, loadTimeline, silentReloadTimeline];
 };
 
+/** The root of the thread a (cleartext) notification event belongs to, if any. */
+const getThreadRootId = (content: Record<string, unknown>): string | undefined => {
+  const relation = content['m.relates_to'] as
+    | { rel_type?: unknown; event_id?: unknown }
+    | undefined;
+  return relation?.rel_type === 'm.thread' && typeof relation.event_id === 'string'
+    ? relation.event_id
+    : undefined;
+};
+
 type RoomNotificationsGroupProps = {
   room: Room;
   notifications: INotification[];
   mediaAutoLoad?: boolean;
   urlPreview?: boolean;
   hideActivity: boolean;
-  onOpen: (roomId: string, eventId: string) => void;
+  onOpen: (roomId: string, eventId: string, threadRootId?: string) => void;
   legacyUsernameColor?: boolean;
   hour24Clock: boolean;
   dateFormatString: string;
@@ -390,7 +400,10 @@ function RoomNotificationsGroupComp({
   const handleOpenClick: MouseEventHandler = (evt) => {
     const eventId = evt.currentTarget.getAttribute('data-event-id');
     if (!eventId) return;
-    onOpen(room.roomId, eventId);
+    const threadRootId =
+      evt.currentTarget.getAttribute('data-thread-root-id') ??
+      room.findEventById(eventId)?.threadRootId;
+    onOpen(room.roomId, eventId, threadRootId !== eventId ? threadRootId : undefined);
   };
   const handleMarkAsRead = () => {
     markAsRead(mx, room.roomId, hideActivity);
@@ -509,6 +522,7 @@ function RoomNotificationsGroupComp({
                   <Box shrink="No" gap="200" alignItems="Center">
                     <Chip
                       data-event-id={event.event_id}
+                      data-thread-root-id={getThreadRootId(event.content)}
                       onClick={handleOpenClick}
                       variant="Secondary"
                       radii="400"
@@ -561,7 +575,14 @@ export function Notifications() {
   const screenSize = useScreenSizeContext();
   const mDirects = useAtomValue(mDirectAtom);
 
-  const { navigateRoom } = useRoomNavigate();
+  const { navigateRoom, navigateThread } = useRoomNavigate();
+  const handleOpenNotification = useCallback(
+    (roomId: string, eventId: string, threadRootId?: string) => {
+      if (threadRootId) navigateThread(roomId, threadRootId);
+      else navigateRoom(roomId, eventId);
+    },
+    [navigateRoom, navigateThread]
+  );
   const [searchParams, setSearchParams] = useSearchParams();
   const notificationsSearchParams = useNotificationsSearchParams(searchParams);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -718,7 +739,7 @@ export function Notifications() {
                           mediaAutoLoad={mediaAutoLoad}
                           urlPreview={urlPreview}
                           hideActivity={hideActivity}
-                          onOpen={navigateRoom}
+                          onOpen={handleOpenNotification}
                           legacyUsernameColor={
                             legacyUsernameColor || mDirects.has(groupRoom.roomId)
                           }

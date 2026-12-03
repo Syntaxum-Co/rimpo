@@ -23,6 +23,8 @@ import { getMxIdLocalPart } from '../../../utils/matrix';
 import { ContainerColor } from '../../../styles/ContainerColor.css';
 import { ThreadListFilter } from './useThreadParams';
 import { timeAgo } from './timeAgo';
+import { useThreadUnread } from './useThreadUnread';
+import { ThreadUnreadDot } from './ThreadSummary.css';
 import * as panelCss from './ThreadPanel.css';
 import * as css from './ThreadList.css';
 
@@ -72,6 +74,8 @@ type ThreadListItemProps = {
 };
 
 function ThreadListItem({ room, thread, onOpen }: ThreadListItemProps) {
+  const mx = useMatrixClient();
+  const unread = useThreadUnread(mx, room, thread);
   const root = thread.rootEvent;
   const senderId = root?.getSender() ?? '';
   const author = getMemberDisplayName(room, senderId) ?? getMxIdLocalPart(senderId) ?? senderId;
@@ -89,9 +93,19 @@ function ThreadListItem({ room, thread, onOpen }: ThreadListItemProps) {
       onClick={() => onOpen(thread.id)}
     >
       <Box alignItems="Center" gap="200">
-        <Text as="span" size="T300" truncate style={{ fontWeight: config.fontWeight.W600 }}>
-          {author}
-        </Text>
+        <Box grow="Yes" style={{ minWidth: 0 }}>
+          <Text as="span" size="T300" truncate style={{ fontWeight: config.fontWeight.W600 }}>
+            {author}
+          </Text>
+        </Box>
+        {unread && (
+          <span
+            className={ThreadUnreadDot}
+            data-thread-unread
+            role="img"
+            aria-label="Unread replies"
+          />
+        )}
       </Box>
       <Text as="span" size="T300" className={css.ThreadListExcerpt}>
         {typeof body === 'string' ? trimReplyFromBody(body) : 'Message unavailable'}

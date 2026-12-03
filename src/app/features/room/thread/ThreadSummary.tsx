@@ -8,6 +8,7 @@ import { useMediaAuthentication } from '../../../hooks/useMediaAuthentication';
 import { getMemberAvatarMxc, getMemberDisplayName } from '../../../utils/room';
 import { getMxIdLocalPart, mxcUrlToHttp } from '../../../utils/matrix';
 import { useThreadInfo } from './useThreadInfo';
+import { useThreadUnread } from './useThreadUnread';
 import { timeAgo } from './timeAgo';
 import * as css from './ThreadSummary.css';
 
@@ -21,6 +22,7 @@ export function ThreadSummary({ room, thread, onOpen }: ThreadSummaryProps) {
   const mx = useMatrixClient();
   const useAuthentication = useMediaAuthentication();
   const { replyCount, lastReply, participants } = useThreadInfo(thread);
+  const unread = useThreadUnread(mx, room, thread);
 
   if (replyCount === 0) return null;
 
@@ -32,8 +34,11 @@ export function ThreadSummary({ room, thread, onOpen }: ThreadSummaryProps) {
       alignItems="Center"
       gap="200"
       onClick={() => onOpen(thread.id)}
-      aria-label={`Open thread with ${replyCount} ${replyCount === 1 ? 'reply' : 'replies'}`}
+      aria-label={`Open thread with ${replyCount} ${replyCount === 1 ? 'reply' : 'replies'}${
+        unread ? ', unread replies' : ''
+      }`}
     >
+      {unread && <span className={css.ThreadUnreadDot} data-thread-unread aria-hidden />}
       <span className={css.ThreadSummaryAvatars}>
         {participants.slice(0, 3).map((userId) => {
           const name = getMemberDisplayName(room, userId) ?? getMxIdLocalPart(userId) ?? userId;

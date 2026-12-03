@@ -1,5 +1,6 @@
 import { style } from '@vanilla-extract/css';
 import { color, config, toRem } from 'folds';
+import { rimpoAccent } from '../../../../colors.css';
 
 export const ThreadSummary = style({
   marginTop: config.space.S200,
@@ -37,4 +38,12 @@ export const ThreadSummaryCount = style({
   fontWeight: config.fontWeight.W600,
   fontVariantNumeric: 'tabular-nums',
   flexShrink: 0,
+});
+
+export const ThreadUnreadDot = style({
+  width: toRem(8),
+  height: toRem(8),
+  borderRadius: '50%',
+  flexShrink: 0,
+  backgroundColor: rimpoAccent.Main,
 });
