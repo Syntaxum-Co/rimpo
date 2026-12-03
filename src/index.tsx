@@ -2,7 +2,8 @@
 import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { enableMapSet } from 'immer';
-import '@fontsource/inter/variable.css';
+import '@fontsource-variable/inter';
+import '@fontsource-variable/jetbrains-mono';
 import 'folds/dist/style.css';
 import { configClass, varsClass } from 'folds';
 
@@ -10,6 +11,7 @@ enableMapSet();
 
 import './index.css';
 import './app/styles/FocusRing.css';
+import './app/styles/Typography.css';
 
 import { trimTrailingSlash } from './app/utils/common';
 import App from './app/pages/App';

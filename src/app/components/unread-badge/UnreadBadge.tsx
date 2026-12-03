@@ -31,7 +31,7 @@ export function UnreadBadge({ highlight, count }: UnreadBadgeProps) {
       }
     >
       {count > 0 && (
-        <Text as="span" size="L400">
+        <Text as="span" size="L400" style={{ fontVariantNumeric: 'tabular-nums' }}>
           {millify(count)}
         </Text>
       )}

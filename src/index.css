@@ -19,7 +19,9 @@
   --mx-uc-8: hsl(190, 55%, 30%);
 
   --font-emoji: 'Twemoji_DISABLED';
-  --font-secondary: system-ui, 'Noto Sans', var(--font-emoji), sans-serif;
+  --font-primary: 'Inter Variable', var(--font-emoji), system-ui, sans-serif;
+  --font-secondary: 'Inter Variable', var(--font-emoji), system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono Variable', ui-monospace, monospace;
 }
 
 .dark-theme,
@@ -35,7 +37,9 @@
   --mx-uc-7: hsl(342, 55%, 74%);
   --mx-uc-8: hsl(190, 50%, 64%);
 
-  --font-secondary: system-ui, 'Noto Sans', var(--font-emoji), sans-serif;
+  --font-primary: 'Inter Variable', var(--font-emoji), system-ui, sans-serif;
+  --font-secondary: 'Inter Variable', var(--font-emoji), system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono Variable', ui-monospace, monospace;
 }
 
 html {
@@ -50,6 +54,8 @@ body {
   font-family: var(--font-secondary);
   font-size: 16px;
   font-weight: 400;
+  font-feature-settings: 'cv11', 'ss01';
+  -webkit-font-smoothing: antialiased;
 
   /*Why font-variant-ligatures => https://github.com/rsms/inter/issues/222 */
   font-variant-ligatures: no-contextual;
@@ -57,7 +63,8 @@ body {
 #root {
   width: 100%;
   height: 100%;
-  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
+    env(safe-area-inset-left);
   display: flex;
   flex-direction: column;
 }
@@ -82,8 +89,15 @@ a:hover {
   pointer-events: none;
 }
 
-b {
-  font-weight: 500;
+b,
+strong {
+  font-weight: 600;
+}
+code,
+pre,
+kbd,
+samp {
+  font-family: var(--font-mono);
 }
 label {
   margin: 0;
