@@ -18,11 +18,13 @@ import {
   keywordError,
   keywordRules,
   passwordSession,
+  recoveryRow,
   ruleGroupData,
   settingsFailureKey,
   signOutWarning,
   sortSessions,
   sessionName,
+  THEME_LABELS,
   themeChoice,
   themeSettings,
   thisDeviceSecurity,
@@ -149,9 +151,12 @@ describe('device security', () => {
     const base = {
       hasEncryptedRoom: true,
       crossSigningActive: true,
+      hasRecovery: true,
       status: VerificationStatus.Verified,
     };
     expect(signOutWarning(base)).toBeUndefined();
+    // Cross-signing without a recovery key in secret storage cannot bring the keys back.
+    expect(signOutWarning({ ...base, hasRecovery: false })).toBe('no_recovery');
     expect(signOutWarning({ ...base, status: VerificationStatus.Unverified })).toBe('unverified');
     expect(signOutWarning({ ...base, crossSigningActive: false })).toBe('no_recovery');
     expect(
@@ -205,5 +210,52 @@ describe('settingsFailureKey', () => {
     );
     expect(settingsFailureKey(matrixError('M_UNKNOWN', 500))).toBe('Phone.settings.error_generic');
     expect(settingsFailureKey('nope')).toBe('Phone.settings.error_generic');
+  });
+});
+
+describe('recoveryRow', () => {
+  it('is set up only when secret storage really has a key', () => {
+    expect(recoveryRow({ hasRecovery: true, security: 'verified' })).toEqual({
+      state: 'on',
+      action: undefined,
+    });
+    // Cross-signing alone (made by another app without secret storage) is not a recovery key.
+    expect(recoveryRow({ hasRecovery: false, security: 'verified' }).state).not.toBe('on');
+  });
+
+  it('sends an unverified device with a recovery key to verify with it', () => {
+    expect(recoveryRow({ hasRecovery: true, security: 'unverified' })).toEqual({
+      state: 'on',
+      action: 'verify',
+    });
+  });
+
+  it('offers setup when the account has no secure messaging at all', () => {
+    expect(recoveryRow({ hasRecovery: false, security: 'setup' })).toEqual({
+      state: 'off',
+      action: 'setup',
+    });
+  });
+
+  it('never offers the setup that would replace an existing identity', () => {
+    // Setting up anew resets cross-signing; that stays a deliberate desktop action.
+    expect(recoveryRow({ hasRecovery: false, security: 'verified' })).toEqual({
+      state: 'off_elsewhere',
+      action: undefined,
+    });
+    expect(recoveryRow({ hasRecovery: false, security: 'unverified' }).action).toBe('verify');
+  });
+
+  it('waits while the state is unknown', () => {
+    expect(recoveryRow({ hasRecovery: false, security: 'checking' })).toEqual({
+      state: 'checking',
+      action: undefined,
+    });
+  });
+});
+
+describe('THEME_LABELS', () => {
+  it('labels every theme choice', () => {
+    expect(Object.keys(THEME_LABELS).sort()).toEqual(['dark', 'light', 'system']);
   });
 });

@@ -228,7 +228,14 @@ export function ValueRow({
       leading={leading}
       title={<span className={css.valueTitle}>{title}</span>}
       subtitle={<span className={error ? css.valueError : css.valueText}>{error ?? value}</span>}
-      trailing={trailing ?? (onClick && <Icon src={Icons.ChevronRight} size="200" />)}
+      trailing={
+        trailing ??
+        (onClick && (
+          <span className={css.chevron}>
+            <Icon src={Icons.ChevronRight} size="200" />
+          </span>
+        ))
+      }
       onClick={onClick}
     />
   );
@@ -529,10 +536,11 @@ export function TextEditSheet({
   const { t } = useTranslation();
   const [value, setValue] = useState(initial);
   const [shownFor, setShownFor] = useState(open);
-  // Each opening starts from the current value.
+  // Each opening starts from the current value, and closing (by Cancel, back or a finished
+  // save) drops what was typed, so a password never outlives its sheet.
   if (open !== shownFor) {
     setShownFor(open);
-    if (open) setValue(initial);
+    setValue(open ? initial : '');
   }
   const close = () => {
     if (!busy) onClose();

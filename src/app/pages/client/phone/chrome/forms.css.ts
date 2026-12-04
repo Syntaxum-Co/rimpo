@@ -1,11 +1,11 @@
 import { style } from '@vanilla-extract/css';
+import { color, toRem } from 'folds';
+import { phoneFieldLine, phoneMuted, phoneRaised, sheetActionButton } from './chrome.css';
 
 /*
  * Native phone forms, shared by the Agent Manager and Settings: grouped sections, 56 dp
  * fields, value rows that open pickers, switch rows, radio sheets and confirm sheets.
  */
-import { color, toRem } from 'folds';
-import { phoneFieldLine, phoneMuted, phoneRaised, sheetActionButton } from './chrome.css';
 
 const focusRing = {
   outline: `${toRem(2)} solid ${color.Other.FocusRing}`,
@@ -75,6 +75,18 @@ export const alert = style({
   padding: `${toRem(12)} ${toRem(14)}`,
   borderRadius: toRem(12),
   backgroundColor: `color-mix(in srgb, ${color.Critical.Main} 12%, transparent)`,
+  color: color.Critical.Main,
+  fontSize: toRem(14),
+  lineHeight: toRem(20),
+});
+
+/** A failure under the app bar as colored text and an icon, without a tinted block. */
+export const inlineAlert = style({
+  display: 'flex',
+  alignItems: 'flex-start',
+  gap: toRem(10),
+  margin: 0,
+  padding: `${toRem(12)} ${toRem(16)} 0`,
   color: color.Critical.Main,
   fontSize: toRem(14),
   lineHeight: toRem(20),
@@ -192,6 +204,13 @@ export const valueText = style({
 });
 
 export const valueError = style([valueText, { color: color.Critical.Main }]);
+
+/** The trailing chevron of rows that open a sheet or a screen; one color everywhere. */
+export const chevron = style({
+  display: 'flex',
+  flexShrink: 0,
+  color: phoneMuted,
+});
 
 export const switchRow = style({
   ...resetButton,

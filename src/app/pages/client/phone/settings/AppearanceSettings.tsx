@@ -5,13 +5,7 @@ import { settingsAtom } from '../../../../state/settings';
 import { getSettingsPath } from '../../../pathUtils';
 import { FormScreen, PickerSheet, Section, SwitchRow, ValueRow } from '../chrome';
 import { usePhoneBack } from '../room/PhoneRoom';
-import { ThemeChoice, themeChoice, themeSettings } from '../data/settings';
-
-export const THEME_LABELS: Record<ThemeChoice, string> = {
-  system: 'Phone.settings.theme_system',
-  light: 'Phone.settings.theme_light',
-  dark: 'Phone.settings.theme_dark',
-};
+import { THEME_LABELS, ThemeChoice, themeChoice, themeSettings } from '../data/settings';
 
 const THEME_CHOICES: ThemeChoice[] = ['system', 'light', 'dark'];
 

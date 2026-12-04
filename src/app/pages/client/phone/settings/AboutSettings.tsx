@@ -6,6 +6,7 @@ import { clientVersion } from '../../../../clientVersion';
 import { clearCacheAndReload } from '../../../../../client/initMatrix';
 import rimpoIcon from '../../../../../../public/rimpo-icon.svg';
 import { getSettingsPath } from '../../../pathUtils';
+import { RIMPO_REPOSITORY_URL } from '../../../auth/AuthFooter';
 import { ConfirmSheet, FormScreen, Section } from '../chrome';
 import { usePhoneBack } from '../room/PhoneRoom';
 import { SettingsRow } from './common';
@@ -24,7 +25,7 @@ const CREDITS: Credit[] = [
   {
     name: 'rimpo',
     summary: 'Phone.settings.credit_rimpo',
-    url: 'https://github.com/Syntaxum-Co/rimpo',
+    url: RIMPO_REPOSITORY_URL,
   },
   {
     name: 'Cinny',

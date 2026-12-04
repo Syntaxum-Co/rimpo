@@ -2135,12 +2135,31 @@ def activity_tab(browser):
 
 
 # folds' desktop overlay, dialog, modal and menu classes (stable hashes from folds' build).
-DESKTOP_CHROME = "._1oc5jl80, ._5z5e2h1, ._1fc5sz51, ._1fptcza0"
+# Desktop chrome found by structure, not by folds' hashed class names: a dialog or menu that is
+# not one of our bottom sheets, or anything visible portaled beside the app that is not a sheet
+# (folds' Overlay, PopOut and Modal all portal to the body or #portalContainer).
+DESKTOP_CHROME_JS = """() => {
+  const sheet = (el) => !!el.closest('[data-phone-sheet]');
+  const visible = (el) => {
+    const r = el.getBoundingClientRect();
+    return r.width > 0 && r.height > 0;
+  };
+  const roles = [...document.querySelectorAll(
+    '[role=dialog], [role=alertdialog], [role=menu], [aria-modal=true]')]
+    .filter((el) => !sheet(el));
+  const layers = [...document.body.children,
+                  ...(document.getElementById('portalContainer')?.children ?? [])]
+    .filter((el) => !['root', 'portalContainer'].includes(el.id))
+    .filter((el) => !['SCRIPT', 'STYLE', 'LINK', 'NOSCRIPT', 'TEMPLATE'].includes(el.tagName))
+    .filter((el) => !el.matches('[data-phone-sheet]') && visible(el));
+  return [...roles, ...layers].map((el) => el.outerHTML.slice(0, 120));
+}"""
 
 
 def assert_native_settings(page):
     """No desktop chrome, native select or draggable textarea on a phone settings screen."""
-    expect(page.locator(DESKTOP_CHROME)).to_have_count(0)
+    stray = page.evaluate(DESKTOP_CHROME_JS)
+    assert not stray, stray
     expect(page.locator("select")).to_have_count(0)
     resizes = page.locator("textarea").evaluate_all(
         "(areas) => areas.map((a) => getComputedStyle(a).resize)")
@@ -2204,12 +2223,23 @@ def settings_flow(browser):
     verify = page.get_by_role("button", name="Verify", exact=True)
     expect(verify).to_be_visible()
     assert verify.bounding_box()["height"] >= 40, verify.bounding_box()
+    # The 40 dp pill answers taps across a 48 dp band: probe 23.5 px above and below its center.
+    hits = verify.evaluate("""(button) => {
+      const r = button.getBoundingClientRect();
+      const x = r.left + r.width / 2, y = r.top + r.height / 2;
+      return [y - 23.5, y + 23.5].map((py) => button.contains(document.elementFromPoint(x, py)));
+    }""")
+    assert hits == [True, True], hits
     expect(page.get_by_text("Verify Manually", exact=False)).to_have_count(0)
     expect(page.get_by_text("Unverified", exact=True)).to_have_count(0)
     assert_native_settings(page)
     sessions = page.get_by_role("region", name="Other sessions")
     expect(sessions.get_by_role("button")).not_to_have_count(0, timeout=30000)
     shots_light_and_dark(page, "task-14-devices-unverified")
+
+    # Secret storage holds a key, so the Recovery key row leads to verifying with it.
+    recovery_row = page.get_by_role("button", name=re.compile("^Recovery key"))
+    expect(recovery_row).to_contain_text("Use it to verify this device")
 
     # Verify opens "Protect this device"; the recovery key brings back Devices & security.
     verify.click()
@@ -2220,6 +2250,9 @@ def settings_flow(browser):
     page.wait_for_url("**/settings/devices/", timeout=60000)
     expect(page.get_by_text("Verified", exact=True).first).to_be_visible(timeout=30000)
     expect(page.get_by_role("button", name="Verify", exact=True)).to_have_count(0)
+    # Nothing left to do with the key on a verified device: a calm, non-tappable row.
+    expect(recovery_row).to_have_count(0)
+    expect(page.get_by_text("Set up. Keep it somewhere safe.", exact=True)).to_be_visible()
     shots_light_and_dark(page, "task-14-devices-verified")
 
     # The desktop session: renamed, then signed out after the password question.

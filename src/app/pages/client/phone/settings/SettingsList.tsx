@@ -17,11 +17,18 @@ import {
   settingsFailureKey,
   SettingsSection,
   signOutWarning,
+  THEME_LABELS,
   themeChoice,
   thisDeviceSecurity,
 } from '../data/settings';
-import { GoodSummary, ProfilePicture, SettingsRow, useOwnProfile, WarningSummary } from './common';
-import { THEME_LABELS } from './AppearanceSettings';
+import {
+  GoodSummary,
+  ProfilePicture,
+  SettingsRow,
+  useHasRecoveryKey,
+  useOwnProfile,
+  WarningSummary,
+} from './common';
 import * as css from './settings.css';
 
 const SECURITY_SUMMARY = {
@@ -36,11 +43,13 @@ function SignOutSheet({ open, onClose }: { open: boolean; onClose: () => void })
   const { t } = useTranslation();
   const mx = useMatrixClient();
   const { crossSigningActive, status } = useThisDeviceVerification();
+  const hasRecovery = useHasRecoveryKey();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
   const warning = signOutWarning({
     hasEncryptedRoom: mx.getRooms().some((room) => room.hasEncryptionStateEvent()),
     crossSigningActive,
+    hasRecovery,
     status,
   });
 

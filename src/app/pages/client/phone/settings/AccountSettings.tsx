@@ -4,6 +4,8 @@ import { useTranslation } from 'react-i18next';
 import { Icons } from '../../../../icons';
 import { useMatrixClient } from '../../../../hooks/useMatrixClient';
 import { useCapabilities } from '../../../../hooks/useCapabilities';
+import { useMediaConfig } from '../../../../hooks/useMediaConfig';
+import { bytesToSize } from '../../../../utils/common';
 import { copyToClipboard, selectFile } from '../../../../utils/dom';
 import { getSettingsPath } from '../../../pathUtils';
 import {
@@ -39,12 +41,14 @@ export function AccountSettings() {
   const back = usePhoneBack(getSettingsPath());
   const profile = useOwnProfile();
   const capabilities = useCapabilities();
+  const uploadLimit = useMediaConfig()['m.upload.size'];
   const canSetName = capabilities['m.set_displayname']?.enabled !== false;
   const canSetPhoto = capabilities['m.set_avatar_url']?.enabled !== false;
   const [sheet, setSheet] = useState<Sheet>();
   const [busy, setBusy] = useState(false);
   const [nameError, setNameError] = useState<string>();
   const [photoBusy, setPhotoBusy] = useState(false);
+  const [photoPercent, setPhotoPercent] = useState<number>();
   const [photoError, setPhotoError] = useState<string>();
   const [copied, setCopied] = useState(false);
   const { ref, onPointerDown } = useRipple<HTMLButtonElement>();
@@ -84,15 +88,26 @@ export function AccountSettings() {
     setSheet(undefined);
     const file = await picked;
     if (!file) return;
-    setPhotoBusy(true);
     setPhotoError(undefined);
+    // The server's own limit is checked first so a large photo is not uploaded only to be refused.
+    if (uploadLimit && file.size > uploadLimit) {
+      setPhotoError(t('Phone.settings.error_too_large', { size: bytesToSize(uploadLimit) }));
+      return;
+    }
+    setPhotoBusy(true);
+    setPhotoPercent(undefined);
     try {
-      const { content_uri: mxc } = await mx.uploadContent(file);
+      const { content_uri: mxc } = await mx.uploadContent(file, {
+        progressHandler: ({ loaded, total }) => {
+          if (total > 0) setPhotoPercent(Math.round((loaded / total) * 100));
+        },
+      });
       await mx.setAvatarUrl(mxc);
     } catch (error) {
       setPhotoError(t(settingsFailureKey(error)));
     } finally {
       setPhotoBusy(false);
+      setPhotoPercent(undefined);
     }
   };
 
@@ -125,6 +140,14 @@ export function AccountSettings() {
           >
             {photoBusy ? t('Phone.settings.photo_uploading') : t('Phone.settings.change_photo')}
           </button>
+        )}
+        {photoBusy && (
+          <progress
+            className={css.photoProgress}
+            max={100}
+            value={photoPercent}
+            aria-label={t('Phone.settings.photo_uploading')}
+          />
         )}
         {photoError && (
           <span role="alert" className={formCss.critical}>

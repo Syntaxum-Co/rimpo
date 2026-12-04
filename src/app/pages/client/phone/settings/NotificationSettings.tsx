@@ -1,5 +1,6 @@
 import React, { useCallback, useMemo, useState } from 'react';
 import { IPushRule, IPushRules } from 'matrix-js-sdk';
+import { Icon } from 'folds';
 import { useTranslation } from 'react-i18next';
 import { Icons } from '../../../../icons';
 import { useMatrixClient } from '../../../../hooks/useMatrixClient';
@@ -194,8 +195,11 @@ export function NotificationSettings() {
   return (
     <FormScreen title={t('Phone.settings.notifications')} onBack={back} data-phone-settings>
       {failed && (
-        <p role="alert" className={formCss.alert}>
-          {t('Phone.common.error_notifications')}
+        <p role="alert" className={formCss.inlineAlert}>
+          <span className={formCss.warningNoteIcon}>
+            <Icon src={Icons.Warning} size="100" aria-hidden />
+          </span>
+          <span>{t('Phone.common.error_notifications')}</span>
         </p>
       )}
       <Section title={t('Phone.settings.this_device')}>

@@ -41,7 +41,7 @@ export const getDefaultIsUserMention = (userId: string): PushRuleData =>
     [
       {
         kind: ConditionKind.EventPropertyContains,
-        key: 'content.m.mentions.user_ids',
+        key: 'content.m\\.mentions.user_ids',
         value: userId,
       },
     ]
@@ -74,7 +74,7 @@ export const DefaultIsRoomMention = makePushRuleData(
   [
     {
       kind: ConditionKind.EventPropertyIs,
-      key: 'content.m.mentions.room',
+      key: 'content.m\\.mentions.room',
       value: true,
     },
     {

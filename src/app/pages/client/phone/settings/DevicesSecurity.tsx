@@ -3,6 +3,7 @@ import { useAtom } from 'jotai';
 import { AuthDict, AuthType, IAuthData, IMyDevice, MatrixError } from 'matrix-js-sdk';
 import { CryptoApi } from 'matrix-js-sdk/lib/crypto-api';
 import { useNavigate } from 'react-router-dom';
+import { Icon } from 'folds';
 import { useTranslation } from 'react-i18next';
 import { Icons } from '../../../../icons';
 import { useMatrixClient } from '../../../../hooks/useMatrixClient';
@@ -36,12 +37,13 @@ import { useThisDeviceVerification } from '../hooks/useThisDeviceVerification';
 import {
   DeviceSecurity,
   passwordSession,
+  recoveryRow,
   sessionName,
   settingsFailureKey,
   sortSessions,
   thisDeviceSecurity,
 } from '../data/settings';
-import { GoodSummary, RowIcon, WarningSummary } from './common';
+import { GoodSummary, RowIcon, useHasRecoveryKey, WarningSummary } from './common';
 import * as formCss from '../chrome/forms.css';
 import * as css from './settings.css';
 
@@ -108,6 +110,43 @@ function ThisDeviceRow({ device, security }: { device?: IMyDevice; security: Dev
   );
 }
 
+/** The recovery key: whether secret storage really holds one, and the step a tap leads to. */
+function RecoveryKeyRow({ security }: { security: DeviceSecurity }) {
+  const { t } = useTranslation();
+  const navigate = useNavigate();
+  const { state, action } = recoveryRow({ hasRecovery: useHasRecoveryKey(), security });
+
+  let summary: ReactNode = t('Phone.settings.checking');
+  if (state === 'on') {
+    summary =
+      action === 'verify'
+        ? t('Phone.settings.recovery_key_verify')
+        : t('Phone.settings.recovery_key_on');
+  }
+  if (state === 'off')
+    summary = <WarningSummary>{t('Phone.settings.recovery_key_off')}</WarningSummary>;
+  if (state === 'off_elsewhere') {
+    summary = <WarningSummary>{t('Phone.settings.recovery_key_elsewhere')}</WarningSummary>;
+  }
+
+  return (
+    <ListRow
+      leading={<RowIcon src={Icons.Key} />}
+      title={t('Phone.settings.recovery_key')}
+      subtitle={summary}
+      trailing={
+        action && (
+          <span className={css.chevron}>
+            <Icon src={Icons.ChevronRight} size="200" />
+          </span>
+        )
+      }
+      // /verify/ offers the recovery key to an unverified device, and setup to a new account.
+      onClick={action ? () => navigate(getVerifyDevicePath()) : undefined}
+    />
+  );
+}
+
 function SessionRow({
   device,
   showVerification,
@@ -152,6 +191,11 @@ function SessionRow({
         ) : (
           summary
         )
+      }
+      trailing={
+        <span className={css.chevron}>
+          <Icon src={Icons.ChevronRight} size="200" />
+        </span>
       }
       onClick={onOpen}
     />
@@ -350,17 +394,7 @@ export function DevicesSecurity() {
       </Section>
 
       <Section title={t('Phone.settings.recovery_section')}>
-        <ListRow
-          leading={<RowIcon src={Icons.Key} />}
-          title={t('Phone.settings.recovery_key')}
-          subtitle={
-            verification.crossSigningActive ? (
-              t('Phone.settings.recovery_key_on')
-            ) : (
-              <WarningSummary>{t('Phone.settings.recovery_key_off')}</WarningSummary>
-            )
-          }
-        />
+        <RecoveryKeyRow security={security} />
         {crypto && security === 'verified' ? (
           <BackupRow crypto={crypto} />
         ) : (

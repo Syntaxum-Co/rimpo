@@ -147,7 +147,7 @@ export function BottomSheet({ open, onClose, title, label, children }: BottomShe
   if (!mounted) return null;
 
   return createPortal(
-    <div className={classNames(css.sheetRoot, shown && css.sheetShown)}>
+    <div className={classNames(css.sheetRoot, shown && css.sheetShown)} data-phone-sheet>
       <div ref={scrimRef} className={css.sheetScrim} aria-hidden onClick={onClose} />
       <div
         ref={panelRef}

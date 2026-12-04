@@ -4,6 +4,10 @@ import { Icons } from '../../../../icons';
 import { useMatrixClient } from '../../../../hooks/useMatrixClient';
 import { useMediaAuthentication } from '../../../../hooks/useMediaAuthentication';
 import { useUserProfile } from '../../../../hooks/useUserProfile';
+import {
+  useSecretStorageDefaultKeyId,
+  useSecretStorageKeyContent,
+} from '../../../../hooks/useSecretStorage';
 import { getMxIdLocalPart, mxcUrlToHttp } from '../../../../utils/matrix';
 import { nameInitials } from '../../../../utils/common';
 import { UserAvatar } from '../../../../components/user-avatar';
@@ -113,3 +117,10 @@ export function GoodSummary({ children }: { children: ReactNode }) {
     </span>
   );
 }
+
+/** Whether secret storage really holds a recovery key (its default key and that key's content). */
+export const useHasRecoveryKey = (): boolean => {
+  const keyId = useSecretStorageDefaultKeyId();
+  const keyContent = useSecretStorageKeyContent(keyId ?? '');
+  return !!keyId && !!keyContent;
+};

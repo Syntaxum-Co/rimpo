@@ -518,6 +518,8 @@
       "recovery_key": "Chave de recuperação",
       "recovery_key_on": "Configurada. Guarde-a em um lugar seguro.",
       "recovery_key_off": "Não configurada",
+      "recovery_key_verify": "Configurada. Use-a para verificar este dispositivo.",
+      "recovery_key_elsewhere": "Não configurada. Configure no rimpo em um computador.",
       "backup": "Backup de mensagens",
       "backup_needs_verify": "Disponível depois que este dispositivo for verificado",
       "backup_restoring": "Restaurando… {{percent}}%",
@@ -550,7 +552,8 @@
       "error_rate": "Muitas tentativas. Aguarde um pouco e tente de novo.",
       "error_network": "Não foi possível falar com o servidor. Verifique sua conexão e tente de novo.",
       "error_generic": "Algo deu errado. Tente de novo.",
-      "error_auth_unsupported": "Seu servidor pede uma etapa de login que o rimpo não faz aqui. Saia desta sessão por outro app."
+      "error_too_large": "Esta foto é grande demais. Seu servidor aceita arquivos de até {{size}}.",
+      "error_auth_unsupported": "Seu servidor pede uma etapa de login que o rimpo não faz aqui. Encerre essa sessão pelo app em que ela está."
     },
     "auth": {
       "headline": "O workspace da sua equipe",

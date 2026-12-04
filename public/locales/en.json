@@ -518,6 +518,8 @@
       "recovery_key": "Recovery key",
       "recovery_key_on": "Set up. Keep it somewhere safe.",
       "recovery_key_off": "Not set up",
+      "recovery_key_verify": "Set up. Use it to verify this device.",
+      "recovery_key_elsewhere": "Not set up. Set it up in rimpo on a computer.",
       "backup": "Message backup",
       "backup_needs_verify": "Available once this device is verified",
       "backup_restoring": "Restoring… {{percent}}%",
@@ -550,7 +552,8 @@
       "error_rate": "Too many attempts. Wait a moment and try again.",
       "error_network": "Couldn’t reach the server. Check your connection and try again.",
       "error_generic": "Something went wrong. Try again.",
-      "error_auth_unsupported": "Your server needs a sign-in step rimpo can’t do here. Sign this session out from another app."
+      "error_too_large": "This photo is too big. Your server accepts files up to {{size}}.",
+      "error_auth_unsupported": "Your server needs a sign-in step rimpo can’t do here. Sign out that session from the app it’s in."
     },
     "auth": {
       "headline": "Your team's workspace",

@@ -40,6 +40,13 @@ export const isSettingsSection = (value: string | undefined): value is SettingsS
 
 export type ThemeChoice = 'system' | 'light' | 'dark';
 
+/** Translation keys for each choice, shared by the list summary and the Appearance picker. */
+export const THEME_LABELS: Record<ThemeChoice, string> = {
+  system: 'Phone.settings.theme_system',
+  light: 'Phone.settings.theme_light',
+  dark: 'Phone.settings.theme_dark',
+};
+
 const DARK_THEME_IDS = ['dark-theme', 'butter-theme'];
 
 export const themeChoice = ({
@@ -149,18 +156,46 @@ export const thisDeviceSecurity = ({
   return 'checking';
 };
 
+export type RecoveryRow = {
+  /** on: secret storage has a key. off_elsewhere: no key, but an identity a new setup would replace. */
+  state: 'on' | 'off' | 'off_elsewhere' | 'checking';
+  /** What a tap does: verify this device (with the key or another device) or set up from scratch. */
+  action?: 'verify' | 'setup';
+};
+
+/**
+ * The recovery key row. It follows secret storage itself, not cross-signing: an identity made
+ * by another app may have no recovery key. Setting up anew resets cross-signing, so the phone
+ * offers it only when the account has no identity yet.
+ */
+export const recoveryRow = ({
+  hasRecovery,
+  security,
+}: {
+  hasRecovery: boolean;
+  security: DeviceSecurity;
+}): RecoveryRow => {
+  if (security === 'setup') return { state: hasRecovery ? 'on' : 'off', action: 'setup' };
+  if (security === 'checking') return { state: hasRecovery ? 'on' : 'checking', action: undefined };
+  const action = security === 'unverified' ? 'verify' : undefined;
+  return { state: hasRecovery ? 'on' : 'off_elsewhere', action };
+};
+
 /** Why signing out could cost encrypted messages, as Cinny's logout dialog warns. */
 export const signOutWarning = ({
   hasEncryptedRoom,
   crossSigningActive,
+  hasRecovery,
   status,
 }: {
   hasEncryptedRoom: boolean;
   crossSigningActive: boolean;
+  /** Secret storage holds a recovery key (see recoveryRow). */
+  hasRecovery: boolean;
   status: VerificationStatus;
 }): 'unverified' | 'no_recovery' | undefined => {
   if (!hasEncryptedRoom) return undefined;
-  if (!crossSigningActive) return 'no_recovery';
+  if (!crossSigningActive || !hasRecovery) return 'no_recovery';
   return status === VerificationStatus.Unverified ? 'unverified' : undefined;
 };
 

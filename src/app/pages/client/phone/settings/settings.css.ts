@@ -61,11 +61,8 @@ export const profileId = style({
   color: phoneMuted,
 });
 
-export const chevron = style({
-  display: 'flex',
-  flexShrink: 0,
-  color: phoneMuted,
-});
+/** The same chevron as the shared form rows. */
+export { chevron } from '../chrome/forms.css';
 
 /* Rows: a 40 dp icon slot, the title and its summary */
 
@@ -144,17 +141,20 @@ export const tonalButton = style([
     ...resetButton,
     position: 'relative',
     flexShrink: 0,
-    height: toRem(40),
+    // A 40 dp pill in a 48 dp tap target: the transparent borders take taps, and the fill
+    // and the ripple (clipped by rippleHost's overflow) stay inside them.
+    height: toRem(48),
     padding: `0 ${toRem(18)}`,
-    borderRadius: toRem(12),
+    border: `${toRem(4)} solid transparent`,
+    borderLeftWidth: 0,
+    borderRightWidth: 0,
+    backgroundClip: 'padding-box',
+    // 16 dp tall corners outside, so the visible 40 dp pill keeps 12 dp corners.
+    borderRadius: `${toRem(12)} / ${toRem(16)}`,
     backgroundColor: `color-mix(in srgb, ${color.Primary.Main} 16%, transparent)`,
     color: color.Primary.Main,
     fontSize: toRem(14.5),
     fontWeight: 650,
-    selectors: {
-      ...resetButton.selectors,
-      '&::before': { content: '""', position: 'absolute', inset: `${toRem(-4)} 0` },
-    },
   },
 ]);
 
@@ -252,3 +252,12 @@ export const progress = style({
   margin: `0 0 ${toRem(4)}`,
   accentColor: color.Primary.Main,
 });
+
+/** The photo upload's progress, under "Change photo". Indeterminate until the first byte counts. */
+export const photoProgress = style([
+  progress,
+  {
+    width: toRem(160),
+    margin: 0,
+  },
+]);
