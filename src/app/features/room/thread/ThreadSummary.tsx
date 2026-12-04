@@ -1,6 +1,7 @@
 import React from 'react';
 import { Avatar, Box, Icon, Text } from 'folds';
 import { Room, Thread } from 'matrix-js-sdk';
+import { useTranslation } from 'react-i18next';
 import { Icons } from '../../../icons';
 import { UserAvatar } from '../../../components/user-avatar';
 import { useMatrixClient } from '../../../hooks/useMatrixClient';
@@ -16,9 +17,65 @@ type ThreadSummaryProps = {
   room: Room;
   thread: Thread;
   onOpen: (rootId: string) => void;
+  /** Phones: one line of stacked faces and the translated reply count, sized for touch. */
+  phone?: boolean;
 };
 
-export function ThreadSummary({ room, thread, onOpen }: ThreadSummaryProps) {
+const PHONE_FACES = 3;
+
+/** The phone summary: stacked 20 dp faces of the repliers, then "N replies" in mint. */
+function PhoneThreadSummary({ room, thread, onOpen }: Omit<ThreadSummaryProps, 'phone'>) {
+  const { t } = useTranslation();
+  const mx = useMatrixClient();
+  const useAuthentication = useMediaAuthentication();
+  const { replyCount, participants } = useThreadInfo(thread);
+  const unread = useThreadUnread(mx, room, thread);
+
+  if (replyCount === 0) return null;
+
+  const label = unread
+    ? t('Phone.thread.open_unread', { count: replyCount })
+    : t('Phone.thread.open', { count: replyCount });
+
+  return (
+    <button
+      type="button"
+      className={css.PhoneThreadSummary}
+      onClick={() => onOpen(thread.id)}
+      // The row's long-press must not start under the summary.
+      onPointerDown={(evt) => evt.stopPropagation()}
+      aria-label={label}
+    >
+      <span className={css.PhoneThreadFaces} aria-hidden>
+        {participants.slice(0, PHONE_FACES).map((userId) => {
+          const name = getMemberDisplayName(room, userId) ?? getMxIdLocalPart(userId) ?? userId;
+          const avatarMxc = getMemberAvatarMxc(room, userId);
+          return (
+            <span key={userId} className={css.PhoneThreadFace} data-thread-face>
+              <UserAvatar
+                userId={userId}
+                src={
+                  avatarMxc
+                    ? mxcUrlToHttp(mx, avatarMxc, useAuthentication, 40, 40, 'crop') ?? undefined
+                    : undefined
+                }
+                alt={name}
+                // At 20 dp the sender's color tile reads better than an initial.
+                renderFallback={() => null}
+              />
+            </span>
+          );
+        })}
+      </span>
+      <span className={css.PhoneThreadCount} data-thread-count>
+        {t('Phone.thread.replies', { count: replyCount })}
+      </span>
+      {unread && <span className={css.ThreadUnreadDot} data-thread-unread aria-hidden />}
+    </button>
+  );
+}
+
+function DesktopThreadSummary({ room, thread, onOpen }: Omit<ThreadSummaryProps, 'phone'>) {
   const mx = useMatrixClient();
   const useAuthentication = useMediaAuthentication();
   const { replyCount, lastReply, participants } = useThreadInfo(thread);
@@ -69,4 +126,9 @@ export function ThreadSummary({ room, thread, onOpen }: ThreadSummaryProps) {
       )}
     </Box>
   );
+}
+
+export function ThreadSummary({ room, thread, onOpen, phone }: ThreadSummaryProps) {
+  if (phone) return <PhoneThreadSummary room={room} thread={thread} onOpen={onOpen} />;
+  return <DesktopThreadSummary room={room} thread={thread} onOpen={onOpen} />;
 }

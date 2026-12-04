@@ -1,0 +1,84 @@
+import React, { useState } from 'react';
+import { Room } from 'matrix-js-sdk';
+import { useAtomValue } from 'jotai';
+import { useTranslation } from 'react-i18next';
+import { Icon } from 'folds';
+import { Icons } from '../../../../icons';
+import { IRoomCreateContent, Membership, StateEvent } from '../../../../../types/matrix/room';
+import { getMemberDisplayName, getStateEvent } from '../../../../utils/room';
+import { useMatrixClient } from '../../../../hooks/useMatrixClient';
+import { useMediaAuthentication } from '../../../../hooks/useMediaAuthentication';
+import { useRoomAvatar, useRoomName, useRoomTopic } from '../../../../hooks/useRoomMeta';
+import { useRoomNavigate } from '../../../../hooks/useRoomNavigate';
+import { getMxIdLocalPart, mxcUrlToHttp } from '../../../../utils/matrix';
+import { mDirectAtom } from '../../../../state/mDirectList';
+import { RoomAvatar } from '../../../../components/room-avatar';
+import { InviteUserPrompt } from '../../../../components/invite-user-prompt';
+import { PhoneAvatar, TintedInitials } from '../chrome/PhoneAvatar';
+import * as css from './room.css';
+
+/**
+ * The start of a room on phones: its avatar, name and topic, who created it and when, and an
+ * "Invite people" button. Invites still go through Cinny's prompt for now.
+ */
+export function PhoneRoomIntro({ room }: { room: Room }) {
+  const { t, i18n } = useTranslation();
+  const mx = useMatrixClient();
+  const authenticated = useMediaAuthentication();
+  const { navigateRoom } = useRoomNavigate();
+  const direct = useAtomValue(mDirectAtom).has(room.roomId);
+  const [invite, setInvite] = useState(false);
+  const name = useRoomName(room);
+  const topic = useRoomTopic(room);
+  const avatarMxc = useRoomAvatar(room, direct);
+  const avatarSrc = avatarMxc
+    ? mxcUrlToHttp(mx, avatarMxc, authenticated, 128, 128, 'crop') ?? undefined
+    : undefined;
+
+  const createEvent = getStateEvent(room, StateEvent.RoomCreate);
+  const ts = createEvent?.getTs();
+  const creatorId = createEvent?.getSender();
+  const creator =
+    creatorId && (getMemberDisplayName(room, creatorId) ?? getMxIdLocalPart(creatorId));
+  const date =
+    ts !== undefined
+      ? new Intl.DateTimeFormat(i18n.language, { dateStyle: 'medium' }).format(ts)
+      : undefined;
+  const prevRoomId = createEvent?.getContent<IRoomCreateContent>()?.predecessor?.room_id;
+  const prevJoined =
+    typeof prevRoomId === 'string' && mx.getRoom(prevRoomId)?.getMyMembership() === Membership.Join;
+
+  return (
+    <section className={css.intro} aria-label={t('Phone.intro.label')} data-phone-intro>
+      <PhoneAvatar size={64} shape={direct ? 'circle' : 'square'}>
+        <RoomAvatar
+          roomId={room.roomId}
+          src={avatarSrc}
+          alt={name}
+          renderFallback={() => <TintedInitials id={room.roomId} name={name} />}
+        />
+      </PhoneAvatar>
+      <h2 className={css.introName}>{name}</h2>
+      <p className={css.introText}>
+        {typeof topic === 'string' && topic.length > 0 ? topic : t('Phone.intro.beginning')}
+      </p>
+      {creator && date && (
+        <p className={css.introMeta}>{t('Phone.intro.created', { name: creator, date })}</p>
+      )}
+      <button type="button" className={css.introButton} onClick={() => setInvite(true)}>
+        <Icon size="200" src={Icons.UserPlus} />
+        {t('Phone.intro.invite')}
+      </button>
+      {prevJoined && (
+        <button
+          type="button"
+          className={css.introLink}
+          onClick={() => navigateRoom(prevRoomId, undefined)}
+        >
+          {t('Phone.intro.old_room')}
+        </button>
+      )}
+      {invite && <InviteUserPrompt room={room} requestClose={() => setInvite(false)} />}
+    </section>
+  );
+}

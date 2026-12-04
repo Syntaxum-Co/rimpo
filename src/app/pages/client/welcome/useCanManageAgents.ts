@@ -15,18 +15,17 @@ let cachedAnswer: boolean | undefined;
 export const useCanManageAgents = (): boolean => {
   const mx = useMatrixClient();
   const { agentManager } = useClientConfig();
-  const url = agentManager?.homeserverUrl;
-  const available = !!url && agentManagerAvailable(mx, url);
+  const available = !!agentManager && agentManagerAvailable(mx, agentManager);
   const [canManage, setCanManage] = useState(available && cachedAnswer === true);
 
   useEffect(() => {
-    if (!available || !url) return undefined;
+    if (!available || !agentManager) return undefined;
     if (cachedAnswer !== undefined) {
       setCanManage(cachedAnswer);
       return undefined;
     }
     const controller = new AbortController();
-    requestAgentManager<unknown>(mx, url, '', { signal: controller.signal })
+    requestAgentManager<unknown>(mx, agentManager, '', { signal: controller.signal })
       .then(() => {
         cachedAnswer = true;
         setCanManage(true);
@@ -37,7 +36,7 @@ export const useCanManageAgents = (): boolean => {
         setCanManage(false);
       });
     return () => controller.abort();
-  }, [mx, url, available]);
+  }, [mx, agentManager, available]);
 
   return available && canManage;
 };

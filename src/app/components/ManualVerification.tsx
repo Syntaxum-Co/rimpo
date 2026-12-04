@@ -8,7 +8,10 @@ import { SecretStorageKeyContent } from '../../types/matrix/accountData';
 import { SecretStorageRecoveryKey, SecretStorageRecoveryPassphrase } from './SecretStorage';
 import { useMatrixClient } from '../hooks/useMatrixClient';
 import { AsyncStatus, useAsyncCallback } from '../hooks/useAsyncCallback';
-import { storePrivateKey } from '../../client/secretStorageKeys';
+import { verifyWithRecoveryKey } from '../utils/verifyWithRecoveryKey';
+
+// Also exported from here, its earlier home, so other imports and merges keep working.
+export { verifyWithRecoveryKey };
 
 export enum ManualVerificationMethod {
   RecoveryPassphrase = 'passphrase',
@@ -119,19 +122,7 @@ export function ManualVerificationTile({
   );
 
   const verifyAndRestoreBackup = useCallback(
-    async (recoveryKey: Uint8Array) => {
-      const crypto = mx.getCrypto();
-      if (!crypto) {
-        throw new Error('Unexpected Error! Crypto object not found.');
-      }
-
-      storePrivateKey(secretStorageKeyId, recoveryKey);
-
-      await crypto.bootstrapCrossSigning({});
-      await crypto.bootstrapSecretStorage({});
-
-      await crypto.loadSessionBackupPrivateKeyFromSecretStorage();
-    },
+    (recoveryKey: Uint8Array) => verifyWithRecoveryKey(mx, secretStorageKeyId, recoveryKey),
     [mx, secretStorageKeyId]
   );
 

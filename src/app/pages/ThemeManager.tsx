@@ -11,11 +11,17 @@ import {
 import { useSetting } from '../state/hooks/settings';
 import { settingsAtom } from '../state/settings';
 
+/** Drops the previous theme's body classes. PhoneShell's `phone-ui` class is not ours to drop. */
+const clearThemeClasses = () => {
+  const stale = Array.from(document.body.classList).filter((name) => name !== 'phone-ui');
+  document.body.classList.remove(...stale);
+};
+
 export function UnAuthRouteThemeManager() {
   const systemThemeKind = useSystemThemeKind();
 
   useEffect(() => {
-    document.body.className = '';
+    clearThemeClasses();
     document.body.classList.add(configClass, varsClass);
     if (systemThemeKind === ThemeKind.Dark) {
       document.body.classList.add(...DarkTheme.classNames);
@@ -33,7 +39,7 @@ export function AuthRouteThemeManager({ children }: { children: ReactNode }) {
   const [monochromeMode] = useSetting(settingsAtom, 'monochromeMode');
 
   useEffect(() => {
-    document.body.className = '';
+    clearThemeClasses();
     document.body.classList.add(configClass, varsClass);
 
     document.body.classList.add(...activeTheme.classNames);

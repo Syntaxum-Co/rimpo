@@ -12,6 +12,15 @@ type Phase = 'idle' | 'enter' | 'exit';
 type StepTransitionProps = {
   stepKey: string;
   children: ReactNode;
+  /** `x` slides sideways (phones), forwards unless `back` is set; `y` is the desktop default. */
+  axis?: 'x' | 'y';
+  back?: boolean;
+};
+
+const AXIS_CLASSES = {
+  y: { exit: css.StepExit, enter: css.StepEnter },
+  x: { exit: css.StepExitX, enter: css.StepEnterX },
+  xBack: { exit: css.StepExitXBack, enter: css.StepEnterXBack },
 };
 
 /**
@@ -19,7 +28,7 @@ type StepTransitionProps = {
  * (200ms), then the new one fades in from below (250ms). The wrapper follows
  * the content's height so the card resizes smoothly.
  */
-export function StepTransition({ stepKey, children }: StepTransitionProps) {
+export function StepTransition({ stepKey, children, axis = 'y', back }: StepTransitionProps) {
   const [state, setState] = useState<{ key: string; phase: Phase }>({
     key: stepKey,
     phase: 'idle',
@@ -65,9 +74,10 @@ export function StepTransition({ stepKey, children }: StepTransitionProps) {
     return () => observer.disconnect();
   }, [state.key]);
 
+  const classes = AXIS_CLASSES[axis === 'x' && back ? 'xBack' : axis];
   let className: string | undefined;
-  if (state.key !== stepKey || state.phase === 'exit') className = css.StepExit;
-  else if (state.phase === 'enter') className = css.StepEnter;
+  if (state.key !== stepKey || state.phase === 'exit') className = classes.exit;
+  else if (state.phase === 'enter') className = classes.enter;
   if (reducedMotion()) className = undefined;
 
   return (

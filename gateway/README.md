@@ -61,7 +61,7 @@ printf 'header = "Authorization: Bearer %s"\n' "$(cat "$RIMPO_GATEWAY_ADMIN_FILE
     --request PUT --json @agent.json http://127.0.0.1:8010/v1/agents/notes
 ```
 
-`GET /v1/agents` lists configurations and `GET /v1/agents/notes/executions` returns the last 50 runs. Once the agent has done its first sync, send `!agent notes --openrouter Organize these notes` in the room. You can also start the message with `--openrouter` and mention the agent account with the client's mention picker. The flag is what marks the message as leaving for an external provider, so it's required either way.
+`GET /v1/agents` lists configurations, `GET /v1/agents/notes/executions` returns the last 50 runs, and `DELETE /v1/agents/notes` removes the configuration and its sync position. Requests still queued for it are then denied, and its execution history stays. New saves can't use the IDs `manage` and `new`, because the app uses them in links. An agent already stored under one of them still lists and can be deleted. Once the agent has done its first sync, send `!agent notes --openrouter Organize these notes` in the room. You can also start the message with `--openrouter` and mention the agent account with the client's mention picker. The flag is what marks the message as leaving for an external provider, so it's required either way.
 
 ## Autonomous tools
 
@@ -111,6 +111,14 @@ Serve the client over HTTPS. The proxy only forwards the `/rimpo-gateway/v1/work
 From the UI you can create, edit, enable and disable agents and look at recent runs. To bring an agent online, provision its account and token file as described above. With `agentManager` set, the room button uses the Gateway's authenticated directory. The client refreshes it when a room opens, when the window regains focus and every 30 seconds, and changes made in the Agent Manager show up right away in the same window. The static `agents` option is still there for deployments without the proxy. Managing agents from the native WebViews comes later.
 
 The dynamic directory checks the Matrix session, the current membership of both the user and the agent account in the room, the sender policy and the encryption state. It only returns the name and Matrix ID. If an account isn't listed, its reports still show up through the regular Matrix fallback messages. Gateway authorization is checked again when the run actually executes.
+
+## Native apps
+
+The Android and desktop apps call the workspace API from a WebView, so the browser enforces CORS. Set `RIMPO_GATEWAY_ALLOWED_ORIGINS` on the Gateway to a comma-separated list of exact origins. The default is `https://tauri.localhost,tauri://localhost`, which covers the Tauri apps on Android and desktop. A `*` is rejected at startup.
+
+Only `/v1/workspace/` gets CORS headers, for those origins only, and credentials are never allowed because the session travels in the `Authorization` header. The CLI admin routes under `/v1/agents` never send CORS headers.
+
+In production the apps reach the Gateway through the web host's proxy, so set `agentManager.gatewayUrl` in `config.json` to the public proxy base, for example `https://chat.example.com/rimpo-gateway`. The bundled nginx config (`deploy/workspace-gateway.nginx.conf`) already passes `OPTIONS` and the `Origin` header through to the Gateway, so no proxy change is needed.
 
 ## Upgrading older deployments
 

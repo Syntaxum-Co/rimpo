@@ -1,0 +1,2593 @@
+"""Exercise the phone UI at 390 x 844 against a disposable Matrix homeserver.
+
+Scenarios run in order, each in fresh browser contexts. Run after tests/matrix_smoke.py with the
+same environment (see HACKING.md).
+"""
+
+import json
+import os
+import re
+import time
+import urllib.error
+import urllib.request
+import uuid
+from urllib.parse import quote, unquote
+from playwright.sync_api import expect, sync_playwright
+
+hs = os.environ["MATRIX_TEST_HOMESERVER"].rstrip("/")
+web = os.environ.get("MATRIX_TEST_CLIENT", "http://127.0.0.1:3000").rstrip("/")
+users = [
+    (os.environ["MATRIX_TEST_USER_1"], os.environ["MATRIX_TEST_PASSWORD_1"]),
+    (os.environ["MATRIX_TEST_USER_2"], os.environ["MATRIX_TEST_PASSWORD_2"]),
+]
+PHONE = {"width": 390, "height": 844}
+stamp = uuid.uuid4().hex[:6]
+DESKTOP = {"width": 1280, "height": 800}
+
+# Stands in for the Android activity's bridge so the bars messages the UI sends can be checked.
+FAKE_ANDROID_BRIDGE = """
+window.__rimpoUiMessages = [];
+window.rimpoAndroidUi = { postMessage: (message) => window.__rimpoUiMessages.push(JSON.parse(message)) };
+"""
+
+# The dev server's TanStack Query button sits over the bottom-right corner (sheet actions).
+HIDE_DEV_TOOLS = """
+document.addEventListener('DOMContentLoaded', () => {
+  const style = document.createElement('style');
+  style.textContent = '.tsqd-parent-container { display: none !important; }';
+  document.head.appendChild(style);
+});
+"""
+
+
+def new_page(browser, viewport, client_config=None, color_scheme="light", locale="en-US"):
+    # English labels by default: the client follows the device language (pt-BR included).
+    context = browser.new_context(viewport=viewport, color_scheme=color_scheme, locale=locale)
+
+    def configure(route):
+        original = route.fetch()
+        route.fulfill(response=original, json={
+            **original.json(), "homeserverList": [hs],
+            "allowCustomHomeservers": False, "allowRegistration": False,
+            **(client_config or {}),
+        })
+
+    context.route(web + "/config.json", configure)
+    context.add_init_script(FAKE_ANDROID_BRIDGE)
+    context.add_init_script(HIDE_DEV_TOOLS)
+    page = context.new_page()
+    page.on("pageerror", lambda error: print("page error:", error, flush=True))
+    return page
+
+
+def api(path, token=None, payload=None, method=None, version="v3"):
+    headers = {"Content-Type": "application/json"}
+    if token:
+        headers["Authorization"] = "Bearer " + token
+    request = urllib.request.Request(
+        hs + "/_matrix/client/" + version + path,
+        data=json.dumps(payload).encode() if payload is not None else None,
+        headers=headers,
+        method=method,
+    )
+    with urllib.request.urlopen(request) as response:
+        return json.load(response)
+
+
+def api_login(user, password):
+    return api("/login", payload={
+        "type": "m.login.password",
+        "identifier": {"type": "m.id.user", "user": user},
+        "password": password,
+    })
+
+
+def login(page, user, password, locale="en-US"):
+    """Signs in through the choose step and the form, with the button names of `locale`."""
+    page.goto(web + "/login/")
+    username = page.locator("input[name=usernameInput]")
+    if locale == "pt-BR":
+        choose_name, submit_name = (PT_BR["Auth"]["choose"]["login"],
+                                    PT_BR["Phone"]["auth"]["form"]["login"])
+    else:
+        choose_name, submit_name = "Sign in", "Login"
+    sign_in = page.get_by_role("button", name=choose_name, exact=True)
+    # The server's sign-in choices come first, then the form.
+    expect(username.or_(sign_in)).to_be_visible(timeout=30000)
+    if sign_in.count():
+        sign_in.click()
+    username.fill(user, timeout=30000)
+    page.locator("input[name=passwordInput]").fill(password)
+    page.get_by_role("button", name=submit_name, exact=True).click()
+    page.wait_for_url("**/home/", timeout=60000)
+
+
+def history_index(page):
+    return page.evaluate("window.history.state && window.history.state.idx")
+
+
+def last_bars(page):
+    return page.evaluate(
+        "[...window.__rimpoUiMessages].reverse().find((m) => m.type === 'bars') || null"
+    )
+
+
+def css_rgba(value):
+    """(r, g, b, alpha) of a computed color, `rgb()`/`rgba()` or `color(srgb …)` (color-mix)."""
+    numbers = [float(n) for n in re.findall(r"[\d.]+", value)]
+    if value.startswith("color(srgb"):
+        rgb = [round(n * 255) for n in numbers[:3]]
+    else:
+        rgb = [round(n) for n in numbers[:3]]
+    return (*rgb, numbers[3] if len(numbers) > 3 else 1.0)
+
+
+def css_hex(rgb):
+    parts = [int(n) for n in re.findall(r"\d+", rgb)[:3]]
+    return "#" + "".join(f"{n:02x}" for n in parts)
+
+
+def shot(page, name):
+    """Saves a screenshot when PHONE_SMOKE_SHOTS names a directory (local review only)."""
+    directory = os.environ.get("PHONE_SMOKE_SHOTS")
+    if directory:
+        page.wait_for_timeout(500)  # let screen and sheet transitions settle
+        page.screenshot(path=os.path.join(directory, name))
+
+
+def shell_tabs(browser):
+    user, password = users[0]
+    page = new_page(browser, PHONE)
+    login(page, user, password)
+    expect(page.locator("body")).to_have_class(re.compile(r"\bphone-ui\b"))
+    nav = page.get_by_role("navigation", name="Primary")
+    for label in ("Chats", "Agents", "Activity"):
+        # A tab with unread rooms is named "<label>, <n> unread".
+        expect(nav.get_by_role("link", name=re.compile("^" + label))).to_be_visible()
+        expect(nav.get_by_text(label, exact=True)).to_be_visible()
+
+    # On tab roots the system navigation bar takes the content's background, under the pill.
+    content = page.get_by_test_id("phone-screen")
+    nav_color = css_hex(content.evaluate("(el) => getComputedStyle(el).backgroundColor"))
+    expected_bars = {"type": "bars", "navColor": nav_color, "navLightIcons": False}
+    for fresh_load in (False, True):
+        if fresh_load:
+            page.reload()
+            expect(nav).to_be_visible(timeout=60000)
+        page.wait_for_function("window.__rimpoUiMessages.some((m) => m.type === 'bars')")
+        assert last_bars(page) == expected_bars, last_bars(page)
+    page.emulate_media(color_scheme="dark")
+    page.wait_for_function(
+        "[...window.__rimpoUiMessages].reverse().find((m) => m.type === 'bars').navLightIcons"
+    )
+    dark_color = css_hex(content.evaluate("(el) => getComputedStyle(el).backgroundColor"))
+    assert dark_color != nav_color
+    assert last_bars(page) == {"type": "bars", "navColor": dark_color, "navLightIcons": True}
+    page.emulate_media(color_scheme="light")
+
+    home_index = history_index(page)
+    nav.get_by_role("link", name=re.compile("^Agents")).click()
+    page.wait_for_url("**/agents/")
+    expect(page.get_by_role("heading", name="Agents", exact=True)).to_be_visible()
+    assert history_index(page) == home_index + 1, "Chats -> Agents pushes"
+    nav.get_by_role("link", name=re.compile("^Activity")).click()
+    page.wait_for_url("**/inbox/")
+    assert history_index(page) == home_index + 1, "Agents -> Activity replaces"
+    page.go_back()
+    page.wait_for_url("**/home/")
+    expect(nav).to_be_visible()
+
+    nav.get_by_role("link", name=re.compile("^Activity")).click()
+    page.wait_for_url("**/inbox/")
+    nav.get_by_role("link", name=re.compile("^Chats")).click()
+    page.wait_for_url("**/home/")
+    assert history_index(page) == home_index, "Chats goes back to its own entry"
+
+    page.goto(web + "/home/search/")
+    expect(page.get_by_role("navigation", name="Primary")).to_have_count(0)
+    page.context.close()
+
+    desktop = new_page(browser, DESKTOP)
+    login(desktop, user, password)
+    expect(desktop.get_by_role("navigation", name="Workspace navigation")).to_be_visible()
+    expect(desktop.get_by_role("navigation", name="Primary")).to_have_count(0)
+    expect(desktop.locator("body")).not_to_have_class(re.compile(r"\bphone-ui\b"))
+    desktop.context.close()
+    print("Phone shell tabs, back order and system bars verified; desktop unchanged.", flush=True)
+
+
+def long_press(page, locator):
+    box = locator.bounding_box()
+    page.mouse.move(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)
+    page.mouse.down()
+    page.wait_for_timeout(700)
+    page.mouse.up()
+
+
+def conversations_and_switcher(browser):
+    (user, password), (other, other_password) = users
+    alice = api_login(user, password)
+    bob = api_login(other, other_password)
+    token = alice["access_token"]
+    server_name = alice["user_id"].split(":", 1)[1]
+    space_name = f"Northwind {stamp}"
+    release_name = f"release-{stamp}"
+    random_name = f"random-{stamp}"
+    space_id = api("/createRoom", token, {
+        "name": space_name, "preset": "private_chat", "creation_content": {"type": "m.space"},
+    })["room_id"]
+    release_id = api("/createRoom", token, {"name": release_name, "preset": "private_chat"})["room_id"]
+    api(
+        f"/rooms/{quote(space_id, safe='')}/state/m.space.child/{quote(release_id, safe='')}",
+        token, {"via": [server_name]}, method="PUT",
+    )
+    random_id = api("/createRoom", token, {
+        "name": random_name, "preset": "private_chat", "invite": [bob["user_id"]],
+    })["room_id"]
+    api("/join/" + quote(random_id, safe=""), bob["access_token"], {})
+
+    page = new_page(browser, PHONE)
+    login(page, user, password)
+    bar = page.get_by_role("banner")
+    switcher = bar.get_by_role("button", name=re.compile(r"switch space", re.I))
+    expect(switcher).to_be_visible(timeout=60000)
+
+    def choose(entry):
+        switcher.click()
+        sheet = page.get_by_role("dialog", name="Your spaces")
+        expect(sheet).to_be_visible()
+        sheet.get_by_role("button", name=re.compile("^" + re.escape(entry))).click()
+        expect(sheet).to_have_count(0)
+        expect(bar.get_by_role("button", name=entry + ", switch space", exact=True)).to_be_visible()
+
+    def row(name):
+        return page.get_by_role("button", name=re.compile(re.escape(name)))
+
+    choose(space_name)
+    expect(row(release_name)).to_be_visible(timeout=30000)
+    expect(row(random_name)).to_have_count(0)
+
+    switcher.click()
+    sheet = page.get_by_role("dialog", name="Your spaces")
+    for entry in (space_name, "Direct messages", "Other rooms", "Join or create a space"):
+        expect(sheet.get_by_role("button", name=re.compile("^" + re.escape(entry)))).to_be_visible()
+    page.keyboard.press("Escape")
+    expect(sheet).to_have_count(0)
+
+    choose("Other rooms")
+    expect(row(random_name)).to_be_visible()
+    expect(row(release_name)).to_have_count(0)
+
+    page.reload()
+    expect(bar.get_by_role("button", name="Other rooms, switch space", exact=True)).to_be_visible(
+        timeout=60000)
+    expect(row(random_name)).to_be_visible(timeout=30000)
+
+    # An unread message shows on the row and on the Chats tab, and Mark as read clears it.
+    api(
+        f"/rooms/{quote(random_id, safe='')}/send/m.room.message/{stamp}-unread",
+        bob["access_token"], {"msgtype": "m.text", "body": "Deploy is out"}, method="PUT",
+    )
+    random_row = row(random_name)
+    expect(random_row).to_contain_text("Deploy is out", timeout=30000)
+    expect(random_row.get_by_label("1 unread")).to_be_visible()
+    nav = page.get_by_role("navigation", name="Primary")
+    expect(nav.get_by_role("link", name=re.compile(r"^Chats, \d+ unread$"))).to_be_visible()
+    long_press(page, random_row)
+    actions = page.get_by_role("dialog", name=random_name)
+    expect(actions).to_be_visible()
+    for action in ("Mark as read", "Mute", "Favorite", "Leave"):
+        expect(actions.get_by_role("button", name=action, exact=True)).to_be_visible()
+    actions.get_by_role("button", name="Mark as read", exact=True).click()
+    expect(actions).to_have_count(0)
+    expect(random_row.get_by_label("1 unread")).to_have_count(0, timeout=30000)
+    long_press(page, random_row)
+    actions.get_by_role("button", name="Mute", exact=True).click()
+    expect(actions).to_have_count(0)
+    expect(random_row.get_by_label("Muted")).to_be_visible(timeout=30000)
+    long_press(page, random_row)
+    actions.get_by_role("button", name="Unmute", exact=True).click()
+    expect(random_row.get_by_label("Muted")).to_have_count(0, timeout=30000)
+
+    page.get_by_role("button", name="New conversation", exact=True).click()
+    new = page.get_by_role("dialog", name="New conversation")
+    for action in ("New message", "New room", "Join a room"):
+        expect(new.get_by_role("button", name=action, exact=True)).to_be_visible()
+    home_index = history_index(page)
+    new.get_by_role("button", name="Join a room", exact=True).click()
+    expect(new).to_have_count(0)
+    join = page.get_by_role("dialog", name="Join a room")
+    address = join.get_by_role("textbox", name="Room address or link")
+    address.fill("release")
+    join.get_by_role("button", name="Join", exact=True).click()
+    expect(join.get_by_text("That isn’t a room address", exact=False)).to_be_visible()
+    expect(address).to_have_attribute("aria-invalid", "true")
+    address.fill(random_id)
+    join.get_by_role("button", name="Join", exact=True).click()
+    page.wait_for_url(lambda url: "/home/" + random_id in unquote(url))
+    expect(page.locator("[contenteditable=true]")).to_be_visible(timeout=30000)
+    expect(page.get_by_role("dialog")).to_have_count(0)
+    page.go_back()
+    page.wait_for_url("**/home/")
+    # Back lands on the Conversations entry itself; closed sheets' entries are skipped.
+    page.wait_for_function("!(window.history.state && window.history.state.rimpoLayer)")
+    assert history_index(page) == home_index, "the join sheets leave no back entries behind"
+    expect(bar.get_by_role("button", name="Other rooms, switch space", exact=True)).to_be_visible()
+
+    expect(bar.get_by_role("button", name="Search messages and people", exact=True)).to_be_visible()
+    bar.get_by_role("button", name="Profile and settings", exact=True).click()
+    page.wait_for_url("**/settings/")
+    expect(page.get_by_role("heading", name="Settings", exact=True)).to_be_visible()
+    page.go_back()
+    page.wait_for_url("**/home/")
+
+    switcher.click()
+    page.get_by_role("dialog", name="Your spaces").get_by_role(
+        "button", name="Join or create a space", exact=True).click()
+    page.wait_for_url("**/spaces/")
+    expect(page.get_by_role("heading", name="Spaces", exact=True)).to_be_visible()
+    page.go_back()
+    page.wait_for_url("**/home/")
+    expect(bar.get_by_role("button", name="Other rooms, switch space", exact=True)).to_be_visible()
+    page.context.close()
+    print("Conversations list, space switcher, room actions and new conversation verified.",
+          flush=True)
+
+
+REGISTER_FLOWS = {"flows": [{"stages": ["m.login.dummy"]}], "session": "sign-in-smoke"}
+
+
+def offer_registration(page):
+    """Answers the registration flows query, so the server looks open to sign-ups."""
+    cors = {"access-control-allow-origin": "*", "access-control-allow-headers": "content-type"}
+
+    def answer(route):
+        if route.request.method == "OPTIONS":
+            route.fulfill(status=204, headers={**cors, "access-control-allow-methods": "POST"})
+        else:
+            route.fulfill(status=401, headers=cors, json=REGISTER_FLOWS)
+
+    page.context.route("**/_matrix/client/v3/register", answer)
+
+
+def record_step_slides(page):
+    """Keeps the transforms of every animation that starts in the sign-in sheet."""
+    page.evaluate("""() => {
+      window.__stepSlides = [];
+      document.addEventListener('animationstart', (event) => {
+        if (!event.target.closest('[data-testid=phone-auth-sheet]')) return;
+        event.target.getAnimations().forEach((animation) => {
+          window.__stepSlides.push(animation.effect.getKeyframes().map((k) => k.transform || ''));
+        });
+      }, true);
+    }""")
+
+
+def expect_step_slide(page):
+    page.wait_for_function("window.__stepSlides.some((t) => t.some((v) => v.includes('translateX')))")
+    page.evaluate("window.__stepSlides = []")
+
+
+def sign_in_screen(browser):
+    custom = {"homeserverList": [], "allowCustomHomeservers": True, "allowRegistration": True}
+    page = new_page(browser, PHONE, custom)
+    offer_registration(page)
+    page.goto(web + "/login/")
+    expect(page.locator("body")).to_have_class(re.compile(r"\bphone-ui\b"), timeout=30000)
+    server = page.get_by_role("textbox", name="Company server")
+    expect(server).to_be_visible(timeout=30000)
+    expect(page.get_by_role("button", name="Continue", exact=True)).to_be_visible()
+    # Always dark, over main's grid, with no web footer.
+    screen = page.get_by_test_id("phone-auth")
+    assert css_hex(screen.evaluate("(el) => getComputedStyle(el).backgroundColor")) == "#0e171c"
+    grid = page.get_by_test_id("phone-auth-grid")
+    expect(grid).to_have_count(1)
+    assert grid.evaluate("""(el) => [...el.querySelectorAll('div')].some(
+        (d) => getComputedStyle(d).backgroundSize.startsWith('32px 32px'))""")
+    expect(page.locator("footer")).to_have_count(0)
+    expect(page.get_by_role("link", name="About")).to_have_count(0)
+    expect(page.get_by_text("Built on Matrix")).to_have_count(0)
+    expect(page.get_by_role("heading", name="Your team's workspace", exact=True)).to_be_visible()
+    description = page.get_by_text("Team chat and AI agents on your own server.", exact=True)
+    expect(description).to_be_in_viewport()
+    one_line = "(el) => el.getBoundingClientRect().height <= parseFloat(getComputedStyle(el).lineHeight) + 1"
+    assert description.evaluate(one_line), description.bounding_box()
+    # The form is a bottom sheet with a 28 dp top radius, on the bottom edge.
+    sheet = page.get_by_test_id("phone-auth-sheet")
+    box = sheet.bounding_box()
+    assert abs(box["y"] + box["height"] - PHONE["height"]) <= 1, box
+    radius = sheet.evaluate("""(el) => { const s = getComputedStyle(el);
+        return [s.borderTopLeftRadius, s.borderTopRightRadius, s.borderBottomLeftRadius]; }""")
+    assert radius == ["28px", "28px", "0px"], radius
+    assert css_hex(sheet.evaluate("(el) => getComputedStyle(el).backgroundColor")) == "#121f27"
+    for target in (server, page.get_by_role("button", name="Continue", exact=True)):
+        assert target.bounding_box()["height"] >= 48, target
+    expect(page.locator("input[name=usernameInput]")).to_have_count(0)
+    page.wait_for_function("window.__rimpoUiMessages.some((m) => m.type === 'bars')")
+    assert last_bars(page) == {"type": "bars", "navColor": "#121f27", "navLightIcons": True}
+    shot(page, "task-18-server.png")
+    # The keyboard pushes the sheet up: it stays on top of it.
+    page.evaluate("document.documentElement.style.setProperty('--rimpo-inset-ime', '300px')")
+    server.focus()
+    page.wait_for_function("""() => { const r = document.querySelector('[data-testid=phone-auth-sheet]')
+        .getBoundingClientRect(); return Math.abs(r.bottom - (innerHeight - 300)) <= 1; }""")
+    expect(server).to_be_in_viewport()
+    shot(page, "task-18-server-keyboard.png")
+    # A server that does not answer gets a themed, plain-language error.
+    server.fill("127.0.0.1:9")
+    page.get_by_role("button", name="Continue", exact=True).click()
+    error = page.get_by_role("alert")
+    expect(error).to_have_text(re.compile(
+        r"^(The server didn't respond\. Try again\.|We couldn't find a Matrix server at that "
+        r"address\.)$"), timeout=30000)
+    assert css_hex(error.evaluate("(el) => getComputedStyle(el).color")) == "#f2a4a4"
+    shot(page, "task-18-error.png")
+    page.evaluate("document.documentElement.style.removeProperty('--rimpo-inset-ime')")
+    # Server, then the choose step, then the form: each step slides in horizontally.
+    record_step_slides(page)
+    server.fill(hs)
+    page.get_by_role("button", name="Continue", exact=True).click()
+    sign_in = page.get_by_role("button", name="Sign in", exact=True)
+    expect(sign_in).to_be_visible(timeout=30000)
+    expect_step_slide(page)
+    create = page.get_by_role("button", name="Create account", exact=True)
+    expect(create).to_be_visible()
+    for target in (sign_in, create):
+        assert target.bounding_box()["height"] >= 48, target
+    shot(page, "task-18-choose.png")
+    sign_in.click()
+    expect(page.locator("input[name=usernameInput]")).to_be_visible(timeout=30000)
+    expect_step_slide(page)
+    expect(page.locator("input[name=passwordInput]")).to_be_visible()
+    login_button = page.get_by_role("button", name="Login", exact=True)
+    expect(login_button).to_be_visible()
+    assert login_button.bounding_box()["height"] >= 48
+    change = page.get_by_role("button", name=re.compile(r"^Change server"))
+    assert change.bounding_box()["height"] >= 48
+    expect(page.get_by_role("link", name="Twitter")).to_have_count(0)
+    expect(page.get_by_role("link", name="Forgot password?", exact=True)).to_be_visible()
+    shot(page, "task-18-sign-in.png")
+    # A wrong password is announced in plain words.
+    page.locator("input[name=usernameInput]").fill(users[1][0])
+    page.locator("input[name=passwordInput]").fill("not-the-password-" + stamp)
+    login_button.click()
+    expect(page.get_by_role("alert").filter(has_text="Wrong username or password.")).to_be_visible(
+        timeout=30000)
+    # Back walks the steps in reverse: sign-in, then the choices, then the server.
+    page.go_back()
+    expect(sign_in).to_be_visible(timeout=30000)
+    expect(page.locator("input[name=usernameInput]")).to_have_count(0)
+    page.go_back()
+    expect(page.get_by_role("textbox", name="Company server")).to_be_visible(timeout=30000)
+    expect(sign_in).to_have_count(0)
+    page.get_by_role("textbox", name="Company server").fill(hs)
+    page.get_by_role("button", name="Continue", exact=True).click()
+    sign_in.click(timeout=30000)
+    expect(page.locator("input[name=usernameInput]")).to_be_visible(timeout=30000)
+    # Change goes back to the server step with the current server filled in.
+    change.click()
+    expect(page.get_by_role("textbox", name="Company server")).to_have_value(hs, timeout=30000)
+    expect(page.locator("input[name=usernameInput]")).to_have_count(0)
+    expect(page.get_by_role("button", name="Login", exact=True)).to_have_count(0)
+    page.get_by_role("button", name="Continue", exact=True).click()
+    create.click(timeout=30000)
+    expect(page.locator("input[name=confirmPasswordInput]")).to_be_visible(timeout=30000)
+    expect(page.locator("form").get_by_role("button", name="Create account", exact=True)
+           ).to_be_visible()
+    expect(page.get_by_text("Confirm password", exact=True)).to_be_visible()
+    # A taller form never covers the hero text: what doesn't fit is clipped away instead.
+    assert description.evaluate("""(el) => {
+        const text = el.getBoundingClientRect();
+        const sheet = document.querySelector('[data-testid=phone-auth-sheet]').getBoundingClientRect();
+        return text.left >= innerWidth || text.bottom <= sheet.top; }""")
+    expect(page.get_by_role("heading", name="Your team's workspace")).to_be_in_viewport()
+    shot(page, "task-18-register.png")
+    page.context.close()
+
+    # The dark app theme gets the same dark screen.
+    dark = new_page(browser, PHONE, custom, color_scheme="dark")
+    dark.goto(web + "/login/")
+    expect(dark.get_by_role("textbox", name="Company server")).to_be_visible(timeout=30000)
+    for test_id, expected in (("phone-auth", "#0e171c"), ("phone-auth-sheet", "#121f27")):
+        actual = dark.get_by_test_id(test_id).evaluate(
+            "(el) => getComputedStyle(el).backgroundColor")
+        assert css_hex(actual) == expected, (test_id, actual)
+    expect(dark.get_by_test_id("phone-auth-grid")).to_have_count(1)
+    dark.context.close()
+
+    # A server fixed by the configuration is never a field: the phone starts on the choose step.
+    locked = new_page(browser, PHONE)
+    locked.goto(web + "/login/")
+    expect(locked.get_by_text(re.sub(r"^https?://", "", hs), exact=True).first).to_be_visible(
+        timeout=30000)
+    expect(locked.get_by_role("textbox", name="Company server")).to_have_count(0)
+    expect(locked.get_by_role("button", name="Continue", exact=True)).to_have_count(0)
+    expect(locked.get_by_role("button", name="Create account", exact=True)).to_have_count(0)
+    locked.get_by_role("button", name="Sign in", exact=True).click()
+    expect(locked.get_by_role("button", name="Login", exact=True)).to_be_visible(timeout=30000)
+    locked.context.close()
+
+    # The device language picks the copy.
+    pt = new_page(browser, PHONE, custom, locale="pt-BR")
+    pt.goto(web + "/login/")
+    auth = PT_BR["Phone"]["auth"]
+    expect(pt.get_by_role("heading", name=auth["headline"], exact=True)).to_be_visible(
+        timeout=30000)
+    pt_description = pt.get_by_text(auth["description"], exact=True)
+    assert pt_description.evaluate(one_line), pt_description.bounding_box()
+    pt_server = pt.get_by_role("textbox", name=auth["server_label"])
+    expect(pt_server).to_be_visible()
+    pt_server.fill(hs)
+    pt.get_by_role("button", name=PT_BR["Auth"]["continue"], exact=True).click()
+    pt.get_by_role("button", name=PT_BR["Auth"]["choose"]["login"], exact=True).click(
+        timeout=30000)
+    form = auth["form"]
+    expect(pt.get_by_text(form["username"], exact=True)).to_be_visible(timeout=30000)
+    expect(pt.get_by_text(form["password"], exact=True)).to_be_visible()
+    expect(pt.get_by_role("link", name=form["forgot_password"], exact=True)).to_be_visible()
+    expect(pt.locator("form").get_by_role("button", name=form["login"], exact=True)).to_be_visible()
+    shot(pt, "task-18-sign-in-pt-br.png")
+    pt.context.close()
+    print("Phone sign-in: dark sheet over the grid, keyboard, error, steps, register and pt-BR",
+          flush=True)
+
+
+def set_up_secure_messaging(page, password):
+    """Turns on cross-signing and secret storage from the desktop settings; returns the key."""
+    page.get_by_role("button", name="User Settings", exact=True).click()
+    page.get_by_role("button", name="Devices", exact=True).click()
+    enable = page.get_by_role("button", name="Enable", exact=True)
+    reset = page.get_by_role("button", name="Device verification options", exact=True)
+    expect(enable.or_(reset)).to_be_visible(timeout=30000)
+    if enable.count():
+        enable.click()
+    else:
+        # Left over from an earlier run: reset it, so this run knows the recovery key.
+        reset.click()
+        page.get_by_role("button", name="Reset", exact=True).click()  # the menu item
+        expect(page.get_by_text("Resetting device verification is permanent.")).to_be_visible()
+        page.get_by_role("button", name="Reset", exact=True).click()
+    page.get_by_role("button", name="Continue", exact=True).click()
+    # Synapse asks for the password only when keys are replaced, not on the first upload.
+    show = page.get_by_role("button", name="Show", exact=True)
+    password_field = page.locator("input[name=passwordInput]")
+    expect(show.or_(password_field)).to_be_visible(timeout=60000)
+    if password_field.count():
+        password_field.fill(password)
+        page.get_by_role("button", name="Continue", exact=True).last.click()
+    show.click(timeout=60000)
+    key = page.get_by_text(re.compile(r"^(\w{4} ){11}\w{4}$")).inner_text()
+    page.goto(web + "/home/")
+    return key
+
+
+def verify_prompt(browser):
+    (other, other_password), (user, password) = users
+    alice = api_login(other, other_password)
+    bob = api_login(user, password)
+    # An encrypted room with a message that no new session of bob can decrypt. One room per
+    # account, found by its alias on later runs (Synapse rate-limits room creation).
+    vault_name = "Encrypted vault"
+    vault_alias = "#phone-smoke-vault:" + alice["user_id"].split(":", 1)[1]
+    try:
+        vault_id = api("/directory/room/" + quote(vault_alias, safe=""))["room_id"]
+    except urllib.error.HTTPError as error:
+        if error.code != 404:
+            raise
+        vault_id = api("/createRoom", alice["access_token"], {
+            "name": vault_name, "preset": "private_chat", "invite": [bob["user_id"]],
+            "room_alias_name": "phone-smoke-vault",
+            "initial_state": [{"type": "m.room.encryption", "state_key": "",
+                               "content": {"algorithm": "m.megolm.v1.aes-sha2"}}],
+        })["room_id"]
+    api("/join/" + quote(vault_id, safe=""), bob["access_token"], {})
+    api(f"/rooms/{quote(vault_id, safe='')}/send/m.room.encrypted/{stamp}-sealed",
+        alice["access_token"], {
+            "algorithm": "m.megolm.v1.aes-sha2", "sender_key": "A" * 43,
+            "session_id": "B" * 43, "device_id": alice["device_id"],
+            "ciphertext": "AwgAEhAAAAAAAAAAAAAAAAAAAAAA",
+        }, method="PUT")
+
+    # A first session sets up secure messaging, as a desktop user would.
+    first = new_page(browser, DESKTOP)
+    login(first, user, password)
+    recovery_key = set_up_secure_messaging(first, password)
+
+    # A new desktop session is unverified too, yet desktop never redirects to the phone screen.
+    desktop = new_page(browser, DESKTOP)
+    login(desktop, user, password)
+    desktop.get_by_role("button", name="User Settings", exact=True).click()
+    desktop.get_by_role("button", name="Devices", exact=True).click()
+    expect(desktop.get_by_text("Unverified", exact=True).first).to_be_visible(timeout=30000)
+    desktop.wait_for_timeout(2000)
+    assert desktop.url.endswith("/home/"), desktop.url
+    expect(desktop.get_by_role("heading", name="Protect this device")).to_have_count(0)
+    desktop.context.close()
+
+    page = new_page(browser, PHONE)
+    login(page, user, password)
+    page.wait_for_url("**/verify/", timeout=60000)
+    expect(page.get_by_role("heading", name="Protect this device", exact=True)).to_be_visible()
+    for action in ("Confirm on another device", "Use recovery key", "Skip for now"):
+        expect(page.get_by_role("button", name=action, exact=True)).to_be_visible()
+    shot(page, "task-10-verify.png")
+    page.get_by_role("button", name="Skip for now", exact=True).click()
+    sheet = page.get_by_role("dialog", name="Skip verification?")
+    expect(sheet.get_by_text("encrypted messages won’t be readable", exact=False)).to_be_visible()
+    sheet.get_by_role("button", name="Skip", exact=True).click()
+    page.wait_for_url("**/home/")
+    banner = page.get_by_role("button", name="Verify this device to read encrypted messages")
+    expect(banner).to_be_visible(timeout=30000)
+    page.get_by_role("banner").get_by_role("button", name=re.compile("switch space")).click()
+    switcher = page.get_by_role("dialog", name="Your spaces")
+    switcher.get_by_role("button", name=re.compile("^Other rooms")).click()
+    expect(switcher).to_have_count(0)
+    vault_row = page.get_by_role("button", name=re.compile(re.escape(vault_name)))
+    expect(vault_row).to_contain_text("Encrypted message", timeout=30000)
+    expect(page.locator("body")).not_to_contain_text("DecryptionError")
+    expect(page.locator("body")).not_to_contain_text("Unable to decrypt")
+    shot(page, "task-10-banner.png")
+    # The prompt comes once per session: after a reload the list stays.
+    page.reload()
+    expect(banner).to_be_visible(timeout=60000)
+    page.wait_for_timeout(2000)
+    assert page.url.endswith("/home/"), page.url
+
+    # The banner opens the screen again; the first session confirms the emoji.
+    banner.click()
+    page.wait_for_url("**/verify/")
+    page.get_by_role("button", name="Confirm on another device", exact=True).click()
+    expect(page.get_by_text("Accept the request", exact=False)).to_be_visible()
+    # The first session shows Cinny's incoming request dialog.
+    expect(first.get_by_text("Click accept to start the verification process.")).to_be_visible(
+        timeout=30000)
+    first.get_by_role("button", name="Accept", exact=True).click()
+    emoji = page.get_by_role("list", name="Emoji to compare")
+    expect(emoji.get_by_role("listitem")).to_have_count(7, timeout=30000)
+    shot(page, "task-10-emoji.png")
+    first.get_by_role("button", name="They Match", exact=True).click()
+    page.get_by_role("button", name="They match", exact=True).click()
+    page.wait_for_url("**/home/", timeout=30000)
+    expect(banner).to_have_count(0, timeout=30000)
+    page.context.close()
+    first.context.close()
+
+    # Another new session uses the recovery key instead.
+    phone = new_page(browser, PHONE)
+    login(phone, user, password)
+    phone.wait_for_url("**/verify/", timeout=60000)
+    phone.get_by_role("button", name="Use recovery key", exact=True).click()
+    field = phone.get_by_role("textbox", name="Recovery key")
+    field.fill("EsTc aaaa bbbb cccc")
+    phone.get_by_role("button", name="Continue", exact=True).click()
+    expect(phone.get_by_text("doesn’t match", exact=False)).to_be_visible(timeout=30000)
+    field.fill(recovery_key)
+    phone.get_by_role("button", name="Continue", exact=True).click()
+    phone.wait_for_url("**/home/", timeout=60000)
+    expect(phone.get_by_role(
+        "button", name="Verify this device to read encrypted messages")).to_have_count(0, timeout=30000)
+    phone.context.close()
+
+    # Without secure messaging there is no prompt, and the screen offers to set it up.
+    plain = new_page(browser, PHONE)
+    login(plain, other, other_password)
+    plain.goto(web + "/verify/")
+    expect(plain.get_by_role("button", name="Set up secure messaging", exact=True)).to_be_visible(
+        timeout=60000)
+    plain.context.close()
+    print("Verification prompt, skip, banner, previews, emoji and recovery key verified.", flush=True)
+
+
+def release_room(alice, bob):
+    """Alice's "release" room with Bob in it, found by its alias on later runs (createRoom is
+    rate-limited)."""
+    alias = "#phone-smoke-release:" + alice["user_id"].split(":", 1)[1]
+    try:
+        room_id = api("/directory/room/" + quote(alias, safe=""))["room_id"]
+    except urllib.error.HTTPError as error:
+        if error.code != 404:
+            raise
+        room_id = api("/createRoom", alice["access_token"], {
+            "name": "release", "preset": "private_chat", "invite": [bob["user_id"]],
+            "room_alias_name": "phone-smoke-release",
+        })["room_id"]
+    api("/join/" + quote(room_id, safe=""), bob["access_token"], {})
+    return room_id
+
+
+def triage_room(alice, bob):
+    """A second room Alice and Bob share ("triage"), for agents that live in several rooms."""
+    alias = "#phone-smoke-triage:" + alice["user_id"].split(":", 1)[1]
+    try:
+        room_id = api("/directory/room/" + quote(alias, safe=""))["room_id"]
+    except urllib.error.HTTPError as error:
+        if error.code != 404:
+            raise
+        room_id = api("/createRoom", alice["access_token"], {
+            "name": "triage", "preset": "private_chat", "invite": [bob["user_id"]],
+            "room_alias_name": "phone-smoke-triage",
+        })["room_id"]
+    api("/join/" + quote(room_id, safe=""), bob["access_token"], {})
+    return room_id
+
+
+def switch_to_other_rooms(page):
+    """Picks "Other rooms" in the tab root's space switcher (the release room lives there)."""
+    bar = page.get_by_role("banner")
+    bar.get_by_role("button", name=re.compile(r"switch space", re.I)).click(timeout=60000)
+    spaces = page.get_by_role("dialog", name="Your spaces")
+    spaces.get_by_role("button", name=re.compile("^Other rooms")).click()
+    expect(spaces).to_have_count(0)
+
+
+def find_room_row(page, name="release"):
+    """From Chats, switches to "Other rooms" and returns the row of the room with this name."""
+    switch_to_other_rooms(page)
+    row = page.get_by_role("button", name=re.compile("^" + re.escape(name) + r"(?![-\w])"))
+    try:
+        expect(row).to_be_visible(timeout=10000)
+    except AssertionError:
+        # The list is virtualized: on a long-lived dev account an older room sits further down.
+        for _ in range(40):
+            if row.count():
+                break
+            page.mouse.move(PHONE["width"] / 2, PHONE["height"] / 2)
+            page.mouse.wheel(0, 600)
+            page.wait_for_timeout(150)
+        row.scroll_into_view_if_needed(timeout=30000)
+        expect(row).to_be_visible(timeout=30000)
+    return row
+
+
+def room_flow(browser):
+    (user, password), (other, other_password) = users
+    alice = api_login(user, password)
+    bob = api_login(other, other_password)
+    room_id = release_room(alice, bob)
+
+    page = new_page(browser, PHONE)
+    login(page, user, password)
+    bar = page.get_by_role("banner")
+    release_row = find_room_row(page)
+    home_index = history_index(page)
+
+    def open_room():
+        release_row.click()
+        expect(bar.get_by_role("heading", name="release", exact=True)).to_be_visible(timeout=30000)
+
+    open_room()
+    room_url = page.url
+    expect(bar).to_contain_text("members")
+    expect(page.get_by_role("navigation", name="Primary")).to_have_count(0)
+
+    composer = page.locator("[data-phone-composer]")
+    field = composer.locator("[contenteditable=true]")
+    send = composer.get_by_role("button", name="Send", exact=True)
+    expect(field).to_be_visible(timeout=30000)
+    expect(composer).to_contain_text("Message #release")
+    expect(send).to_have_count(0)
+    # In a room the system navigation bar takes the composer's color.
+    composer_color = css_hex(composer.evaluate("(el) => getComputedStyle(el).backgroundColor"))
+    page.wait_for_function(
+        "(color) => [...window.__rimpoUiMessages].reverse()"
+        ".find((m) => m.type === 'bars')?.navColor === color", arg=composer_color)
+
+    field.click()
+    page.keyboard.type("hello phone")
+    expect(send).to_be_visible()
+    send.click()
+    expect(send).to_have_count(0)
+    messages = page.locator("[data-message-id]")
+    expect(messages.last).to_contain_text("hello phone", timeout=30000)
+    shot(page, "task-11-room.png")
+
+    sheet = page.get_by_role("dialog", name="Message actions")
+
+    def press_hello():
+        text = messages.filter(has_text="hello phone").last.get_by_text("hello phone", exact=True)
+        # A room that just opened is still scrolling to the bottom: press once the row settles.
+        text.scroll_into_view_if_needed()
+        previous = None
+        for _ in range(40):
+            current = text.bounding_box()
+            if current == previous:
+                break
+            previous = current
+            page.wait_for_timeout(100)
+        long_press(page, text)
+        expect(sheet).to_be_visible()
+
+    # Emoji and Attach are 48 dp touch targets.
+    for name in ("Emoji", "Attach"):
+        box = composer.get_by_role("button", name=name, exact=True).bounding_box()
+        assert box["width"] >= 48 and box["height"] >= 48, (name, box)
+
+    # The pill field holds Emoji on its left and Attach on its right.
+    # The row holds the field, then the send button while there is text.
+    field_box = composer.locator("[data-phone-row] > div").first.bounding_box()
+    text_box = field.bounding_box()
+    emoji_box = composer.get_by_role("button", name="Emoji", exact=True).bounding_box()
+    attach_box = composer.get_by_role("button", name="Attach", exact=True).bounding_box()
+    assert field_box["x"] <= emoji_box["x"] and emoji_box["x"] + emoji_box["width"] <= text_box["x"] + 1, (
+        field_box, emoji_box, text_box)
+    assert text_box["x"] + text_box["width"] <= attach_box["x"] + 1, (text_box, attach_box)
+    assert attach_box["x"] + attach_box["width"] <= field_box["x"] + field_box["width"] + 1, (
+        attach_box, field_box)
+
+    # The emoji board is a bottom sheet, not a popout; picking one puts it in the field, and
+    # system back closes the sheet first and stays in the room.
+    composer.get_by_role("button", name="Emoji", exact=True).click()
+    emoji_sheet = page.get_by_role("dialog", name="Emoji")
+    expect(emoji_sheet).to_be_visible()
+    emoji_search = emoji_sheet.get_by_placeholder("Search", exact=True)
+    expect(emoji_search).to_be_visible()
+    page.wait_for_timeout(400)  # the slide-up settles
+    sheet_box = emoji_sheet.bounding_box()
+    assert sheet_box["x"] == 0 and sheet_box["width"] == PHONE["width"], sheet_box
+    assert abs(sheet_box["y"] + sheet_box["height"] - PHONE["height"]) <= 1, sheet_box
+    radius = emoji_sheet.evaluate("(el) => parseFloat(getComputedStyle(el).borderTopLeftRadius)")
+    assert radius == 28, radius
+    for scheme in ("light", "dark"):
+        page.emulate_media(color_scheme=scheme)
+        shot(page, f"task-19-emoji-sheet-{scheme}.png")
+    page.emulate_media(color_scheme="light")
+    page.go_back()
+    expect(emoji_sheet).to_have_count(0)
+    assert page.url == room_url, page.url
+    expect(bar.get_by_role("heading", name="release", exact=True)).to_be_visible()
+    composer.get_by_role("button", name="Emoji", exact=True).click()
+    expect(emoji_sheet).to_be_visible()
+    emoji_search.fill("rocket")
+    emoji_sheet.get_by_role("button", name=re.compile("rocket", re.I)).first.click()
+    expect(emoji_sheet).to_have_count(0)
+    expect(field).to_contain_text("🚀")
+    expect(send).to_be_visible()
+    field.click()
+    page.keyboard.press("Control+a")
+    page.keyboard.press("Backspace")
+    expect(send).to_have_count(0)
+    page.wait_for_function("!(window.history.state && window.history.state.rimpoLayer)")
+
+    # A press that starts on the local echo survives the server confirming the message. The
+    # send is held so the row still shows the local echo when the finger goes down; then the
+    # send goes through and Bob posts, so the timeline re-renders with the server ID while the
+    # finger is still down. The row must be the same element afterwards, and the sheet opens.
+    held = []
+    send_route = "**/rooms/*/send/m.room.message/*"
+    page.route(send_route, lambda route: held.append(route))
+    early = f"early press {stamp}"
+    field.click()
+    page.keyboard.type(early)
+    send.click()
+    echo = messages.filter(has_text=early)
+    expect(echo).to_have_count(1, timeout=30000)
+    for _ in range(100):
+        if held:
+            break
+        page.wait_for_timeout(50)
+    assert held, "the send request was not held"
+    assert echo.get_attribute("data-message-id").startswith("~")
+    echo.evaluate("(el) => { el.dataset.pressProbe = 'yes'; }")
+    # A finger, not a mouse: the new message moves the row under it, which would make a mouse
+    # leave the row. Touch pointers stay with the element they went down on.
+    box = echo.get_by_text(early, exact=True).bounding_box()
+    finger = [{"x": box["x"] + box["width"] / 2, "y": box["y"] + box["height"] / 2}]
+    cdp = page.context.new_cdp_session(page)
+    cdp.send("Emulation.setTouchEmulationEnabled", {"enabled": True, "maxTouchPoints": 1})
+    cdp.send("Input.dispatchTouchEvent", {"type": "touchStart", "touchPoints": finger})
+    pressed_at = time.monotonic()
+    with page.expect_request_finished(lambda request: "/send/m.room.message/" in request.url):
+        held.pop().continue_()
+    page.unroute(send_route)
+    api(f"/rooms/{quote(room_id, safe='')}/send/m.room.message/{stamp}-echo",
+        bob["access_token"], {"msgtype": "m.text", "body": f"echo check {stamp}"}, method="PUT")
+    page.wait_for_function(
+        "(text) => [...document.querySelectorAll('[data-message-id]')].some("
+        "(el) => el.textContent.includes(text) && el.dataset.messageId.startsWith('$'))",
+        arg=early, timeout=10000)
+    echoed_in = time.monotonic() - pressed_at
+    page.wait_for_timeout(max(0, int((0.7 - echoed_in) * 1000)))
+    cdp.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
+    cdp.send("Emulation.setTouchEmulationEnabled", {"enabled": False})
+    cdp.detach()
+    assert echo.get_attribute("data-message-id").startswith("$")
+    assert echo.get_attribute("data-press-probe") == "yes", "the row was re-created by the echo"
+    expect(sheet).to_be_visible()
+    print(f"Server echo reached the pressed row {echoed_in:.2f}s into the press.", flush=True)
+    page.go_back()
+    expect(sheet).to_have_count(0)
+
+    # Long-press opens the actions sheet; back closes it and stays in the room.
+    press_hello()
+    for action in ("Reply", "Copy", "Edit", "Delete"):
+        expect(sheet.get_by_role("button", name=action, exact=True)).to_be_visible()
+    expect(sheet.get_by_role("group", name="Quick reactions")).to_be_visible()
+    shot(page, "task-11-message-sheet.png")
+    page.go_back()
+    expect(sheet).to_have_count(0)
+    assert page.url == room_url, page.url
+    expect(bar.get_by_role("heading", name="release", exact=True)).to_be_visible()
+
+    # Reply from the sheet puts the message above the composer.
+    press_hello()
+    sheet.get_by_role("button", name="Reply", exact=True).click()
+    expect(sheet).to_have_count(0)
+    cancel_reply = composer.get_by_role("button", name="Cancel reply", exact=True)
+    expect(cancel_reply).to_be_visible()
+    expect(composer).to_contain_text("hello phone")
+    cancel_reply.click()
+    expect(cancel_reply).to_have_count(0)
+
+    # Attach opens the attach sheet; back closes it.
+    composer.get_by_role("button", name="Attach", exact=True).click()
+    attach = page.get_by_role("dialog", name="Attach")
+    for action in ("Photo & video", "Camera", "File"):
+        expect(attach.get_by_role("button", name=action, exact=True)).to_be_visible()
+    shot(page, "task-11-attach.png")
+    page.go_back()
+    expect(attach).to_have_count(0)
+    assert page.url == room_url, page.url
+
+    # Overflow -> Room info is a pushed screen; back returns to the room.
+    bar.get_by_role("button", name="More options", exact=True).click()
+    more = page.get_by_role("dialog", name="release")
+    for action in ("Search in room", "Pinned messages", "Notifications", "Room info"):
+        expect(more.get_by_role("button", name=action, exact=True)).to_be_visible()
+    more.get_by_role("button", name="Room info", exact=True).click()
+    page.wait_for_url("**/info/")
+    expect(page.get_by_role("heading", name="Room info", exact=True)).to_be_visible()
+    for group in ("Members", "Files", "Notifications", "Encryption"):
+        expect(page.get_by_role("heading", name=group, exact=True)).to_be_visible()
+    expect(page.get_by_role("button", name="Leave room", exact=True)).to_be_visible()
+    shot(page, "task-11-room-info.png")
+    page.go_back()
+    page.wait_for_url(room_url)
+    expect(bar.get_by_role("heading", name="release", exact=True)).to_be_visible()
+
+    page.go_back()
+    page.wait_for_url("**/home/")
+    page.wait_for_function("!(window.history.state && window.history.state.rimpoLayer)")
+    assert history_index(page) == home_index, "the room's sheets leave no back entries behind"
+
+    # Pin a message from its sheet, open it from Pinned messages: it opens on the room screen,
+    # and one back still leaves the room.
+    api(f"/rooms/{quote(room_id, safe='')}/state/m.room.pinned_events", alice["access_token"],
+        {"pinned": []}, method="PUT")
+    open_room()
+    press_hello()
+    sheet.get_by_role("button", name="Pin", exact=True).click()
+    expect(sheet).to_have_count(0)
+    bar.get_by_role("button", name="More options", exact=True).click()
+    page.get_by_role("dialog", name="release").get_by_role(
+        "button", name="Pinned messages", exact=True).click()
+    pinned = page.get_by_role("dialog", name="Pinned messages")
+    expect(pinned.get_by_text("hello phone")).to_be_visible(timeout=30000)
+    expect(pinned.get_by_text("Pinned Messages", exact=True)).to_have_count(0)
+    shot(page, "task-11-pinned.png")
+    pinned.get_by_text("Open", exact=True).click()
+    expect(pinned).to_have_count(0)
+    page.wait_for_url(re.compile(re.escape(room_url.rstrip("/")) + r"/(\$|%24)[^/]+/?$"))
+    expect(bar.get_by_role("heading", name="release", exact=True)).to_be_visible()
+    page.go_back()
+    page.wait_for_url("**/home/")
+    page.wait_for_function("!(window.history.state && window.history.state.rimpoLayer)")
+    assert history_index(page) == home_index, "back from a pinned message leaves the room"
+
+    # Keyboard (Review Focus 5): with the IME open, the composer sits right above it and a new
+    # message keeps the timeline pinned to the bottom.
+    open_room()
+    field.click()
+    page.evaluate("document.documentElement.style.setProperty('--rimpo-inset-ime', '300px')")
+    keyboard_top = PHONE["height"] - 300
+    page.wait_for_function(
+        "(top) => Math.abs(document.querySelector('[data-phone-composer]')"
+        ".getBoundingClientRect().bottom - top) <= 1", arg=keyboard_top)
+    incoming = f"keyboard check {stamp}"
+    api(f"/rooms/{quote(room_id, safe='')}/send/m.room.message/{stamp}-ime",
+        bob["access_token"], {"msgtype": "m.text", "body": incoming}, method="PUT")
+    message = page.get_by_text(incoming, exact=True)
+    expect(message).to_be_visible(timeout=30000)
+    composer_box = composer.bounding_box()
+    assert abs(composer_box["y"] + composer_box["height"] - keyboard_top) <= 1, composer_box
+    # The timeline scrolls smoothly to the new message, which ends up right above the composer.
+    for _ in range(30):
+        box = message.bounding_box()
+        if box["y"] >= 0 and box["y"] + box["height"] <= composer_box["y"] + 1:
+            break
+        page.wait_for_timeout(100)
+    else:
+        raise AssertionError(("new message hidden behind the composer", box, composer_box))
+    page.evaluate("document.documentElement.style.removeProperty('--rimpo-inset-ime')")
+
+    # The app bar's back arrow behaves like system back.
+    bar.get_by_role("button", name="Back", exact=True).click()
+    page.wait_for_url("**/home/")
+    assert history_index(page) == home_index, "the back arrow pops the room entry"
+    page.context.close()
+    print("Room screen, message sheet, composer, attach sheet, room info and keyboard verified.",
+          flush=True)
+
+def thread_flow(browser):
+    (user, password), (other, other_password) = users
+    alice = api_login(user, password)
+    bob = api_login(other, other_password)
+    # Screenshots want a short room that fits one screen; otherwise reuse "release" (createRoom
+    # is rate-limited).
+    room_name = f"blueteam-{stamp}" if os.environ.get("PHONE_SMOKE_SHOTS") else "release"
+    if room_name == "release":
+        room_id = release_room(alice, bob)
+    else:
+        room_id = api("/createRoom", alice["access_token"], {
+            "name": room_name, "preset": "private_chat", "invite": [bob["user_id"]],
+        })["room_id"]
+        api("/join/" + quote(room_id, safe=""), bob["access_token"], {})
+    room = quote(room_id, safe="")
+    display = api(f"/profile/{quote(alice['user_id'], safe='')}/displayname", alice["access_token"]
+                  ).get("displayname") or user
+
+    # Bob is the room's agent for this session: his answer, with its report, is an agent card.
+    answer_id = api(f"/rooms/{room}/send/m.room.message/{stamp}-agent", bob["access_token"], {
+        "msgtype": "m.notice", "body": "CVE-2025-15660 affects Redis 7.2 on two hosts.",
+        "format": "org.matrix.custom.html",
+        "formatted_body": "<code>CVE-2025-15660</code> affects Redis 7.2 on two hosts.",
+    }, method="PUT")["event_id"]
+    api(f"/rooms/{room}/send/com.rimpo.agent.report/{stamp}-agent-report", bob["access_token"], {
+        "version": 1, "status": "completed", "provider": "openrouter", "model": "test/model",
+        "execution_id": "b" * 64, "m.relates_to": {"rel_type": "m.reference", "event_id": answer_id},
+    }, method="PUT")
+    # Alice starts a thread root; Bob replies in the thread, then mentions Alice in the room.
+    root_text = f"thread root {stamp}"
+    root_id = api(f"/rooms/{room}/send/m.room.message/{stamp}-root", alice["access_token"],
+                  {"msgtype": "m.text", "body": root_text}, method="PUT")["event_id"]
+    reply_text = f"thread reply {stamp}"
+    api(f"/rooms/{room}/send/m.room.message/{stamp}-reply", bob["access_token"], {
+        "msgtype": "m.text", "body": reply_text,
+        "m.relates_to": {"rel_type": "m.thread", "event_id": root_id, "is_falling_back": True,
+                         "m.in_reply_to": {"event_id": root_id}},
+    }, method="PUT")
+    mention_text = f"can you take the patch window {stamp}?"
+    api(f"/rooms/{room}/send/m.room.message/{stamp}-mention", bob["access_token"], {
+        "msgtype": "m.text", "body": f"{display}: {mention_text}",
+        "format": "org.matrix.custom.html",
+        "formatted_body": f'<a href="https://matrix.to/#/{alice["user_id"]}">{display}</a>: '
+                          f"{mention_text}",
+        "m.mentions": {"user_ids": [alice["user_id"]]},
+    }, method="PUT")
+
+    page = new_page(browser, PHONE, client_config={"agents": [{
+        "matrixUserId": bob["user_id"], "name": "Sentinel", "roomIds": [room_id],
+        "provider": "openrouter"}]})
+    login(page, user, password)
+    bar = page.get_by_role("banner")
+    release_row = find_room_row(page, room_name)
+    home_index = history_index(page)
+    release_row.click()
+    expect(bar.get_by_role("heading", name=room_name, exact=True)).to_be_visible(timeout=30000)
+    room_url = page.url
+    messages = page.locator("[data-message-id]")
+
+    # The root shows a one-line summary: stacked 20 dp faces and "1 reply" in mint. The reply
+    # itself stays out of the room timeline.
+    root_row = page.locator(f'[data-message-id="{root_id}"]')
+    expect(root_row).to_contain_text(root_text, timeout=30000)
+    summary = root_row.get_by_role("button", name=re.compile(r"^Open thread"))
+    expect(summary).to_be_visible(timeout=30000)
+    expect(summary).to_have_text(re.compile(r"^\s*1 reply\s*$"))
+    # Main's unread dot depends on the server's thread notification counts, which this client
+    # does not request, so it is only reported here; it must be gone once the thread is read.
+    print("Thread summary unread before opening:",
+          summary.locator("[data-thread-unread]").count() > 0, flush=True)
+    faces = summary.locator("[data-thread-face]")
+    expect(faces).to_have_count(1)
+    for part in (faces.first, faces.first.locator(":scope > *").first):
+        face = part.bounding_box()
+        assert round(face["width"]) == 20 and round(face["height"]) == 20, face
+    count = summary.locator("[data-thread-count]")
+    assert count.bounding_box()["height"] <= 24, count.bounding_box()
+    summary_box = summary.bounding_box()
+    assert summary_box["height"] >= 48, summary_box
+    mint = css_hex(count.evaluate("(el) => getComputedStyle(el).color"))
+    assert mint != CORAL, mint
+    expect(messages.filter(has_text=reply_text)).to_have_count(0)
+
+    # The mention of Alice is coral text on a coral tint; the agent's answer is an inset card
+    # with a mint title row, and its code uses the mono font.
+    mention = page.locator(f'[data-mention-id="{alice["user_id"]}"][data-mention-self]').last
+    agent_card = page.locator(f'[data-message-id="{answer_id}"] [data-agent-card]')
+    for scheme in ("light", "dark"):
+        page.emulate_media(color_scheme=scheme)
+        page.wait_for_timeout(300)
+        expect(mention).to_be_visible(timeout=30000)
+        red, green, blue, alpha = css_rgba(
+            mention.evaluate("(el) => getComputedStyle(el).backgroundColor"))
+        assert red > green > blue and alpha > 0, (scheme, red, green, blue, alpha)
+        red, green, blue, _ = css_rgba(mention.evaluate("(el) => getComputedStyle(el).color"))
+        assert red > green > blue, (scheme, red, green, blue)
+        expect(agent_card).to_be_visible(timeout=30000)
+        title = agent_card.locator("[data-agent-card-title]")
+        expect(title).to_contain_text("OpenRouter · test/model")
+        summary_mint = css_hex(count.evaluate("(el) => getComputedStyle(el).color"))
+        assert css_hex(title.evaluate("(el) => getComputedStyle(el).color")) == summary_mint
+        assert agent_card.evaluate("(el) => getComputedStyle(el).borderTopWidth") == "1px"
+        code = agent_card.locator("code").first
+        assert "JetBrains Mono" in code.evaluate("(el) => getComputedStyle(el).fontFamily")
+        root_row.scroll_into_view_if_needed()
+        page.mouse.move(0, 0)
+        shot(page, f"task-19-room-{scheme}.png")
+    page.emulate_media(color_scheme="light")
+
+    # Day separators are centered chips.
+    chip = page.locator("[data-day-chip]").last
+    expect(chip).to_have_count(1)
+    chip.scroll_into_view_if_needed()
+    chip_box = chip.bounding_box()
+    # Centered in the timeline's width (a desktop browser's scrollbar takes some of the screen).
+    row_box = chip.locator("xpath=..").bounding_box()
+    assert abs(chip_box["x"] + chip_box["width"] / 2 - (row_box["x"] + row_box["width"] / 2)) <= 1
+    assert row_box["width"] >= PHONE["width"] - 20, row_box
+    assert chip_box["width"] < PHONE["width"] / 2, chip_box
+    assert chip.evaluate("(el) => getComputedStyle(el).fontSize") == "12px"
+    assert chip.evaluate("(el) => parseFloat(getComputedStyle(el).borderTopLeftRadius)") >= 10
+    for scheme in ("light", "dark"):
+        page.emulate_media(color_scheme=scheme)
+        shot(page, f"task-19-day-chip-{scheme}.png")
+    page.emulate_media(color_scheme="light")
+    # The timeline only keeps a window of rows: back to the latest ones.
+    jump = page.get_by_role("button", name="Jump to Latest")
+    if jump.count():
+        jump.click()
+    expect(root_row).to_be_visible(timeout=30000)
+
+    # The composer while typing: the mint send circle appears.
+    composer = page.locator("[data-phone-composer]")
+    field = composer.locator("[contenteditable=true]")
+    send = composer.get_by_role("button", name="Send", exact=True)
+    field.click()
+    typed = "Starting tonight, runbook to follow"
+    page.keyboard.type(typed)
+    expect(send).to_be_visible()
+    send_box = send.bounding_box()
+    assert round(send_box["width"]) == 48 and round(send_box["height"]) == 48, send_box
+    page.mouse.move(0, 0)
+    for scheme in ("light", "dark"):
+        page.emulate_media(color_scheme=scheme)
+        shot(page, f"task-19-composer-{scheme}.png")
+    page.emulate_media(color_scheme="light")
+    field.click()
+    page.keyboard.press("End")
+    for _ in typed:
+        page.keyboard.press("Backspace")
+    expect(send).to_have_count(0)
+
+    # Tapping the summary pushes the thread screen; the desktop thread panel never mounts.
+    root_row.scroll_into_view_if_needed()
+    summary.click()
+    page.wait_for_url(re.compile(r"/thread/(\$|%24)[^/]+/$"))
+    thread_url = page.url
+    assert room_url.rstrip("/").rsplit("/", 1)[0] in thread_url, (room_url, thread_url)
+    expect(bar.get_by_role("heading", name="Thread", exact=True)).to_be_visible()
+    expect(bar).to_contain_text(room_name)
+    expect(page.get_by_role("complementary", name="Thread")).to_have_count(0)
+    expect(page.get_by_text(reply_text, exact=True)).to_be_visible(timeout=30000)
+    expect(page.get_by_text(root_text, exact=True)).to_be_visible()
+
+    # The thread has the same phone composer; a reply sent from it goes into the thread.
+    expect(composer).to_be_visible()
+    expect(send).to_have_count(0)
+    phone_reply = f"phone thread reply {stamp}"
+    field.click()
+    page.keyboard.type(phone_reply)
+    expect(send).to_be_visible()
+    send.click()
+    expect(send).to_have_count(0)
+    expect(messages.filter(has_text=phone_reply)).to_have_count(1, timeout=30000)
+    for _ in range(50):
+        chunk = api(f"/rooms/{room}/relations/{quote(root_id, safe='')}/m.thread",
+                    alice["access_token"], version="v1")["chunk"]
+        if any(event.get("content", {}).get("body") == phone_reply for event in chunk):
+            break
+        page.wait_for_timeout(200)
+    else:
+        raise AssertionError("the phone reply is not in the thread")
+    # The focused field keeps its plain pill: no inset focus ring along its rounded edge.
+    field.click()
+    pill = composer.locator("[data-phone-row] > div").first
+    assert pill.evaluate("(el) => getComputedStyle(el).boxShadow") == "none"
+    # "Also send to the room" is a 48 dp row with a switch.
+    also_send = composer.get_by_role("switch", name=f"Also send to #{room_name}")
+    expect(also_send).to_have_attribute("aria-checked", "false")
+    assert also_send.bounding_box()["height"] >= 48, also_send.bounding_box()
+    also_send.click()
+    expect(also_send).to_have_attribute("aria-checked", "true")
+    also_send.click()
+    expect(also_send).to_have_attribute("aria-checked", "false")
+    page.mouse.move(0, 0)
+    page.locator("body").evaluate("() => document.activeElement && document.activeElement.blur()")
+    for scheme in ("light", "dark"):
+        page.emulate_media(color_scheme=scheme)
+        shot(page, f"task-19-thread-{scheme}.png")
+    page.emulate_media(color_scheme="light")
+
+    # The same long-press sheet and emoji sheet; back closes each and stays in the thread.
+    sheet = page.get_by_role("dialog", name="Message actions")
+    long_press(page, page.get_by_text(phone_reply, exact=True))
+    expect(sheet).to_be_visible()
+    expect(sheet.get_by_role("button", name="Reply", exact=True)).to_be_visible()
+    page.go_back()
+    expect(sheet).to_have_count(0)
+    assert page.url == thread_url, page.url
+    composer.get_by_role("button", name="Emoji", exact=True).click()
+    emoji_sheet = page.get_by_role("dialog", name="Emoji")
+    expect(emoji_sheet).to_be_visible()
+    page.go_back()
+    expect(emoji_sheet).to_have_count(0)
+    assert page.url == thread_url, page.url
+
+    # Back returns to the room, where the summary now counts two replies and is read; back
+    # again returns to Chats.
+    page.go_back()
+    page.wait_for_url(room_url)
+    expect(bar.get_by_role("heading", name=room_name, exact=True)).to_be_visible()
+    expect(summary).to_have_text(re.compile(r"^\s*2 replies\s*$"), timeout=30000)
+    expect(summary.locator("[data-thread-unread]")).to_have_count(0)
+    page.go_back()
+    page.wait_for_url("**/home/")
+    page.wait_for_function("!(window.history.state && window.history.state.rimpoLayer)")
+    assert history_index(page) == home_index, "the thread and the room leave no entries behind"
+
+    # "Reply in thread" from the message sheet starts a thread on a message that has none: the
+    # thread screen opens with its composer focused, and back returns to the room.
+    release_row.click()
+    expect(bar.get_by_role("heading", name=room_name, exact=True)).to_be_visible(timeout=30000)
+    mention_row = messages.filter(has_text=mention_text).last
+    long_press(page, mention_row.get_by_text("patch window", exact=False).last)
+    mention_id = mention_row.get_attribute("data-message-id")
+    long_press(page, mention_row)
+    expect(sheet).to_be_visible()
+    sheet.get_by_role("button", name="Reply in thread", exact=True).click()
+    expect(sheet).to_have_count(0)
+    page.wait_for_url(re.compile(r"/thread/(\$|%24)[^/]+/$"))
+    assert unquote(page.url).rstrip("/").endswith(mention_id), page.url
+    expect(bar.get_by_role("heading", name="Thread", exact=True)).to_be_visible()
+    page.wait_for_function(
+        "() => document.activeElement && document.activeElement.isContentEditable", timeout=10000)
+    started = f"started from the sheet {stamp}"
+    page.keyboard.type(started)
+    send.click()
+    expect(messages.filter(has_text=started)).to_have_count(1, timeout=30000)
+    page.go_back()
+    page.wait_for_url(room_url)
+    page.wait_for_function("!(window.history.state && window.history.state.rimpoLayer)")
+    expect(mention_row.get_by_role("button", name=re.compile(r"^Open thread"))).to_have_text(
+        re.compile(r"^\s*1 reply\s*$"), timeout=30000)
+    # "New messages" is a quiet mint rule, not main's solid green badge.
+    expect(page.get_by_text("New Messages", exact=True)).to_have_count(0)
+    page.go_back()
+    page.wait_for_url("**/home/")
+    assert history_index(page) == home_index, "the sheet's thread leaves no entries behind"
+
+    # A desktop thread link (`?thread=`) opens the phone thread screen. It is a cold load:
+    # the back arrow falls back to the thread's room, then to Chats.
+    page.goto(room_url + "?thread=" + quote(root_id, safe=""))
+    page.wait_for_url(re.compile(r"/thread/(\$|%24)[^/]+/$"), timeout=60000)
+    assert page.url == thread_url, (page.url, thread_url)
+    expect(page.get_by_text(reply_text, exact=True)).to_be_visible(timeout=60000)
+    bar.get_by_role("button", name="Back", exact=True).click()
+    page.wait_for_url(room_url + "/")
+    expect(bar.get_by_role("heading", name=room_name, exact=True)).to_be_visible()
+    bar.get_by_role("button", name="Back", exact=True).click()
+    page.wait_for_url("**/home/")
+    # A cold link straight to the thread, too.
+    page.goto(thread_url)
+    expect(bar.get_by_role("heading", name="Thread", exact=True)).to_be_visible(timeout=60000)
+    bar.get_by_role("button", name="Back", exact=True).click()
+    page.wait_for_url(room_url + "/")
+
+    # The start of a room is a phone intro: centered avatar, name, a muted "Created by" line and
+    # a 48 dp "Invite people" pill, not Cinny's card with its white "Invite Member" button.
+    start_alias = "#phone-smoke-start:" + alice["user_id"].split(":", 1)[1]
+    try:
+        api("/directory/room/" + quote(start_alias, safe=""))
+    except urllib.error.HTTPError as error:
+        if error.code != 404:
+            raise
+        api("/createRoom", alice["access_token"], {
+            "name": "start", "preset": "private_chat", "room_alias_name": "phone-smoke-start",
+        })
+    page.goto(web + "/home/")
+    find_room_row(page, "start").click()
+    expect(bar.get_by_role("heading", name="start", exact=True)).to_be_visible(timeout=30000)
+    intro = page.locator("[data-phone-intro]")
+    expect(intro).to_be_visible(timeout=30000)
+    expect(intro.get_by_role("heading", name="start", exact=True)).to_be_visible()
+    expect(intro).to_contain_text("Created by")
+    expect(page.get_by_text("Invite Member", exact=True)).to_have_count(0)
+    invite = intro.get_by_role("button", name="Invite people", exact=True)
+    page.wait_for_timeout(400)  # the push slide settles before measuring
+    invite_box = invite.bounding_box()
+    intro_box = intro.bounding_box()
+    assert invite_box["height"] >= 48, invite_box
+    assert abs(invite_box["x"] + invite_box["width"] / 2
+               - (intro_box["x"] + intro_box["width"] / 2)) <= 1, (invite_box, intro_box)
+    page.mouse.move(0, 0)
+    for scheme in ("light", "dark"):
+        page.emulate_media(color_scheme=scheme)
+        shot(page, f"task-19-intro-{scheme}.png")
+    page.emulate_media(color_scheme="light")
+    invite.click()
+    # Cinny's invite prompt (it has no dialog role, so look for its user field). Escape does not
+    # close it while the field has focus (Cinny's rule), so use its close button.
+    invite_field = page.get_by_placeholder("@username:server")
+    expect(invite_field).to_be_visible()
+    invite_field.locator("xpath=ancestor::*[.//header][1]").locator("header button").click()
+    expect(invite_field).to_have_count(0)
+    page.context.close()
+    print("Thread summary, thread screen, thread reply, day chips, mentions, agent card and "
+          "back stack verified.", flush=True)
+
+
+CORAL = "#e9765a"
+PT_BR = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "public",
+                                    "locales", "pt-BR.json"), encoding="utf-8"))
+
+
+def mark_all_read(token):
+    """Sends a read receipt for the latest event of every joined room (clears old mentions)."""
+    for room_id in api("/joined_rooms", token)["joined_rooms"]:
+        room = quote(room_id, safe="")
+        chunk = api(f"/rooms/{room}/messages?dir=b&limit=1", token).get("chunk", [])
+        if chunk:
+            api(f"/rooms/{room}/receipt/m.read/{quote(chunk[0]['event_id'], safe='')}", token, {},
+                method="POST")
+
+
+def reject_invites(token):
+    """Leaves every pending invite, so nothing but a mention can light the Activity dot."""
+    sync_filter = json.dumps({
+        "room": {"timeline": {"limit": 1}, "state": {"lazy_load_members": True},
+                 "ephemeral": {"not_types": ["*"]}, "account_data": {"not_types": ["*"]}},
+        "presence": {"not_types": ["*"]}, "account_data": {"not_types": ["*"]},
+    })
+    invites = api("/sync?timeout=0&filter=" + quote(sync_filter), token).get(
+        "rooms", {}).get("invite", {})
+    for room_id in invites:
+        api(f"/rooms/{quote(room_id, safe='')}/leave", token, {}, method="POST")
+
+
+def visual_v2(browser):
+    (user, password), (other, other_password) = users
+    alice = api_login(user, password)
+    bob = api_login(other, other_password)
+    token = alice["access_token"]
+    # One room per account, found by its alias on later runs (createRoom is rate-limited).
+    alias = "#phone-smoke-visual:" + alice["user_id"].split(":", 1)[1]
+    try:
+        room_id = api("/directory/room/" + quote(alias, safe=""))["room_id"]
+    except urllib.error.HTTPError as error:
+        if error.code != 404:
+            raise
+        room_id = api("/createRoom", token, {
+            "name": "visual", "preset": "private_chat", "invite": [bob["user_id"]],
+            "room_alias_name": "phone-smoke-visual",
+        })["room_id"]
+    api("/join/" + quote(room_id, safe=""), bob["access_token"], {})
+    mark_all_read(token)
+    reject_invites(token)
+    api(f"/rooms/{quote(room_id, safe='')}/send/m.room.message/{stamp}-plain",
+        bob["access_token"], {"msgtype": "m.text", "body": "Release notes are up"}, method="PUT")
+
+    page = new_page(browser, PHONE)
+    login(page, user, password)
+    bar = page.get_by_role("banner")
+    nav = page.get_by_role("navigation", name="Primary")
+    fab = page.get_by_role("button", name="New conversation", exact=True)
+    title = bar.get_by_role("heading", name="Chats", exact=True)
+    expect(title).to_be_visible(timeout=60000)
+    bar.get_by_role("button", name=re.compile(r"switch space")).click()
+    switcher = page.get_by_role("dialog", name="Your spaces")
+    switcher.get_by_role("button", name=re.compile("^Other rooms")).click()
+    expect(switcher).to_have_count(0)
+    visual_row = page.get_by_role("button", name=re.compile(r"^visual(?![-\w])"))
+    expect(visual_row).to_contain_text("Release notes are up", timeout=30000)
+    chips = page.get_by_role("group", name="Filter conversations")
+    unread_chip = chips.get_by_role("button").filter(has_text="Unread")
+
+    def bg(locator):
+        return css_hex(locator.evaluate("(el) => getComputedStyle(el).backgroundColor"))
+
+    for scheme in ("light", "dark"):
+        page.emulate_media(color_scheme=scheme)
+        page.wait_for_timeout(300)
+        # The bottom bar is a floating pill, with the FAB beside it as its own button.
+        nav_box = nav.bounding_box()
+        radius = float(nav.evaluate("(el) => parseFloat(getComputedStyle(el).borderTopLeftRadius)"))
+        assert radius >= 28, (scheme, radius)
+        assert nav_box["width"] < PHONE["width"] - 32, (scheme, nav_box)
+        fab_box = fab.bounding_box()
+        assert fab.evaluate("(el, nav) => !nav.contains(el)", nav.element_handle())
+        assert fab_box["x"] >= nav_box["x"] + nav_box["width"], (scheme, fab_box, nav_box)
+        assert abs((fab_box["y"] + fab_box["height"] / 2)
+                   - (nav_box["y"] + nav_box["height"] / 2)) <= 2, (fab_box, nav_box)
+        # Large title, and the petrol gradient under the status bar in dark only.
+        assert title.evaluate("(el) => getComputedStyle(el).fontSize") == "26px"
+        header_image = bar.evaluate("(el) => getComputedStyle(el).backgroundImage")
+        assert ("gradient" in header_image) == (scheme == "dark"), (scheme, header_image)
+        # The selected chip stands out from the others.
+        selected_bg = bg(chips.locator("[aria-pressed=true]"))
+        others = chips.locator("[aria-pressed=false]")
+        for index in range(others.count()):
+            assert bg(others.nth(index)) != selected_bg, (scheme, index, selected_bg)
+        # Plain unread counts are mint (the theme's primary), never coral.
+        row_badge = visual_row.get_by_label("1 unread")
+        expect(row_badge).to_be_visible()
+        assert bg(row_badge) != CORAL, scheme
+        chip_badge = unread_chip.locator("[data-count]")
+        expect(chip_badge).to_be_visible()
+        assert bg(chip_badge) != CORAL, scheme
+        expect(nav.locator("[data-activity-dot]")).to_have_count(0)
+        shot(page, f"task-17-chats-{scheme}.png")
+
+    # A mention turns the row's badge, the Unread chip's count and the Activity dot coral.
+    display = api(f"/profile/{quote(alice['user_id'], safe='')}/displayname", token).get(
+        "displayname") or user
+    api(f"/rooms/{quote(room_id, safe='')}/send/m.room.message/{stamp}-mention",
+        bob["access_token"], {
+            "msgtype": "m.text", "body": f"{display}: can you check the release?",
+            "m.mentions": {"user_ids": [alice["user_id"]]},
+        }, method="PUT")
+    expect(visual_row).to_contain_text("can you check the release", timeout=30000)
+    mention_badge = visual_row.get_by_label(re.compile(r"mention", re.I))
+    expect(mention_badge).to_be_visible(timeout=30000)
+    assert bg(mention_badge) == CORAL
+    assert bg(unread_chip.locator("[data-count]")) == CORAL
+    expect(nav.locator("[data-activity-dot]")).to_be_visible()
+    mark_all_read(token)
+    expect(mention_badge).to_have_count(0, timeout=30000)
+
+    # Space switcher sheet, dark and light.
+    for scheme in ("light", "dark"):
+        page.emulate_media(color_scheme=scheme)
+        bar.get_by_role("button", name=re.compile(r"switch space")).click()
+        expect(switcher).to_be_visible()
+        shot(page, f"task-17-switcher-{scheme}.png")
+        page.keyboard.press("Escape")
+        expect(switcher).to_have_count(0)
+
+    # Room screen, dark and light.
+    visual_row.click()
+    expect(bar.get_by_role("heading", name="visual", exact=True)).to_be_visible(timeout=30000)
+    expect(nav).to_have_count(0)
+    expect(fab).to_have_count(0)
+    for scheme in ("light", "dark"):
+        page.emulate_media(color_scheme=scheme)
+        shot(page, f"task-17-room-{scheme}.png")
+    page.go_back()
+    page.wait_for_url("**/home/")
+
+    # Protect this device (this account has no secure messaging, so it offers to set it up).
+    page.goto(web + "/verify/")
+    expect(page.get_by_role("heading", name="Protect this device", exact=True)).to_be_visible(
+        timeout=60000)
+    expect(nav).to_have_count(0)
+    page.wait_for_timeout(2000)  # the reload's "Connecting…" bar clears
+    for scheme in ("light", "dark"):
+        page.emulate_media(color_scheme=scheme)
+        shot(page, f"task-17-verify-{scheme}.png")
+    page.go_back()
+    page.wait_for_url("**/home/")
+
+    # The search pill opens Search.
+    page.emulate_media(color_scheme="light")
+    bar.get_by_role("button", name="Search messages and people", exact=True).click()
+    page.wait_for_url("**/search/")
+    page.context.close()
+
+    # The device language picks the copy: pt-BR tab labels come from pt-BR.json.
+    context = browser.new_context(viewport=PHONE, color_scheme="light", locale="pt-BR")
+
+    def configure(route):
+        original = route.fetch()
+        route.fulfill(response=original, json={
+            **original.json(), "homeserverList": [hs],
+            "allowCustomHomeservers": False, "allowRegistration": False,
+        })
+
+    context.route(web + "/config.json", configure)
+    context.add_init_script(FAKE_ANDROID_BRIDGE)
+    context.add_init_script(HIDE_DEV_TOOLS)
+    pt = context.new_page()
+    login(pt, user, password, locale="pt-BR")
+    pt_nav = pt.get_by_role("navigation", name=PT_BR["Phone"]["nav"]["label"])
+    tabs = PT_BR["Phone"]["tabs"]
+    for key in ("chats", "agents", "activity"):
+        expect(pt_nav.get_by_text(tabs[key], exact=True)).to_be_visible(timeout=60000)
+    expect(pt.get_by_role("banner").get_by_role("heading", name=tabs["chats"], exact=True)
+           ).to_be_visible()
+    context.close()
+    print("Visual v2: pill nav and FAB, large title, chips, badge colors, search and pt-BR "
+          "verified.", flush=True)
+
+
+def open_agents_tab(page):
+    page.get_by_role("navigation", name="Primary").get_by_role(
+        "link", name=re.compile("^Agents")).click()
+    page.wait_for_url("**/agents/")
+    expect(page.get_by_role("banner").get_by_role("heading", name="Agents", exact=True)
+           ).to_be_visible()
+    switch_to_other_rooms(page)
+
+
+def shots_light_and_dark(page, name):
+    page.mouse.move(0, 0)
+    for scheme in ("light", "dark"):
+        page.emulate_media(color_scheme=scheme)
+        shot(page, f"{name}-{scheme}.png")
+    page.emulate_media(color_scheme="light")
+
+
+def agents_tab(browser):
+    (user, password), (other, other_password) = users
+    alice = api_login(user, password)
+    bob = api_login(other, other_password)
+    room_id = release_room(alice, bob)
+    triage_id = triage_room(alice, bob)
+    room = quote(room_id, safe="")
+    # Bob stands in for the agent "Sentinel": one answer with its completed report is the
+    # recent activity.
+    answer_id = api(f"/rooms/{room}/send/m.room.message/{stamp}-agents-answer",
+                    bob["access_token"], {"msgtype": "m.notice", "body": "Release notes are ready."},
+                    method="PUT")["event_id"]
+    api(f"/rooms/{room}/send/com.rimpo.agent.report/{stamp}-agents-report", bob["access_token"], {
+        "version": 1, "status": "completed", "provider": "openrouter", "model": "test/model",
+        "execution_id": "c" * 64, "m.relates_to": {"rel_type": "m.reference", "event_id": answer_id},
+    }, method="PUT")
+    static = {"agents": [{"matrixUserId": bob["user_id"], "name": "Sentinel",
+                          "roomIds": [room_id], "provider": "openrouter"}]}
+    gateway_config = {**static, "agentManager": {"homeserverUrl": hs,
+                                                 "gatewayUrl": "https://gateway.invalid"}}
+    unavailable = "Agent directory unavailable"
+    sentinel_row = re.compile(r"^Sentinel AI\b")
+    activity_row = re.compile(r"^Sentinel replied in #release")
+
+    # 1. Static config only: the configured agent with its AI tag, no unavailable row, no FAB.
+    page = new_page(browser, PHONE, client_config=static)
+    login(page, user, password)
+    open_agents_tab(page)
+    row = page.get_by_role("button", name=sentinel_row)
+    expect(row).to_be_visible(timeout=30000)
+    expect(row.locator("[data-ai-tag]")).to_have_text("AI")
+    expect(row).to_contain_text("1 room")
+    expect(page.get_by_text(unavailable)).to_have_count(0)
+    expect(page.get_by_role("button", name="New conversation", exact=True)).to_have_count(0)
+    expect(page.get_by_role("heading", name="Recent activity", exact=True)).to_be_visible()
+    expect(page.get_by_role("button", name=activity_row).first).to_contain_text("OpenRouter")
+    expect(page.get_by_role("button", name="Manage agents")).to_have_count(0)
+
+    # The detail: rooms, provider, and "Ask in a room" opens the room with the request sheet.
+    row.click()
+    page.wait_for_url(re.compile(r"/agents/[^/]+/$"))
+    detail_url = page.url
+    bar = page.get_by_role("banner")
+    expect(bar.get_by_role("heading", name="Sentinel", exact=True)).to_be_visible()
+    expect(page.get_by_role("navigation", name="Primary")).to_have_count(0)
+    expect(page.get_by_text("OpenRouter", exact=True)).to_be_visible()
+    expect(page.get_by_role("button", name=re.compile(r"^#release(?![-\w])"))).to_be_visible()
+    page.get_by_role("button", name="Ask in a room", exact=True).click()
+    ask = page.get_by_role("dialog", name="Ask an agent")
+    expect(ask).to_be_visible(timeout=30000)
+    expect(ask).to_contain_text("Sentinel")
+    expect(page.get_by_role("banner").get_by_role("heading", name="release", exact=True)
+           ).to_be_visible()
+    room_url = page.url
+    page.go_back()
+    expect(ask).to_have_count(0)
+    assert page.url == room_url, page.url
+    page.go_back()
+    page.wait_for_url(detail_url)
+    page.get_by_role("banner").get_by_role("button", name="Back", exact=True).click()
+    page.wait_for_url("**/agents/")
+
+    # Recent activity opens the answer in its room.
+    page.get_by_role("button", name=activity_row).first.click()
+    page.wait_for_url(re.compile(re.escape(quote(answer_id, safe=""))))
+    expect(page.locator(f'[data-message-id="{answer_id}"]')).to_be_visible(timeout=30000)
+    page.go_back()
+    page.wait_for_url("**/agents/")
+    page.context.close()
+
+    # 2. A Gateway is configured but unreachable: the static agents with an inline note, one
+    # request, one retry on focus, and no loop.
+    page = new_page(browser, PHONE, client_config=gateway_config)
+    calls = []
+
+    def down(route):
+        if route.request.url.endswith("/directory/agents"):
+            calls.append(route.request.url)
+        route.fulfill(status=503, body="")
+
+    page.context.route("**/rimpo-gateway/**", down)
+    login(page, user, password)
+    open_agents_tab(page)
+    expect(page.get_by_text(unavailable, exact=True)).to_be_visible(timeout=30000)
+    expect(page.get_by_role("button", name=sentinel_row)).to_be_visible()
+    expect(page.get_by_role("button", name="Manage agents")).to_have_count(0)
+    page.wait_for_timeout(1500)
+    first = len(calls)
+    assert first >= 1, calls
+    for _ in range(3):
+        page.evaluate("window.dispatchEvent(new Event('focus'))")
+        page.wait_for_timeout(500)
+    page.wait_for_timeout(1500)
+    assert len(calls) == first + 1, (first, calls)
+    expect(page.get_by_text(unavailable, exact=True)).to_be_visible()
+    shots_light_and_dark(page, "task-12-unavailable")
+    page.context.close()
+
+    # 3. The Gateway answers: descriptions and models, and admins get "Manage agents".
+    def gateway(route):
+        path = route.request.url.split("/rimpo-gateway/v1/workspace", 1)[-1].split("?")[0]
+        if path == "/directory/agents":
+            route.fulfill(json=[{
+                "id": "sentinel", "name": "Sentinel", "matrixUserId": bob["user_id"],
+                "description": "Writes release notes and triages incidents",
+                "provider": "openrouter", "model": "test/model",
+                "roomIds": [room_id, triage_id],
+            }])
+        elif path == "/agents":
+            route.fulfill(json=[])
+        elif path.startswith("/rooms/") and path.endswith("/agents"):
+            route.fulfill(json=[{"matrixUserId": bob["user_id"], "name": "Sentinel",
+                                 "provider": "openrouter"}])
+        else:
+            route.fulfill(status=404, body="")
+
+    page = new_page(browser, PHONE, client_config=gateway_config)
+    page.context.route("**/rimpo-gateway/**", gateway)
+    login(page, user, password)
+    open_agents_tab(page)
+    row = page.get_by_role("button", name=sentinel_row)
+    expect(row).to_contain_text("Writes release notes", timeout=30000)
+    # The room count is never cut off, however long the description.
+    count = row.get_by_text("2 rooms", exact=True)
+    expect(count).to_be_visible()
+    assert count.evaluate("(e) => e.scrollWidth <= e.clientWidth"), "room count truncated"
+    expect(page.get_by_text(unavailable)).to_have_count(0)
+    manage = page.get_by_role("button", name="Manage agents")
+    expect(manage).to_be_visible(timeout=30000)
+    shots_light_and_dark(page, "task-12-agents")
+
+    row.click()
+    page.wait_for_url("**/agents/sentinel/")
+    expect(page.get_by_text("test/model", exact=True)).to_be_visible()
+    expect(page.get_by_text("Writes release notes and triages incidents")).to_be_visible()
+    shots_light_and_dark(page, "task-12-detail")
+
+    # Two rooms: "Ask in a room" asks which one first, and the room replaces the sheet's entry.
+    detail_url = page.url
+    page.get_by_role("button", name="Ask in a room", exact=True).click()
+    choose = page.get_by_role("dialog", name="Choose a room")
+    expect(choose).to_be_visible()
+    expect(choose.get_by_role("button", name=re.compile(r"^#release(?![-\w])"))).to_be_visible()
+    shots_light_and_dark(page, "task-12-choose-room")
+    choose.get_by_role("button", name=re.compile(r"^#triage(?![-\w])")).click()
+    ask = page.get_by_role("dialog", name="Ask an agent")
+    expect(ask).to_be_visible(timeout=30000)
+    expect(page.get_by_role("banner").get_by_role("heading", name="triage", exact=True)
+           ).to_be_visible()
+    page.go_back()
+    expect(ask).to_have_count(0)
+    page.go_back()
+    page.wait_for_url(detail_url)
+    expect(choose).to_have_count(0)
+    page.go_back()
+    page.wait_for_url("**/agents/")
+
+    manage.click()
+    page.wait_for_url("**/agents-manage/")
+    bar = page.get_by_role("banner")
+    expect(bar.get_by_role("heading", name="Manage agents", exact=True)).to_be_visible()
+    expect(page.get_by_text("No agents yet", exact=False)).to_be_visible(timeout=30000)
+    expect(page.get_by_role("navigation", name="Primary")).to_have_count(0)
+    bar.get_by_role("button", name="Back", exact=True).click()
+    page.wait_for_url("**/agents/")
+    page.context.close()
+    print("Agents tab: static fallback, unavailable Gateway with one retry, directory, detail, "
+          "Ask in a room (one room and a choice of two), recent activity and Manage agents "
+          "verified.", flush=True)
+
+
+def agents_manage(browser):
+    """The phone Agent Manager against a mocked Gateway admin API: list, editor, pickers,
+    slider, rooms, save, the discard question, inline errors and delete."""
+    (user, password), (other, other_password) = users
+    alice = api_login(user, password)
+    bob = api_login(other, other_password)
+    room_id = release_room(alice, bob)
+    triage_id = triage_room(alice, bob)
+    store = {"sentinel": {
+        "id": "sentinel", "matrix_user_id": bob["user_id"], "name": "Sentinel",
+        "description": "Writes release notes", "system_prompt": "You write release notes.\n" * 3,
+        "model": "test/model", "provider": "openrouter", "temperature": 1.5, "max_tokens": 512,
+        "daily_request_limit": 20, "enabled": True,
+        "rooms": {room_id: {"share_with_provider": "openrouter",
+                            "allowed_senders": [alice["user_id"]]}},
+    }}
+    writes = []
+
+    def gateway(route):
+        request = route.request
+        path = request.url.split("/rimpo-gateway/v1/workspace", 1)[-1].split("?")[0]
+        if path == "/directory/agents":
+            route.fulfill(json=[{
+                "id": a["id"], "name": a["name"], "matrixUserId": a["matrix_user_id"],
+                "description": a["description"], "provider": a["provider"], "model": a["model"],
+                "roomIds": list(a["rooms"]),
+            } for a in store.values()])
+        elif path == "/agents" and request.method == "GET":
+            route.fulfill(json=list(store.values()))
+        elif path.startswith("/agents/") and request.method == "PUT":
+            body = json.loads(request.post_data)
+            writes.append(("PUT", path, body))
+            store[body["id"]] = body
+            route.fulfill(json=body)
+        elif path.startswith("/agents/") and request.method == "DELETE":
+            writes.append(("DELETE", path, None))
+            store.pop(unquote(path.split("/")[2]), None)
+            route.fulfill(status=204, body="")
+        elif path.startswith("/rooms/") and path.endswith("/agents"):
+            route.fulfill(json=[])
+        else:
+            route.fulfill(status=404, body="")
+
+    config = {"agentManager": {"homeserverUrl": hs, "gatewayUrl": "https://gateway.invalid"}}
+    page = new_page(browser, PHONE, client_config=config)
+    page.context.route("**/rimpo-gateway/**", gateway)
+    login(page, user, password)
+    open_agents_tab(page)
+    page.get_by_role("button", name="Manage agents").click(timeout=30000)
+    page.wait_for_url("**/agents-manage/")
+    bar = page.get_by_role("banner")
+
+    # The list: 72 dp rows with the avatar, name, AI tag, model and room count.
+    row = page.get_by_role("button", name=re.compile(r"^Sentinel AI\b"))
+    expect(row).to_contain_text("test/model", timeout=30000)
+    expect(row).to_contain_text("1 room")
+    assert round(row.bounding_box()["height"]) == 72, row.bounding_box()
+    expect(bar.get_by_role("button", name="New agent", exact=True)).to_be_visible()
+    expect(page.locator("select")).to_have_count(0)
+    shots_light_and_dark(page, "task-12-manage")
+
+    # The editor: grouped fields, Save off until something changes, no native widgets.
+    row.click()
+    page.wait_for_url("**/agents-manage/sentinel/")
+    expect(bar.get_by_role("heading", name="Sentinel", exact=True)).to_be_visible()
+    save = bar.get_by_role("button", name="Save", exact=True)
+    expect(save).to_be_disabled()
+    expect(page.locator("select")).to_have_count(0)
+    resizes = page.locator("textarea").evaluate_all(
+        "(areas) => areas.map((a) => getComputedStyle(a).resize)")
+    assert len(resizes) >= 2 and set(resizes) == {"none"}, resizes
+    agent_id = page.get_by_label("Agent ID", exact=True)
+    expect(agent_id).to_have_attribute("readonly", "")
+    name = page.get_by_label("Name", exact=True)
+    assert round(name.bounding_box()["height"]) >= 56, name.bounding_box()
+    expect(page.get_by_role("switch", name=re.compile(r"^#release"))).to_have_attribute(
+        "aria-checked", "true")
+    triage = page.get_by_role("switch", name=re.compile(r"^#triage"))
+    expect(triage).to_have_attribute("aria-checked", "false")
+    expect(page.get_by_text("1.5", exact=True)).to_be_visible()
+    shots_light_and_dark(page, "task-12-manage-edit")
+
+    name.fill("Sentinel Prime")
+    expect(save).to_be_enabled()
+    expect(bar.get_by_role("heading", name="Sentinel Prime", exact=True)).to_be_visible()
+
+    # Back with unsaved changes asks first, from the app bar and from the back gesture.
+    discard = page.get_by_role("dialog", name="Discard changes?")
+    edit_url = page.url
+    bar.get_by_role("button", name="Back", exact=True).click()
+    expect(discard).to_be_visible()
+    discard.get_by_role("button", name="Keep editing", exact=True).click()
+    expect(discard).to_have_count(0)
+    page.wait_for_timeout(300)
+    assert page.url == edit_url, page.url
+    page.go_back()
+    expect(discard).to_be_visible()
+    discard.get_by_role("button", name="Keep editing", exact=True).click()
+    expect(discard).to_have_count(0)
+    page.wait_for_timeout(300)
+    assert page.url == edit_url, page.url
+    expect(name).to_have_value("Sentinel Prime")
+
+    # The provider picker is a sheet; Anthropic clamps the temperature to 1.
+    page.get_by_role("button", name=re.compile(r"^AI provider")).click()
+    picker = page.get_by_role("dialog", name="AI provider")
+    expect(picker).to_be_visible()
+    shots_light_and_dark(page, "task-12-manage-provider")
+    expect(picker.get_by_role("radio", name="OpenRouter", exact=True)).to_have_attribute(
+        "aria-checked", "true")
+    picker.get_by_role("radio", name="Anthropic", exact=True).click()
+    expect(picker).to_have_count(0)
+    expect(page.get_by_role("button", name=re.compile(r"^AI provider"))).to_contain_text(
+        "Anthropic")
+    expect(page.get_by_text("1.0", exact=True)).to_be_visible()
+    page.get_by_label("Temperature", exact=True).fill("0.7")
+    expect(page.get_by_text("0.7", exact=True)).to_be_visible()
+    # On then quickly off ends off, whenever the room's members finish loading.
+    triage.click()
+    triage.click()
+    page.wait_for_timeout(1000)
+    expect(triage).to_have_attribute("aria-checked", "false")
+    triage.click()
+    expect(triage).to_have_attribute("aria-checked", "true")
+    expect(triage).to_contain_text("1 person can call it")
+    page.get_by_role("button", name=re.compile(r"^Model")).evaluate(
+        "(e) => e.scrollIntoView({ block: 'start' })")
+    shots_light_and_dark(page, "task-12-manage-model")
+
+    # Save: the provider change is confirmed first, then one PUT with the edited agent.
+    save.click()
+    confirm = page.get_by_role("dialog", name="Switch to Anthropic?")
+    expect(confirm).to_be_visible()
+    confirm.get_by_role("button", name="Switch and save", exact=True).click()
+    page.wait_for_url("**/agents-manage/")
+    assert [w[0] for w in writes] == ["PUT"], writes
+    method, path, body = writes[0]
+    assert path == "/agents/sentinel", path
+    assert body["name"] == "Sentinel Prime" and body["provider"] == "anthropic", body
+    assert body["temperature"] == 0.7, body["temperature"]
+    assert set(body["rooms"]) == {room_id, triage_id}, body["rooms"]
+    assert all(p["share_with_provider"] == "anthropic" for p in body["rooms"].values()), body
+    assert body["rooms"][triage_id]["allowed_senders"] == [alice["user_id"]], body["rooms"]
+    expect(page.get_by_role("button", name=re.compile(r"^Sentinel Prime AI\b"))).to_contain_text(
+        "2 rooms")
+
+    # Discard: an edit left with back and "Discard" sends nothing.
+    page.get_by_role("button", name=re.compile(r"^Sentinel Prime AI\b")).click()
+    page.wait_for_url("**/agents-manage/sentinel/")
+    page.get_by_label("Description", exact=True).fill("Something else")
+    page.go_back()
+    expect(discard).to_be_visible()
+    discard.get_by_role("button", name="Discard", exact=True).click()
+    page.wait_for_url("**/agents-manage/")
+    assert len(writes) == 1, writes
+
+    # A new agent: plain-language errors next to the fields, and no request.
+    bar.get_by_role("button", name="New agent", exact=True).click()
+    page.wait_for_url("**/agents-manage/new/")
+    expect(bar.get_by_role("heading", name="New agent", exact=True)).to_be_visible()
+    new_id = page.get_by_label("Agent ID", exact=True)
+    new_id.fill("manage")
+    new_id.blur()
+    expect(page.get_by_text("This ID is reserved. Pick another one.")).to_be_visible()
+    new_id.fill("bad id!")
+    new_id.blur()
+    expect(page.get_by_text("Use lowercase letters, numbers, - or _", exact=False)).to_be_visible()
+    save.click()
+    expect(page.get_by_role("alert")).to_contain_text("Some fields need a look")
+    expect(page.get_by_text("This can’t be empty.").first).to_be_visible()
+    shots_light_and_dark(page, "task-12-manage-new")
+    bar.get_by_role("button", name="Back", exact=True).click()
+    discard.get_by_role("button", name="Discard", exact=True).click()
+    page.wait_for_url("**/agents-manage/")
+    assert len(writes) == 1, writes
+
+    # Delete, after a confirmation.
+    page.get_by_role("button", name=re.compile(r"^Sentinel Prime AI\b")).click()
+    page.wait_for_url("**/agents-manage/sentinel/")
+    page.get_by_role("button", name="Delete agent", exact=True).click()
+    sure = page.get_by_role("dialog", name="Delete Sentinel Prime?")
+    expect(sure).to_be_visible()
+    page.evaluate("""() => {
+        window.__sawNotFound = false;
+        new MutationObserver(() => {
+            if (document.body.innerText.includes("This agent doesn’t exist anymore.")) {
+                window.__sawNotFound = true;
+            }
+        }).observe(document.body, { childList: true, subtree: true, characterData: true });
+    }""")
+    sure.get_by_role("button", name="Delete", exact=True).click()
+    page.wait_for_url("**/agents-manage/")
+    assert not page.evaluate("window.__sawNotFound"), "the editor flashed 'not found'"
+    assert writes[-1][:2] == ("DELETE", "/agents/sentinel"), writes
+    expect(page.get_by_text("No agents yet", exact=False)).to_be_visible()
+    bar.get_by_role("button", name="Back", exact=True).click()
+    page.wait_for_url("**/agents/")
+    page.context.close()
+    print("Agent manager: list, editor, provider sheet, slider, rooms, save PUT, discard "
+          "question, inline errors and delete verified.", flush=True)
+
+
+def pending_invite(inviter, invitee, alias_name, name, reason=None):
+    """`inviter`'s room `name`, created once (createRoom is rate-limited) and found by its alias
+    later, with a fresh invite for `invitee`, who leaves and forgets it first if a past run
+    joined it."""
+    alias = f"#{alias_name}:" + inviter["user_id"].split(":", 1)[1]
+    try:
+        room_id = api("/directory/room/" + quote(alias, safe=""))["room_id"]
+    except urllib.error.HTTPError as error:
+        if error.code != 404:
+            raise
+        room_id = api("/createRoom", inviter["access_token"], {
+            "name": name, "preset": "private_chat", "room_alias_name": alias_name,
+        })["room_id"]
+    room = quote(room_id, safe="")
+    joined = api("/joined_rooms", invitee["access_token"])["joined_rooms"]
+    if room_id in joined:
+        api(f"/rooms/{room}/leave", invitee["access_token"], {}, method="POST")
+        api(f"/rooms/{room}/forget", invitee["access_token"], {}, method="POST")
+    invite = {"user_id": invitee["user_id"]}
+    if reason:
+        invite["reason"] = reason
+    api(f"/rooms/{room}/invite", inviter["access_token"], invite, method="POST")
+    return room_id
+
+
+def set_ignored(user, ignored):
+    """Replaces `user`'s ignore list (the scenario restores it after "Ignore sender")."""
+    api(f"/user/{quote(user['user_id'], safe='')}/account_data/m.ignored_user_list",
+        user["access_token"], {"ignored_users": {uid: {} for uid in ignored}}, method="PUT")
+
+
+def shared_room(owner, member, alias_name, name):
+    """`owner`'s room `name` with `member` in it, created once and found by its alias later."""
+    alias = f"#{alias_name}:" + owner["user_id"].split(":", 1)[1]
+    try:
+        room_id = api("/directory/room/" + quote(alias, safe=""))["room_id"]
+    except urllib.error.HTTPError as error:
+        if error.code != 404:
+            raise
+        room_id = api("/createRoom", owner["access_token"], {
+            "name": name, "preset": "private_chat", "invite": [member["user_id"]],
+            "room_alias_name": alias_name,
+        })["room_id"]
+    api("/join/" + quote(room_id, safe=""), member["access_token"], {})
+    return room_id
+
+
+def activity_tab(browser):
+    (user, password), (other, other_password) = users
+    alice = api_login(user, password)
+    bob = api_login(other, other_password)
+    token = alice["access_token"]
+    room_id = release_room(alice, bob)
+    room = quote(room_id, safe="")
+    mark_all_read(token)
+    reject_invites(token)
+    # Bob invites Alice to two rooms of his: she accepts one and declines the other.
+    pending_invite(bob, alice, "phone-smoke-launch", "launch")
+    pending_invite(bob, alice, "phone-smoke-offsite", "offsite")
+    # A third invite whose reason trips main's bad-words check: likely spam.
+    set_ignored(alice, [])
+    pending_invite(bob, alice, "phone-smoke-deals", "deals", reason="torture deals inside")
+    display = api(f"/profile/{quote(alice['user_id'], safe='')}/displayname", token).get(
+        "displayname") or user
+    bob_name = api(f"/profile/{quote(bob['user_id'], safe='')}/displayname", token).get(
+        "displayname") or other
+    mentions = {"user_ids": [alice["user_id"]]}
+    # A mention in the room, and one inside a thread.
+    mention_text = f"can you cover the on-call shift {stamp}?"
+    mention_id = api(f"/rooms/{room}/send/m.room.message/{stamp}-activity-mention",
+                     bob["access_token"], {
+                         "msgtype": "m.text", "body": f"{display}: {mention_text}",
+                         "m.mentions": mentions,
+                     }, method="PUT")["event_id"]
+    root_id = api(f"/rooms/{room}/send/m.room.message/{stamp}-activity-root", bob["access_token"],
+                  {"msgtype": "m.text", "body": f"rollout plan {stamp}"}, method="PUT")["event_id"]
+    thread_text = f"checklist is in the thread {stamp}"
+    api(f"/rooms/{room}/send/m.room.message/{stamp}-activity-thread", bob["access_token"], {
+        "msgtype": "m.text", "body": f"{display}: {thread_text}", "m.mentions": mentions,
+        "m.relates_to": {"rel_type": "m.thread", "event_id": root_id, "is_falling_back": True,
+                         "m.in_reply_to": {"event_id": root_id}},
+    }, method="PUT")
+
+    page = new_page(browser, PHONE)
+    login(page, user, password)
+    nav = page.get_by_role("navigation", name="Primary")
+    bar = page.get_by_role("banner")
+    dot = nav.locator("[data-activity-dot]")
+    expect(dot).to_be_visible(timeout=60000)
+    nav.get_by_role("link", name=re.compile("^Activity")).click()
+    page.wait_for_url("**/inbox/")
+    expect(bar.get_by_role("heading", name="Activity", exact=True)).to_be_visible()
+    # The phone screen, not Cinny's inbox; no FAB on Activity.
+    expect(page.get_by_text("Notification Messages")).to_have_count(0)
+    expect(page.get_by_role("button", name="New conversation", exact=True)).to_have_count(0)
+    chips = page.get_by_role("group", name="Filter activity")
+    chip = {name: chips.get_by_role("button", name=re.compile("^" + name))
+            for name in ("All", "Mentions", "Invites")}
+    expect(chip["All"]).to_have_attribute("aria-pressed", "true")
+
+    mention_row = page.get_by_role("button", name=re.compile(re.escape(mention_text)))
+    thread_row = page.get_by_role("button", name=re.compile(re.escape(thread_text)))
+    launch = page.get_by_role("article", name=re.compile(r"^launch\b"))
+    offsite = page.get_by_role("article", name=re.compile(r"^offsite\b"))
+    # All: both invites under "Invites", both mentions under "Mentions and replies".
+    expect(mention_row).to_be_visible(timeout=30000)
+    expect(thread_row).to_be_visible()
+    expect(mention_row).to_contain_text(bob_name)
+    expect(mention_row).to_contain_text("#release")
+    expect(mention_row.locator("[data-unread]")).to_be_visible()
+    expect(launch).to_be_visible()
+    expect(offsite).to_be_visible()
+    expect(page.get_by_role("heading", name="Invites", exact=True)).to_be_visible()
+    expect(page.get_by_role("heading", name="Mentions and replies", exact=True)).to_be_visible()
+    shots_light_and_dark(page, "task-13-all")
+
+    chip["Mentions"].click()
+    expect(chip["Mentions"]).to_have_attribute("aria-pressed", "true")
+    expect(mention_row).to_be_visible()
+    expect(launch).to_have_count(0)
+    shots_light_and_dark(page, "task-13-mentions")
+
+    # A thread mention opens the phone thread screen; back returns to Activity, same chip.
+    thread_row.click()
+    page.wait_for_url(re.compile("/thread/" + re.escape(quote(root_id, safe="")) + "/$"),
+                      timeout=30000)
+    expect(nav).to_have_count(0)
+    page.go_back()
+    page.wait_for_url("**/inbox/")
+    expect(chip["Mentions"]).to_have_attribute("aria-pressed", "true")
+    # A mention opens its event in the room.
+    mention_row.click()
+    page.wait_for_url(re.compile("/" + re.escape(quote(mention_id, safe="")) + "/?$"),
+                      timeout=30000)
+    expect(bar.get_by_role("heading", name="release", exact=True)).to_be_visible(timeout=30000)
+    bar.get_by_role("button", name="Back", exact=True).click()
+    page.wait_for_url("**/inbox/")
+
+    chip["Invites"].click()
+    expect(mention_row).to_have_count(0)
+    expect(launch.get_by_role("button", name="Accept", exact=True)).to_be_visible()
+    expect(launch.get_by_role("button", name="Decline", exact=True)).to_be_visible()
+    expect(launch).to_contain_text(bob_name)
+    shots_light_and_dark(page, "task-13-invites")
+
+    # Declining asks first; Cancel keeps the invite.
+    offsite.get_by_role("button", name="Decline", exact=True).click()
+    confirm = page.get_by_role("dialog", name=re.compile("^Decline"))
+    expect(confirm).to_be_visible()
+    confirm.get_by_role("button", name="Cancel", exact=True).click()
+    expect(confirm).to_have_count(0)
+    expect(offsite).to_be_visible()
+    offsite.get_by_role("button", name="Decline", exact=True).click()
+    confirm.get_by_role("button", name="Decline", exact=True).click()
+    expect(offsite).to_have_count(0, timeout=30000)
+    # Likely spam waits behind one collapsed row; "Ignore sender" asks first, then ignores
+    # Bob and declines (restored right after, since every scenario needs Bob).
+    deals = page.get_by_role("article", name=re.compile(r"^deals\b"))
+    spam_row = page.get_by_role("button", name=re.compile(r"^Possible spam \(1\)"))
+    expect(spam_row).to_have_attribute("aria-expanded", "false")
+    expect(deals).to_have_count(0)
+    spam_row.click()
+    expect(deals).to_be_visible()
+    expect(deals.get_by_role("button", name="Decline", exact=True)).to_be_visible()
+    try:
+        deals.get_by_role("button", name="Ignore sender", exact=True).click()
+        ignore = page.get_by_role("dialog", name=re.compile("^Ignore"))
+        ignore.get_by_role("button", name="Ignore", exact=True).click()
+        expect(deals).to_have_count(0, timeout=30000)
+        expect(spam_row).to_have_count(0)
+        ignored = api(f"/user/{quote(alice['user_id'], safe='')}/account_data/"
+                      "m.ignored_user_list", token)["ignored_users"]
+        assert bob["user_id"] in ignored, ignored
+    finally:
+        set_ignored(alice, [])
+    # Accepting joins at once.
+    launch.get_by_role("button", name="Accept", exact=True).click()
+    expect(launch).to_have_count(0, timeout=30000)
+    expect(page.get_by_text("No invites", exact=True)).to_be_visible()
+    shots_light_and_dark(page, "task-13-empty")
+
+    # A new mention lights the dot again; "Mark all as read" clears it, as on desktop.
+    api(f"/rooms/{room}/send/m.room.message/{stamp}-activity-again", bob["access_token"], {
+        "msgtype": "m.text", "body": f"{display}: one more thing {stamp}", "m.mentions": mentions,
+    }, method="PUT")
+    chip["All"].click()
+    expect(page.get_by_role("button", name=re.compile(f"one more thing {stamp}"))).to_be_visible(
+        timeout=30000)
+    expect(dot).to_be_visible(timeout=30000)
+    page.get_by_role("button", name="Mark all as read", exact=True).click()
+    expect(dot).to_have_count(0, timeout=30000)
+    expect(page.get_by_role("button", name="Mark all as read", exact=True)).to_have_count(0)
+
+    # The accepted room is now in Chats.
+    nav.get_by_role("link", name=re.compile("^Chats")).click()
+    page.wait_for_url("**/home/")
+    find_room_row(page, "launch")
+    page.context.close()
+
+    # "Mark all as read" clears whole rooms, threads the client never loaded included: a fresh
+    # session whose first sync does not reach back to Bob's thread mention.
+    busy_id = shared_room(alice, bob, "phone-smoke-activity", "activity")
+    busy = quote(busy_id, safe="")
+    busy_root = api(f"/rooms/{busy}/send/m.room.message/{stamp}-busy-root", bob["access_token"],
+                    {"msgtype": "m.text", "body": f"weekly sync {stamp}"}, method="PUT")["event_id"]
+    api(f"/rooms/{busy}/send/m.room.message/{stamp}-busy-thread", bob["access_token"], {
+        "msgtype": "m.text", "body": f"{display}: notes are in {stamp}", "m.mentions": mentions,
+        "m.relates_to": {"rel_type": "m.thread", "event_id": busy_root, "is_falling_back": True,
+                         "m.in_reply_to": {"event_id": busy_root}},
+    }, method="PUT")
+    for index in range(12):
+        api(f"/rooms/{busy}/send/m.room.message/{stamp}-busy-{index}", bob["access_token"],
+            {"msgtype": "m.text", "body": f"status {index}"}, method="PUT")
+    fresh = new_page(browser, PHONE)
+    login(fresh, user, password)
+    fresh_nav = fresh.get_by_role("navigation", name="Primary")
+    expect(fresh_nav.locator("[data-activity-dot]")).to_be_visible(timeout=60000)
+    fresh_nav.get_by_role("link", name=re.compile("^Activity")).click()
+    fresh.wait_for_url("**/inbox/")
+    expect(fresh.get_by_role("button", name=re.compile(f"notes are in {stamp}"))).to_be_visible(
+        timeout=30000)
+    fresh.get_by_role("button", name="Mark all as read", exact=True).click()
+    expect(fresh_nav.locator("[data-activity-dot]")).to_have_count(0, timeout=30000)
+    fresh.context.close()
+
+    # Desktop keeps Cinny's inbox.
+    desktop = new_page(browser, DESKTOP)
+    login(desktop, user, password)
+    desktop.goto(web + "/inbox/")
+    desktop.wait_for_url("**/inbox/notifications/")
+    expect(desktop.get_by_text("Notification Messages").first).to_be_visible(timeout=30000)
+    desktop.context.close()
+    print("Activity: chips, mention and thread rows, invites accepted and declined, empty state, "
+          "mark all as read and the tab dot verified; desktop inbox unchanged.", flush=True)
+
+
+# folds' desktop overlay, dialog, modal and menu classes (stable hashes from folds' build).
+# Desktop chrome found by structure, not by folds' hashed class names: a dialog or menu that is
+# not one of our bottom sheets, or anything visible portaled beside the app that is not a sheet
+# (folds' Overlay, PopOut and Modal all portal to the body or #portalContainer).
+DESKTOP_CHROME_JS = """() => {
+  const sheet = (el) => !!el.closest('[data-phone-sheet]');
+  const visible = (el) => {
+    const r = el.getBoundingClientRect();
+    return r.width > 0 && r.height > 0;
+  };
+  const roles = [...document.querySelectorAll(
+    '[role=dialog], [role=alertdialog], [role=menu], [aria-modal=true]')]
+    .filter((el) => !sheet(el));
+  const layers = [...document.body.children,
+                  ...(document.getElementById('portalContainer')?.children ?? [])]
+    .filter((el) => !['root', 'portalContainer'].includes(el.id))
+    .filter((el) => !['SCRIPT', 'STYLE', 'LINK', 'NOSCRIPT', 'TEMPLATE'].includes(el.tagName))
+    .filter((el) => !el.matches('[data-phone-sheet]') && visible(el));
+  return [...roles, ...layers].map((el) => el.outerHTML.slice(0, 120));
+}"""
+
+
+def assert_native_settings(page):
+    """No desktop chrome, native select or draggable textarea on a phone settings screen."""
+    stray = page.evaluate(DESKTOP_CHROME_JS)
+    assert not stray, stray
+    expect(page.locator("select")).to_have_count(0)
+    resizes = page.locator("textarea").evaluate_all(
+        "(areas) => areas.map((a) => getComputedStyle(a).resize)")
+    assert set(resizes) <= {"none"}, resizes
+
+
+def open_settings(page):
+    page.get_by_role("banner").get_by_role(
+        "button", name="Profile and settings", exact=True).click(timeout=60000)
+    page.wait_for_url("**/settings/")
+    expect(page.get_by_role("banner").get_by_role("heading", name="Settings", exact=True)
+           ).to_be_visible()
+
+
+def settings_row(page, title):
+    return page.get_by_role("button", name=re.compile("^" + re.escape(title)))
+
+
+def back(page):
+    page.get_by_role("banner").get_by_role("button", name="Back", exact=True).click()
+
+
+def settings_flow(browser):
+    """Profile and settings on the phone: the list, each section, a skipped session verified
+    from Devices & security, other sessions renamed and signed out, and sign out."""
+    (alice_user, alice_password), (user, password) = users
+    bob = api_login(user, password)
+
+    # A desktop session sets up secure messaging; it is the "other session" later on.
+    known = {d["device_id"] for d in api("/devices", bob["access_token"])["devices"]}
+    first = new_page(browser, DESKTOP)
+    login(first, user, password)
+    recovery_key = set_up_secure_messaging(first, password)
+    first_device = next(d["device_id"] for d in api("/devices", bob["access_token"])["devices"]
+                        if d["device_id"] not in known)
+
+    page = new_page(browser, PHONE)
+    login(page, user, password)
+    page.wait_for_url("**/verify/", timeout=60000)
+    page.get_by_role("button", name="Skip for now", exact=True).click()
+    page.get_by_role("dialog", name="Skip verification?").get_by_role(
+        "button", name="Skip", exact=True).click()
+    page.wait_for_url("**/home/")
+    home_index = history_index(page)
+
+    # The list: header with the Matrix ID, then the rows; no Agents without the Gateway.
+    open_settings(page)
+    expect(page.get_by_text(bob["user_id"], exact=True)).to_be_visible()
+    for title in ("Account", "Notifications", "Appearance", "Devices & security", "About",
+                  "Sign out"):
+        expect(settings_row(page, title)).to_be_visible()
+    expect(settings_row(page, "Agents")).to_have_count(0)
+    expect(settings_row(page, "Devices & security")).to_contain_text("isn’t verified")
+    assert_native_settings(page)
+    shots_light_and_dark(page, "task-14-list")
+
+    # Devices & security: this session is not verified and offers Verify; no red slabs.
+    settings_row(page, "Devices & security").click()
+    page.wait_for_url("**/settings/devices/")
+    expect(page.get_by_text("Not verified", exact=True)).to_be_visible(timeout=30000)
+    verify = page.get_by_role("button", name="Verify", exact=True)
+    expect(verify).to_be_visible()
+    assert verify.bounding_box()["height"] >= 40, verify.bounding_box()
+    # The 40 dp pill answers taps across a 48 dp band: probe 23.5 px above and below its center.
+    hits = verify.evaluate("""(button) => {
+      const r = button.getBoundingClientRect();
+      const x = r.left + r.width / 2, y = r.top + r.height / 2;
+      return [y - 23.5, y + 23.5].map((py) => button.contains(document.elementFromPoint(x, py)));
+    }""")
+    assert hits == [True, True], hits
+    expect(page.get_by_text("Verify Manually", exact=False)).to_have_count(0)
+    expect(page.get_by_text("Unverified", exact=True)).to_have_count(0)
+    assert_native_settings(page)
+    sessions = page.get_by_role("region", name="Other sessions")
+    expect(sessions.get_by_role("button")).not_to_have_count(0, timeout=30000)
+    shots_light_and_dark(page, "task-14-devices-unverified")
+
+    # Secret storage holds a key, so the Recovery key row leads to verifying with it.
+    recovery_row = page.get_by_role("button", name=re.compile("^Recovery key"))
+    expect(recovery_row).to_contain_text("Use it to verify this device")
+
+    # Verify opens "Protect this device"; the recovery key brings back Devices & security.
+    verify.click()
+    page.wait_for_url("**/verify/")
+    page.get_by_role("button", name="Use recovery key", exact=True).click()
+    page.get_by_role("textbox", name="Recovery key").fill(recovery_key)
+    page.get_by_role("button", name="Continue", exact=True).click()
+    page.wait_for_url("**/settings/devices/", timeout=60000)
+    expect(page.get_by_text("Verified", exact=True).first).to_be_visible(timeout=30000)
+    expect(page.get_by_role("button", name="Verify", exact=True)).to_have_count(0)
+    # Nothing left to do with the key on a verified device: a calm, non-tappable row.
+    expect(recovery_row).to_have_count(0)
+    expect(page.get_by_text("Set up. Keep it somewhere safe.", exact=True)).to_be_visible()
+    shots_light_and_dark(page, "task-14-devices-verified")
+
+    # The desktop session: renamed, then signed out after the password question.
+    desktop_name = f"Smoke desktop {stamp}"
+    row = sessions.get_by_role("button", name=re.compile(re.escape(first_device)))
+    row.click()
+    page.get_by_role("dialog").get_by_role("button", name="Rename", exact=True).click()
+    rename = page.get_by_role("dialog", name="Rename session")
+    rename.get_by_role("textbox", name="Session name").fill(desktop_name)
+    rename.get_by_role("button", name="Save", exact=True).click()
+    expect(rename).to_have_count(0)
+    row = sessions.get_by_role("button", name=re.compile(re.escape(desktop_name)))
+    expect(row).to_be_visible(timeout=30000)
+    row.click()
+    page.get_by_role("dialog", name=desktop_name).get_by_role(
+        "button", name="Sign out", exact=True).click()
+    confirm = page.get_by_role("dialog", name=f"Sign out of {desktop_name}?")
+    confirm.get_by_role("button", name="Sign out", exact=True).click()
+    ask = page.get_by_role("dialog", name="Confirm it’s you")
+    ask.get_by_role("textbox", name="Password").fill("not the password")
+    ask.get_by_role("button", name="Continue", exact=True).click()
+    expect(ask.get_by_text("That password isn’t right", exact=False)).to_be_visible(timeout=30000)
+    assert_native_settings(page)
+    ask.get_by_role("textbox", name="Password").fill(password)
+    ask.get_by_role("button", name="Continue", exact=True).click()
+    expect(ask).to_have_count(0, timeout=30000)
+    expect(row).to_have_count(0, timeout=30000)
+    first.context.close()
+
+    back(page)
+    page.wait_for_url("**/settings/")
+    expect(settings_row(page, "Devices & security")).to_contain_text("is verified")
+
+    # Account: the display name is edited in a sheet; the Matrix ID is shown.
+    settings_row(page, "Account").click()
+    page.wait_for_url("**/settings/account/")
+    expect(page.get_by_text(bob["user_id"], exact=True).first).to_be_visible()
+    name_row = settings_row(page, "Display name")
+    old_name = api(f"/profile/{quote(bob['user_id'], safe='')}/displayname",
+                   bob["access_token"]).get("displayname") or user
+    expect(name_row).to_contain_text(old_name)
+    assert_native_settings(page)
+    shots_light_and_dark(page, "task-14-account")
+    name_row.click()
+    edit = page.get_by_role("dialog", name="Display name")
+    field = edit.get_by_role("textbox", name="Display name")
+    field.fill("   ")
+    edit.get_by_role("button", name="Save", exact=True).click()
+    expect(edit.get_by_text("Enter a name", exact=False)).to_be_visible()
+    field.fill(f"Bob {stamp}")
+    edit.get_by_role("button", name="Save", exact=True).click()
+    expect(edit).to_have_count(0, timeout=30000)
+    expect(name_row).to_contain_text(f"Bob {stamp}", timeout=30000)
+    api(f"/profile/{quote(bob['user_id'], safe='')}/displayname", bob["access_token"],
+        {"displayname": old_name}, method="PUT")
+    page.get_by_role("button", name="Change photo", exact=True).click()
+    photo = page.get_by_role("dialog", name="Profile photo")
+    expect(photo.get_by_role("button", name="Choose a photo", exact=True)).to_be_visible()
+    page.go_back()  # the back gesture closes the sheet, not the screen
+    expect(photo).to_have_count(0)
+    page.wait_for_url("**/settings/account/")
+    back(page)
+    page.wait_for_url("**/settings/")
+
+    # Notifications: switches and pickers, and a keyword added then removed.
+    settings_row(page, "Notifications").click()
+    page.wait_for_url("**/settings/notifications/")
+    sound = page.get_by_role("switch", name=re.compile("^Notification sound"))
+    before = sound.get_attribute("aria-checked")
+    sound.click()
+    expect(sound).not_to_have_attribute("aria-checked", before)
+    sound.click()
+    expect(sound).to_have_attribute("aria-checked", before)
+    rooms = settings_row(page, "Rooms")
+    expect(rooms).to_be_visible(timeout=30000)
+    rooms.click()
+    picker = page.get_by_role("dialog", name="Rooms")
+    expect(picker.get_by_role("radio")).to_have_count(3)
+    picker.get_by_role("radio", name="Off", exact=True).click()
+    expect(picker).to_have_count(0)
+    expect(rooms).to_contain_text("Off", timeout=30000)
+    rooms.click()
+    page.get_by_role("dialog", name="Rooms").get_by_role(
+        "radio", name="Notify with sound", exact=True).click()
+    expect(rooms).to_contain_text("Notify with sound", timeout=30000)
+    keyword = f"deploy{stamp}"
+    settings_row(page, "Add keyword").click()
+    add = page.get_by_role("dialog", name="Add keyword")
+    add.get_by_role("textbox", name="Keyword").fill(keyword)
+    add.get_by_role("button", name="Add", exact=True).click()
+    keyword_row = settings_row(page, f"“{keyword}”")
+    expect(keyword_row).to_be_visible(timeout=30000)
+    assert_native_settings(page)
+    shots_light_and_dark(page, "task-14-notifications")
+    keyword_row.click()
+    page.get_by_role("dialog", name=f"“{keyword}”").get_by_role(
+        "button", name="Remove keyword", exact=True).click()
+    expect(keyword_row).to_have_count(0, timeout=30000)
+    back(page)
+    page.wait_for_url("**/settings/")
+
+    # Appearance: the theme is a radio sheet; Dark applies at once, System puts it back.
+    settings_row(page, "Appearance").click()
+    page.wait_for_url("**/settings/appearance/")
+    theme = settings_row(page, "Theme")
+    expect(theme).to_contain_text("System default")
+    theme.click()
+    themes = page.get_by_role("dialog", name="Theme")
+    expect(themes.get_by_role("radio", name="System default", exact=True)).to_have_attribute(
+        "aria-checked", "true")
+    assert_native_settings(page)
+    shots_light_and_dark(page, "task-14-appearance")
+    themes.get_by_role("radio", name="Dark", exact=True).click()
+    expect(theme).to_contain_text("Dark")
+    expect(page.locator("body")).to_have_class(re.compile(r"(^| )dark-theme( |$)"))
+    theme.click()
+    page.get_by_role("dialog", name="Theme").get_by_role(
+        "radio", name="System default", exact=True).click()
+    expect(theme).to_contain_text("System default")
+    back(page)
+    page.wait_for_url("**/settings/")
+
+    # About: version and licenses, no desktop links.
+    settings_row(page, "About").click()
+    page.wait_for_url("**/settings/about/")
+    expect(page.get_by_text(re.compile(r"^Version "))).to_be_visible()
+    expect(settings_row(page, "Cinny")).to_contain_text("AGPL-3.0")
+    expect(page.locator("[data-phone-settings] a")).to_have_count(0)
+    assert_native_settings(page)
+    shots_light_and_dark(page, "task-14-about")
+    back(page)
+    page.wait_for_url("**/settings/")
+
+    # Back twice: the list, then the conversation list it came from.
+    settings_row(page, "Devices & security").click()
+    page.wait_for_url("**/settings/devices/")
+    page.go_back()
+    page.wait_for_url("**/settings/")
+    page.go_back()
+    page.wait_for_url("**/home/")
+    assert history_index(page) == home_index, "settings leave no back entries behind"
+
+    # Sign out asks first; Cancel keeps the session, Sign out ends it.
+    open_settings(page)
+    settings_row(page, "Sign out").click()
+    leave = page.get_by_role("dialog", name="Sign out?")
+    expect(leave).to_be_visible()
+    assert_native_settings(page)
+    shots_light_and_dark(page, "task-14-sign-out")
+    leave.get_by_role("button", name="Cancel", exact=True).click()
+    expect(leave).to_have_count(0)
+    settings_row(page, "Sign out").click()
+    page.get_by_role("dialog", name="Sign out?").get_by_role(
+        "button", name="Sign out", exact=True).click()
+    page.wait_for_url("**/login/**", timeout=60000)
+    page.context.close()
+
+    # Workspace administrators get Agents, which opens the Agent Manager.
+    def gateway(route):
+        path = route.request.url.split("/rimpo-gateway/v1/workspace", 1)[-1].split("?")[0]
+        if path in ("/agents", "/directory/agents"):
+            route.fulfill(json=[])
+        else:
+            route.fulfill(status=404, body="")
+
+    config = {"agentManager": {"homeserverUrl": hs, "gatewayUrl": "https://gateway.invalid"}}
+    admin = new_page(browser, PHONE, client_config=config)
+    admin.context.route("**/rimpo-gateway/**", gateway)
+    login(admin, alice_user, alice_password)
+    open_settings(admin)
+    agents = settings_row(admin, "Agents")
+    expect(agents).to_be_visible(timeout=30000)
+    agents.click()
+    admin.wait_for_url("**/agents-manage/")
+    back(admin)
+    admin.wait_for_url("**/settings/")
+    admin.context.close()
+    print("Settings: list, account, notifications, appearance, devices & security with "
+          "verification, session rename and sign out, about, sign out and Agents verified.",
+          flush=True)
+
+
+def assert_touch_target(page, locator, size=48):
+    """The control answers taps across a `size` px square around its center (pseudo-element
+    hit areas included), as the 48 dp touch target rule asks."""
+    box = locator.bounding_box()
+    cx, cy = box["x"] + box["width"] / 2, box["y"] + box["height"] / 2
+    reach = size / 2 - 1
+    for dx, dy in ((0, -reach), (0, reach), (-reach, 0), (reach, 0)):
+        hit = locator.evaluate(
+            "(el, [x, y]) => el.contains(document.elementFromPoint(x, y))", [cx + dx, cy + dy])
+        assert hit, f"{locator} misses a tap at {dx:+.0f},{dy:+.0f} from its center"
+
+
+def search_flow(browser):
+    """Search from the pill: recent searches, results by room with the match highlighted, a
+    result opening its message in the room, and back through room → search → the tab."""
+    (user, password), (other, other_password) = users
+    alice = api_login(user, password)
+    bob = api_login(other, other_password)
+    room_id = release_room(alice, bob)
+    # Server-side search only covers unencrypted rooms; "release" is one.
+    state = api(f"/rooms/{quote(room_id, safe='')}/state", alice["access_token"])
+    assert not any(e["type"] == "m.room.encryption" for e in state), "release is encrypted"
+    marker = f"search{stamp}"
+    event_id = api(
+        f"/rooms/{quote(room_id, safe='')}/send/m.room.message/{stamp}-search",
+        bob["access_token"], {"msgtype": "m.text", "body": f"hello phone {marker}"},
+        method="PUT")["event_id"]
+
+    page = new_page(browser, PHONE)
+    login(page, user, password)
+    bar = page.get_by_role("banner")
+    home_index = history_index(page)
+    field = bar.get_by_role("searchbox", name="Search messages", exact=True)
+
+    def open_search():
+        bar.get_by_role("button", name="Search messages and people", exact=True).click(
+            timeout=60000)
+        page.wait_for_url(re.compile(r"/home/search/"))
+        expect(field).to_be_focused()
+
+    def back_to(pattern):
+        bar.get_by_role("button", name="Back", exact=True).click()
+        page.wait_for_url(re.compile(pattern))
+
+    open_search()
+    expect(page.get_by_role("navigation", name="Primary")).to_have_count(0)
+    stray = page.evaluate(DESKTOP_CHROME_JS)
+    assert not stray, stray
+    shot(page, "task-15-search-empty.png")
+
+    field.fill("hello phone")
+    assert_touch_target(page, bar.get_by_role("button", name="Clear search", exact=True))
+    field.press("Enter")
+    group = page.get_by_role("region", name="release", exact=True)
+    row = group.get_by_role("button").filter(has_text=marker)
+    expect(row).to_be_visible(timeout=30000)
+    assert "term=hello" in page.url, page.url
+    assert history_index(page) == home_index + 1, "a search replaces its own entry"
+    marks = row.locator("mark")
+    expect(marks.first).to_be_visible()
+    assert {m.lower() for m in marks.all_inner_texts()} >= {"hello", "phone"}, \
+        marks.all_inner_texts()
+    plain = row.get_by_text(marker)
+    assert marks.first.evaluate("(el) => getComputedStyle(el).color") != plain.evaluate(
+        "(el) => getComputedStyle(el).color"), "the match is not highlighted"
+    stray = page.evaluate(DESKTOP_CHROME_JS)
+    assert not stray, stray
+    shot(page, "task-15-search-results.png")
+    page.emulate_media(color_scheme="dark")
+    shot(page, "task-15-search-results-dark.png")
+    page.emulate_media(color_scheme="light")
+
+    # The result opens its message in the room, in view.
+    row.click()
+    page.wait_for_url(re.compile(re.escape(quote(event_id, safe=""))))
+    expect(bar.get_by_role("heading", name="release", exact=True)).to_be_visible(timeout=30000)
+    expect(page.locator(f'[data-message-id="{event_id}"]')).to_be_in_viewport(timeout=30000)
+
+    # "Search in room" opens Search narrowed to the room, shown as a chip that widens it again.
+    room_url = page.url
+    bar.get_by_role("button", name="More options", exact=True).click()
+    page.get_by_role("dialog", name="release").get_by_role(
+        "button", name="Search in room", exact=True).click()
+    page.wait_for_url(re.compile(r"/search/\?rooms="))
+    expect(field).to_be_focused()
+    scope = page.get_by_role("button", name="In release, search everywhere instead", exact=True)
+    expect(scope).to_be_visible()
+    assert_touch_target(page, scope)
+    field.fill("hello phone")
+    field.press("Enter")
+    expect(row).to_be_visible(timeout=30000)
+    expect(page.locator("section[aria-labelledby]")).to_have_count(1)
+    scope.click()
+    expect(scope).to_have_count(0)
+    assert "rooms=" not in page.url, page.url
+    back_to(re.escape(room_url) + "$")
+
+    # Back returns to the search with its query and results, then to the tab.
+    back_to(r"/home/search/")
+    expect(field).to_have_value("hello phone")
+    expect(row).to_be_visible(timeout=30000)
+    back_to(r"/home/$")
+    assert history_index(page) == home_index
+
+    # The query is a recent search: tapping it runs it again.
+    open_search()
+    recent = page.get_by_role("list", name="Recent searches")
+    expect(recent.get_by_role("button").first).to_have_text("hello phone")
+    recent.get_by_role("button", name="hello phone", exact=True).click()
+    expect(row).to_be_visible(timeout=30000)
+    expect(field).to_have_value("hello phone")
+    shot(page, "task-15-search-recent-rerun.png")
+    back_to(r"/home/$")
+
+    # Recent searches can be cleared.
+    open_search()
+    shot(page, "task-15-search-recent.png")
+    clear_recent = page.get_by_role("button", name="Clear recent searches", exact=True)
+    assert_touch_target(page, clear_recent)
+    clear_recent.click()
+    expect(recent).to_have_count(0)
+    back_to(r"/home/$")
+
+    # Back from search returns to the tab it was opened from.
+    page.get_by_role("navigation", name="Primary").get_by_role(
+        "link", name=re.compile("^Agents")).click()
+    page.wait_for_url("**/agents/")
+    open_search()
+    back_to(r"/agents/$")
+
+    # A cold link to Search has nothing below it: back goes to Chats.
+    page.goto(web + "/home/search/")
+    expect(field).to_be_focused(timeout=60000)
+    back_to(r"/home/$")
+    page.context.close()
+    print("Search: pill, focus, results by room with highlight, open in room, search in room, "
+          "back with results, recent searches (re-run, clear), back to the tab and cold link "
+          "verified.", flush=True)
+
+
+SCENARIOS = [
+    shell_tabs, conversations_and_switcher, sign_in_screen, verify_prompt, room_flow,
+    thread_flow, visual_v2, agents_tab, agents_manage, activity_tab, settings_flow,
+    search_flow,
+]
+
+with sync_playwright() as p:
+    browser = p.chromium.launch(channel=os.environ.get("MATRIX_TEST_BROWSER_CHANNEL"))
+    try:
+        only = os.environ.get("PHONE_SMOKE_ONLY")  # a scenario name, to run just that one
+        for scenario in SCENARIOS:
+            if only and scenario.__name__ != only:
+                continue
+            scenario(browser)
+    finally:
+        browser.close()

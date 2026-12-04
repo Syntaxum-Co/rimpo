@@ -1,7 +1,14 @@
 from datetime import timedelta
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
+from pydantic import (
+    AfterValidator,
+    BaseModel,
+    ConfigDict,
+    Field,
+    StringConstraints,
+    model_validator,
+)
 
 from .autonomous_tools.config import AutonomousTools
 
@@ -15,7 +22,22 @@ PROVIDER_NAMES: dict[ProviderId, str] = {
     "deepseek": "DeepSeek",
 }
 
+# The phone client routes `/agents-manage/new/`; an agent with that ID, or one named like
+# the former `/agents/manage/` page, could not be told apart in a link.
+RESERVED_AGENT_IDS = frozenset({"manage", "new"})
+
+
+def _not_reserved(value: str) -> str:
+    if value in RESERVED_AGENT_IDS:
+        raise ValueError("agent id is reserved")
+    return value
+
+
+# Any stored or requested agent ID. Reading, listing and deleting accept every ID of this
+# shape, so an agent saved before an ID was reserved still loads and can be removed.
 AgentId = Annotated[str, StringConstraints(pattern=r"^[a-z0-9][a-z0-9_-]{0,63}$")]
+# The ID of an agent being saved: reserved IDs are refused only on write.
+WritableAgentId = Annotated[AgentId, AfterValidator(_not_reserved)]
 MatrixId = Annotated[
     str, StringConstraints(pattern=r"^@[^\s:]+:[^\s/]+$", max_length=255)
 ]
@@ -69,6 +91,16 @@ class RoomAgentSummary(BaseModel):
     matrixUserId: MatrixId
     name: str
     provider: ProviderId
+
+
+class AgentDirectoryEntry(BaseModel):
+    id: AgentId
+    name: str
+    matrixUserId: MatrixId
+    description: str
+    provider: ProviderId
+    model: str
+    roomIds: list[RoomId]
 
 
 class Invocation(BaseModel):

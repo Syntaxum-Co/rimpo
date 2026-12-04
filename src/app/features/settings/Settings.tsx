@@ -117,8 +117,7 @@ export function Settings({ initialPage, requestClose }: SettingsProps) {
   });
   const menuItems = useSettingsMenuItems();
   const { agentManager } = useClientConfig();
-  const gatewayHomeserver = agentManager?.homeserverUrl;
-  const showAgentManager = gatewayHomeserver && agentManagerAvailable(mx, gatewayHomeserver);
+  const showAgentManager = agentManager && agentManagerAvailable(mx, agentManager);
   const items = showAgentManager
     ? [...menuItems, { page: SettingsPages.AgentsPage, name: 'Agents', icon: Icons.Code }]
     : menuItems;
@@ -239,7 +238,7 @@ export function Settings({ initialPage, requestClose }: SettingsProps) {
         <DeveloperTools requestClose={handlePageRequestClose} />
       )}
       {activePage === SettingsPages.AgentsPage && showAgentManager && (
-        <AgentManager homeserverUrl={gatewayHomeserver} requestClose={handlePageRequestClose} />
+        <AgentManager gateway={agentManager} requestClose={handlePageRequestClose} />
       )}
       {activePage === SettingsPages.AboutPage && <About requestClose={handlePageRequestClose} />}
     </PageRoot>

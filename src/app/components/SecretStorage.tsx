@@ -1,5 +1,6 @@
 import React, { FormEventHandler, useCallback } from 'react';
 import { Box, Text, Button, Spinner, color } from 'folds';
+import { MatrixClient } from 'matrix-js-sdk';
 import { decodeRecoveryKey, deriveRecoveryKeyFromPassphrase } from 'matrix-js-sdk/lib/crypto-api';
 import { PasswordInput } from './password-input';
 import {
@@ -113,6 +114,23 @@ export function SecretStorageRecoveryPassphrase({
   );
 }
 
+/** Decodes a typed recovery key; throws unless it opens the given secret storage key. */
+export const decodeAndCheckRecoveryKey = async (
+  mx: MatrixClient,
+  keyContent: SecretStorageKeyContent,
+  recoveryKey: string
+): Promise<Uint8Array> => {
+  const decodedRecoveryKey = decodeRecoveryKey(recoveryKey);
+
+  const match = await mx.secretStorage.checkKey(decodedRecoveryKey, keyContent as any);
+
+  if (!match) {
+    throw new Error('Invalid recovery key.');
+  }
+
+  return decodedRecoveryKey;
+};
+
 type SecretStorageRecoveryKeyProps = {
   processing?: boolean;
   keyContent: SecretStorageKeyContent;
@@ -128,17 +146,7 @@ export function SecretStorageRecoveryKey({
 
   const [driveKeyState, submitRecoveryKey] = useAsyncCallback<Uint8Array, Error, [string]>(
     useCallback(
-      async (recoveryKey) => {
-        const decodedRecoveryKey = decodeRecoveryKey(recoveryKey);
-
-        const match = await mx.secretStorage.checkKey(decodedRecoveryKey, keyContent as any);
-
-        if (!match) {
-          throw new Error('Invalid recovery key.');
-        }
-
-        return decodedRecoveryKey;
-      },
+      (recoveryKey) => decodeAndCheckRecoveryKey(mx, keyContent, recoveryKey),
       [mx, keyContent]
     )
   );

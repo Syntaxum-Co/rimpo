@@ -26,10 +26,20 @@ import {
   _JOIN_PATH,
   _LOBBY_PATH,
   _NOTIFICATIONS_PATH,
+  _ROOM_INFO_PATH,
+  _ROOM_THREAD_PATH,
   _ROOM_PATH,
   _SEARCH_PATH,
   _SERVER_PATH,
   CREATE_PATH,
+  AGENTS_PATH,
+  AGENTS_MANAGE_PATH,
+  AGENTS_MANAGE_NEW_PATH,
+  AGENTS_MANAGE_AGENT_PATH,
+  AGENT_PATH,
+  SETTINGS_PATH,
+  SETTINGS_SECTION_PATH,
+  VERIFY_DEVICE_PATH,
 } from './paths';
 import {
   getAppPathFromHref,
@@ -54,7 +64,6 @@ import { Spaces } from './client/space/Spaces';
 import { SidebarNav } from './client/SidebarNav';
 import { PageRoot } from '../components/page';
 import { ScreenSize } from '../hooks/useScreenSize';
-import { MobileConversations } from './client/home/MobileConversations';
 import { MobileFriendlyPageNav, MobileFriendlyClientNav } from './MobileFriendly';
 import { ClientInitStorageAtom } from './client/ClientInitStorageAtom';
 import { ClientNonUIFeatures } from './client/ClientNonUIFeatures';
@@ -73,6 +82,18 @@ import { SearchModalRenderer } from '../features/search';
 import { getFallbackSession } from '../state/sessions';
 import { CallStatusRenderer } from './CallStatusRenderer';
 import { CallEmbedProvider } from '../components/CallEmbedProvider';
+import { AgentsTab } from './client/phone/agents/AgentsTab';
+import { AgentDetail } from './client/phone/agents/AgentDetail';
+import { ManageAgents } from './client/phone/agents/manage/ManageAgents';
+import { AgentEditor } from './client/phone/agents/manage/AgentEditor';
+import { Conversations } from './client/phone/conversations/Conversations';
+import { PhoneSettings } from './client/phone/settings/PhoneSettings';
+import { ProtectDevice } from './client/phone/verify/ProtectDevice';
+import { PhoneRoom } from './client/phone/room/PhoneRoom';
+import { RoomInfo } from './client/phone/room/RoomInfo';
+import { PhoneThread } from './client/phone/room/PhoneThread';
+import { Activity, ActivityRedirect } from './client/phone/activity/Activity';
+import { PhoneSearch } from './client/phone/search/PhoneSearch';
 
 export const createRouter = (clientConfig: ClientConfig, screenSize: ScreenSize) => {
   const { hashRouter } = clientConfig;
@@ -167,7 +188,7 @@ export const createRouter = (clientConfig: ClientConfig, screenSize: ScreenSize)
             <PageRoot
               nav={
                 <MobileFriendlyPageNav path={HOME_PATH}>
-                  {mobile ? <MobileConversations /> : <Home />}
+                  {mobile ? <Conversations /> : <Home />}
                 </MobileFriendlyPageNav>
               }
             >
@@ -178,13 +199,31 @@ export const createRouter = (clientConfig: ClientConfig, screenSize: ScreenSize)
           {mobile ? null : <Route index element={<WelcomePage />} />}
           <Route path={_CREATE_PATH} element={<HomeCreateRoom />} />
           <Route path={_JOIN_PATH} element={<p>join</p>} />
-          <Route path={_SEARCH_PATH} element={<HomeSearch />} />
+          <Route path={_SEARCH_PATH} element={mobile ? <PhoneSearch /> : <HomeSearch />} />
+          {mobile && (
+            <Route
+              path={_ROOM_INFO_PATH}
+              element={
+                <HomeRouteRoomProvider>
+                  <RoomInfo />
+                </HomeRouteRoomProvider>
+              }
+            />
+          )}
+          {mobile && (
+            <Route
+              path={_ROOM_THREAD_PATH}
+              element={
+                <HomeRouteRoomProvider>
+                  <PhoneThread />
+                </HomeRouteRoomProvider>
+              }
+            />
+          )}
           <Route
             path={_ROOM_PATH}
             element={
-              <HomeRouteRoomProvider>
-                <Room />
-              </HomeRouteRoomProvider>
+              <HomeRouteRoomProvider>{mobile ? <PhoneRoom /> : <Room />}</HomeRouteRoomProvider>
             }
           />
         </Route>
@@ -194,7 +233,7 @@ export const createRouter = (clientConfig: ClientConfig, screenSize: ScreenSize)
             <PageRoot
               nav={
                 <MobileFriendlyPageNav path={DIRECT_PATH}>
-                  <Direct />
+                  {mobile ? <Conversations /> : <Direct />}
                 </MobileFriendlyPageNav>
               }
             >
@@ -204,12 +243,30 @@ export const createRouter = (clientConfig: ClientConfig, screenSize: ScreenSize)
         >
           {mobile ? null : <Route index element={<WelcomePage />} />}
           <Route path={_CREATE_PATH} element={<DirectCreate />} />
+          {mobile && (
+            <Route
+              path={_ROOM_INFO_PATH}
+              element={
+                <DirectRouteRoomProvider>
+                  <RoomInfo />
+                </DirectRouteRoomProvider>
+              }
+            />
+          )}
+          {mobile && (
+            <Route
+              path={_ROOM_THREAD_PATH}
+              element={
+                <DirectRouteRoomProvider>
+                  <PhoneThread />
+                </DirectRouteRoomProvider>
+              }
+            />
+          )}
           <Route
             path={_ROOM_PATH}
             element={
-              <DirectRouteRoomProvider>
-                <Room />
-              </DirectRouteRoomProvider>
+              <DirectRouteRoomProvider>{mobile ? <PhoneRoom /> : <Room />}</DirectRouteRoomProvider>
             }
           />
         </Route>
@@ -221,7 +278,7 @@ export const createRouter = (clientConfig: ClientConfig, screenSize: ScreenSize)
               <PageRoot
                 nav={
                   <MobileFriendlyPageNav path={SPACE_PATH}>
-                    <Space />
+                    {mobile ? <Conversations /> : <Space />}
                   </MobileFriendlyPageNav>
                 }
               >
@@ -244,13 +301,31 @@ export const createRouter = (clientConfig: ClientConfig, screenSize: ScreenSize)
             />
           )}
           <Route path={_LOBBY_PATH} element={<Lobby />} />
-          <Route path={_SEARCH_PATH} element={<SpaceSearch />} />
+          <Route path={_SEARCH_PATH} element={mobile ? <PhoneSearch /> : <SpaceSearch />} />
+          {mobile && (
+            <Route
+              path={_ROOM_INFO_PATH}
+              element={
+                <SpaceRouteRoomProvider>
+                  <RoomInfo />
+                </SpaceRouteRoomProvider>
+              }
+            />
+          )}
+          {mobile && (
+            <Route
+              path={_ROOM_THREAD_PATH}
+              element={
+                <SpaceRouteRoomProvider>
+                  <PhoneThread />
+                </SpaceRouteRoomProvider>
+              }
+            />
+          )}
           <Route
             path={_ROOM_PATH}
             element={
-              <SpaceRouteRoomProvider>
-                <Room />
-              </SpaceRouteRoomProvider>
+              <SpaceRouteRoomProvider>{mobile ? <PhoneRoom /> : <Room />}</SpaceRouteRoomProvider>
             }
           />
         </Route>
@@ -279,30 +354,44 @@ export const createRouter = (clientConfig: ClientConfig, screenSize: ScreenSize)
           <Route path={_SERVER_PATH} element={<PublicRooms />} />
         </Route>
         <Route path={CREATE_PATH} element={<Create />} />
-        <Route
-          path={INBOX_PATH}
-          element={
-            <PageRoot
-              nav={
-                <MobileFriendlyPageNav path={INBOX_PATH}>
-                  <Inbox />
-                </MobileFriendlyPageNav>
-              }
-            >
-              <Outlet />
-            </PageRoot>
-          }
-        >
-          {mobile ? null : (
+        {mobile ? (
+          <Route path={INBOX_PATH}>
+            <Route index element={<Activity />} />
+            <Route path={_NOTIFICATIONS_PATH} element={<ActivityRedirect filter="mentions" />} />
+            <Route path={_INVITES_PATH} element={<ActivityRedirect filter="invites" />} />
+          </Route>
+        ) : (
+          <Route
+            path={INBOX_PATH}
+            element={
+              <PageRoot
+                nav={
+                  <MobileFriendlyPageNav path={INBOX_PATH}>
+                    <Inbox />
+                  </MobileFriendlyPageNav>
+                }
+              >
+                <Outlet />
+              </PageRoot>
+            }
+          >
             <Route
               index
               loader={() => redirect(getInboxNotificationsPath())}
               element={<WelcomePage />}
             />
-          )}
-          <Route path={_NOTIFICATIONS_PATH} element={<Notifications />} />
-          <Route path={_INVITES_PATH} element={<Invites />} />
-        </Route>
+            <Route path={_NOTIFICATIONS_PATH} element={<Notifications />} />
+            <Route path={_INVITES_PATH} element={<Invites />} />
+          </Route>
+        )}
+        {mobile && <Route path={AGENTS_PATH} element={<AgentsTab />} />}
+        {mobile && <Route path={AGENTS_MANAGE_PATH} element={<ManageAgents />} />}
+        {mobile && <Route path={AGENTS_MANAGE_NEW_PATH} element={<AgentEditor />} />}
+        {mobile && <Route path={AGENTS_MANAGE_AGENT_PATH} element={<AgentEditor />} />}
+        {mobile && <Route path={AGENT_PATH} element={<AgentDetail />} />}
+        {mobile && <Route path={SETTINGS_PATH} element={<PhoneSettings />} />}
+        {mobile && <Route path={SETTINGS_SECTION_PATH} element={<PhoneSettings />} />}
+        {mobile && <Route path={VERIFY_DEVICE_PATH} element={<ProtectDevice />} />}
       </Route>
       <Route path="/*" element={<p>Page not found</p>} />
     </Route>

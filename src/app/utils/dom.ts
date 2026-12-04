@@ -56,13 +56,16 @@ export const getFilesFromFileList = (fileList: FileList): File[] => {
 
 export const selectFile = <M extends boolean | undefined = undefined>(
   accept: string,
-  multiple?: M
+  multiple?: M,
+  /** Asks phones to open the camera instead of the file chooser. */
+  capture?: 'user' | 'environment'
 ): Promise<FilesOrFile<M> | undefined> =>
   new Promise((resolve) => {
     const input = document.createElement('input');
     input.type = 'file';
     if (accept) input.accept = accept;
     if (multiple) input.multiple = true;
+    if (capture) input.setAttribute('capture', capture);
 
     const changeHandler = () => {
       const fileList = input.files;

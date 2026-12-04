@@ -7,20 +7,29 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
+import android.view.HapticFeedbackConstants
 import android.webkit.WebView
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.app.NotificationCompat
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.webkit.JavaScriptReplyProxy
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
+import org.json.JSONException
+import org.json.JSONObject
 
 class MainActivity : TauriActivity() {
     private val origin = "https://tauri.localhost"
     private val channelId = "matrix_messages"
+    private val navColorPattern = Regex("^#[0-9A-Fa-f]{6}$")
     private var permissionReply: JavaScriptReplyProxy? = null
+    private var insetsScript: String? = null
     private val notificationPermission = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) {
@@ -32,6 +41,8 @@ class MainActivity : TauriActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+        // The phone top bar is petrol in both themes, so status bar icons stay light.
+        WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightStatusBars = false
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             getSystemService(NotificationManager::class.java).createNotificationChannel(
                 NotificationChannel(channelId, "Matrix activity", NotificationManager.IMPORTANCE_LOW)
@@ -41,6 +52,13 @@ class MainActivity : TauriActivity() {
 
     override fun onWebViewCreate(webView: WebView) {
         super.onWebViewCreate(webView)
+        webView.settings.setSupportZoom(false)
+        webView.settings.builtInZoomControls = false
+        webView.settings.displayZoomControls = false
+        ViewCompat.setOnApplyWindowInsetsListener(webView) { view, insets ->
+            publishInsets(webView, insets)
+            ViewCompat.onApplyWindowInsets(view, insets)
+        }
         if (!WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) return
 
         // Expose the bridge only to the bundled main document. No remote frame can call it.
@@ -58,6 +76,77 @@ class MainActivity : TauriActivity() {
                 }
             }
         }
+
+        WebViewCompat.addWebMessageListener(webView, "rimpoAndroidUi", setOf(origin)) {
+            _, message, source, mainFrame, _ ->
+            if (mainFrame && source.toString().trimEnd('/') == origin) {
+                handleUiMessage(webView, message.data)
+            }
+        }
+    }
+
+    private fun handleUiMessage(webView: WebView, data: String?) {
+        val json = try {
+            JSONObject(data ?: return)
+        } catch (e: JSONException) {
+            return
+        }
+        when (json.optString("type")) {
+            "bars" -> {
+                val navColor = json.optString("navColor")
+                if (!navColorPattern.matches(navColor)) return
+                applySystemBars(Color.parseColor(navColor), json.optBoolean("navLightIcons"))
+                // The page sends its bars once it has loaded; give it the current insets too.
+                insetsScript?.let { webView.evaluateJavascript(it, null) }
+            }
+            "haptic" -> when (json.optString("kind")) {
+                "tick" -> performHaptic(webView, HapticFeedbackConstants.CLOCK_TICK)
+                "confirm" -> performHaptic(
+                    webView,
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                        HapticFeedbackConstants.CONFIRM
+                    } else {
+                        HapticFeedbackConstants.VIRTUAL_KEY
+                    }
+                )
+                else -> Unit
+            }
+            else -> Unit
+        }
+    }
+
+    private fun applySystemBars(navColor: Int, navLightIcons: Boolean) {
+        val controller = WindowCompat.getInsetsController(window, window.decorView)
+        controller.isAppearanceLightStatusBars = false
+        // Android's "light appearance" means dark icons, so light icons need it off.
+        controller.isAppearanceLightNavigationBars = !navLightIcons
+        // From API 35 the navigation bar is always transparent and the page paints behind it.
+        if (Build.VERSION.SDK_INT < 35) applyNavigationBarColor(navColor)
+    }
+
+    @Suppress("DEPRECATION")
+    private fun applyNavigationBarColor(color: Int) {
+        window.navigationBarColor = color
+    }
+
+    private fun performHaptic(webView: WebView, feedback: Int) {
+        if (!webView.performHapticFeedback(feedback)) {
+            webView.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
+        }
+    }
+
+    private fun publishInsets(webView: WebView, insets: WindowInsetsCompat) {
+        val density = resources.displayMetrics.density
+        val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+        val ime = insets.getInsets(WindowInsetsCompat.Type.ime())
+        // Float.toString is locale independent, so decimals always use a dot.
+        val script = "(function(s){" +
+            "s.setProperty('--rimpo-inset-top','${bars.top / density}px');" +
+            "s.setProperty('--rimpo-inset-bottom','${bars.bottom / density}px');" +
+            "s.setProperty('--rimpo-inset-ime','${ime.bottom / density}px');" +
+            "})(document.documentElement.style)"
+        insetsScript = script
+        webView.evaluateJavascript(script, null)
     }
 
     private fun permissionState(): String {

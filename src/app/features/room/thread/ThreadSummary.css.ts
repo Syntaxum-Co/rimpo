@@ -1,4 +1,4 @@
-import { style } from '@vanilla-extract/css';
+import { globalStyle, style } from '@vanilla-extract/css';
 import { color, config, toRem } from 'folds';
 import { rimpoAccent } from '../../../../colors.css';
 
@@ -46,4 +46,67 @@ export const ThreadUnreadDot = style({
   borderRadius: '50%',
   flexShrink: 0,
   backgroundColor: rimpoAccent.Main,
+});
+
+/* Phones: one line under the root, with a 48 dp touch target around it. */
+
+export const PhoneThreadSummary = style({
+  display: 'inline-flex',
+  alignItems: 'center',
+  alignSelf: 'flex-start',
+  gap: toRem(8),
+  maxWidth: '100%',
+  minHeight: toRem(48),
+  // The target reaches past the line it draws, so the row keeps its rhythm.
+  margin: `${toRem(-8)} 0 ${toRem(-10)} ${toRem(-8)}`,
+  padding: `0 ${toRem(8)}`,
+  border: 'none',
+  borderRadius: toRem(12),
+  background: 'none',
+  color: color.Primary.Main,
+  font: 'inherit',
+  cursor: 'default',
+  WebkitTapHighlightColor: 'transparent',
+  selectors: {
+    '&:active': { backgroundColor: color.SurfaceVariant.ContainerHover },
+    '&:focus-visible': {
+      outline: `${toRem(2)} solid ${color.Other.FocusRing}`,
+      outlineOffset: toRem(-2),
+    },
+  },
+});
+
+export const PhoneThreadFaces = style({
+  display: 'flex',
+  flexShrink: 0,
+});
+
+export const PhoneThreadFace = style({
+  position: 'relative',
+  display: 'flex',
+  width: toRem(20),
+  height: toRem(20),
+  borderRadius: toRem(6),
+  overflow: 'hidden',
+  // A ring in the room screen's color separates the stacked faces.
+  boxShadow: `0 0 0 ${toRem(2)} ${color.Surface.Container}`,
+  selectors: {
+    '& + &': {
+      marginLeft: toRem(-4),
+    },
+  },
+});
+
+globalStyle(`${PhoneThreadFace} > *`, {
+  width: '100%',
+  height: '100%',
+  borderRadius: 'inherit',
+});
+
+export const PhoneThreadCount = style({
+  fontSize: toRem(13),
+  lineHeight: toRem(18),
+  fontWeight: 600,
+  fontVariantNumeric: 'tabular-nums',
+  whiteSpace: 'nowrap',
 });

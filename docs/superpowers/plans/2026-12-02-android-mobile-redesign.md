@@ -275,7 +275,7 @@ The spec's `GET /v1/workspace/agents` collides with the existing workspace-admin
 **Files:**
 
 - Create: `src/app/pages/client/phone/agents/AgentsTab.tsx`, `AgentDetail.tsx`, `useAgentDirectory.ts`, `useRecentAgentActivity.ts`, `agents.css.ts`
-- Modify: `src/app/pages/Router.tsx` (`/agents/`, `/agents/:agentId/`), Agent Manager page reachable full-screen on phone (`/agents/manage/`) using the existing `AgentManager` component
+- Modify: `src/app/pages/Router.tsx` (`/agents/`, `/agents/:agentId/`), Agent Manager page reachable full-screen on phone (`/agents-manage/`) using the existing `AgentManager` component
 
 **Interfaces:**
 
@@ -305,7 +305,7 @@ The spec's `GET /v1/workspace/agents` collides with the existing workspace-admin
 - Create: `src/app/pages/client/phone/settings/PhoneSettings.tsx`, `SettingsList.tsx`, `DevicesSecurity.tsx`, `settings.css.ts`
 - Modify: `src/app/pages/paths.ts` (`SETTINGS_PATH = '/settings/'`, sub-routes `/settings/:section/`), `src/app/features/settings/Settings.tsx` (export section bodies so phone screens can render them without the desktop modal)
 
-**Interfaces:** Header (avatar, display name, muted Matrix ID); rows with leading Lucide icon, title, summary, chevron: Account (`User`), Notifications (`Bell`), Appearance (`Palette`: System / Light / Dark), Devices & security (`ShieldCheck`), Agents (admins, `Sparkles` → `/agents/manage/`), About (`Info`, version + licenses), Sign out (`LogOut`, destructive, confirm sheet). Each section is a pushed screen with `TopAppBar onBack`. `DevicesSecurity` per spec §8: one row for this device ("Verified" with check, or "Not verified" + "Verify" → `/verify/`), other sessions list, recovery/backup rows; warnings colored text/icon only, no filled red blocks.
+**Interfaces:** Header (avatar, display name, muted Matrix ID); rows with leading Lucide icon, title, summary, chevron: Account (`User`), Notifications (`Bell`), Appearance (`Palette`: System / Light / Dark), Devices & security (`ShieldCheck`), Agents (admins, `Sparkles` → `/agents-manage/`), About (`Info`, version + licenses), Sign out (`LogOut`, destructive, confirm sheet). Each section is a pushed screen with `TopAppBar onBack`. `DevicesSecurity` per spec §8: one row for this device ("Verified" with check, or "Not verified" + "Verify" → `/verify/`), other sessions list, recovery/backup rows; warnings colored text/icon only, no filled red blocks.
 
 - [ ] **Step 1: Scenario** `settings_flow`: avatar → `/settings/` shows the seven rows (Agents hidden for non-admin); Devices & security shows "Not verified" and a "Verify" button for the skipped session; no element with the old "Verify Manually" red tile; back twice returns to `/home/`.
 - [ ] **Step 2–4:** fail → implement → pass. **Step 5: Commit** `feat: phone settings and device security`.
@@ -338,3 +338,169 @@ The spec's `GET /v1/workspace/agents` collides with the existing workspace-admin
 - [ ] **Step 3: Desktop/tablet check:** screenshots at 1440 × 900 and 1000 × 800 match `main` (same layout; colors already changed on `main`).
 - [ ] **Step 4: On-device checklist** on a physical phone and emulators (Android 10 and 14, gesture and 3-button navigation, light and dark): status/nav bar colors per screen, insets, keyboard with incoming messages, back through sheets/screens/app exit, haptics on long-press and send, no pinch zoom, no text selection on chrome, Agents tab against a real Gateway with `gatewayUrl`. Record results in the checklist file; fix failures before merging.
 - [ ] **Step 5: Commit** `refactor: replace the old mobile adaptations with the phone UI`, push the branch, open a PR to `main`, wait for CI, then merge (merge only with the user's go-ahead).
+
+## Visual v2, every screen native, and APK (added 2026-12-03)
+
+Spec: "Visual v2 and app feel" in the design spec. Mockup: `docs/design/mockups/android-v2.html`.
+
+**Execution order from here:** 17 → 18 → 19 → 12 → 13 → 14 → 15 → 20 → 21 → 16.
+
+**Constraints added for Tasks 12–21:**
+
+- Build on the v2 chrome and main's tokens. Old values in Global Constraints (graphite dark content, full-width bottom nav, outlined chips) are replaced by the v2 section of the spec.
+- All new phone copy goes through `t()`, with entries in `public/locales/en.json` and `public/locales/pt-BR.json`.
+- Coral is only for attention: mentions and the new-activity dot.
+
+### Task 17: Visual v2 foundation and phone i18n
+
+**Files:**
+
+- Modify:
+  - `src/app/pages/client/phone/chrome/*`:
+    - `BottomNav` becomes a floating pill;
+    - `Fab` sits beside it, 64 dp, radius 22;
+    - `TopAppBar` gets a `large` variant with the workspace subtitle and the search pill;
+    - `chrome.css.ts` gets the new tokens.
+  - `PhoneShell.tsx` (status bar gradient in dark, nav fade, nav and FAB placement).
+  - `conversations/*` (header, chips, rows, avatar tags, muted icon, section labels).
+  - `verify/*` and `room/*`: styles only, moved onto main's tokens.
+  - `public/locales/en.json` and `public/locales/pt-BR.json`.
+- Create: `src/app/pages/client/phone/chrome/LargeHeader.tsx`, `SearchPill.tsx`.
+
+**Interfaces:** `LargeHeader({ title, subtitle?, onSubtitle?, leading?, trailing?, search?: { placeholder, onOpen } })`. `BottomNav` keeps its tab API. `Fab` takes `{ icon, label, onClick }` and is placed by `PhoneShell`.
+
+- [ ] **Step 1: Scenario** `visual_v2`, at phone width in both light and dark. It checks the following:
+  - the nav is a pill: border-radius ≥ 28 and its width is less than the viewport minus 32;
+  - the FAB is a separate element to its right;
+  - the large title is 26 px;
+  - the search pill opens `/search/`;
+  - the selected chip's background differs from the others;
+  - no `Unread` badge is coral when there are no mentions;
+  - with the browser locale `pt-BR`, the tab labels come from `pt-BR.json`.
+
+  Add a Vitest test checking that every key used under `src/app/pages/client/phone` and `src/app/pages/auth/phone` exists in both locale files.
+- [ ] **Step 2–4:** fail → implement → pass. Existing scenarios still pass: update selectors only, without weakening assertions. Take screenshots and compare them with the mockup.
+- [ ] **Step 5: Commit** `feat: phone visual v2 and translations`.
+
+### Task 18: Phone sign-in v2 on main's flow
+
+**Files:**
+
+- Modify: `src/app/pages/auth/phone/PhoneAuthLayout.tsx`, `phoneAuth.css.ts`, and `AuthLayout.tsx` (phone branch only).
+- Reuse: `serverResolve.ts`, `ServerStep`, `ChooseStep`, `StepTransition`, `AuthFormHeader`, `authTheme`, and main's animated grid background.
+
+**Interfaces:** per spec v2 "Sign in". The status bar and nav bar are petrol or dark. The form sheet follows `--rimpo-inset-ime`.
+
+- [ ] **Step 1: Scenario** `sign_in_screen` (updated). It checks:
+  - a dark background in both app themes;
+  - the grid layer is present;
+  - the form container is anchored to the bottom with a top radius of 28;
+  - the "Company server" field and "Continue";
+  - the step slide to sign-in;
+  - "Login" is still the submit name for `matrix_smoke.py`;
+  - there is no footer.
+- [ ] **Step 2–4:** fail → implement → pass, plus `matrix_smoke.py`. **Step 5: Commit** `feat: phone sign-in on the new auth flow`.
+
+### Task 19: Room v2 and phone threads
+
+**Files:**
+
+- Create: `src/app/pages/client/phone/room/PhoneThread.tsx` and `EmojiSheet.tsx`.
+- Modify:
+  - `room/*` and `RoomTimeline.tsx`, phone branch only: day chips, coral mentions, agent card.
+  - Main's `features/room/thread/ThreadSummary.tsx`: add a phone variant with stacked avatars and "N replies", opening the thread route.
+  - `RoomInput.tsx`, phone branch: the emoji board opens in `EmojiSheet`.
+  - `paths.ts` and `Router.tsx`: the phone thread route.
+
+**Interfaces:**
+
+- `PhoneThread` reuses main's thread timeline and thread composer logic.
+- Back from a thread returns to the room.
+- On phone the desktop `ThreadPanel` never mounts.
+
+- [ ] **Step 1: Scenario** `thread_flow`:
+  - user 2 replies in a thread to a message in `release`;
+  - the room shows "1 reply" under the root, and no reply row appears in the room timeline;
+  - tapping it opens the thread screen with the reply;
+  - send a reply from the phone;
+  - back returns to the room, and back again returns to `/home/`.
+
+  `room_flow` additionally checks that the emoji board is a sheet, closed by back.
+- [ ] **Step 2–4:** fail → implement → pass. **Step 5: Commit** `feat: phone threads and room visual v2`.
+
+### Task 20: Every screen native
+
+**Files:**
+
+- Create:
+  - `src/app/pages/client/phone/create/CreateRoom.tsx` and `NewMessage.tsx`;
+  - `src/app/pages/client/phone/spaces/JoinCreateSpace.tsx` and `SpaceLobby.tsx`;
+  - `src/app/pages/client/phone/profile/UserProfileSheet.tsx`;
+  - `src/app/pages/client/phone/room/RoomSettings.tsx`, `InviteSheet.tsx` and `PinnedSheet.tsx` (a replacement for the Cinny `RoomPinMenu` wrapper).
+- Create: `docs/superpowers/plans/2026-12-02-android-screen-audit.md`, listing every route and dialog reachable on phone with its phone version.
+- Reuse Cinny's logic for create, invite, join, room settings and profile. Only the presentation is new.
+
+**Interfaces:**
+
+- Each screen is a pushed `PhoneScreen` with `TopAppBar onBack`, or a `BottomSheet`.
+- No phone path renders `Modal`, `Overlay` or `PopOut` desktop chrome.
+- The `phone_smoke` helper `assert_no_desktop_chrome(page)` fails if it finds a centered folds `Modal` or Dialog, or a hover-only menu.
+
+- [ ] **Step 1: Scenario** `native_screens` walks every entry point:
+  - the New sheet: New message, New room, Join room, Join or create a space;
+  - a user tap in the room;
+  - Room info → Settings, Invite, Pinned;
+  - the space lobby.
+
+  It runs `assert_no_desktop_chrome` on each, and checks that back returns to where it came from.
+- [ ] **Step 2–4:** fail → implement → pass, then fill in the audit file. **Step 5: Commit** `feat: native phone screens for create, invite, spaces and room settings`.
+
+### Task 21: App feel and APK optimization
+
+**Files:**
+
+- Modify:
+  - `src-tauri/android-overlay/MainActivity.kt`: SplashScreen API, keep the splash on screen until the first frame, and set the WebView background color.
+  - `scripts/configure-android.py` (or the equivalent):
+    - `core-splashscreen` dependency and theme;
+    - release `minifyEnabled true` and `shrinkResources true`, with ProGuard keep rules for Tauri, wry and the JS bridge classes;
+    - ABI splits with a universal APK.
+  - `.github/workflows/foundation.yml`: android job builds the release per-ABI APKs and the AAB. Release assets keep stable names: `rimpo-android-arm64.apk`, `rimpo-android-universal.apk` and `rimpo-android.aab`. Keep the debug APK only if it's still needed, and update the asset count check.
+  - `README.md` download table.
+  - `src/index.css`, `.phone-ui` rules:
+    - tap highlight, selection, overscroll, `touch-action` and `(hover: none)` resets;
+    - `:focus-visible` only.
+  - `src/app/pages/client/phone/chrome/*`: push transition with parallax and reduced-motion handling.
+  - `vite.config.*` / lazy imports: desktop-only heavy modules.
+- Create: the `phone_smoke` scenario `app_feel` and a bundle check script.
+
+- [ ] **Step 1: Tests.**
+  - Scenario `app_feel`:
+    - `-webkit-tap-highlight-color` is transparent on `.phone-ui`;
+    - `user-select` is `none` on chrome and `text` on message bodies;
+    - `overscroll-behavior` is `none` on the list scroller;
+    - no `:hover` background is applied after a tap;
+    - the push animation is about 250 ms and disabled under reduced motion.
+  - Script `scripts/check-phone-bundle.mjs`: after `npm run build`, the entry chunk plus the chunks loaded for `/home/` on phone stay under a budget recorded in the script. The first run records the current size; the target is at least 20% smaller than before this task.
+- [ ] **Step 2–4:** fail → implement → pass. CI verifies the release APK build. **Step 5: Commit** `feat: native splash, app feel and optimized Android release`.
+
+### Task 16 additions
+
+Step 4's device checklist adds these checks:
+- splash and no white flash, measured on a cold start;
+- first paint time on a warm start;
+- APK sizes per ABI;
+- every row of the screen audit;
+- pill nav and FAB placement with gesture and 3-button navigation;
+- thread screen;
+- the emoji sheet with the keyboard;
+- pt-BR on a device set to Portuguese.
+
+## Extras queue (added 2026-12-04, not scheduled)
+
+These Telegram-inspired features were requested as extras for after the main plan. Each one needs a short spec section and mockup approval before it gets a full task. None blocks Task 16.
+
+- **Extra A: Saved messages.** A private self-room, pinned at the top of Chats and created on first use. "Save" is added to the message actions sheet, and forwarding to Saved works. It also serves as a place to ask an agent something privately.
+- **Extra B: Swipe to reply and double tap to react.** In room and thread timelines, swipe a message right to reply (with a haptic tick at the threshold) and double tap to add the default quick reaction. Both coexist with long-press and vertical scrolling.
+- **Extra C: Scheduled and silent send.** Long-pressing Send opens a sheet with "Send without sound" (`m.mentions` empty plus a no-notify push hint where supported) and "Schedule message", with a date and time picker. The Gateway stores and sends scheduled messages; server-side authorization is required.
+- **Extra D: Full-screen media viewer.** Images and videos open full screen with pinch zoom, swipe to dismiss, and swipe between the room's media. PDFs open in an in-app viewer. Room info "Files" becomes a paginated media and files gallery fetched from the server.

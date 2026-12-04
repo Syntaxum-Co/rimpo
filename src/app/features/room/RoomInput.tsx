@@ -1,5 +1,7 @@
 import React, {
+  ComponentType,
   KeyboardEventHandler,
+  ReactNode,
   RefObject,
   forwardRef,
   useCallback,
@@ -121,6 +123,25 @@ import { usePowerLevelTags } from '../../hooks/usePowerLevelTags';
 import { useComposingCheck } from '../../hooks/useComposingCheck';
 import { useRoomName } from '../../hooks/useRoomMeta';
 import { RoomAgentControl } from '../agents/RoomAgentControl';
+import { haptic } from '../../plugins/android/ui';
+import * as css from './RoomInput.css';
+
+/** Opens the system file chooser, or the camera when `capture` is set. */
+export type PickFiles = (accept: string, capture?: 'user' | 'environment') => void;
+
+/** The phone composer: placeholder, attach sheet, and a send button only while there is text. */
+export type PhoneComposerOptions = {
+  placeholder: string;
+  /** Translated names of the field's buttons, and the thread's "also send" choice. */
+  labels: { emoji: string; attach: string; send: string; alsoSendToRoom?: string };
+  /** Opens the attach choices; each choice calls `pick`. */
+  onAttach: (pick: PickFiles) => void;
+  /** Holds the emoji board in a bottom sheet; system back closes it. */
+  EmojiSheet: ComponentType<{ open: boolean; onClose: () => void; children: ReactNode }>;
+};
+
+// Five lines of 15 sp text plus the field padding.
+const PHONE_EDITOR_MAX_HEIGHT = '9.5rem';
 
 interface RoomInputProps {
   editor: Editor;
@@ -129,9 +150,11 @@ interface RoomInputProps {
   room: Room;
   /** Sends into this thread instead of the room's main timeline. */
   threadRootId?: string;
+  /** Phones only: the phone composer layout. */
+  phone?: PhoneComposerOptions;
 }
 export const RoomInput = forwardRef<HTMLDivElement, RoomInputProps>(
-  ({ editor, fileDropContainerRef, roomId, room, threadRootId }, ref) => {
+  ({ editor, fileDropContainerRef, roomId, room, threadRootId, phone }, ref) => {
     const mx = useMatrixClient();
     const draftKey = getComposerDraftKey(roomId, threadRootId);
     const [alsoSendToRoom, setAlsoSendToRoom] = useState(false);
@@ -241,6 +264,10 @@ export const RoomInput = forwardRef<HTMLDivElement, RoomInputProps>(
     const handlePaste = useFilePasteHandler(handleFiles);
     const dropZoneVisible = useFileDropZone(fileDropContainerRef, handleFiles);
     const [hideStickerBtn, setHideStickerBtn] = useState(document.body.clientWidth < 500);
+    const [hasText, setHasText] = useState(false);
+    const [phoneEmoji, setPhoneEmoji] = useState(false);
+    const closePhoneEmoji = useCallback(() => setPhoneEmoji(false), []);
+    const handleChange = useCallback(() => setHasText(!isEmptyEditor(editor)), [editor]);
 
     const isComposing = useComposingCheck();
 
@@ -412,6 +439,7 @@ export const RoomInput = forwardRef<HTMLDivElement, RoomInputProps>(
           'm.relates_to': { 'm.in_reply_to': { event_id: threadRootId } },
         } as any);
       }
+      if (phone) haptic('confirm');
       resetEditor(editor);
       resetEditorHistory(editor);
       setReplyDraft(undefined);
@@ -428,6 +456,7 @@ export const RoomInput = forwardRef<HTMLDivElement, RoomInputProps>(
       threadRootId,
       alsoSendToRoom,
       getThreadRelation,
+      phone,
     ]);
 
     const handleKeyDown: KeyboardEventHandler = useCallback(
@@ -500,7 +529,11 @@ export const RoomInput = forwardRef<HTMLDivElement, RoomInputProps>(
     };
 
     return (
-      <div ref={ref}>
+      <div
+        ref={ref}
+        className={phone ? css.PhoneComposer : undefined}
+        data-phone-composer={phone ? '' : undefined}
+      >
         {selectedFiles.length > 0 && (
           <UploadBoard
             header={
@@ -589,159 +622,227 @@ export const RoomInput = forwardRef<HTMLDivElement, RoomInputProps>(
             requestClose={handleCloseAutocomplete}
           />
         )}
-        <CustomEditor
-          editableName={threadRootId ? 'ThreadInput' : 'RoomInput'}
-          editor={editor}
-          placeholder={
-            (threadRootId && 'Reply…') || (direct ? `Message ${roomName}` : `Message #${roomName}`)
-          }
-          onKeyDown={handleKeyDown}
-          onKeyUp={handleKeyUp}
-          onPaste={handlePaste}
-          top={
-            replyDraft && (
-              <div>
-                <Box
-                  alignItems="Center"
-                  gap="300"
-                  style={{ padding: `${config.space.S200} ${config.space.S300} 0` }}
-                >
-                  <IconButton
-                    onClick={() => setReplyDraft(undefined)}
-                    variant="SurfaceVariant"
-                    size="300"
-                    radii="300"
+        <div
+          className={phone ? css.PhoneComposerRow : undefined}
+          data-phone-row={phone ? '' : undefined}
+        >
+          <CustomEditor
+            editableName={threadRootId ? 'ThreadInput' : 'RoomInput'}
+            className={phone ? css.PhoneComposerField : undefined}
+            maxHeight={phone ? PHONE_EDITOR_MAX_HEIGHT : undefined}
+            editor={editor}
+            placeholder={
+              phone?.placeholder ??
+              ((threadRootId && 'Reply…') ||
+                (direct ? `Message ${roomName}` : `Message #${roomName}`))
+            }
+            onChange={phone ? handleChange : undefined}
+            onKeyDown={handleKeyDown}
+            onKeyUp={handleKeyUp}
+            onPaste={handlePaste}
+            top={
+              replyDraft && (
+                <div>
+                  <Box
+                    alignItems="Center"
+                    gap="300"
+                    style={{ padding: `${config.space.S200} ${config.space.S300} 0` }}
                   >
-                    <Icon src={Icons.Cross} size="50" />
-                  </IconButton>
-                  <Box direction="Row" gap="200" alignItems="Center">
-                    {!threadRootId && replyDraft.relation?.rel_type === RelationType.Thread && (
-                      <ThreadIndicator />
-                    )}
-                    <ReplyLayout
-                      userColor={replyUsernameColor}
-                      username={
-                        <Text size="T300" truncate>
-                          <b>
-                            {getMemberDisplayName(room, replyDraft.userId) ??
-                              getMxIdLocalPart(replyDraft.userId) ??
-                              replyDraft.userId}
-                          </b>
-                        </Text>
-                      }
-                    >
-                      <Text size="T300" truncate>
-                        {trimReplyFromBody(replyDraft.body)}
-                      </Text>
-                    </ReplyLayout>
-                  </Box>
-                </Box>
-              </div>
-            )
-          }
-          before={
-            <IconButton
-              onClick={() => pickFile('*')}
-              variant="SurfaceVariant"
-              size="300"
-              radii="300"
-            >
-              <Icon src={Icons.PlusCircle} />
-            </IconButton>
-          }
-          after={
-            <>
-              <RoomAgentControl room={room} threadRootId={threadRootId} />
-              <IconButton
-                variant="SurfaceVariant"
-                size="300"
-                radii="300"
-                onClick={() => setToolbar(!toolbar)}
-              >
-                <Icon src={toolbar ? Icons.AlphabetUnderline : Icons.Alphabet} />
-              </IconButton>
-              <UseStateProvider initial={undefined}>
-                {(emojiBoardTab: EmojiBoardTab | undefined, setEmojiBoardTab) => (
-                  <PopOut
-                    offset={16}
-                    alignOffset={-44}
-                    position="Top"
-                    align="End"
-                    anchor={
-                      emojiBoardTab === undefined
-                        ? undefined
-                        : emojiBtnRef.current?.getBoundingClientRect() ?? undefined
-                    }
-                    content={
-                      <EmojiBoard
-                        tab={emojiBoardTab}
-                        onTabChange={setEmojiBoardTab}
-                        imagePackRooms={imagePackRooms}
-                        returnFocusOnDeactivate={false}
-                        onEmojiSelect={handleEmoticonSelect}
-                        onCustomEmojiSelect={handleEmoticonSelect}
-                        onStickerSelect={handleStickerSelect}
-                        requestClose={() => {
-                          setEmojiBoardTab((t) => {
-                            if (t) {
-                              if (!mobileOrTablet()) ReactEditor.focus(editor);
-                              return undefined;
-                            }
-                            return t;
-                          });
-                        }}
-                      />
-                    }
-                  >
-                    {!hideStickerBtn && (
-                      <IconButton
-                        aria-pressed={emojiBoardTab === EmojiBoardTab.Sticker}
-                        onClick={() => setEmojiBoardTab(EmojiBoardTab.Sticker)}
-                        variant="SurfaceVariant"
-                        size="300"
-                        radii="300"
-                      >
-                        <Icon
-                          src={Icons.Sticker}
-                          filled={emojiBoardTab === EmojiBoardTab.Sticker}
-                        />
-                      </IconButton>
-                    )}
                     <IconButton
-                      ref={emojiBtnRef}
-                      aria-pressed={
-                        hideStickerBtn ? !!emojiBoardTab : emojiBoardTab === EmojiBoardTab.Emoji
-                      }
-                      onClick={() => setEmojiBoardTab(EmojiBoardTab.Emoji)}
+                      aria-label="Cancel reply"
+                      onClick={() => setReplyDraft(undefined)}
                       variant="SurfaceVariant"
                       size="300"
                       radii="300"
                     >
-                      <Icon
-                        src={Icons.Smile}
-                        filled={
-                          hideStickerBtn ? !!emojiBoardTab : emojiBoardTab === EmojiBoardTab.Emoji
-                        }
-                      />
+                      <Icon src={Icons.Cross} size="50" />
                     </IconButton>
-                  </PopOut>
-                )}
-              </UseStateProvider>
-              <IconButton onClick={submit} variant="Primary" size="300" radii="300">
-                <Icon src={Icons.Send} />
-              </IconButton>
-            </>
-          }
-          bottom={
-            toolbar && (
-              <div>
-                <Line variant="SurfaceVariant" size="300" />
-                <Toolbar />
-              </div>
-            )
-          }
-        />
-        {threadRootId && (
+                    <Box direction="Row" gap="200" alignItems="Center">
+                      {!threadRootId && replyDraft.relation?.rel_type === RelationType.Thread && (
+                        <ThreadIndicator />
+                      )}
+                      <ReplyLayout
+                        userColor={replyUsernameColor}
+                        username={
+                          <Text size="T300" truncate>
+                            <b>
+                              {getMemberDisplayName(room, replyDraft.userId) ??
+                                getMxIdLocalPart(replyDraft.userId) ??
+                                replyDraft.userId}
+                            </b>
+                          </Text>
+                        }
+                      >
+                        <Text size="T300" truncate>
+                          {trimReplyFromBody(replyDraft.body)}
+                        </Text>
+                      </ReplyLayout>
+                    </Box>
+                  </Box>
+                </div>
+              )
+            }
+            before={
+              phone ? (
+                <IconButton
+                  aria-label={phone.labels.emoji}
+                  aria-pressed={phoneEmoji}
+                  className={css.PhoneComposerIcon}
+                  onClick={() => setPhoneEmoji(true)}
+                  variant="SurfaceVariant"
+                  size="300"
+                  radii="300"
+                >
+                  <Icon src={Icons.Smile} filled={phoneEmoji} />
+                </IconButton>
+              ) : (
+                <IconButton
+                  onClick={() => pickFile('*')}
+                  variant="SurfaceVariant"
+                  size="300"
+                  radii="300"
+                >
+                  <Icon src={Icons.PlusCircle} />
+                </IconButton>
+              )
+            }
+            after={
+              phone ? (
+                <IconButton
+                  aria-label={phone.labels.attach}
+                  className={css.PhoneComposerIcon}
+                  onClick={() => phone.onAttach(pickFile)}
+                  variant="SurfaceVariant"
+                  size="300"
+                  radii="300"
+                >
+                  <Icon src={Icons.Paperclip} />
+                </IconButton>
+              ) : (
+                <>
+                  <RoomAgentControl room={room} threadRootId={threadRootId} />
+                  <IconButton
+                    variant="SurfaceVariant"
+                    size="300"
+                    radii="300"
+                    onClick={() => setToolbar(!toolbar)}
+                  >
+                    <Icon src={toolbar ? Icons.AlphabetUnderline : Icons.Alphabet} />
+                  </IconButton>
+                  <UseStateProvider initial={undefined}>
+                    {(emojiBoardTab: EmojiBoardTab | undefined, setEmojiBoardTab) => (
+                      <PopOut
+                        offset={16}
+                        alignOffset={-44}
+                        position="Top"
+                        align="End"
+                        anchor={
+                          emojiBoardTab === undefined
+                            ? undefined
+                            : emojiBtnRef.current?.getBoundingClientRect() ?? undefined
+                        }
+                        content={
+                          <EmojiBoard
+                            tab={emojiBoardTab}
+                            onTabChange={setEmojiBoardTab}
+                            imagePackRooms={imagePackRooms}
+                            returnFocusOnDeactivate={false}
+                            onEmojiSelect={handleEmoticonSelect}
+                            onCustomEmojiSelect={handleEmoticonSelect}
+                            onStickerSelect={handleStickerSelect}
+                            requestClose={() => {
+                              setEmojiBoardTab((t) => {
+                                if (t) {
+                                  if (!mobileOrTablet()) ReactEditor.focus(editor);
+                                  return undefined;
+                                }
+                                return t;
+                              });
+                            }}
+                          />
+                        }
+                      >
+                        {!hideStickerBtn && (
+                          <IconButton
+                            aria-pressed={emojiBoardTab === EmojiBoardTab.Sticker}
+                            onClick={() => setEmojiBoardTab(EmojiBoardTab.Sticker)}
+                            variant="SurfaceVariant"
+                            size="300"
+                            radii="300"
+                          >
+                            <Icon
+                              src={Icons.Sticker}
+                              filled={emojiBoardTab === EmojiBoardTab.Sticker}
+                            />
+                          </IconButton>
+                        )}
+                        <IconButton
+                          ref={emojiBtnRef}
+                          aria-pressed={
+                            hideStickerBtn ? !!emojiBoardTab : emojiBoardTab === EmojiBoardTab.Emoji
+                          }
+                          onClick={() => setEmojiBoardTab(EmojiBoardTab.Emoji)}
+                          variant="SurfaceVariant"
+                          size="300"
+                          radii="300"
+                        >
+                          <Icon
+                            src={Icons.Smile}
+                            filled={
+                              hideStickerBtn
+                                ? !!emojiBoardTab
+                                : emojiBoardTab === EmojiBoardTab.Emoji
+                            }
+                          />
+                        </IconButton>
+                      </PopOut>
+                    )}
+                  </UseStateProvider>
+                  <IconButton onClick={submit} variant="Primary" size="300" radii="300">
+                    <Icon src={Icons.Send} />
+                  </IconButton>
+                </>
+              )
+            }
+            bottom={
+              !phone &&
+              toolbar && (
+                <div>
+                  <Line variant="SurfaceVariant" size="300" />
+                  <Toolbar />
+                </div>
+              )
+            }
+          />
+          {phone && hasText && (
+            <button
+              type="button"
+              className={css.PhoneSendButton}
+              aria-label={phone.labels.send}
+              // The field keeps focus, so the keyboard stays open.
+              onMouseDown={(evt) => evt.preventDefault()}
+              onClick={submit}
+            >
+              <Icon src={Icons.SendHorizontal} size="400" />
+            </button>
+          )}
+        </div>
+        {threadRootId && phone && (
+          // Phones: a 48 dp row with a switch, the phone's way to set a choice.
+          <button
+            type="button"
+            role="switch"
+            aria-checked={alsoSendToRoom}
+            className={css.PhoneAlsoSend}
+            onClick={() => setAlsoSendToRoom(!alsoSendToRoom)}
+          >
+            <span className={css.PhoneAlsoSendLabel}>
+              {phone.labels.alsoSendToRoom ?? `Also send to ${direct ? roomName : `#${roomName}`}`}
+            </span>
+            <span className={css.PhoneSwitch} aria-hidden />
+          </button>
+        )}
+        {threadRootId && !phone && (
           <Box
             as="label"
             alignItems="Center"
@@ -759,6 +860,17 @@ export const RoomInput = forwardRef<HTMLDivElement, RoomInputProps>(
               Also send to {direct ? roomName : `#${roomName}`}
             </Text>
           </Box>
+        )}
+        {phone && (
+          <phone.EmojiSheet open={phoneEmoji} onClose={closePhoneEmoji}>
+            <EmojiBoard
+              imagePackRooms={imagePackRooms}
+              returnFocusOnDeactivate={false}
+              onEmojiSelect={handleEmoticonSelect}
+              onCustomEmojiSelect={handleEmoticonSelect}
+              requestClose={closePhoneEmoji}
+            />
+          </phone.EmojiSheet>
         )}
       </div>
     );

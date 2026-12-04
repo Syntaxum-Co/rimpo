@@ -17,9 +17,7 @@ import {
 } from 'folds';
 import { Icons } from '../../icons';
 import { stopPropagation } from '../../utils/keyboard';
-import { isRoomAlias, isRoomId } from '../../utils/matrix';
-import { parseMatrixToRoom, parseMatrixToRoomEvent, testMatrixTo } from '../../plugins/matrix-to';
-import { tryDecodeURIComponent } from '../../utils/dom';
+import { parseJoinAddress } from './parseJoinAddress';
 
 type JoinAddressProps = {
   onOpen: (roomIdOrAlias: string, via?: string[], eventId?: string) => void;
@@ -37,24 +35,10 @@ export function JoinAddressPrompt({ onOpen, onCancel }: JoinAddressProps) {
     const address = addressInput?.value.trim();
     if (!address) return;
 
-    if (isRoomId(address) || isRoomAlias(address)) {
-      onOpen(address);
+    const parsed = parseJoinAddress(address);
+    if (parsed) {
+      onOpen(parsed.roomIdOrAlias, parsed.viaServers, parsed.eventId);
       return;
-    }
-
-    if (testMatrixTo(address)) {
-      const decodedAddress = tryDecodeURIComponent(address);
-      const toRoom = parseMatrixToRoom(decodedAddress);
-      if (toRoom) {
-        onOpen(toRoom.roomIdOrAlias, toRoom.viaServers);
-        return;
-      }
-
-      const toEvent = parseMatrixToRoomEvent(decodedAddress);
-      if (toEvent) {
-        onOpen(toEvent.roomIdOrAlias, toEvent.viaServers, toEvent.eventId);
-        return;
-      }
     }
 
     setInvalid(true);

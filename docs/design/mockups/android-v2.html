@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>rimpo Android v2 mockup</title>
+<link rel="preconnect" href="https://rsms.me/">
+<link rel="stylesheet" href="https://rsms.me/inter/inter.css">
+<style>
+  :root {
+    --petrol: #182C38;
+    --petrol-deep: #0E171C;
+    --mint: #8AD3B8;
+    --action: #287D67;
+    --coral: #E9765A;
+    --d-bg: #0E171C;
+    --d-surface: #121F27;
+    --d-surface-2: #182831;
+    --d-line: #22343E;
+    --d-on: #E8EFEC;
+    --d-muted: #8FA3A8;
+    --l-bg: #F7F9F8;
+    --l-surface: #FFFFFF;
+    --l-surface-2: #EEF3F1;
+    --l-line: #E1E8E5;
+    --l-on: #14232B;
+    --l-muted: #5E6E74;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Inter var', Inter, system-ui, sans-serif; font-feature-settings: 'cv11','ss01'; background: #DCE3E0; color: #14232B; padding: 32px; -webkit-font-smoothing: antialiased; }
+  h1 { font-size: 22px; font-weight: 600; margin-bottom: 4px; }
+  p.lead { color: #4A5A60; margin-bottom: 28px; font-size: 14px; max-width: 900px; line-height: 1.5; }
+  .row { display: flex; gap: 32px; flex-wrap: wrap; align-items: flex-start; }
+  .cap { font-size: 13px; font-weight: 600; margin: 12px 0 4px; }
+  .note { font-size: 12px; color: #4A5A60; max-width: 360px; line-height: 1.45; }
+
+  .phone { width: 360px; height: 780px; border-radius: 36px; overflow: hidden; position: relative; box-shadow: 0 20px 50px rgba(14,23,28,.25), 0 0 0 8px #0B1114; display: flex; flex-direction: column; }
+  .dark { background: var(--d-bg); color: var(--d-on); }
+  .light { background: var(--l-bg); color: var(--l-on); }
+  svg.i { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+  svg.s { width: 16px; height: 16px; }
+
+  /* status bar */
+  .status { height: 32px; padding: 0 22px; display: flex; align-items: center; justify-content: space-between; font-size: 13px; font-weight: 600; }
+  .status .r { display: flex; gap: 6px; align-items: center; }
+  .status .r span { width: 16px; height: 9px; border: 1.5px solid currentColor; border-radius: 3px; opacity: .9; }
+
+  /* header */
+  .head { padding: 6px 16px 10px 16px; }
+  .dark .head { background: linear-gradient(180deg, #182C38 0%, var(--d-bg) 100%); }
+  .light .head { background: var(--l-bg); }
+  .topline { display: flex; align-items: center; gap: 12px; height: 56px; }
+  .ws { width: 36px; height: 36px; border-radius: 11px; background: var(--petrol); color: var(--mint); display: grid; place-items: center; font-weight: 700; font-size: 15px; box-shadow: inset 0 0 0 1px rgba(138,211,184,.25); }
+  .title { font-size: 26px; font-weight: 650; letter-spacing: -0.02em; flex: 1; }
+  .ws-sub { font-size: 12px; font-weight: 500; opacity: .65; display: flex; align-items: center; gap: 2px; margin-top: -2px; }
+  .iconbtn { width: 44px; height: 44px; border-radius: 22px; display: grid; place-items: center; }
+  .me { width: 32px; height: 32px; border-radius: 16px; background: hsl(208,60%,72%); color: #0E171C; font-weight: 700; font-size: 13px; display: grid; place-items: center; }
+
+  .search { margin-top: 6px; height: 46px; border-radius: 23px; display: flex; align-items: center; gap: 10px; padding: 0 16px; font-size: 15px; }
+  .dark .search { background: var(--d-surface-2); color: var(--d-muted); }
+  .light .search { background: var(--l-surface-2); color: var(--l-muted); }
+
+  .chips { display: flex; gap: 8px; padding: 12px 16px 6px; overflow: hidden; }
+  .chip { height: 34px; padding: 0 14px; border-radius: 17px; font-size: 13.5px; font-weight: 550; display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+  .dark .chip { background: var(--d-surface-2); color: var(--d-on); }
+  .light .chip { background: var(--l-surface-2); color: var(--l-on); }
+  .dark .chip.on { background: rgba(138,211,184,.16); color: var(--mint); }
+  .light .chip.on { background: #D6EDE4; color: #1B5E4C; }
+  .chip .n { font-size: 11.5px; font-weight: 700; padding: 1px 6px; border-radius: 9px; background: var(--coral); color: #3A1206; }
+
+  /* list */
+  .list { flex: 1; overflow: hidden; padding-top: 2px; }
+  .sect { font-size: 12px; font-weight: 600; letter-spacing: .02em; padding: 12px 20px 6px; opacity: .55; }
+  .item { display: flex; gap: 14px; padding: 10px 16px 10px 16px; align-items: center; height: 72px; }
+  .av { width: 48px; height: 48px; border-radius: 14px; display: grid; place-items: center; flex: none; position: relative; font-weight: 700; font-size: 17px; }
+  .av.p { border-radius: 24px; }
+  .av .badge { position: absolute; right: -3px; bottom: -3px; width: 20px; height: 20px; border-radius: 7px; display: grid; place-items: center; }
+  .dark .av .badge { background: var(--d-bg); }
+  .light .av .badge { background: var(--l-bg); }
+  .av .badge i { width: 15px; height: 15px; border-radius: 5px; background: var(--mint); display: grid; place-items: center; }
+  .av .badge svg { width: 10px; height: 10px; stroke: #0E171C; stroke-width: 2.2; }
+  .av .dot { position: absolute; right: -1px; bottom: -1px; width: 14px; height: 14px; border-radius: 7px; background: #3FB58A; }
+  .dark .av .dot { box-shadow: 0 0 0 3px var(--d-bg); }
+  .light .av .dot { box-shadow: 0 0 0 3px var(--l-bg); }
+  .body { flex: 1; min-width: 0; }
+  .l1 { display: flex; align-items: baseline; gap: 8px; }
+  .name { font-size: 16px; font-weight: 600; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; letter-spacing: -0.005em; }
+  .time { font-size: 12px; font-variant-numeric: tabular-nums; }
+  .dark .time { color: var(--d-muted); }
+  .light .time { color: var(--l-muted); }
+  .time.u { color: var(--mint); font-weight: 600; }
+  .light .time.u { color: var(--action); }
+  .l2 { display: flex; align-items: center; gap: 8px; margin-top: 3px; }
+  .prev { font-size: 14px; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .dark .prev { color: var(--d-muted); }
+  .light .prev { color: var(--l-muted); }
+  .prev b { font-weight: 600; }
+  .dark .prev b { color: var(--d-on); }
+  .light .prev b { color: var(--l-on); }
+  .cnt { min-width: 22px; height: 22px; border-radius: 11px; padding: 0 7px; font-size: 12px; font-weight: 700; display: grid; place-items: center; }
+  .dark .cnt { background: var(--mint); color: #0E171C; }
+  .light .cnt { background: var(--action); color: #fff; }
+  .cnt.at { background: var(--coral) !important; color: #3A1206 !important; }
+  .muted-ic { opacity: .5; }
+
+  /* bottom nav: floating pill + separate FAB */
+  .navwrap { position: absolute; left: 0; right: 0; bottom: 0; padding: 0 20px 22px; display: flex; gap: 12px; align-items: center; justify-content: center; }
+  .dark .navwrap { background: linear-gradient(180deg, rgba(14,23,28,0) 0%, rgba(14,23,28,.92) 45%); padding-top: 28px; }
+  .light .navwrap { background: linear-gradient(180deg, rgba(247,249,248,0) 0%, rgba(247,249,248,.94) 45%); padding-top: 28px; }
+  .pill { height: 64px; border-radius: 32px; padding: 6px; display: flex; gap: 4px; }
+  .dark .pill { background: #1A2A33; box-shadow: 0 8px 24px rgba(0,0,0,.45), inset 0 0 0 1px rgba(232,239,236,.06); }
+  .light .pill { background: #FFFFFF; box-shadow: 0 8px 24px rgba(20,35,43,.14), inset 0 0 0 1px rgba(20,35,43,.06); }
+  .tab { width: 76px; border-radius: 26px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 11px; font-weight: 600; position: relative; }
+  .dark .tab { color: var(--d-muted); }
+  .light .tab { color: var(--l-muted); }
+  .dark .tab.on { background: rgba(138,211,184,.16); color: var(--mint); }
+  .light .tab.on { background: #D6EDE4; color: #1B5E4C; }
+  .tab .pip { position: absolute; top: 7px; left: 44px; width: 8px; height: 8px; border-radius: 4px; background: var(--coral); }
+  .fab { width: 64px; height: 64px; border-radius: 22px; display: grid; place-items: center; }
+  .dark .fab { background: var(--mint); color: #0E171C; box-shadow: 0 8px 24px rgba(138,211,184,.25); }
+  .light .fab { background: var(--action); color: #fff; box-shadow: 0 8px 24px rgba(40,125,103,.35); }
+  .fab svg { width: 26px; height: 26px; stroke-width: 2; }
+  .gesture { position: absolute; bottom: 7px; left: 50%; transform: translateX(-50%); width: 108px; height: 4px; border-radius: 2px; opacity: .5; background: currentColor; }
+
+  /* room */
+  .rhead { display: flex; align-items: center; gap: 6px; height: 64px; padding: 0 6px 0 4px; }
+  .dark .rhead { background: var(--d-bg); border-bottom: 1px solid var(--d-line); }
+  .rhead .av { width: 38px; height: 38px; border-radius: 11px; font-size: 14px; }
+  .rt { flex: 1; min-width: 0; margin-left: 6px; }
+  .rt .n { font-size: 16.5px; font-weight: 650; }
+  .rt .s { font-size: 12px; color: var(--d-muted); }
+  .tl { flex: 1; overflow: hidden; padding: 6px 0 0; }
+  .day { display: flex; justify-content: center; margin: 10px 0 6px; }
+  .day span { font-size: 12px; font-weight: 600; padding: 5px 12px; border-radius: 12px; background: var(--d-surface-2); color: var(--d-muted); }
+  .msg { display: flex; gap: 12px; padding: 6px 16px; }
+  .msg .av { width: 36px; height: 36px; border-radius: 10px; font-size: 13px; }
+  .who { display: flex; gap: 8px; align-items: baseline; }
+  .who b { font-size: 14.5px; font-weight: 650; }
+  .who span { font-size: 11.5px; color: var(--d-muted); }
+  .txt { font-size: 15px; line-height: 1.45; margin-top: 2px; color: #DCE6E2; }
+  .cont { padding: 2px 16px 2px 64px; font-size: 15px; line-height: 1.45; color: #DCE6E2; }
+  .mention { background: rgba(233,118,90,.18); color: #F3A58F; padding: 0 4px; border-radius: 5px; font-weight: 600; }
+  .react { display: inline-flex; gap: 6px; margin-top: 6px; }
+  .react span { font-size: 12.5px; padding: 3px 9px; border-radius: 12px; background: var(--d-surface-2); box-shadow: inset 0 0 0 1px var(--d-line); }
+  .react span.me { background: rgba(138,211,184,.14); box-shadow: inset 0 0 0 1px rgba(138,211,184,.45); color: var(--mint); }
+  .card { margin-top: 8px; border-radius: 14px; background: var(--d-surface); box-shadow: inset 0 0 0 1px var(--d-line); padding: 12px 14px; }
+  .card .t { font-size: 13px; font-weight: 650; display: flex; gap: 8px; align-items: center; color: var(--mint); }
+  .card .b { font-size: 14px; color: #C9D6D1; margin-top: 6px; line-height: 1.45; }
+  .code { font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12.5px; background: var(--d-surface-2); padding: 1px 5px; border-radius: 5px; }
+  .thread { display: inline-flex; align-items: center; gap: 8px; margin-top: 6px; font-size: 13px; font-weight: 600; color: var(--mint); }
+  .thread .fa { display: flex; }
+  .thread .fa i { width: 20px; height: 20px; border-radius: 6px; margin-right: -4px; box-shadow: 0 0 0 2px var(--d-bg); }
+  .composer { padding: 8px 10px 26px; display: flex; gap: 6px; align-items: flex-end; background: var(--d-bg); }
+  .field { flex: 1; min-height: 48px; border-radius: 24px; background: var(--d-surface-2); display: flex; align-items: center; padding: 0 4px 0 4px; color: var(--d-muted); font-size: 15px; gap: 2px; }
+  .field .ph { flex: 1; padding-left: 4px; }
+  .send { width: 48px; height: 48px; border-radius: 24px; background: var(--mint); color: #0E171C; display: grid; place-items: center; }
+
+  /* sign in */
+  .signin { background: radial-gradient(120% 70% at 50% 0%, #1F3A48 0%, #0E171C 60%); position: relative; }
+  .grid { position: absolute; inset: 0; background-image: linear-gradient(rgba(138,211,184,.06) 1px, transparent 1px), linear-gradient(90deg, rgba(138,211,184,.06) 1px, transparent 1px); background-size: 32px 32px; mask-image: linear-gradient(180deg, #000 0%, transparent 70%); }
+  .si-top { position: relative; padding: 70px 28px 0; }
+  .logo { width: 64px; height: 64px; border-radius: 18px; background: var(--petrol); display: grid; place-items: center; box-shadow: inset 0 0 0 1px rgba(138,211,184,.3), 0 10px 30px rgba(0,0,0,.4); }
+  .logo span { color: var(--mint); font-weight: 800; font-size: 28px; letter-spacing: -0.04em; }
+  .si-h { font-size: 30px; font-weight: 700; letter-spacing: -0.025em; margin-top: 28px; line-height: 1.15; }
+  .si-p { color: var(--d-muted); font-size: 15.5px; margin-top: 10px; line-height: 1.45; }
+  .si-form { position: absolute; left: 0; right: 0; bottom: 0; padding: 24px 24px 34px; background: var(--d-surface); border-radius: 28px 28px 0 0; box-shadow: 0 -1px 0 rgba(232,239,236,.06); }
+  .lab { font-size: 13px; font-weight: 600; color: var(--d-muted); margin-bottom: 8px; }
+  .in { height: 56px; border-radius: 14px; background: var(--d-bg); box-shadow: inset 0 0 0 1.5px var(--d-line); display: flex; align-items: center; gap: 10px; padding: 0 16px; font-size: 16px; }
+  .in.f { box-shadow: inset 0 0 0 2px var(--mint); }
+  .btn { height: 54px; border-radius: 27px; background: var(--mint); color: #0E171C; font-weight: 700; font-size: 16px; display: grid; place-items: center; margin-top: 16px; }
+  .ghost { text-align: center; font-size: 14.5px; font-weight: 600; color: var(--mint); margin-top: 16px; }
+  .hint { font-size: 12.5px; color: var(--d-muted); margin-top: 10px; }
+</style>
+</head>
+<body>
+<h1>rimpo for Android: visual v2</h1>
+<p class="lead">
+Built from main's new palette: deep petrol dark surfaces, mint actions and coral used only for mentions and unread counts, with Inter and JetBrains Mono for code.
+The bottom bar is a floating pill with a separate FAB, as in your screenshot.
+The title is large and the filter chips are rounded, in the spirit of the newer Slack and WhatsApp apps.
+Every icon is from Lucide.
+</p>
+
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <symbol id="msg" viewBox="0 0 24 24"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></symbol>
+    <symbol id="bot" viewBox="0 0 24 24"><path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2"/><path d="M20 14h2"/><path d="M15 13v2"/><path d="M9 13v2"/></symbol>
+    <symbol id="bell" viewBox="0 0 24 24"><path d="M10.268 21a2 2 0 0 0 3.464 0"/><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/></symbol>
+    <symbol id="plus" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></symbol>
+    <symbol id="pen" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.376 3.622a1 1 0 0 1 3.002 3.002L7.368 18.635a2 2 0 0 1-.855.506l-2.872.838a.5.5 0 0 1-.62-.62l.838-2.872a2 2 0 0 1 .506-.854z"/></symbol>
+    <symbol id="search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol>
+    <symbol id="chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="back" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></symbol>
+    <symbol id="spark" viewBox="0 0 24 24"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/></symbol>
+    <symbol id="dots" viewBox="0 0 24 24"><circle cx="12" cy="12" r="1"/><circle cx="12" cy="5" r="1"/><circle cx="12" cy="19" r="1"/></symbol>
+    <symbol id="clip" viewBox="0 0 24 24"><path d="m16 6-8.414 8.586a2 2 0 0 0 2.829 2.829l8.414-8.586a4 4 0 1 0-5.657-5.657l-8.379 8.551a6 6 0 1 0 8.485 8.485l8.379-8.551"/></symbol>
+    <symbol id="smile" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" x2="9.01" y1="9" y2="9"/><line x1="15" x2="15.01" y1="9" y2="9"/></symbol>
+    <symbol id="sendh" viewBox="0 0 24 24"><path d="M3.714 3.048a.498.498 0 0 0-.683.627l2.843 7.627a2 2 0 0 1 0 1.396l-2.842 7.627a.498.498 0 0 0 .682.627l18-8.5a.5.5 0 0 0 0-.904z"/><path d="M6 12h16"/></symbol>
+    <symbol id="hash" viewBox="0 0 24 24"><line x1="4" x2="20" y1="9" y2="9"/><line x1="4" x2="20" y1="15" y2="15"/><line x1="10" x2="8" y1="3" y2="21"/><line x1="16" x2="14" y1="3" y2="21"/></symbol>
+    <symbol id="shield" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/></symbol>
+    <symbol id="mega" viewBox="0 0 24 24"><path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></symbol>
+    <symbol id="scale" viewBox="0 0 24 24"><path d="m16 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/><path d="m2 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/><path d="M7 21h10"/><path d="M12 3v18"/><path d="M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2"/></symbol>
+    <symbol id="bellOff" viewBox="0 0 24 24"><path d="M10.268 21a2 2 0 0 0 3.464 0"/><path d="M17 17H4a1 1 0 0 1-.74-1.673C4.59 13.956 6 12.499 6 8a6 6 0 0 1 .258-1.742"/><path d="m2 2 20 20"/><path d="M8.668 3.01A6 6 0 0 1 18 8c0 2.687.77 4.653 1.707 6.05"/></symbol>
+    <symbol id="server" viewBox="0 0 24 24"><rect width="20" height="8" x="2" y="2" rx="2"/><rect width="20" height="8" x="2" y="14" rx="2"/><line x1="6" x2="6.01" y1="6" y2="6"/><line x1="6" x2="6.01" y1="18" y2="18"/></symbol>
+    <symbol id="msgs" viewBox="0 0 24 24"><path d="M14 9a2 2 0 0 1-2 2H6l-4 4V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2z"/><path d="M18 9h2a2 2 0 0 1 2 2v11l-4-4h-6a2 2 0 0 1-2-2v-1"/></symbol>
+  </defs>
+</svg>
+
+<div class="row">
+
+  <!-- 1. Conversations, dark -->
+  <div>
+    <div class="phone dark">
+      <div class="status" style="background:#182C38"><span>9:41</span><div class="r">5G <span></span></div></div>
+      <div class="head">
+        <div class="topline">
+          <div class="ws">S</div>
+          <div style="flex:1">
+            <div class="title">Chats</div>
+            <div class="ws-sub">Syntaxum <svg class="i s"><use href="#chev"/></svg></div>
+          </div>
+          <div class="me">N</div>
+        </div>
+        <div class="search"><svg class="i"><use href="#search"/></svg>Search messages and people</div>
+      </div>
+      <div class="chips">
+        <div class="chip on">All</div>
+        <div class="chip">Unread <span class="n">3</span></div>
+        <div class="chip">People</div>
+        <div class="chip">Rooms</div>
+        <div class="chip">Favorites</div>
+      </div>
+      <div class="list">
+        <div class="item">
+          <div class="av" style="background:#233F8F;color:#C9D6FF"><svg class="i"><use href="#shield"/></svg><div class="badge"><i><svg class="i"><use href="#bot"/></svg></i></div></div>
+          <div class="body">
+            <div class="l1"><div class="name">blueteam</div><div class="time u">00:12</div></div>
+            <div class="l2"><div class="prev"><b>Sentinel:</b> Infrastructure CVE: CVE-2025-15660 (Redis)…</div><div class="cnt at">@</div></div>
+          </div>
+        </div>
+        <div class="item">
+          <div class="av" style="background:#B4532F;color:#FFE2D6"><svg class="i"><use href="#mega"/></svg><div class="badge"><i><svg class="i"><use href="#bot"/></svg></i></div></div>
+          <div class="body">
+            <div class="l1"><div class="name">marketing</div><div class="time u">Yesterday</div></div>
+            <div class="l2"><div class="prev"><b>Daily summary:</b> Received in 24 h: 12 business…</div><div class="cnt">4</div></div>
+          </div>
+        </div>
+        <div class="item">
+          <div class="av p" style="background:hsl(292,38%,74%);color:#2A1530">MA<div class="dot"></div></div>
+          <div class="body">
+            <div class="l1"><div class="name">Marina Alves</div><div class="time">Yesterday</div></div>
+            <div class="l2"><div class="prev">You: Sent the contract draft, check section 4</div></div>
+          </div>
+        </div>
+        <div class="item">
+          <div class="av" style="background:#1D6B5A;color:#CFF3E5"><svg class="i"><use href="#shield"/></svg></div>
+          <div class="body">
+            <div class="l1"><div class="name">cyberteam</div><div class="time">Yesterday</div></div>
+            <div class="l2"><div class="prev">Daily summary · Cyberteam: nothing new</div><svg class="i s muted-ic"><use href="#bellOff"/></svg></div>
+          </div>
+        </div>
+        <div class="item">
+          <div class="av" style="background:#5B4BA0;color:#E2DCFF"><svg class="i"><use href="#scale"/></svg></div>
+          <div class="body">
+            <div class="l1"><div class="name">legal</div><div class="time">Mon</div></div>
+            <div class="l2"><div class="prev"><b>Rafael:</b> Signed, closing the thread</div></div>
+          </div>
+        </div>
+        <div class="item">
+          <div class="av p" style="background:hsl(166,45%,61%);color:#0E2A22">JP</div>
+          <div class="body">
+            <div class="l1"><div class="name">João Pedro</div><div class="time">Nov 30</div></div>
+            <div class="l2"><div class="prev">Encrypted message</div></div>
+          </div>
+        </div>
+      </div>
+      <div class="navwrap">
+        <div class="pill">
+          <div class="tab on"><svg class="i"><use href="#msg"/></svg>Chats</div>
+          <div class="tab"><svg class="i"><use href="#bot"/></svg>Agents</div>
+          <div class="tab"><svg class="i"><use href="#bell"/></svg>Activity<div class="pip"></div></div>
+        </div>
+        <div class="fab"><svg class="i"><use href="#pen"/></svg></div>
+      </div>
+      <div class="gesture"></div>
+    </div>
+    <div class="cap">1. Chats (dark)</div>
+    <div class="note">The petrol brand color fades from the status bar into the content. Tapping the title or workspace opens the space switcher, as before. The floating pill holds the three tabs; the coral dot means new activity. The FAB beside it starts a new message. Coral only appears for mentions, never for ordinary unread.</div>
+  </div>
+
+  <!-- 2. Conversations, light -->
+  <div>
+    <div class="phone light">
+      <div class="status"><span>9:41</span><div class="r">5G <span></span></div></div>
+      <div class="head">
+        <div class="topline">
+          <div class="ws">S</div>
+          <div style="flex:1">
+            <div class="title">Chats</div>
+            <div class="ws-sub">Syntaxum <svg class="i s"><use href="#chev"/></svg></div>
+          </div>
+          <div class="me">N</div>
+        </div>
+        <div class="search"><svg class="i"><use href="#search"/></svg>Search messages and people</div>
+      </div>
+      <div class="chips">
+        <div class="chip on">All</div>
+        <div class="chip">Unread <span class="n">3</span></div>
+        <div class="chip">People</div>
+        <div class="chip">Rooms</div>
+        <div class="chip">Favorites</div>
+      </div>
+      <div class="list">
+        <div class="sect">Pinned</div>
+        <div class="item">
+          <div class="av" style="background:#DCE4FA;color:#233F8F"><svg class="i"><use href="#shield"/></svg><div class="badge"><i><svg class="i"><use href="#bot"/></svg></i></div></div>
+          <div class="body">
+            <div class="l1"><div class="name">blueteam</div><div class="time u">00:12</div></div>
+            <div class="l2"><div class="prev"><b>Sentinel:</b> Infrastructure CVE: CVE-2025-15660…</div><div class="cnt at">@</div></div>
+          </div>
+        </div>
+        <div class="sect">Recent</div>
+        <div class="item">
+          <div class="av" style="background:#FBE1D7;color:#9A4325"><svg class="i"><use href="#mega"/></svg></div>
+          <div class="body">
+            <div class="l1"><div class="name">marketing</div><div class="time u">Yesterday</div></div>
+            <div class="l2"><div class="prev"><b>Daily summary:</b> Received in 24 h: 12…</div><div class="cnt">4</div></div>
+          </div>
+        </div>
+        <div class="item">
+          <div class="av p" style="background:hsl(292,28%,42%);color:#fff">MA<div class="dot"></div></div>
+          <div class="body">
+            <div class="l1"><div class="name">Marina Alves</div><div class="time">Yesterday</div></div>
+            <div class="l2"><div class="prev">You: Sent the contract draft, check section 4</div></div>
+          </div>
+        </div>
+        <div class="item">
+          <div class="av" style="background:#D3EEE5;color:#1D6B5A"><svg class="i"><use href="#shield"/></svg></div>
+          <div class="body">
+            <div class="l1"><div class="name">cyberteam</div><div class="time">Yesterday</div></div>
+            <div class="l2"><div class="prev">Daily summary · Cyberteam: nothing new</div><svg class="i s muted-ic"><use href="#bellOff"/></svg></div>
+          </div>
+        </div>
+      </div>
+      <div class="navwrap">
+        <div class="pill">
+          <div class="tab on"><svg class="i"><use href="#msg"/></svg>Chats</div>
+          <div class="tab"><svg class="i"><use href="#bot"/></svg>Agents</div>
+          <div class="tab"><svg class="i"><use href="#bell"/></svg>Activity<div class="pip"></div></div>
+        </div>
+        <div class="fab"><svg class="i"><use href="#pen"/></svg></div>
+      </div>
+      <div class="gesture" style="color:#14232B"></div>
+    </div>
+    <div class="cap">2. Chats (light)</div>
+    <div class="note">The same layout on main's light surfaces. Room avatars are tinted squares with Lucide glyphs, people are circles, and a small mint tag marks rooms with agents. Pinned and Recent sections only appear when you have favorites.</div>
+  </div>
+
+  <!-- 3. Room -->
+  <div>
+    <div class="phone dark">
+      <div class="status"><span>9:41</span><div class="r">5G <span></span></div></div>
+      <div class="rhead">
+        <div class="iconbtn"><svg class="i"><use href="#back"/></svg></div>
+        <div class="av" style="background:#233F8F;color:#C9D6FF"><svg class="i s" style="width:20px;height:20px"><use href="#shield"/></svg></div>
+        <div class="rt"><div class="n">blueteam</div><div class="s">8 members · Security</div></div>
+        <div class="iconbtn" style="color:var(--mint)"><svg class="i"><use href="#spark"/></svg></div>
+        <div class="iconbtn"><svg class="i"><use href="#dots"/></svg></div>
+      </div>
+      <div class="tl">
+        <div class="day"><span>Today</span></div>
+        <div class="msg">
+          <div class="av" style="background:#8AD3B8;color:#0E171C"><svg class="i s" style="width:18px;height:18px"><use href="#bot"/></svg></div>
+          <div style="flex:1;min-width:0">
+            <div class="who"><b style="color:var(--mint)">Sentinel</b><span>00:12</span></div>
+            <div class="card">
+              <div class="t"><svg class="i s"><use href="#shield"/></svg>Infrastructure CVE</div>
+              <div class="b"><span class="code">CVE-2025-15660</span> affects Redis 7.2 on two hosts. Patch available in 7.2.6.</div>
+            </div>
+            <div class="thread"><span class="fa"><i style="background:hsl(208,60%,72%)"></i><i style="background:hsl(12,70%,72%)"></i></span>3 replies</div>
+          </div>
+        </div>
+        <div class="msg">
+          <div class="av" style="background:hsl(208,60%,72%);color:#0E171C">LC</div>
+          <div style="flex:1;min-width:0">
+            <div class="who"><b style="color:hsl(208,60%,72%)">Lucas Costa</b><span>08:03</span></div>
+            <div class="txt"><span class="mention">@Natan</span> can you take the patch window tonight?</div>
+          </div>
+        </div>
+        <div class="cont">I can cover the second host.</div>
+        <div class="msg">
+          <div class="av" style="background:hsl(12,70%,72%);color:#3A1206">NA</div>
+          <div style="flex:1;min-width:0">
+            <div class="who"><b style="color:hsl(12,70%,72%)">Natan</b><span>08:10</span></div>
+            <div class="txt">Yes, starting at 22:00. I'll post the runbook here.</div>
+            <div class="react"><span class="me">👍 3</span><span>🚀 1</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="composer">
+        <div class="field">
+          <div class="iconbtn"><svg class="i"><use href="#smile"/></svg></div>
+          <div class="ph">Message #blueteam</div>
+          <div class="iconbtn"><svg class="i"><use href="#clip"/></svg></div>
+        </div>
+        <div class="send"><svg class="i"><use href="#sendh"/></svg></div>
+      </div>
+      <div class="gesture"></div>
+    </div>
+    <div class="cap">3. Room</div>
+    <div class="note">Slack-style rows, as you chose. Day separators are small chips. Agent reports render as cards, with JetBrains Mono for code. Thread replies show as a compact "3 replies" line with faces. Mentions use coral. The composer is a pill field, and the green send button only appears while typing.</div>
+  </div>
+
+  <!-- 4. Sign in -->
+  <div>
+    <div class="phone dark signin">
+      <div class="grid"></div>
+      <div class="status" style="position:relative"><span>9:41</span><div class="r">5G <span></span></div></div>
+      <div class="si-top">
+        <div class="logo"><span>r</span></div>
+        <div class="si-h">Your team's<br>workspace</div>
+        <div class="si-p">Chat, rooms and AI agents in one place, on your company's own server.</div>
+      </div>
+      <div class="si-form">
+        <div class="lab">Company server</div>
+        <div class="in f"><svg class="i" style="color:var(--mint)"><use href="#server"/></svg>matrix.syntaxum.com</div>
+        <div class="hint">Ask your admin if you don't know it.</div>
+        <div class="btn">Continue</div>
+        <div class="ghost">Create an account</div>
+      </div>
+      <div class="gesture"></div>
+    </div>
+    <div class="cap">4. Sign in</div>
+    <div class="note">Follows main's new sign-in: always dark, with the animated petrol grid fading at the top. On a phone, the card becomes a bottom sheet anchored to the keyboard instead of a centered card. The steps (server, then sign in or register) slide horizontally like main's StepTransition.</div>
+  </div>
+</div>
+
+<h1 style="margin-top:44px">What also changes</h1>
+<p class="lead">
+<b>Every screen:</b> the leftover Cinny pages become native-style screens or sheets: create room, new message, spaces, settings sub-pages, emoji picker, pinned messages and dialogs.<br>
+<b>App feel:</b>
+<ul class="lead" style="margin-left:20px">
+  <li>native splash in petrol, with no white flash;</li>
+  <li>no text selection on chrome, no blue tap highlight and no overscroll glow;</li>
+  <li>scrolling with momentum, pushes that slide in from the right, sheets with drag-to-dismiss, and haptics on key actions.</li>
+</ul>
+<b>APK:</b> release build with R8 minify and resource shrinking, per-ABI APKs, a lazy-loaded heavy desktop-only code path, and faster first paint.
+</p>
+</body>
+</html>

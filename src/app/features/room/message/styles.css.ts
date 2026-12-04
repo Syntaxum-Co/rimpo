@@ -72,3 +72,32 @@ export const ReactionsContainer = style({
 export const ReactionsTooltipText = style({
   wordBreak: 'break-word',
 });
+
+/* Phones (Message `onPhoneActions`) */
+
+/**
+ * The agent report as an inset card, one step off the room's surface, with a hairline and a
+ * mint title row.
+ */
+export const PhoneAgentCard = style({
+  display: 'flex',
+  flexDirection: 'column',
+  gap: toRem(6),
+  marginTop: toRem(4),
+  padding: `${toRem(12)} ${toRem(14)}`,
+  border: `${toRem(1)} solid ${color.SurfaceVariant.ContainerLine}`,
+  borderRadius: toRem(14),
+  backgroundColor: color.SurfaceVariant.Container,
+  color: color.SurfaceVariant.OnContainer,
+});
+
+export const PhoneAgentCardTitle = style({
+  display: 'flex',
+  alignItems: 'center',
+  gap: toRem(8),
+  minWidth: 0,
+  color: color.Primary.Main,
+  fontSize: toRem(13),
+  lineHeight: toRem(18),
+  fontWeight: 650,
+});

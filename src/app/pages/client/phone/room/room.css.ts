@@ -1,0 +1,273 @@
+import { globalStyle, style } from '@vanilla-extract/css';
+import { color, toRem } from 'folds';
+import {
+  phoneFieldLine,
+  phoneMuted,
+  phoneRaised,
+  phoneSelectedBg,
+  phoneSelectedOn,
+  sheetActionButton,
+} from '../chrome/chrome.css';
+import { Base as emojiBoardBase } from '../../../../components/emoji-board/components/styles.css';
+
+const resetButton = {
+  border: 'none',
+  background: 'none',
+  color: 'inherit',
+  font: 'inherit',
+  cursor: 'default',
+} as const;
+
+const focusRing = {
+  outline: `${toRem(2)} solid ${color.Other.FocusRing}`,
+  outlineOffset: toRem(-2),
+} as const;
+
+/* Room screen */
+
+export const screen = style({
+  position: 'relative',
+  flexGrow: 1,
+  minHeight: 0,
+  display: 'flex',
+  flexDirection: 'column',
+  backgroundColor: color.Surface.Container,
+});
+
+export const hash = style({
+  opacity: 0.72,
+  marginRight: toRem(4),
+});
+
+/* Message actions sheet */
+
+export const quickReactions = style({
+  display: 'flex',
+  justifyContent: 'space-between',
+  gap: toRem(4),
+  padding: `0 ${toRem(16)} ${toRem(8)}`,
+});
+
+export const quickReaction = style({
+  ...resetButton,
+  width: toRem(48),
+  height: toRem(48),
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+  borderRadius: '50%',
+  backgroundColor: phoneRaised,
+  fontSize: toRem(22),
+  lineHeight: 1,
+  selectors: { '&:focus-visible': focusRing },
+});
+
+export const preview = style({
+  margin: `0 ${toRem(24)} ${toRem(8)}`,
+  fontSize: toRem(14),
+  lineHeight: toRem(20),
+  opacity: 0.72,
+  overflow: 'hidden',
+  display: '-webkit-box',
+  WebkitLineClamp: 2,
+  WebkitBoxOrient: 'vertical',
+});
+
+/* Ask an agent */
+
+export const textArea = style({
+  minHeight: toRem(112),
+  padding: toRem(14),
+  borderRadius: toRem(14),
+  border: `${toRem(1.5)} solid ${phoneFieldLine}`,
+  background: 'none',
+  color: 'inherit',
+  font: 'inherit',
+  fontSize: toRem(16),
+  lineHeight: toRem(24),
+  resize: 'none',
+  outline: 'none',
+  selectors: {
+    '&:focus': {
+      borderColor: color.Primary.Main,
+      boxShadow: `inset 0 0 0 ${toRem(1)} ${color.Primary.Main}`,
+    },
+  },
+});
+
+export const note = style({
+  fontSize: toRem(13),
+  lineHeight: toRem(18),
+  opacity: 0.72,
+});
+
+/* Room info */
+
+export const info = style({
+  flexGrow: 1,
+  minHeight: 0,
+  overflowY: 'auto',
+  overscrollBehavior: 'contain',
+  paddingBottom: 'var(--phone-bottom)',
+});
+
+export const infoHeader = style({
+  display: 'flex',
+  flexDirection: 'column',
+  alignItems: 'center',
+  gap: toRem(8),
+  padding: `${toRem(24)} ${toRem(24)} ${toRem(16)}`,
+  textAlign: 'center',
+});
+
+export const infoName = style({
+  margin: 0,
+  fontSize: toRem(20),
+  lineHeight: toRem(28),
+  fontWeight: 650,
+  letterSpacing: '-0.01em',
+  wordBreak: 'break-word',
+});
+
+export const infoTopic = style({
+  fontSize: toRem(14),
+  lineHeight: toRem(20),
+  opacity: 0.72,
+  wordBreak: 'break-word',
+});
+
+export const group = style({
+  borderTop: `${toRem(8)} solid ${color.Background.Container}`,
+});
+
+export const groupTitle = style({
+  margin: 0,
+  padding: `${toRem(16)} ${toRem(16)} ${toRem(4)}`,
+  fontSize: toRem(12),
+  lineHeight: toRem(16),
+  fontWeight: 600,
+  letterSpacing: '0.02em',
+  color: color.Primary.Main,
+});
+
+export const groupNote = style({
+  padding: `${toRem(4)} ${toRem(16)} ${toRem(16)}`,
+  fontSize: toRem(14),
+  lineHeight: toRem(20),
+  opacity: 0.72,
+});
+
+export const moreButton = style([sheetActionButton, { margin: `0 0 ${toRem(8)} ${toRem(4)}` }]);
+
+export const submit = style({
+  selectors: { '&:disabled': { opacity: 0.48 } },
+});
+
+/* Emoji sheet */
+
+/** Holds Cinny's emoji board at the sheet's full width. */
+export const emojiSheet = style({
+  display: 'flex',
+  height: `min(${toRem(420)}, 60vh)`,
+});
+
+// The board drops its popout frame: the sheet is its surface.
+globalStyle(`${emojiSheet} ${emojiBoardBase}`, {
+  width: '100%',
+  maxWidth: 'none',
+  height: '100%',
+  border: 'none',
+  borderRadius: 0,
+  boxShadow: 'none',
+  backgroundColor: 'transparent',
+});
+
+/* Thread screen */
+
+export const threadTimeline = style({
+  display: 'flex',
+  flexDirection: 'column',
+  flexGrow: 1,
+  minHeight: 0,
+});
+
+/** Loading, or a thread that could not be loaded: centered in the screen. */
+export const threadState = style({
+  display: 'flex',
+  flexDirection: 'column',
+  alignItems: 'center',
+  justifyContent: 'center',
+  gap: toRem(8),
+  flexGrow: 1,
+  padding: toRem(24),
+  textAlign: 'center',
+});
+
+export const threadStateTitle = style({
+  margin: 0,
+  fontSize: toRem(16),
+  lineHeight: toRem(22),
+  fontWeight: 600,
+});
+
+export const threadReadOnly = style({
+  margin: 0,
+  padding: `${toRem(14)} ${toRem(16)}`,
+  textAlign: 'center',
+  fontSize: toRem(14),
+  lineHeight: toRem(20),
+  color: phoneMuted,
+});
+
+/* Room intro (the start of a room) */
+
+export const intro = style({
+  display: 'flex',
+  flexDirection: 'column',
+  alignItems: 'center',
+  gap: toRem(6),
+  padding: `${toRem(32)} ${toRem(24)} ${toRem(20)}`,
+  textAlign: 'center',
+});
+
+export const introName = style({
+  margin: `${toRem(10)} 0 0`,
+  fontSize: toRem(20),
+  lineHeight: toRem(26),
+  fontWeight: 650,
+  letterSpacing: '-0.01em',
+  overflowWrap: 'anywhere',
+});
+
+export const introText = style({
+  margin: 0,
+  fontSize: toRem(15),
+  lineHeight: toRem(21),
+  overflowWrap: 'anywhere',
+});
+
+export const introMeta = style({
+  margin: 0,
+  fontSize: toRem(13),
+  lineHeight: toRem(18),
+  color: phoneMuted,
+});
+
+/** "Invite people": a tonal mint pill, 48 dp. */
+export const introButton = style({
+  ...resetButton,
+  display: 'inline-flex',
+  alignItems: 'center',
+  gap: toRem(8),
+  minHeight: toRem(48),
+  marginTop: toRem(10),
+  padding: `0 ${toRem(20)}`,
+  borderRadius: toRem(24),
+  backgroundColor: phoneSelectedBg,
+  color: phoneSelectedOn,
+  fontSize: toRem(14.5),
+  fontWeight: 600,
+  selectors: { '&:focus-visible': focusRing },
+});
+
+export const introLink = style([sheetActionButton, { marginTop: toRem(2) }]);

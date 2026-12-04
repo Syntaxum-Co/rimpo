@@ -1,0 +1,87 @@
+import React, { MouseEvent } from 'react';
+import classNames from 'classnames';
+import { Link } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
+import { Icon, IconSrc } from 'folds';
+import { useRipple } from './ripple';
+import * as css from './chrome.css';
+
+export type BottomNavItem = {
+  key: string;
+  label: string;
+  icon: IconSrc;
+  to: string;
+  badge?: number;
+  /** Something new needs attention on this tab: a small coral dot. */
+  dot?: boolean;
+};
+
+const badgeText = (count: number): string => (count > 99 ? '99+' : String(count));
+
+type BottomNavSelect = (key: string, event: MouseEvent<HTMLAnchorElement>) => void;
+
+function BottomNavLink({
+  item,
+  active,
+  onSelect,
+}: {
+  item: BottomNavItem;
+  active: boolean;
+  onSelect?: BottomNavSelect;
+}) {
+  const { t } = useTranslation();
+  const { ref, onPointerDown } = useRipple<HTMLAnchorElement>();
+  const badge = item.badge && item.badge > 0 ? badgeText(item.badge) : undefined;
+  let name: string | undefined;
+  if (badge) name = t('Phone.nav.tab_unread', { label: item.label, unread: badge });
+  else if (item.dot) name = t('Phone.nav.tab_new', { label: item.label });
+
+  return (
+    <Link
+      ref={ref}
+      to={item.to}
+      // By default tab switches replace the entry, so back does not walk through tabs.
+      replace
+      className={classNames(css.bottomNavItem, css.rippleHost)}
+      aria-current={active ? 'page' : undefined}
+      aria-label={name}
+      onPointerDown={onPointerDown}
+      onClick={onSelect && ((event) => onSelect(item.key, event))}
+    >
+      <span className={css.bottomNavIcon}>
+        <Icon src={item.icon} size="400" filled={active} />
+        {badge && (
+          <span className={css.bottomNavBadge} aria-hidden>
+            {badge}
+          </span>
+        )}
+      </span>
+      <span className={css.bottomNavLabel}>{item.label}</span>
+      {item.dot && !badge && <span className={css.bottomNavDot} data-activity-dot aria-hidden />}
+    </Link>
+  );
+}
+
+type BottomNavProps = {
+  items: BottomNavItem[];
+  activeKey: string;
+  /** Called on a tap; call `event.preventDefault()` to navigate some other way. */
+  onSelect?: BottomNavSelect;
+};
+
+/** Floating pill of tabs: icon over an always-visible label, a mint pill behind the active one. */
+export function BottomNav({ items, activeKey, onSelect }: BottomNavProps) {
+  const { t } = useTranslation();
+  return (
+    <nav aria-label={t('Phone.nav.label')} data-chrome className={css.bottomNav}>
+      {items.map((item) => (
+        <BottomNavLink
+          key={item.key}
+          item={item}
+          active={item.key === activeKey}
+          onSelect={onSelect}
+        />
+      ))}
+    </nav>
+  );
+}

@@ -24,6 +24,11 @@ import {
   SPACE_ROOM_PATH,
   SPACE_SEARCH_PATH,
   CREATE_PATH,
+  AGENTS_PATH,
+  AGENTS_MANAGE_PATH,
+  AGENTS_MANAGE_NEW_PATH,
+  SETTINGS_PATH,
+  VERIFY_DEVICE_PATH,
 } from './paths';
 import { trimLeadingSlash, trimTrailingSlash } from '../utils/common';
 import { HashRouterConfig } from '../hooks/useClientConfig';
@@ -161,3 +166,16 @@ export const getCreatePath = (): string => CREATE_PATH;
 export const getInboxPath = (): string => INBOX_PATH;
 export const getInboxNotificationsPath = (): string => INBOX_NOTIFICATIONS_PATH;
 export const getInboxInvitesPath = (): string => INBOX_INVITES_PATH;
+
+export const getAgentsPath = (): string => AGENTS_PATH;
+export const getAgentsManagePath = (): string => AGENTS_MANAGE_PATH;
+export const getAgentsManageNewPath = (): string => AGENTS_MANAGE_NEW_PATH;
+export const getAgentsManageAgentPath = (agentId: string): string =>
+  `${AGENTS_MANAGE_PATH}${encodeURIComponent(agentId)}/`;
+// Built by hand: `generatePath` drops the trailing slash every other phone path keeps.
+export const getAgentPath = (agentId: string): string =>
+  `${AGENTS_PATH}${encodeURIComponent(agentId)}/`;
+export const getSettingsPath = (): string => SETTINGS_PATH;
+export const getSettingsSectionPath = (section: string): string =>
+  `${SETTINGS_PATH}${encodeURIComponent(section)}/`;
+export const getVerifyDevicePath = (): string => VERIFY_DEVICE_PATH;

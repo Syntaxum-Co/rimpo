@@ -84,5 +84,6 @@ export const useRoomNavigate = () => {
     navigateSpace,
     navigateRoom,
     navigateThread,
+    getRoomNavigatePath,
   };
 };

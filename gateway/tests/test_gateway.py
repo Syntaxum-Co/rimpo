@@ -5,7 +5,7 @@ import pytest
 from pydantic import ValidationError
 
 from rimpo_gateway.integrations import Matrix, OpenRouter
-from rimpo_gateway.models import Agent
+from rimpo_gateway.models import Agent, RoomPolicy
 from rimpo_gateway.worker import answer_relation, invocation_from_event
 
 ROOM = "!test:example.org"
@@ -179,6 +179,7 @@ async def test_workspace_admin_uses_matrix_identity_for_list_and_save(
     store = SimpleNamespace(
         list_agents=AsyncMock(return_value=[stored]),
         save_agent=AsyncMock(),
+        delete_agent=AsyncMock(return_value=True),
         get_agent=AsyncMock(return_value=stored),
         history=AsyncMock(
             return_value=[{"execution_id": "execution", "status": "completed"}]
@@ -242,6 +243,20 @@ async def test_workspace_admin_uses_matrix_identity_for_list_and_save(
         assert (
             await client.get(f"{path}/{agent.id}/executions", headers=admin)
         ).json()[0]["status"] == "completed"
+
+        # Deleting is an admin action too, and an unknown agent is a 404.
+        assert (
+            await client.delete(f"{path}/{agent.id}", headers=member)
+        ).status_code == 403
+        store.delete_agent.assert_not_awaited()
+        assert (
+            await client.delete(f"{path}/{agent.id}", headers=admin)
+        ).status_code == 204
+        store.delete_agent.assert_awaited_once_with(agent.id)
+        store.delete_agent.return_value = False
+        assert (
+            await client.delete(f"{path}/missing", headers=admin)
+        ).status_code == 404
 
         monkeypatch.setattr(app.state, "workspace_admins", set())
         assert (await client.get(path, headers=admin)).status_code == 404
@@ -333,6 +348,109 @@ async def test_room_directory_enforces_matrix_membership_and_sender_policy(
         assert (await get("alice")).json() == []
         state["joined"].add(AGENT)
         state["encrypted"] = True
+        assert (await get("alice")).json() == []
+
+
+@pytest.mark.asyncio
+async def test_user_directory_lists_only_callable_agents_per_room(monkeypatch, agent):
+    from types import SimpleNamespace
+    from unittest.mock import AsyncMock
+    from urllib.parse import unquote
+
+    from rimpo_gateway.app import app
+
+    room2, room3 = "!second:example.org", "!third:example.org"
+    policy = RoomPolicy(share_with_provider="openrouter", allowed_senders={ALICE})
+    callable_agent = agent.model_copy(
+        update={
+            "description": "Takes notes.",
+            "rooms": {ROOM: policy, room2: policy},
+        }
+    )
+    disabled = callable_agent.model_copy(update={"enabled": False, "id": "disabled"})
+    unconfigured = callable_agent.model_copy(
+        update={
+            "id": "claude",
+            "matrix_user_id": "@claude:example.org",
+            "provider": "anthropic",
+            "rooms": {
+                ROOM: policy.model_copy(update={"share_with_provider": "anthropic"}),
+            },
+        }
+    )
+    store = SimpleNamespace(
+        list_agents=AsyncMock(return_value=[callable_agent, disabled, unconfigured]),
+        is_agent_account=AsyncMock(side_effect=lambda identity: identity == AGENT),
+    )
+    answers = {"alice": ALICE, "bot": AGENT}
+    members = {ROOM: {ALICE, AGENT}, room2: {ALICE, AGENT}, room3: {ALICE}}
+    queried = []
+
+    def matrix_response(request):
+        token = request.headers["Authorization"].removeprefix("Bearer ")
+        identity = answers.get(token)
+        path = unquote(request.url.path)
+        if path.endswith("/account/whoami"):
+            return (
+                httpx.Response(200, json={"user_id": identity})
+                if identity
+                else httpx.Response(401, json={"errcode": "M_UNKNOWN_TOKEN"})
+            )
+        if path.endswith("/joined_rooms"):
+            return httpx.Response(200, json={"joined_rooms": [ROOM, room2, room3]})
+        room = next((room for room in members if f"/rooms/{room}/" in path), None)
+        queried.append(path)
+        if path.endswith("/state/m.room.encryption"):
+            if room == room2:
+                return httpx.Response(200, json={"algorithm": "m.megolm.v1.aes-sha2"})
+            return httpx.Response(404, json={"errcode": "M_NOT_FOUND"})
+        if path.endswith("/joined_members"):
+            return httpx.Response(
+                200, json={"joined": {member: {} for member in members[room]}}
+            )
+        raise AssertionError(path)
+
+    async with (
+        httpx.AsyncClient(
+            transport=httpx.MockTransport(matrix_response)
+        ) as matrix_http,
+        httpx.AsyncClient(
+            transport=httpx.ASGITransport(app=app), base_url="http://test"
+        ) as client,
+    ):
+        monkeypatch.setattr(app.state, "store", store, raising=False)
+        monkeypatch.setattr(
+            app.state,
+            "worker",
+            SimpleNamespace(
+                matrix_http=matrix_http,
+                homeserver="https://matrix.example.org",
+                providers={"openrouter": object()},
+            ),
+            raising=False,
+        )
+
+        async def get(token):
+            return await client.get(
+                "/v1/workspace/directory/agents",
+                headers={"Authorization": "Bearer " + token},
+            )
+
+        assert (await get("invalid")).status_code == 401
+        assert (await get("bot")).json() == []
+        assert (await get("alice")).json() == [
+            {
+                "id": "helper",
+                "name": "Helper",
+                "matrixUserId": AGENT,
+                "description": "Takes notes.",
+                "provider": "openrouter",
+                "model": "example/model",
+                "roomIds": [ROOM],
+            }
+        ]
+        assert not any(room3 in path for path in queried)
+        members[ROOM].discard(AGENT)
         assert (await get("alice")).json() == []
 
 
@@ -454,6 +572,203 @@ async def test_provider_change_requires_room_and_message_consent(agent):
     assert await worker.authorized(
         changed, matrix, {"room_id": ROOM, "sender": ALICE, "provider": "anthropic"}
     )
+
+
+@pytest.mark.asyncio
+async def test_workspace_cors_allows_only_listed_origins(monkeypatch):
+    from rimpo_gateway.app import app
+
+    origins = frozenset({"https://tauri.localhost"})
+    monkeypatch.setattr(app.state, "allowed_origins", origins, raising=False)
+    path = "/v1/workspace/directory/agents"
+    preflight = {"Access-Control-Request-Method": "GET"}
+    async with httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=app), base_url="http://test"
+    ) as client:
+        allowed = await client.options(
+            path, headers={"Origin": "https://tauri.localhost", **preflight}
+        )
+        assert allowed.status_code == 204
+        assert (
+            allowed.headers["access-control-allow-origin"] == "https://tauri.localhost"
+        )
+        assert allowed.headers["access-control-allow-methods"] == "GET, PUT, DELETE"
+        assert (
+            allowed.headers["access-control-allow-headers"]
+            == "Authorization, Content-Type"
+        )
+        assert allowed.headers["access-control-max-age"] == "600"
+        assert allowed.headers["vary"] == "Origin"
+        assert "access-control-allow-credentials" not in allowed.headers
+
+        denied = await client.options(
+            path, headers={"Origin": "https://evil.example", **preflight}
+        )
+        assert denied.status_code == 403
+        assert "access-control-allow-origin" not in denied.headers
+
+        actual = await client.get(path, headers={"Origin": "https://tauri.localhost"})
+        assert actual.status_code == 401
+        assert (
+            actual.headers["access-control-allow-origin"] == "https://tauri.localhost"
+        )
+        assert actual.headers["vary"] == "Origin"
+
+        other = await client.get(path, headers={"Origin": "https://evil.example"})
+        assert "access-control-allow-origin" not in other.headers
+
+
+@pytest.mark.asyncio
+async def test_admin_api_never_sends_cors_headers(monkeypatch):
+    from rimpo_gateway.app import app
+
+    origins = frozenset({"https://tauri.localhost"})
+    monkeypatch.setattr(app.state, "allowed_origins", origins, raising=False)
+    monkeypatch.setattr(app.state, "admin_token", "admin-test-token", raising=False)
+    headers = {"Origin": "https://tauri.localhost"}
+    async with httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=app), base_url="http://test"
+    ) as client:
+        preflight = await client.options(
+            "/v1/agents",
+            headers={**headers, "Access-Control-Request-Method": "GET"},
+        )
+        actual = await client.get("/v1/agents", headers=headers)
+    assert "access-control-allow-origin" not in preflight.headers
+    assert "access-control-allow-origin" not in actual.headers
+
+
+def test_allowed_origins_parsing(monkeypatch):
+    from rimpo_gateway.cors import allowed_origins_from_env
+
+    monkeypatch.delenv("RIMPO_GATEWAY_ALLOWED_ORIGINS", raising=False)
+    assert allowed_origins_from_env() == {
+        "https://tauri.localhost",
+        "tauri://localhost",
+    }
+    monkeypatch.setenv(
+        "RIMPO_GATEWAY_ALLOWED_ORIGINS", " https://a.example, ,tauri://x "
+    )
+    assert allowed_origins_from_env() == {"https://a.example", "tauri://x"}
+    monkeypatch.setenv("RIMPO_GATEWAY_ALLOWED_ORIGINS", "https://a.example,*")
+    with pytest.raises(ValueError):
+        allowed_origins_from_env()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("reserved", ["manage", "new"])
+async def test_reserved_agent_ids_are_refused_on_save_only(
+    monkeypatch, agent, reserved
+):
+    from types import SimpleNamespace
+    from unittest.mock import AsyncMock
+
+    from rimpo_gateway.app import app
+
+    # Stored before the ID was reserved: it still reads, lists and can be deleted.
+    data = {**agent.model_dump(mode="json"), "id": reserved}
+    assert Agent.model_validate(data).id == reserved
+    with pytest.raises(ValidationError):
+        Agent.model_validate({**data, "id": "Not An Id"})
+
+    store = SimpleNamespace(
+        list_agents=AsyncMock(return_value=[Agent.model_validate(data)]),
+        save_agent=AsyncMock(),
+        delete_agent=AsyncMock(return_value=True),
+    )
+    monkeypatch.setattr(app.state, "admin_token", "admin-test-token", raising=False)
+    monkeypatch.setattr(app.state, "store", store, raising=False)
+    headers = {"Authorization": "Bearer admin-test-token"}
+    async with httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=app), base_url="http://test"
+    ) as client:
+        listed = await client.get("/v1/agents", headers=headers)
+        assert listed.status_code == 200
+        assert listed.json()[0]["id"] == reserved
+        saved = await client.put(f"/v1/agents/{reserved}", headers=headers, json=data)
+        assert saved.status_code == 422
+        store.save_agent.assert_not_awaited()
+        deleted = await client.delete(f"/v1/agents/{reserved}", headers=headers)
+        assert deleted.status_code == 204
+        store.delete_agent.assert_awaited_once_with(reserved)
+
+
+@pytest.mark.asyncio
+async def test_store_lists_an_agent_stored_under_a_reserved_id(agent):
+    from types import SimpleNamespace
+
+    from rimpo_gateway.storage import Store
+
+    document = {**agent.model_dump(mode="json"), "id": "manage"}
+
+    class Cursor:
+        def sort(self, *_):
+            return self
+
+        def __aiter__(self):
+            async def documents():
+                yield document
+
+            return documents()
+
+    database = SimpleNamespace(
+        agents=SimpleNamespace(find=lambda *_: Cursor()),
+        sync_cursors=SimpleNamespace(),
+        executions=SimpleNamespace(),
+        autonomous_tools=SimpleNamespace(),
+        autonomous_tool_metrics=SimpleNamespace(),
+    )
+    assert [stored.id for stored in await Store(database).list_agents()] == ["manage"]
+
+
+@pytest.mark.asyncio
+async def test_admin_cli_delete_requires_the_administrator_token(monkeypatch):
+    from types import SimpleNamespace
+    from unittest.mock import AsyncMock
+
+    from rimpo_gateway.app import app
+
+    store = SimpleNamespace(delete_agent=AsyncMock(return_value=True))
+    monkeypatch.setattr(app.state, "admin_token", "admin-test-token", raising=False)
+    monkeypatch.setattr(app.state, "store", store, raising=False)
+    async with httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=app), base_url="http://test"
+    ) as client:
+        assert (await client.delete("/v1/agents/helper")).status_code == 401
+        wrong = {"Authorization": "Bearer not-the-token"}
+        assert (
+            await client.delete("/v1/agents/helper", headers=wrong)
+        ).status_code == 401
+        store.delete_agent.assert_not_awaited()
+        right = {"Authorization": "Bearer admin-test-token"}
+        assert (
+            await client.delete("/v1/agents/helper", headers=right)
+        ).status_code == 204
+        store.delete_agent.assert_awaited_once_with("helper")
+
+
+@pytest.mark.asyncio
+async def test_store_delete_agent_removes_the_agent_and_its_cursor():
+    from types import SimpleNamespace
+    from unittest.mock import AsyncMock
+
+    from rimpo_gateway.storage import Store
+
+    database = SimpleNamespace(
+        agents=SimpleNamespace(
+            delete_one=AsyncMock(return_value=SimpleNamespace(deleted_count=1))
+        ),
+        sync_cursors=SimpleNamespace(delete_one=AsyncMock()),
+        executions=SimpleNamespace(),
+        autonomous_tools=SimpleNamespace(),
+        autonomous_tool_metrics=SimpleNamespace(),
+    )
+    store = Store(database)
+    assert await store.delete_agent("helper") is True
+    database.agents.delete_one.assert_awaited_once_with({"_id": "helper"})
+    database.sync_cursors.delete_one.assert_awaited_once_with({"_id": "helper"})
+    database.agents.delete_one.return_value = SimpleNamespace(deleted_count=0)
+    assert await store.delete_agent("helper") is False
 
 
 def test_thread_requests_are_answered_in_the_same_thread(agent):

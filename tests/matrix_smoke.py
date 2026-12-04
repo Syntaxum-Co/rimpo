@@ -2,6 +2,7 @@
 
 import json
 import os
+import re
 import urllib.request
 import uuid
 from urllib.parse import quote
@@ -32,6 +33,29 @@ def api(path, token=None, payload=None, method=None):
         data=json.dumps(payload).encode() if payload is not None else None, headers=headers, method=method)
     with urllib.request.urlopen(req) as response:
         return json.load(response)
+
+def has_secure_messaging(auth):
+    """Whether the account has cross-signing keys (tests/phone_smoke.py sets them up for user 2)."""
+    keys = api("/keys/query", auth["access_token"], {"device_keys": {auth["user_id"]: []}})
+    return auth["user_id"] in keys.get("master_keys", {})
+
+def skip_phone_verification(page):
+    """A new phone session of such an account first lands on "Protect this device"."""
+    page.wait_for_url("**/verify/", timeout=60000)
+    page.get_by_role("button", name="Skip for now", exact=True).click()
+    page.get_by_role("dialog", name="Skip verification?").get_by_role(
+        "button", name="Skip", exact=True).click()
+    page.wait_for_url("**/home/")
+
+def choose_phone_entry(page, entry):
+    """Picks a space (or Direct messages / Other rooms) in the phone space switcher."""
+    page.get_by_role("banner").get_by_role("button", name=re.compile("switch space")).click(timeout=60000)
+    sheet = page.get_by_role("dialog", name="Your spaces")
+    sheet.get_by_role("button", name=re.compile("^" + re.escape(entry))).click()
+    expect(sheet).to_have_count(0)
+    # The header's title is "Chats"; the chosen entry is the switcher under it.
+    expect(page.get_by_role("banner").get_by_role(
+        "button", name=entry + ", switch space", exact=True)).to_be_visible()
 
 def exercise_agent_request(page, room, user, agent):
     room_path = "/rooms/" + quote(room, safe="")
@@ -82,13 +106,15 @@ def exercise_agent_request(page, room, user, agent):
     expect(page.get_by_text(f"{provider_name} · test/model", exact=True)).to_be_visible(timeout=30000)
     expect(page.get_by_text(f"{provider_name} · test/spoof", exact=True)).to_have_count(0)
     expect(page.get_by_text(answer, exact=True)).to_be_visible()
-    # The answer itself carries the AI badge and the provider and model line.
+    # The loaded answer carries the AI badge and provider line, so the report card is hidden.
     expect(page.get_by_text("AI", exact=True)).to_be_visible()
+    expect(page.get_by_text(answer, exact=True)).to_have_count(1)
+    expect(page.get_by_role("button", name="View answer")).to_have_count(0)
     print("Agent request, trusted report and answer label verified", flush=True)
 
 
 def exercise_registration_policy(browser, requires_captcha):
-    context = browser.new_context()
+    context = browser.new_context(locale="en-US")
 
     def configure(route):
         original = route.fetch()
@@ -140,13 +166,15 @@ def exercise_registration_policy(browser, requires_captcha):
 
 with sync_playwright() as p:
     browser = p.chromium.launch(executable_path=os.environ.get("MATRIX_TEST_CHROMIUM"))
-    manual = browser.new_context(color_scheme="light")
+    # English labels: the client follows the device language (pt-BR included).
+    manual = browser.new_context(color_scheme="light", locale="en-US")
     manual_page = manual.new_page()
     auth_requests = []
     manual_page.on("request", lambda request: auth_requests.append(request.url))
     manual_page.goto(web + "/")
+    # The sign-in pages use one brand theme, so there is no light/dark logo to swap anymore.
+    expect(manual_page.get_by_text("rimpo", exact=True)).to_be_visible()
     expect(manual_page.get_by_role("heading", name="Sign in to your workspace")).to_be_visible()
-    expect(manual_page.get_by_role("main").get_by_text("rimpo", exact=True)).to_be_visible()
     field = manual_page.get_by_label("Server address", exact=True)
     expect(field).to_have_value("")
     expect(manual_page.get_by_text("Enter your organization's server.", exact=True)).to_be_visible()
@@ -169,20 +197,27 @@ with sync_playwright() as p:
             "allowCustomHomeservers": False, "allowRegistration": False,
         })
     for user, password, viewport in test_users:
-        context = browser.new_context(viewport=viewport)
+        context = browser.new_context(viewport=viewport, locale="en-US")
         context.route(web + '/config.json', configure_agents)
         page = context.new_page()
         page.on('pageerror', lambda error: print('page error:', error, flush=True))
         auth_requests = []
         page.on("request", lambda request: auth_requests.append(request.url))
         page.goto(web + "/register/" + quote("unconfigured.invalid", safe="") + "/")
-        # Registration is off, so /register falls back to the sign-in choice for the only server.
+        phone = viewport["width"] <= 750
+        # Every width shows the server's sign-in choices first, without a server field.
+        # The server block names the server, then its base URL (here the same address).
         expect(page.get_by_text(SERVER_LABEL, exact=True).first).to_be_visible()
         expect(page.get_by_label("Server address", exact=True)).to_have_count(0)
-        expect(page.get_by_role("button", name="Create account")).to_have_count(0)
-        page.get_by_role("button", name="Sign in", exact=True).click()
+        expect(page.get_by_label("Company server", exact=True)).to_have_count(0)
+        expect(page.get_by_role("button", name="Create account", exact=True)).to_have_count(0)
+        if phone:
+            # Phones show it in the dark bottom sheet.
+            expect(page.get_by_test_id("phone-auth-sheet")).to_be_visible()
+        expect(page.get_by_role("link", name="Register")).to_have_count(0)
         assert not any("unconfigured.invalid" in url and "/_matrix/" in url for url in auth_requests)
         assert not any("/_matrix/client/v3/register" in url for url in auth_requests)
+        page.get_by_role("button", name="Sign in", exact=True).click()
         page.locator('input[name=usernameInput]').fill(user, timeout=30000)
         page.locator('input[name=passwordInput]').fill(password)
         with page.expect_response(lambda response: response.url == hs + '/_matrix/client/v3/login' and response.request.method == 'POST') as result:
@@ -190,6 +225,8 @@ with sync_playwright() as p:
         login = result.value.json()
         assert login['user_id'].startswith('@' + user + ':')
         page.wait_for_url('**/home/', timeout=60000)
+        if viewport["width"] <= 750 and has_secure_messaging(login):
+            skip_phone_verification(page)
         if viewport["width"] > 1124:
             nav = page.get_by_role("navigation", name="Workspace navigation")
             expect(nav).to_have_css("background-color", "rgb(24, 44, 56)")
@@ -225,7 +262,15 @@ with sync_playwright() as p:
         alice_auth["access_token"], {"via": [server_name]}, method="PUT",
     )
     for page, _ in clients:
-        page.get_by_role("link", name="Spaces", exact=True).click()
+        if page.viewport_size["width"] > 750:
+            page.get_by_role("link", name="Spaces", exact=True).click()
+        else:
+            # The phone reaches spaces through the space switcher in the top app bar.
+            choose_phone_entry(page, space_name)
+            expect(page.get_by_role("button", name=channel_name, exact=False)).to_be_visible()
+            page.get_by_role("banner").get_by_role("button", name=re.compile("switch space")).click()
+            page.get_by_role("dialog", name="Your spaces").get_by_role(
+                "button", name="Join or create a space", exact=True).click()
         expect(page.get_by_role("heading", name="Spaces", exact=True)).to_be_visible()
         space_row = page.get_by_role("link", name=space_name, exact=False)
         expect(space_row).to_contain_text("Private")
@@ -262,9 +307,9 @@ with sync_playwright() as p:
             assert not any(event['type'] == 'm.room.message' for event in events)
         else:
             bob.goto(web + "/home/")
-            expect(bob.get_by_role("heading", name="Conversations")).to_be_visible()
+            choose_phone_entry(bob, "Other rooms")
             bob.get_by_role("button", name="Rooms", exact=True).click()
-            bob.get_by_role("link", name=name, exact=False).click()
+            bob.get_by_role("button", name=name, exact=False).click()
             room_path = "/rooms/" + quote(room, safe="")
             api(
                 f"{room_path}/send/m.room.message/{stamp}-html",
@@ -292,4 +337,21 @@ with sync_playwright() as p:
             exercise_agent_request(alice, room, alice_auth, bob_auth)
             alice.set_viewport_size(test_users[0][2])
         print(f'Bidirectional message exchange and reload: {name}', flush=True)
+    # The phone leaves the room with its Back button, opens Settings from its avatar and signs
+    # out there, all through the UI.
+    profile = bob.get_by_role("banner").get_by_role("button", name="Profile and settings", exact=True)
+    for _ in range(5):
+        if profile.count():
+            break
+        bob.get_by_role("banner").get_by_role("button", name="Back", exact=True).click()
+        bob.wait_for_timeout(600)
+    profile.click()
+    bob.wait_for_url("**/settings/")
+    expect(bob.get_by_text(bob_auth["user_id"], exact=True)).to_be_visible()
+    bob.get_by_role("button", name=re.compile("^Sign out")).click()
+    bob.get_by_role("dialog", name="Sign out?").get_by_role("button", name="Sign out", exact=True).click()
+    bob.wait_for_url("**/login/**", timeout=60000)
+    expect(bob.get_by_role("button", name="Sign in", exact=True).or_(
+        bob.locator("input[name=usernameInput]"))).to_be_visible(timeout=30000)
+    print("Phone settings reached from the avatar; signed out through the UI.", flush=True)
     browser.close()

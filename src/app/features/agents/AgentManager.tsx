@@ -2,31 +2,18 @@ import React, { FormEvent, ReactNode, useEffect, useState } from 'react';
 import { Box, Button, Icon, IconButton, Input, Scroll, Text, TextArea, config } from 'folds';
 import { Icons } from '../../icons';
 import { Page, PageContent, PageHeader } from '../../components/page';
+import type { AgentManagerConfig } from '../../hooks/useClientConfig';
 import { useMatrixClient } from '../../hooks/useMatrixClient';
 import {
-  AGENT_DIRECTORY_CHANGED,
   AgentExecution,
   ManagedAgent,
   agentManagerError,
   requestAgentManager,
 } from './agentManagerApi';
+import { AGENT_ID_PATTERN, MATRIX_ID_PATTERN, NEW_AGENT } from './managedAgent';
+import { useManagedAgents } from './useManagedAgents';
 
 import { isProviderId, PROVIDER_NAMES } from './providers';
-
-const newAgent: ManagedAgent = {
-  id: '',
-  matrix_user_id: '',
-  name: '',
-  description: '',
-  system_prompt: '',
-  model: '',
-  provider: 'openrouter',
-  temperature: 0.4,
-  max_tokens: 512,
-  daily_request_limit: 20,
-  enabled: false,
-  rooms: {},
-};
 
 function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -55,7 +42,7 @@ function AgentForm({
     const values = new FormData(event.currentTarget);
     const value = (name: string) => String(values.get(name) ?? '').trim();
     const id = value('id');
-    if (!/^[a-z0-9][a-z0-9_-]{0,63}$/.test(id)) {
+    if (!AGENT_ID_PATTERN.test(id)) {
       setError('Use lowercase letters, numbers, hyphens or underscores for the agent ID.');
       return;
     }
@@ -69,7 +56,7 @@ function AgentForm({
           !/^!\S+$/.test(roomId) ||
           !senders.length ||
           rooms[roomId] ||
-          senders.some((sender) => !/^@[^\s:]+:[^\s/]+$/.test(sender))
+          senders.some((sender) => !MATRIX_ID_PATTERN.test(sender))
         ) {
           return false;
         }
@@ -226,7 +213,7 @@ function AgentForm({
   );
 }
 
-function ExecutionHistory({ agentId, homeserverUrl }: { agentId: string; homeserverUrl: string }) {
+function ExecutionHistory({ agentId, gateway }: { agentId: string; gateway: AgentManagerConfig }) {
   const mx = useMatrixClient();
   const [history, setHistory] = useState<AgentExecution[]>();
   const [error, setError] = useState('');
@@ -234,7 +221,7 @@ function ExecutionHistory({ agentId, homeserverUrl }: { agentId: string; homeser
     const abort = new AbortController();
     requestAgentManager<AgentExecution[]>(
       mx,
-      homeserverUrl,
+      gateway,
       `/${encodeURIComponent(agentId)}/executions`,
       {
         signal: abort.signal,
@@ -245,7 +232,7 @@ function ExecutionHistory({ agentId, homeserverUrl }: { agentId: string; homeser
         if (!abort.signal.aborted) setError(agentManagerError(failure));
       });
     return () => abort.abort();
-  }, [agentId, homeserverUrl, mx]);
+  }, [agentId, gateway, mx]);
   return (
     <Box direction="Column" gap="200">
       <Text size="H5">Recent executions</Text>
@@ -266,52 +253,31 @@ function ExecutionHistory({ agentId, homeserverUrl }: { agentId: string; homeser
 }
 
 export function AgentManager({
-  homeserverUrl,
+  gateway,
   requestClose,
 }: {
-  homeserverUrl: string;
+  gateway: AgentManagerConfig;
   requestClose: () => void;
 }) {
-  const mx = useMatrixClient();
-  const [agents, setAgents] = useState<ManagedAgent[]>();
+  const managed = useManagedAgents(gateway);
+  const { agents } = managed;
   const [selected, setSelected] = useState<string>();
-  const [reload, setReload] = useState(0);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
+  const [saveError, setSaveError] = useState('');
   const [saved, setSaved] = useState(false);
   const agent = agents?.find(({ id }) => id === selected);
-
-  useEffect(() => {
-    const abort = new AbortController();
-    requestAgentManager<ManagedAgent[]>(mx, homeserverUrl, '', { signal: abort.signal })
-      .then(setAgents)
-      .catch((failure) => {
-        if (!abort.signal.aborted) setError(agentManagerError(failure));
-      });
-    return () => abort.abort();
-  }, [homeserverUrl, mx, reload]);
+  const error = saveError || (managed.error ? agentManagerError(managed.error) : '');
 
   const save = async (updated: ManagedAgent) => {
     setBusy(true);
     setSaved(false);
-    setError('');
+    setSaveError('');
     try {
-      const result = await requestAgentManager<ManagedAgent>(
-        mx,
-        homeserverUrl,
-        `/${encodeURIComponent(updated.id)}`,
-        { method: 'PUT', body: JSON.stringify(updated) }
-      );
-      setAgents((previous) =>
-        [...(previous ?? []).filter(({ id }) => id !== result.id), result].sort((a, b) =>
-          a.id.localeCompare(b.id)
-        )
-      );
+      const result = await managed.save(updated);
       setSelected(result.id);
       setSaved(true);
-      window.dispatchEvent(new Event(AGENT_DIRECTORY_CHANGED));
     } catch (failure) {
-      setError(agentManagerError(failure));
+      setSaveError(agentManagerError(failure));
     } finally {
       setBusy(false);
     }
@@ -337,8 +303,8 @@ export function AgentManager({
                 <Button
                   variant="Secondary"
                   onClick={() => {
-                    setError('');
-                    setReload(reload + 1);
+                    setSaveError('');
+                    managed.reload();
                   }}
                 >
                   Retry
@@ -353,7 +319,7 @@ export function AgentManager({
                       onChange={(event) => {
                         setSelected(event.target.value || undefined);
                         setSaved(false);
-                        setError('');
+                        setSaveError('');
                       }}
                       style={{ font: 'inherit', padding: config.space.S200 }}
                     >
@@ -367,17 +333,13 @@ export function AgentManager({
                   </Field>
                   <AgentForm
                     key={agent?.id ?? 'new'}
-                    agent={agent ?? newAgent}
+                    agent={agent ?? NEW_AGENT}
                     busy={busy}
                     save={save}
                   />
                   {saved && <Text role="status">Agent saved.</Text>}
                   {agent && (
-                    <ExecutionHistory
-                      key={agent.id}
-                      agentId={agent.id}
-                      homeserverUrl={homeserverUrl}
-                    />
+                    <ExecutionHistory key={agent.id} agentId={agent.id} gateway={gateway} />
                   )}
                 </>
               )}

@@ -246,9 +246,13 @@ function PinnedMessage({
 type RoomPinMenuProps = {
   room: Room;
   requestClose: () => void;
+  /** Opens a pinned message in place of the default (navigate, then close). */
+  onOpen?: (roomId: string, eventId: string) => void;
+  /** Leaves out the title and close button, for a container that has its own. */
+  hideHeader?: boolean;
 };
 export const RoomPinMenu = forwardRef<HTMLDivElement, RoomPinMenuProps>(
-  ({ room, requestClose }, ref) => {
+  ({ room, requestClose, onOpen, hideHeader }, ref) => {
     const mx = useMatrixClient();
     const userId = mx.getUserId()!;
     const powerLevels = usePowerLevelsContext();
@@ -445,6 +449,10 @@ export const RoomPinMenu = forwardRef<HTMLDivElement, RoomPinMenuProps>(
     );
 
     const handleOpen = (roomId: string, eventId: string) => {
+      if (onOpen) {
+        onOpen(roomId, eventId);
+        return;
+      }
       navigateRoom(roomId, eventId);
       requestClose();
     };
@@ -452,16 +460,18 @@ export const RoomPinMenu = forwardRef<HTMLDivElement, RoomPinMenuProps>(
     return (
       <Menu ref={ref} className={css.PinMenu}>
         <Box grow="Yes" direction="Column">
-          <Header className={css.PinMenuHeader} size="500">
-            <Box grow="Yes">
-              <Text size="H5">Pinned Messages</Text>
-            </Box>
-            <Box shrink="No">
-              <IconButton size="300" onClick={requestClose} radii="300">
-                <Icon src={Icons.Cross} size="400" />
-              </IconButton>
-            </Box>
-          </Header>
+          {!hideHeader && (
+            <Header className={css.PinMenuHeader} size="500">
+              <Box grow="Yes">
+                <Text size="H5">Pinned Messages</Text>
+              </Box>
+              <Box shrink="No">
+                <IconButton size="300" onClick={requestClose} radii="300">
+                  <Icon src={Icons.Cross} size="400" />
+                </IconButton>
+              </Box>
+            </Header>
+          )}
           <Box grow="Yes">
             <Scroll ref={scrollRef} size="300" hideTrack visibility="Hover">
               <Box className={css.PinMenuContent} direction="Column" gap="100">

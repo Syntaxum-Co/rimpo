@@ -39,6 +39,8 @@ import { ServerStep } from './ServerStep';
 import { ChooseStep } from './ChooseStep';
 import { StepTransition } from './StepTransition';
 import { AuthStepContextProvider } from './AuthStepContext';
+import { ScreenSize, useScreenSizeContext } from '../../hooks/useScreenSize';
+import { PhoneAuthLayout, usePhoneServerStepProps } from './phone/PhoneAuthLayout';
 
 const currentAuthPath = (pathname: string): string => {
   if (matchPath(LOGIN_PATH, pathname)) {
@@ -132,6 +134,7 @@ function AuthLayoutContent() {
   const cardRef = useRef<HTMLDivElement>(null);
 
   const clientConfig = useClientConfig();
+  const isPhone = useScreenSizeContext() === ScreenSize.Mobile;
   const serverList = clientConfig.homeserverList ?? [];
   const allowCustomServer = clientConfig.allowCustomHomeservers === true;
   const allowRegistration = clientConfig.allowRegistration === true;
@@ -165,6 +168,17 @@ function AuthLayoutContent() {
   const step = getStep(location.pathname, searchParams, server, canPickServer);
   const [resolved, retry] = useResolvedServer(server, allowRegistration, step !== 'server');
 
+  // Phones: the server step's own history entry names it, so Back from the choices returns
+  // to it instead of reopening the remembered server's choices.
+  useEffect(() => {
+    if (!isPhone || step !== 'server' || parseStep(searchParams.get(STEP_PARAM)) === 'server') {
+      return;
+    }
+    navigate({ pathname: location.pathname, search: `?${STEP_PARAM}=server` }, { replace: true });
+    // searchParams is rebuilt every render; location.search is its stable source.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isPhone, step, navigate, location.pathname, location.search]);
+
   const goTo = useCallback(
     (nextStep: AuthStep, nextServer = server) => navigate(getAuthStepPath(nextServer, nextStep)),
     [navigate, server]
@@ -182,6 +196,8 @@ function AuthLayoutContent() {
     [goTo]
   );
 
+  const phoneServerStepProps = usePhoneServerStepProps(!!server);
+
   let content: ReactNode;
   if (step === 'server') {
     content = (
@@ -192,6 +208,7 @@ function AuthLayoutContent() {
         allowRegistration={allowRegistration}
         onFound={handleFound}
         onDone={handleServerDone}
+        {...(isPhone ? phoneServerStepProps : undefined)}
       />
     );
   } else if (!server) {
@@ -248,6 +265,21 @@ function AuthLayoutContent() {
     );
   }
 
+  const stepKey = `${step}|${step === 'server' ? '' : server}`;
+
+  if (isPhone) {
+    return (
+      <PhoneAuthLayout
+        step={step}
+        stepKey={stepKey}
+        backgroundRef={backgroundRef}
+        sheetRef={cardRef}
+      >
+        {content}
+      </PhoneAuthLayout>
+    );
+  }
+
   return (
     <div className={classNames(authTheme, css.AuthLayout)}>
       <AuthBackground ref={backgroundRef} background={css.authColors.page} />
@@ -259,9 +291,7 @@ function AuthLayoutContent() {
           </div>
           <div className={css.AuthCard} ref={cardRef}>
             <div className={css.AuthCardContent}>
-              <StepTransition stepKey={`${step}|${step === 'server' ? '' : server}`}>
-                {content}
-              </StepTransition>
+              <StepTransition stepKey={stepKey}>{content}</StepTransition>
             </div>
           </div>
         </main>

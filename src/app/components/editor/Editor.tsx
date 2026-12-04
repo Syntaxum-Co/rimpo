@@ -7,6 +7,7 @@ import React, {
   useCallback,
   useState,
 } from 'react';
+import classNames from 'classnames';
 import { Box, Scroll, Text } from 'folds';
 import { Descendant, Editor, createEditor } from 'slate';
 import {
@@ -62,6 +63,7 @@ export const useEditor = (): Editor => {
 export type EditorChangeHandler = (value: Descendant[]) => void;
 type CustomEditorProps = {
   editableName?: string;
+  className?: string;
   top?: ReactNode;
   bottom?: ReactNode;
   before?: ReactNode;
@@ -78,6 +80,7 @@ export const CustomEditor = forwardRef<HTMLDivElement, CustomEditorProps>(
   (
     {
       editableName,
+      className,
       top,
       bottom,
       before,
@@ -122,7 +125,7 @@ export const CustomEditor = forwardRef<HTMLDivElement, CustomEditorProps>(
     );
 
     return (
-      <div className={css.Editor} ref={ref}>
+      <div className={classNames(css.Editor, className)} ref={ref}>
         <Slate editor={editor} initialValue={initialValue} onChange={onChange}>
           {top}
           <Box alignItems="Start">

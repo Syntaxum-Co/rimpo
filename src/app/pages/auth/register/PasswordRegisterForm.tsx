@@ -43,6 +43,7 @@ import { useRegisterEmail } from '../../../hooks/useRegisterEmail';
 import { ConfirmPasswordMatch } from '../../../components/ConfirmPasswordMatch';
 import { UIAFlowOverlay } from '../../../components/UIAFlowOverlay';
 import { RequestEmailTokenCallback, RequestEmailTokenResponse } from '../../../hooks/types';
+import { useAuthFormCopy } from '../authFormCopy';
 
 export const SUPPORTED_REGISTER_STAGES = [
   AuthType.RegistrationToken,
@@ -181,6 +182,7 @@ export function PasswordRegisterForm({
   defaultEmail,
   defaultRegisterToken,
 }: PasswordRegisterFormProps) {
+  const copy = useAuthFormCopy();
   const serverDiscovery = useAutoDiscoveryInfo();
   const baseUrl = serverDiscovery['m.homeserver'].base_url;
   const mx = useMemo(() => createClient({ baseUrl }), [baseUrl]);
@@ -258,7 +260,7 @@ export function PasswordRegisterForm({
       <Box as="form" onSubmit={handleSubmit} direction="Inherit" gap="400">
         <Box direction="Column" gap="100">
           <Text as="label" size="L400" priority="300">
-            Username
+            {copy.username}
           </Text>
           <Input
             variant="Background"
@@ -269,13 +271,13 @@ export function PasswordRegisterForm({
             required
           />
           {registerError?.errcode === RegisterError.UserTaken && (
-            <FieldError message="This username is already taken." />
+            <FieldError message={copy.userTaken} alert={copy.isPhone} />
           )}
           {registerError?.errcode === RegisterError.UserInvalid && (
-            <FieldError message="This username contains invalid characters." />
+            <FieldError message={copy.userInvalid} alert={copy.isPhone} />
           )}
           {registerError?.errcode === RegisterError.UserExclusive && (
-            <FieldError message="This username is reserved." />
+            <FieldError message={copy.userExclusive} alert={copy.isPhone} />
           )}
         </Box>
         <ConfirmPasswordMatch initialValue>
@@ -283,7 +285,7 @@ export function PasswordRegisterForm({
             <>
               <Box direction="Column" gap="100">
                 <Text as="label" size="L400" priority="300">
-                  Password
+                  {copy.password}
                 </Text>
                 <PasswordInput
                   ref={passRef}
@@ -297,23 +299,27 @@ export function PasswordRegisterForm({
                 {registerError?.errcode === RegisterError.PasswordWeak && (
                   <FieldError
                     message={
-                      registerError.data.error ??
-                      'Weak Password. Password rejected by server please choosing more strong Password.'
+                      copy.isPhone
+                        ? copy.passwordWeak
+                        : registerError.data.error ?? copy.passwordWeak
                     }
+                    alert={copy.isPhone}
                   />
                 )}
                 {registerError?.errcode === RegisterError.PasswordShort && (
                   <FieldError
                     message={
-                      registerError.data.error ??
-                      'Short Password. Password rejected by server please choosing more long Password.'
+                      copy.isPhone
+                        ? copy.passwordShort
+                        : registerError.data.error ?? copy.passwordShort
                     }
+                    alert={copy.isPhone}
                   />
                 )}
               </Box>
               <Box direction="Column" gap="100">
                 <Text as="label" size="L400" priority="300">
-                  Confirm Password
+                  {copy.confirmPassword}
                 </Text>
                 <PasswordInput
                   ref={confPassRef}
@@ -333,8 +339,8 @@ export function PasswordRegisterForm({
           <Box direction="Column" gap="100">
             <Text as="label" size="L400" priority="300">
               {requiredStageInFlows(uiaFlows, AuthType.RegistrationToken)
-                ? 'Registration Token'
-                : 'Registration Token (Optional)'}
+                ? copy.token
+                : copy.tokenOptional}
             </Text>
             <Input
               variant="Background"
@@ -349,7 +355,7 @@ export function PasswordRegisterForm({
         {hasStageInFlows(uiaFlows, AuthType.Email) && (
           <Box direction="Column" gap="100">
             <Text as="label" size="L400" priority="300">
-              {requiredStageInFlows(uiaFlows, AuthType.Email) ? 'Email' : 'Email (Optional)'}
+              {requiredStageInFlows(uiaFlows, AuthType.Email) ? copy.email : copy.emailOptional}
             </Text>
             <Input
               variant="Background"
@@ -367,30 +373,35 @@ export function PasswordRegisterForm({
           <Box alignItems="Center" gap="200">
             <Checkbox name="termsInput" size="300" variant="Primary" required />
             <Text size="T300">
-              I accept server{' '}
+              {copy.termsBefore}{' '}
               <a href={termUrl} target="_blank" rel="noreferrer">
-                Terms and Conditions
+                {copy.termsLink}
               </a>
-              .
+              {copy.termsAfter}
             </Text>
           </Box>
         )}
         {registerError?.errcode === RegisterError.RateLimited && (
-          <FieldError message="Failed to register. Your register request has been rate-limited by server, Please try after some time." />
+          <FieldError message={copy.registerRateLimited} alert={copy.isPhone} />
         )}
         {registerError?.errcode === RegisterError.Forbidden && (
-          <FieldError message="Failed to register. The homeserver does not permit registration." />
+          <FieldError message={copy.registerForbidden} alert={copy.isPhone} />
         )}
         {registerError?.errcode === RegisterError.InvalidRequest && (
-          <FieldError message="Failed to register. Invalid request." />
+          <FieldError message={copy.registerInvalidRequest} alert={copy.isPhone} />
         )}
         {registerError?.errcode === RegisterError.Unknown && (
-          <FieldError message={registerError.data.error ?? 'Failed to register. Unknown Reason.'} />
+          <FieldError
+            message={
+              copy.isPhone ? copy.registerUnknown : registerError.data.error ?? copy.registerUnknown
+            }
+            alert={copy.isPhone}
+          />
         )}
         <span data-spacing-node />
         <Button variant="Primary" size="500" type="submit">
           <Text as="span" size="B500">
-            Register
+            {copy.register}
           </Text>
         </Button>
       </Box>

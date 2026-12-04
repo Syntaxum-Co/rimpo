@@ -18,8 +18,17 @@ from .autonomous_tools import AutonomousToolEngine, AutonomousTools
 from .autonomous_tools.engine import Conflict, ToolUnavailable
 from .autonomous_tools.loop import ToolId
 from .autonomous_tools.registry import Publication, Record
+from .cors import WorkspaceCors, allowed_origins_from_env
 from .integrations import Matrix, configured_providers, read_secret
-from .models import Agent, AgentId, MatrixId, RoomAgentSummary, RoomId
+from .models import (
+    Agent,
+    AgentDirectoryEntry,
+    AgentId,
+    MatrixId,
+    RoomAgentSummary,
+    RoomId,
+    WritableAgentId,
+)
 from .storage import Store
 from .worker import Worker
 
@@ -49,6 +58,7 @@ async def lifespan(app: FastAPI):
     app.state.admin_token = read_secret(Path(os.environ["GATEWAY_ADMIN_TOKEN_FILE"]))
     if len(app.state.admin_token) < 32:
         raise ValueError("administrator token must have at least 32 characters")
+    app.state.allowed_origins = allowed_origins_from_env()
     secret_dir = Path(os.environ["MATRIX_TOKEN_DIR"])
     url = homeserver_url()
     app.state.workspace_admins = {
@@ -95,6 +105,8 @@ app = FastAPI(
     redoc_url=None,
     openapi_url=None,
 )
+app.state.allowed_origins = allowed_origins_from_env()
+app.add_middleware(WorkspaceCors, allowed_origins=lambda: app.state.allowed_origins)
 
 
 async def require_admin(
@@ -161,7 +173,7 @@ async def health(request: Request):
 
 
 @agents.put("/agents/{agent_id}", response_model=Agent)
-async def save_agent(agent_id: AgentId, request: Request):
+async def save_agent(agent_id: WritableAgentId, request: Request):
     # Return field-independent errors so accidental credentials in extra fields are never echoed.
     try:
         agent = Agent.model_validate(await request.json())
@@ -194,6 +206,15 @@ async def save_agent(agent_id: AgentId, request: Request):
     if actor:
         audit_log.info("Workspace administrator %r saved agent %s", actor, agent_id)
     return agent
+
+
+@agents.delete("/agents/{agent_id}", status_code=204)
+async def delete_agent(agent_id: AgentId, request: Request):
+    if not await request.app.state.store.delete_agent(agent_id):
+        raise HTTPException(404, "agent not found")
+    actor = getattr(request.state, "workspace_admin", None)
+    if actor:
+        audit_log.info("Workspace administrator %r deleted agent %s", actor, agent_id)
 
 
 @agents.get("/agents", response_model=list[Agent])
@@ -348,6 +369,63 @@ async def rollback_tool(tool_id: ToolId, rollback: RollbackRequest, request: Req
         rollback.version,
     )
     return {"id": tool_id, "version": rollback.version}
+
+
+@app.get("/v1/workspace/directory/agents", response_model=list[AgentDirectoryEntry])
+async def user_agents(
+    request: Request,
+    authorization: Annotated[str | None, Header()] = None,
+):
+    matrix, identity = await matrix_session(request, authorization)
+    store = request.app.state.store
+    try:
+        if await store.is_agent_account(identity):
+            return []
+        candidates = [
+            agent
+            for agent in await store.list_agents()
+            if agent.enabled
+            and agent.provider in request.app.state.worker.providers
+            and any(
+                policy.share_with_provider == agent.provider
+                and identity in policy.allowed_senders
+                for policy in agent.rooms.values()
+            )
+        ]
+        if not candidates:
+            return []
+        wanted = {room for agent in candidates for room in agent.rooms}
+        rooms = sorted(wanted & await matrix.joined_rooms())
+        callable_rooms: dict[str, set[str]] = {}
+        for room_id in rooms:
+            if await matrix.is_plaintext(room_id):
+                callable_rooms[room_id] = await matrix.joined_members(room_id)
+    except (httpx.HTTPError, ValueError, KeyError):
+        raise HTTPException(502, "Matrix room verification unavailable") from None
+
+    entries = []
+    for agent in candidates:
+        room_ids = [
+            room_id
+            for room_id, members in callable_rooms.items()
+            if room_id in agent.rooms
+            and agent.rooms[room_id].share_with_provider == agent.provider
+            and identity in agent.rooms[room_id].allowed_senders
+            and agent.matrix_user_id in members
+        ]
+        if room_ids:
+            entries.append(
+                AgentDirectoryEntry(
+                    id=agent.id,
+                    name=agent.name,
+                    matrixUserId=agent.matrix_user_id,
+                    description=agent.description,
+                    provider=agent.provider,
+                    model=agent.model,
+                    roomIds=room_ids,
+                )
+            )
+    return entries
 
 
 app.include_router(agents, prefix="/v1", dependencies=[Depends(require_admin)])

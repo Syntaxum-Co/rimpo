@@ -41,6 +41,10 @@ export type _RoomSearchParams = {
   viaServers?: string;
 };
 export const _ROOM_PATH = ':roomIdOrAlias/:eventId?/';
+/** Phones: Room info, a pushed screen over the room. Event IDs start with `$`, never `info`. */
+export const _ROOM_INFO_PATH = ':roomIdOrAlias/info/';
+/** Phones: a thread, a pushed screen over the room. `thread` is never an event ID either. */
+export const _ROOM_THREAD_PATH = ':roomIdOrAlias/thread/:threadRootId/';
 
 export const HOME_PATH = '/home/';
 export const HOME_CREATE_PATH = `/home/${_CREATE_PATH}`;
@@ -85,6 +89,25 @@ export type InboxNotificationsPathSearchParams = {
 };
 export const INBOX_NOTIFICATIONS_PATH = `/inbox/${_NOTIFICATIONS_PATH}`;
 export const INBOX_INVITES_PATH = `/inbox/${_INVITES_PATH}`;
+
+/** Phone only: the Agents tab. */
+export const AGENTS_PATH = '/agents/';
+/**
+ * Phone only: the Agent Manager's list, then a new agent and an agent's settings. Outside
+ * `/agents/` so no agent ID can collide with it; the Gateway also reserves `manage` and `new`.
+ */
+export const AGENTS_MANAGE_PATH = '/agents-manage/';
+export const AGENTS_MANAGE_NEW_PATH = '/agents-manage/new/';
+export const AGENTS_MANAGE_AGENT_PATH = '/agents-manage/:agentId/';
+/** Phone only: one agent's detail. */
+export const AGENT_PATH = '/agents/:agentId/';
+
+/** Phone only: profile and settings, then one of its sections (account, devices…). */
+export const SETTINGS_PATH = '/settings/';
+export const SETTINGS_SECTION_PATH = '/settings/:section/';
+
+/** Phone only: "Protect this device" (verify this session). */
+export const VERIFY_DEVICE_PATH = '/verify/';
 
 export const SPACE_SETTINGS_PATH = '/space-settings/';
 
