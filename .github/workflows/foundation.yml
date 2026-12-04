@@ -143,7 +143,7 @@ jobs:
         with:
           packages: ''
       - run: |
-          sdkmanager 'platform-tools' 'platforms;android-36' 'ndk;27.2.12479018'
+          sdkmanager 'platform-tools' 'platforms;android-36' 'build-tools;36.0.0' 'ndk;27.2.12479018'
           echo "NDK_HOME=$ANDROID_HOME/ndk/27.2.12479018" >> "$GITHUB_ENV"
           rustup target add aarch64-linux-android armv7-linux-androideabi i686-linux-android x86_64-linux-android
       - run: npm ci
@@ -155,10 +155,10 @@ jobs:
       - uses: gradle/actions/setup-gradle@v6
         with:
           cache-provider: basic
-      - name: Build the debug-signed APK
+      - name: Build the release APKs by ABI
         run: |
           for attempt in 1 2 3; do
-            npm run tauri -- android build --ci --debug --apk && exit 0
+            npm run tauri -- android build --ci --apk --split-per-abi -- --locked && exit 0
             echo "::warning::Android APK build attempt $attempt failed"
             test "$attempt" -lt 3 && sleep $((attempt * 45))
           done
@@ -166,23 +166,59 @@ jobs:
       - name: Build the release AAB
         run: |
           for attempt in 1 2 3; do
-            npm run tauri -- android build --ci --aab && exit 0
+            npm run tauri -- android build --ci --aab -- --locked && exit 0
             echo "::warning::Android AAB build attempt $attempt failed"
             test "$attempt" -lt 3 && sleep $((attempt * 45))
           done
           exit 1
-      - name: Verify both Android artifact types
+      - name: Sign and verify the Android packages
         run: |
           outputs=src-tauri/gen/android/app/build/outputs
-          test -n "$(find "$outputs/apk" -type f -name '*.apk' -size +0c -print -quit)"
-          test -n "$(find "$outputs/bundle" -type f -name '*.aab' -size +0c -print -quit)"
+          build_tools="$ANDROID_HOME/build-tools/36.0.0"
+          work=$(mktemp -d)
+          trap 'rm -rf -- "$work"' EXIT
+          mkdir -p android-packages
+          keytool -genkeypair -noprompt -keystore "$work/test.keystore" -storepass android \
+            -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 \
+            -dname 'CN=Android Debug,O=Android,C=US'
+
+          for arch in arm64 arm x86 x86_64; do
+            case "$arch" in
+              arm64) abi=arm64-v8a; variant=arm64 ;;
+              arm) abi=armeabi-v7a; variant=armv7 ;;
+              x86) abi=x86; variant=x86 ;;
+              x86_64) abi=x86_64; variant=x86_64 ;;
+            esac
+            source="$outputs/apk/$arch/release/app-$arch-release-unsigned.apk"
+            target="android-packages/rimpo-android-$variant.apk"
+            test -s "$source"
+            libraries=$(unzip -Z1 "$source" | awk -F/ '$1 == "lib" && $2 != "" {print $2}' | sort -u)
+            if [[ "$libraries" != "$abi" ]]; then
+              echo "::error::Expected only $abi native libraries in $source"
+              exit 1
+            fi
+            metadata=$("$build_tools/aapt2" dump badging "$source")
+            if [[ $'\n'"$metadata"$'\n' == *$'\napplication-debuggable\n'* ]]; then
+              echo "::error::The release APK for $abi is debuggable"
+              exit 1
+            fi
+            "$build_tools/zipalign" -P 16 -f 4 "$source" "$work/aligned.apk"
+            "$build_tools/apksigner" sign --ks "$work/test.keystore" --ks-key-alias androiddebugkey \
+              --ks-pass pass:android --key-pass pass:android --out "$target" "$work/aligned.apk"
+            "$build_tools/apksigner" verify "$target"
+          done
+
+          bundle="$outputs/bundle/universalRelease/app-universal-release.aab"
+          test -s "$bundle"
+          cp "$bundle" android-packages/rimpo-android.aab
+          ls -lh android-packages
       - uses: actions/upload-artifact@v7
         with:
           name: rimpo-android
           if-no-files-found: error
           path: |
-            src-tauri/gen/android/app/build/outputs/apk/**/*.apk
-            src-tauri/gen/android/app/build/outputs/bundle/**/*.aab
+            android-packages/*.apk
+            android-packages/*.aab
 
   release:
     name: Publish installers to GitHub Releases
@@ -221,8 +257,7 @@ jobs:
           while IFS= read -r -d '' file; do
             relative="${file#artifacts/}"
             case "${relative%%/*}:${file##*/}" in
-              rimpo-android:*.apk) name=rimpo-android-debug.apk ;;
-              rimpo-android:*.aab) name=rimpo-android.aab ;;
+              rimpo-android:rimpo-android-*.apk|rimpo-android:rimpo-android.aab) name="${file##*/}" ;;
               rimpo-desktop-aarch64-apple-darwin:*.dmg) name=rimpo-macos-apple-silicon.dmg ;;
               rimpo-desktop-x86_64-apple-darwin:*.dmg) name=rimpo-macos-intel.dmg ;;
               rimpo-desktop-x86_64-pc-windows-msvc:*.exe) name=rimpo-windows-x64-setup.exe ;;
@@ -243,18 +278,22 @@ jobs:
             cp -- "$file" "$staging/$name"
             assets+=("$staging/$name")
           done < <(find artifacts -type f \( -name '*.apk' -o -name '*.aab' -o -name '*.dmg' -o -name '*.exe' -o -name '*.msi' -o -name '*.deb' -o -name '*.AppImage' -o -name '*.tar.gz' \) -print0)
-          test "${#assets[@]}" -eq 9
+          test "${#assets[@]}" -eq 12
 
           title="Rimpo latest build"
           notes="Built from $GITHUB_SHA on $(date -u '+%Y-%m-%d'). [Build and test logs]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID).
 
-          These are test builds: installers are not code-signed or notarized yet. The Android APK is debug-signed; the AAB is for store signing."
+          These are test builds. Desktop installers are unsigned. For most Android phones, download rimpo-android-arm64.apk. Each APK uses a temporary test signing key. The AAB is for store signing."
           notes=$(sed 's/^ *//' <<< "$notes")
 
           if gh release view "$tag" >/dev/null 2>&1; then
             gh api --method PATCH "repos/$GH_REPO/git/refs/tags/$tag" -f sha="$GITHUB_SHA" -F force=true > /dev/null
             gh release upload "$tag" "${assets[@]}" --clobber
             gh release edit "$tag" --title "$title" --notes "$notes" --prerelease=false --latest
+            published=$(gh release view "$tag" --json assets --jq '.assets[].name')
+            if [[ $'\n'"$published"$'\n' == *$'\nrimpo-android-debug.apk\n'* ]]; then
+              gh release delete-asset "$tag" rimpo-android-debug.apk --yes
+            fi
           else
             gh release create "$tag" "${assets[@]}" --target "$GITHUB_SHA" --title "$title" --notes "$notes" --latest
           fi

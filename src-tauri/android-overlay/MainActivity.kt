@@ -10,8 +10,13 @@ import android.content.pm.PackageManager
 import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
+import android.view.Gravity
 import android.view.HapticFeedbackConstants
+import android.view.View
+import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.webkit.WebView
+import android.widget.FrameLayout
+import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.app.NotificationCompat
@@ -27,7 +32,10 @@ import org.json.JSONObject
 class MainActivity : TauriActivity() {
     private val origin = "https://tauri.localhost"
     private val channelId = "matrix_messages"
-    private val navColorPattern = Regex("^#[0-9A-Fa-f]{6}$")
+    private val barColorPattern = Regex("^#[0-9A-Fa-f]{6}$")
+    private var statusColor = Color.rgb(24, 44, 56)
+    private var statusLightIcons = true
+    private var statusBarBackground: View? = null
     private var permissionReply: JavaScriptReplyProxy? = null
     private var insetsScript: String? = null
     private val notificationPermission = registerForActivityResult(
@@ -39,15 +47,41 @@ class MainActivity : TauriActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        enableEdgeToEdge()
         super.onCreate(savedInstanceState)
-        // The phone top bar is petrol in both themes, so status bar icons stay light.
-        WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightStatusBars = false
+        enableEdgeToEdge(statusBarStyle = SystemBarStyle.dark(statusColor))
+        applyStatusBar()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             getSystemService(NotificationManager::class.java).createNotificationChannel(
                 NotificationChannel(channelId, "Matrix activity", NotificationManager.IMPORTANCE_LOW)
             )
         }
+    }
+
+    override fun setContentView(view: View) {
+        if (Build.VERSION.SDK_INT >= 35) {
+            // Android 15 makes the status bar transparent. Paint only its inset above the WebView.
+            val background = View(this).apply {
+                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+            }
+            statusBarBackground = background
+            val content = FrameLayout(this).apply {
+                addView(view, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
+                addView(background, FrameLayout.LayoutParams(MATCH_PARENT, 0, Gravity.TOP))
+            }
+            ViewCompat.setOnApplyWindowInsetsListener(content) { _, insets ->
+                val top = insets.getInsets(WindowInsetsCompat.Type.statusBars()).top
+                val params = background.layoutParams
+                if (params.height != top) {
+                    params.height = top
+                    background.layoutParams = params
+                }
+                insets
+            }
+            super.setContentView(content)
+        } else {
+            super.setContentView(view)
+        }
+        applyStatusBar()
     }
 
     override fun onWebViewCreate(webView: WebView) {
@@ -93,9 +127,13 @@ class MainActivity : TauriActivity() {
         }
         when (json.optString("type")) {
             "bars" -> {
+                val status = json.optString("statusColor")
                 val navColor = json.optString("navColor")
-                if (!navColorPattern.matches(navColor)) return
-                applySystemBars(Color.parseColor(navColor), json.optBoolean("navLightIcons"))
+                if (!barColorPattern.matches(status) || !barColorPattern.matches(navColor)) return
+                statusColor = Color.parseColor(status)
+                statusLightIcons = json.optBoolean("statusLightIcons")
+                applyStatusBar()
+                applyNavigationBar(Color.parseColor(navColor), json.optBoolean("navLightIcons"))
                 // The page sends its bars once it has loaded; give it the current insets too.
                 insetsScript?.let { webView.evaluateJavascript(it, null) }
             }
@@ -115,18 +153,20 @@ class MainActivity : TauriActivity() {
         }
     }
 
-    private fun applySystemBars(navColor: Int, navLightIcons: Boolean) {
-        val controller = WindowCompat.getInsetsController(window, window.decorView)
-        controller.isAppearanceLightStatusBars = false
-        // Android's "light appearance" means dark icons, so light icons need it off.
-        controller.isAppearanceLightNavigationBars = !navLightIcons
-        // From API 35 the navigation bar is always transparent and the page paints behind it.
-        if (Build.VERSION.SDK_INT < 35) applyNavigationBarColor(navColor)
+    @Suppress("DEPRECATION")
+    private fun applyStatusBar() {
+        WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightStatusBars = !statusLightIcons
+        if (Build.VERSION.SDK_INT < 35) window.statusBarColor = statusColor
+        statusBarBackground?.setBackgroundColor(statusColor)
     }
 
     @Suppress("DEPRECATION")
-    private fun applyNavigationBarColor(color: Int) {
-        window.navigationBarColor = color
+    private fun applyNavigationBar(navColor: Int, navLightIcons: Boolean) {
+        val controller = WindowCompat.getInsetsController(window, window.decorView)
+        // Android's "light appearance" means dark icons, so light icons need it off.
+        controller.isAppearanceLightNavigationBars = !navLightIcons
+        // From API 35 the navigation bar is always transparent and the page paints behind it.
+        if (Build.VERSION.SDK_INT < 35) window.navigationBarColor = navColor
     }
 
     private fun performHaptic(webView: WebView, feedback: Int) {

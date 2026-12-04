@@ -149,7 +149,8 @@ def shell_tabs(browser):
     # On tab roots the system navigation bar takes the content's background, under the pill.
     content = page.get_by_test_id("phone-screen")
     nav_color = css_hex(content.evaluate("(el) => getComputedStyle(el).backgroundColor"))
-    expected_bars = {"type": "bars", "navColor": nav_color, "navLightIcons": False}
+    expected_bars = {"type": "bars", "navColor": nav_color, "navLightIcons": False,
+                     "statusColor": nav_color, "statusLightIcons": False}
     for fresh_load in (False, True):
         if fresh_load:
             page.reload()
@@ -162,7 +163,8 @@ def shell_tabs(browser):
     )
     dark_color = css_hex(content.evaluate("(el) => getComputedStyle(el).backgroundColor"))
     assert dark_color != nav_color
-    assert last_bars(page) == {"type": "bars", "navColor": dark_color, "navLightIcons": True}
+    assert last_bars(page) == {"type": "bars", "navColor": dark_color, "navLightIcons": True,
+                              "statusColor": "#182C38", "statusLightIcons": True}
     page.emulate_media(color_scheme="light")
 
     home_index = history_index(page)
@@ -421,7 +423,8 @@ def sign_in_screen(browser):
         assert target.bounding_box()["height"] >= 48, target
     expect(page.locator("input[name=usernameInput]")).to_have_count(0)
     page.wait_for_function("window.__rimpoUiMessages.some((m) => m.type === 'bars')")
-    assert last_bars(page) == {"type": "bars", "navColor": "#121f27", "navLightIcons": True}
+    assert last_bars(page) == {"type": "bars", "navColor": "#121f27", "navLightIcons": True,
+                              "statusColor": "#182C38", "statusLightIcons": True}
     shot(page, "task-18-server.png")
     # The keyboard pushes the sheet up: it stays on top of it.
     page.evaluate("document.documentElement.style.setProperty('--rimpo-inset-ime', '300px')")

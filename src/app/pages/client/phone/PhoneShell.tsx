@@ -11,6 +11,7 @@ import { Box, color } from 'folds';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useAtomValue } from 'jotai';
 import { useTranslation } from 'react-i18next';
+import { rimpoSidebar } from '../../../../colors.css';
 import { Icons } from '../../../icons';
 import { ThemeKind, useTheme } from '../../../hooks/useTheme';
 import { resolveColor } from '../../../utils/resolveColor';
@@ -98,7 +99,14 @@ export function PhoneShell({ children }: { children: ReactNode }) {
   useEffect(() => {
     const frame = window.requestAnimationFrame(() => {
       const navColor = resolveColor(root ? color.Background.Container : color.Surface.Container);
-      if (navColor) setSystemBars({ navColor, navLightIcons: theme.kind === ThemeKind.Dark });
+      if (!navColor) return;
+      const dark = theme.kind === ThemeKind.Dark;
+      setSystemBars({
+        navColor,
+        navLightIcons: dark,
+        statusColor: root && dark ? rimpoSidebar : navColor,
+        statusLightIcons: dark,
+      });
     });
     return () => window.cancelAnimationFrame(frame);
   }, [pathname, root, theme]);
