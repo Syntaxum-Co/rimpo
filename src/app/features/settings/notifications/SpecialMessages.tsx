@@ -1,5 +1,5 @@
 import React, { useCallback, useMemo } from 'react';
-import { ConditionKind, IPushRules, PushRuleKind, RuleId } from 'matrix-js-sdk';
+import { IPushRules, RuleId } from 'matrix-js-sdk';
 import { Box, Text, Badge } from 'folds';
 import { useAccountData } from '../../../hooks/useAccountData';
 import { AccountDataEvent } from '../../../../types/matrix/accountData';
@@ -9,86 +9,24 @@ import { SettingTile } from '../../../components/setting-tile';
 import { useMatrixClient } from '../../../hooks/useMatrixClient';
 import { useUserProfile } from '../../../hooks/useUserProfile';
 import { getMxIdLocalPart } from '../../../utils/matrix';
-import { makePushRuleData, PushRuleData, usePushRule } from '../../../hooks/usePushRule';
+import { PushRuleData, usePushRule } from '../../../hooks/usePushRule';
 import {
-  getNotificationModeActions,
   NotificationMode,
   NotificationModeOptions,
   useNotificationModeActions,
 } from '../../../hooks/useNotificationMode';
+import {
+  DefaultAtRoomNotification,
+  DefaultContainsDisplayName,
+  DefaultIsRoomMention,
+  getDefaultContainsUsername,
+  getDefaultIsUserMention,
+} from './defaultPushRules';
 import { NotificationModeSwitcher } from './NotificationModeSwitcher';
 
 const NOTIFY_MODE_OPS: NotificationModeOptions = {
   highlight: true,
 };
-const getDefaultIsUserMention = (userId: string): PushRuleData =>
-  makePushRuleData(
-    PushRuleKind.Override,
-    RuleId.IsUserMention,
-    getNotificationModeActions(NotificationMode.NotifyLoud, { highlight: true }),
-    [
-      {
-        kind: ConditionKind.EventPropertyContains,
-        key: 'content.m\\.mentions.user_ids',
-        value: userId,
-      },
-    ]
-  );
-
-const DefaultContainsDisplayName = makePushRuleData(
-  PushRuleKind.Override,
-  RuleId.ContainsDisplayName,
-  getNotificationModeActions(NotificationMode.NotifyLoud, { highlight: true }),
-  [
-    {
-      kind: ConditionKind.ContainsDisplayName,
-    },
-  ]
-);
-
-const getDefaultContainsUsername = (username: string) =>
-  makePushRuleData(
-    PushRuleKind.ContentSpecific,
-    RuleId.ContainsUserName,
-    getNotificationModeActions(NotificationMode.NotifyLoud, { highlight: true }),
-    undefined,
-    username
-  );
-
-const DefaultIsRoomMention = makePushRuleData(
-  PushRuleKind.Override,
-  RuleId.IsRoomMention,
-  getNotificationModeActions(NotificationMode.Notify, { highlight: true }),
-  [
-    {
-      kind: ConditionKind.EventPropertyIs,
-      key: 'content.m\\.mentions.room',
-      value: true,
-    },
-    {
-      kind: ConditionKind.SenderNotificationPermission,
-      key: 'room',
-    },
-  ]
-);
-
-const DefaultAtRoomNotification = makePushRuleData(
-  PushRuleKind.Override,
-  RuleId.AtRoomNotification,
-  getNotificationModeActions(NotificationMode.Notify, { highlight: true }),
-  [
-    {
-      kind: ConditionKind.EventMatch,
-      key: 'content.body',
-      pattern: '@room',
-    },
-    {
-      kind: ConditionKind.SenderNotificationPermission,
-      key: 'room',
-    },
-  ]
-);
-
 type PushRulesProps = {
   ruleId: RuleId;
   pushRules: IPushRules;

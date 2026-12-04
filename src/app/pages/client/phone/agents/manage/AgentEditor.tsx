@@ -29,14 +29,26 @@ import {
 import { ManagedAgents, useManagedAgents } from '../../../../../features/agents/useManagedAgents';
 import { PROVIDER_NAMES, ProviderId } from '../../../../../features/agents/providers';
 import { getAgentsManagePath } from '../../../../pathUtils';
-import { afterLayersClose, BackLayer, BottomSheet, ListRow } from '../../chrome';
+import {
+  afterLayersClose,
+  BackLayer,
+  ConfirmSheet,
+  FormScreen,
+  ListRow,
+  MultilineField,
+  PickerSheet,
+  Section,
+  SliderField,
+  SwitchRow,
+  TextEditSheet,
+  TextField,
+  ValueRow,
+} from '../../chrome';
 import { usePhoneBack } from '../../room/PhoneRoom';
 import { RoomRowAvatar } from '../../chrome/RoomRowAvatar';
 import { useRoomLabel } from '../../hooks/useRoomLabel';
 import * as listCss from '../../conversations/conversations.css';
-import { ManageScreen } from './ManageAgents';
-import { MultilineField, Section, SliderField, SwitchRow, TextField, ValueRow } from './fields';
-import * as css from './manage.css';
+import * as css from '../../chrome/forms.css';
 
 type Sheet =
   | 'provider'
@@ -97,64 +109,6 @@ const useRoomCandidates = (agent: ManagedAgent, saved: ManagedAgent): string[] =
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mx, account, enabled.join(','), first.join(','), label, loaded]);
 };
-
-/** A sheet with one field and Done: the model ID and the numeric limits. */
-function EditValueSheet({
-  open,
-  title,
-  initial,
-  numeric,
-  helper,
-  onDone,
-  onClose,
-}: {
-  open: boolean;
-  title: string;
-  initial: string;
-  numeric?: boolean;
-  helper?: string;
-  onDone: (value: string) => void;
-  onClose: () => void;
-}) {
-  const { t } = useTranslation();
-  const [value, setValue] = useState(initial);
-  const [shownFor, setShownFor] = useState(open);
-  // Each opening starts from the current value.
-  if (open !== shownFor) {
-    setShownFor(open);
-    if (open) setValue(initial);
-  }
-  return (
-    <BottomSheet open={open} onClose={onClose} title={title}>
-      <form
-        className={css.sheetForm}
-        onSubmit={(event) => {
-          event.preventDefault();
-          onDone(value);
-        }}
-      >
-        <TextField
-          label={title}
-          value={value}
-          onChange={setValue}
-          helper={helper}
-          inputMode={numeric ? 'numeric' : 'text'}
-          maxLength={numeric ? 6 : AGENT_LIMITS.model}
-          verbatim
-          autoFocus
-        />
-        <div className={listCss.confirmActions}>
-          <button type="button" className={listCss.flatButton} onClick={onClose}>
-            {t('Phone.common.cancel')}
-          </button>
-          <button type="submit" className={listCss.flatButton}>
-            {t('Phone.common.done')}
-          </button>
-        </div>
-      </form>
-    </BottomSheet>
-  );
-}
 
 const FIELD_ERROR_KEYS: Record<Exclude<AgentFieldError, 'range'>, string> = {
   required: 'Phone.manage.error_required',
@@ -368,7 +322,7 @@ function AgentForm({ saved, isNew, managed, back }: FormProps) {
   const enabledRooms = Object.keys(draft.rooms).length;
 
   return (
-    <ManageScreen
+    <FormScreen
       title={title}
       onBack={requestBack}
       actions={
@@ -549,41 +503,32 @@ function AgentForm({ saved, isNew, managed, back }: FormProps) {
         </Section>
       )}
 
-      <BottomSheet
+      <PickerSheet
         open={sheet === 'provider'}
         onClose={closeSheet}
         title={t('Phone.manage.provider')}
-      >
-        {(Object.keys(PROVIDER_NAMES) as ProviderId[]).map((id) => (
-          <ListRow
-            key={id}
-            height={56}
-            title={PROVIDER_NAMES[id]}
-            trailing={
-              draft.provider === id && (
-                <span className={css.choiceCheck}>
-                  <Icon src={Icons.Check} size="200" />
-                  <span className={listCss.srOnly}>{t('Phone.common.selected')}</span>
-                </span>
-              )
-            }
-            onClick={() => {
-              if (draft.provider !== id) {
-                setDraft((previous) => withProvider(previous, id));
-                setFailure(undefined);
-              }
-              setSheet(undefined);
-            }}
-          />
-        ))}
-      </BottomSheet>
+        options={(Object.keys(PROVIDER_NAMES) as ProviderId[]).map((id) => ({
+          value: id,
+          label: PROVIDER_NAMES[id],
+        }))}
+        selected={draft.provider}
+        onSelect={(id) => {
+          if (draft.provider !== id) {
+            setDraft((previous) => withProvider(previous, id));
+            setFailure(undefined);
+          }
+          setSheet(undefined);
+        }}
+      />
 
-      <EditValueSheet
+      <TextEditSheet
         open={!!editing}
         title={edit.title}
         initial={edit.initial}
         helper={edit.helper}
         numeric={edit.numeric}
+        maxLength={edit.numeric ? 6 : AGENT_LIMITS.model}
+        verbatim
         onClose={closeSheet}
         onDone={(value) => {
           edit.apply(value);
@@ -592,73 +537,48 @@ function AgentForm({ saved, isNew, managed, back }: FormProps) {
         }}
       />
 
-      <BottomSheet
+      <ConfirmSheet
         open={sheet === 'confirm_provider'}
         onClose={closeSheet}
         title={t('Phone.manage.confirm_provider_title', { provider })}
-      >
-        <div className={listCss.confirm}>
-          <span>{t('Phone.manage.confirm_provider', { count: enabledRooms, provider })}</span>
-          <div className={listCss.confirmActions}>
-            <button type="button" className={listCss.flatButton} onClick={closeSheet}>
-              {t('Phone.common.cancel')}
-            </button>
-            <button
-              type="button"
-              className={listCss.flatButton}
-              aria-disabled={busy}
-              onClick={() => !busy && save()}
-            >
-              {busy ? t('Phone.manage.saving') : t('Phone.manage.confirm_provider_action')}
-            </button>
-          </div>
-        </div>
-      </BottomSheet>
+        text={t('Phone.manage.confirm_provider', { count: enabledRooms, provider })}
+        action={t('Phone.manage.confirm_provider_action')}
+        busyAction={t('Phone.manage.saving')}
+        busy={busy}
+        onConfirm={save}
+      />
 
-      <BottomSheet
+      <ConfirmSheet
         open={sheet === 'delete'}
         onClose={closeSheet}
         title={t('Phone.manage.delete_title', { name: saved.name || saved.id })}
-      >
-        <div className={listCss.confirm}>
-          <span>{t('Phone.manage.delete_confirm')}</span>
-          {deleteFailure && (
-            <span role="alert" className={listCss.error}>
-              {deleteFailure === 'forbidden'
-                ? t('Phone.manage.delete_forbidden')
-                : t('Phone.manage.delete_failed')}
-            </span>
-          )}
-          <div className={listCss.confirmActions}>
-            <button type="button" className={listCss.flatButton} onClick={closeSheet}>
-              {t('Phone.common.cancel')}
-            </button>
-            <button
-              type="button"
-              className={listCss.criticalButton}
-              aria-disabled={busy}
-              onClick={() => !busy && remove()}
-            >
-              {busy ? t('Phone.manage.deleting') : t('Phone.manage.delete_action')}
-            </button>
-          </div>
-        </div>
-      </BottomSheet>
+        text={t('Phone.manage.delete_confirm')}
+        error={
+          deleteFailure &&
+          t(
+            deleteFailure === 'forbidden'
+              ? 'Phone.manage.delete_forbidden'
+              : 'Phone.manage.delete_failed'
+          )
+        }
+        action={t('Phone.manage.delete_action')}
+        busyAction={t('Phone.manage.deleting')}
+        critical
+        busy={busy}
+        onConfirm={remove}
+      />
 
-      <BottomSheet open={discardOpen} onClose={keepEditing} title={t('Phone.manage.discard_title')}>
-        <div className={listCss.confirm}>
-          <span>{t('Phone.manage.discard_text')}</span>
-          <div className={listCss.confirmActions}>
-            <button type="button" className={listCss.flatButton} onClick={keepEditing}>
-              {t('Phone.manage.keep_editing')}
-            </button>
-            <button type="button" className={listCss.criticalButton} onClick={() => leave()}>
-              {t('Phone.manage.discard')}
-            </button>
-          </div>
-        </div>
-      </BottomSheet>
-    </ManageScreen>
+      <ConfirmSheet
+        open={discardOpen}
+        onClose={keepEditing}
+        title={t('Phone.manage.discard_title')}
+        text={t('Phone.manage.discard_text')}
+        cancelLabel={t('Phone.manage.keep_editing')}
+        action={t('Phone.manage.discard')}
+        critical
+        onConfirm={() => leave()}
+      />
+    </FormScreen>
   );
 }
 
@@ -703,9 +623,9 @@ function EditorLoader({
     );
   }
   return (
-    <ManageScreen title={t('Phone.agents.agent')} onBack={back}>
+    <FormScreen title={t('Phone.agents.agent')} onBack={back}>
       {content}
-    </ManageScreen>
+    </FormScreen>
   );
 }
 
@@ -723,9 +643,9 @@ export function AgentEditor() {
 
   if (!agentManager || !agentManagerAvailable(mx, agentManager)) {
     return (
-      <ManageScreen title={t('Phone.agents.manage')} onBack={back}>
+      <FormScreen title={t('Phone.agents.manage')} onBack={back}>
         <p className={css.state}>{t('Phone.agents.manage_unavailable')}</p>
-      </ManageScreen>
+      </FormScreen>
     );
   }
   return <EditorLoader gateway={agentManager} agentId={agentId} back={back} />;

@@ -15,7 +15,8 @@ import {
   getAgentsManageNewPath,
   getAgentsPath,
 } from '../../../../pathUtils';
-import { ListRow, TopAppBar, TopAppBarAction } from '../../chrome';
+import { FormScreen, ListRow, TopAppBarAction } from '../../chrome';
+import * as formCss from '../../chrome/forms.css';
 import { usePhoneBack } from '../../room/PhoneRoom';
 import { AgentAvatar, AiTag, SubtitleWithCount } from '../AgentsTab';
 import * as agentsCss from '../agents.css';
@@ -52,26 +53,6 @@ function ManagedAgentRow({ agent, onOpen }: { agent: ManagedAgent; onOpen: () =>
   );
 }
 
-/** The shell every manager screen shares: a pushed screen with the app bar on top. */
-export function ManageScreen({
-  title,
-  onBack,
-  actions,
-  children,
-}: {
-  title: string;
-  onBack: () => void;
-  actions?: ReactNode;
-  children: ReactNode;
-}) {
-  return (
-    <div className={agentsCss.screen}>
-      <TopAppBar title={title} onBack={onBack} actions={actions} />
-      <div className={css.body}>{children}</div>
-    </div>
-  );
-}
-
 function AgentList({ gateway }: { gateway: AgentManagerConfig }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -82,7 +63,7 @@ function AgentList({ gateway }: { gateway: AgentManagerConfig }) {
   if (!agents && error) {
     const forbidden = gatewayFailure(error) === 'forbidden';
     content = (
-      <div role="alert" className={css.state}>
+      <div role="alert" className={formCss.state}>
         <span>{t(forbidden ? 'Phone.manage.load_forbidden' : 'Phone.manage.load_failed')}</span>
         {!forbidden && (
           <button type="button" className={listCss.flatButton} onClick={reload}>
@@ -93,12 +74,12 @@ function AgentList({ gateway }: { gateway: AgentManagerConfig }) {
     );
   } else if (!agents) {
     content = (
-      <p role="status" className={css.state}>
+      <p role="status" className={formCss.state}>
         {t('Phone.manage.loading')}
       </p>
     );
   } else if (agents.length === 0) {
-    content = <p className={css.state}>{t('Phone.manage.empty')}</p>;
+    content = <p className={formCss.state}>{t('Phone.manage.empty')}</p>;
   } else {
     content = (
       <div className={agentsCss.rows}>
@@ -114,7 +95,7 @@ function AgentList({ gateway }: { gateway: AgentManagerConfig }) {
   }
 
   return (
-    <ManageScreen
+    <FormScreen
       title={t('Phone.agents.manage')}
       onBack={back}
       actions={
@@ -128,7 +109,7 @@ function AgentList({ gateway }: { gateway: AgentManagerConfig }) {
       }
     >
       {content}
-    </ManageScreen>
+    </FormScreen>
   );
 }
 
@@ -144,9 +125,9 @@ export function ManageAgents() {
 
   if (!agentManager || !agentManagerAvailable(mx, agentManager)) {
     return (
-      <ManageScreen title={t('Phone.agents.manage')} onBack={back}>
-        <p className={css.state}>{t('Phone.agents.manage_unavailable')}</p>
-      </ManageScreen>
+      <FormScreen title={t('Phone.agents.manage')} onBack={back}>
+        <p className={formCss.state}>{t('Phone.agents.manage_unavailable')}</p>
+      </FormScreen>
     );
   }
   return <AgentList gateway={agentManager} />;

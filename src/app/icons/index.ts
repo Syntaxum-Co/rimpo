@@ -122,6 +122,11 @@ import {
   VolumeX,
   X,
   MonitorSmartphone,
+  DatabaseBackup,
+  KeyRound,
+  RefreshCw,
+  Scale,
+  Smartphone,
 } from 'lucide';
 
 const STROKE = 1.75;
@@ -310,6 +315,11 @@ export const Icons = {
   Bot: lucide(Bot),
   Devices: lucide(MonitorSmartphone),
   Warning: lucide(TriangleExclamationPoint),
+  Backup: lucide(DatabaseBackup),
+  Key: lucide(KeyRound),
+  Refresh: lucide(RefreshCw),
+  License: lucide(Scale),
+  Smartphone: lucide(Smartphone),
 } satisfies Record<string, IconSrc>;
 
 export type IconName = keyof typeof Icons;

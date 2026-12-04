@@ -38,6 +38,7 @@ import {
   AGENTS_MANAGE_AGENT_PATH,
   AGENT_PATH,
   SETTINGS_PATH,
+  SETTINGS_SECTION_PATH,
   VERIFY_DEVICE_PATH,
 } from './paths';
 import {
@@ -86,7 +87,7 @@ import { AgentDetail } from './client/phone/agents/AgentDetail';
 import { ManageAgents } from './client/phone/agents/manage/ManageAgents';
 import { AgentEditor } from './client/phone/agents/manage/AgentEditor';
 import { Conversations } from './client/phone/conversations/Conversations';
-import { SettingsScreen } from './client/phone/settings/SettingsScreen';
+import { PhoneSettings } from './client/phone/settings/PhoneSettings';
 import { ProtectDevice } from './client/phone/verify/ProtectDevice';
 import { PhoneRoom } from './client/phone/room/PhoneRoom';
 import { RoomInfo } from './client/phone/room/RoomInfo';
@@ -387,7 +388,8 @@ export const createRouter = (clientConfig: ClientConfig, screenSize: ScreenSize)
         {mobile && <Route path={AGENTS_MANAGE_NEW_PATH} element={<AgentEditor />} />}
         {mobile && <Route path={AGENTS_MANAGE_AGENT_PATH} element={<AgentEditor />} />}
         {mobile && <Route path={AGENT_PATH} element={<AgentDetail />} />}
-        {mobile && <Route path={SETTINGS_PATH} element={<SettingsScreen />} />}
+        {mobile && <Route path={SETTINGS_PATH} element={<PhoneSettings />} />}
+        {mobile && <Route path={SETTINGS_SECTION_PATH} element={<PhoneSettings />} />}
         {mobile && <Route path={VERIFY_DEVICE_PATH} element={<ProtectDevice />} />}
       </Route>
       <Route path="/*" element={<p>Page not found</p>} />

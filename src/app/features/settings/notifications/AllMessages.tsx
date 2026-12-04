@@ -1,48 +1,16 @@
 import React, { useCallback, useMemo } from 'react';
 import { Badge, Box, Text } from 'folds';
-import { ConditionKind, IPushRules, PushRuleCondition, PushRuleKind, RuleId } from 'matrix-js-sdk';
+import { IPushRules, RuleId } from 'matrix-js-sdk';
 import { useAccountData } from '../../../hooks/useAccountData';
 import { AccountDataEvent } from '../../../../types/matrix/accountData';
 import { NotificationModeSwitcher } from './NotificationModeSwitcher';
 import { SequenceCard } from '../../../components/sequence-card';
 import { SequenceCardStyle } from '../styles.css';
 import { SettingTile } from '../../../components/setting-tile';
-import { PushRuleData, usePushRule } from '../../../hooks/usePushRule';
-import {
-  getNotificationModeActions,
-  NotificationMode,
-  useNotificationModeActions,
-} from '../../../hooks/useNotificationMode';
+import { usePushRule } from '../../../hooks/usePushRule';
+import { NotificationMode, useNotificationModeActions } from '../../../hooks/useNotificationMode';
+import { getAllMessageDefaultRule } from './defaultPushRules';
 import { useMatrixClient } from '../../../hooks/useMatrixClient';
-
-const getAllMessageDefaultRule = (
-  ruleId: RuleId,
-  encrypted: boolean,
-  oneToOne: boolean
-): PushRuleData => {
-  const conditions: PushRuleCondition[] = [];
-  if (oneToOne)
-    conditions.push({
-      kind: ConditionKind.RoomMemberCount,
-      is: '2',
-    });
-  conditions.push({
-    kind: ConditionKind.EventMatch,
-    key: 'type',
-    pattern: encrypted ? 'm.room.encrypted' : 'm.room.message',
-  });
-
-  return {
-    kind: PushRuleKind.Underride,
-    pushRule: {
-      rule_id: ruleId,
-      default: true,
-      enabled: true,
-      conditions,
-      actions: getNotificationModeActions(NotificationMode.NotifyLoud),
-    },
-  };
-};
 
 type PushRulesProps = {
   ruleId: RuleId.DM | RuleId.EncryptedDM | RuleId.Message | RuleId.EncryptedMessage;

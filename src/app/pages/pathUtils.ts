@@ -176,4 +176,6 @@ export const getAgentsManageAgentPath = (agentId: string): string =>
 export const getAgentPath = (agentId: string): string =>
   `${AGENTS_PATH}${encodeURIComponent(agentId)}/`;
 export const getSettingsPath = (): string => SETTINGS_PATH;
+export const getSettingsSectionPath = (section: string): string =>
+  `${SETTINGS_PATH}${encodeURIComponent(section)}/`;
 export const getVerifyDevicePath = (): string => VERIFY_DEVICE_PATH;

@@ -1804,7 +1804,9 @@ def agents_manage(browser):
     picker = page.get_by_role("dialog", name="AI provider")
     expect(picker).to_be_visible()
     shots_light_and_dark(page, "task-12-manage-provider")
-    picker.get_by_role("button", name=re.compile(r"^Anthropic")).click()
+    expect(picker.get_by_role("radio", name="OpenRouter", exact=True)).to_have_attribute(
+        "aria-checked", "true")
+    picker.get_by_role("radio", name="Anthropic", exact=True).click()
     expect(picker).to_have_count(0)
     expect(page.get_by_role("button", name=re.compile(r"^AI provider"))).to_contain_text(
         "Anthropic")
@@ -2132,9 +2134,277 @@ def activity_tab(browser):
           "mark all as read and the tab dot verified; desktop inbox unchanged.", flush=True)
 
 
+# folds' desktop overlay, dialog, modal and menu classes (stable hashes from folds' build).
+DESKTOP_CHROME = "._1oc5jl80, ._5z5e2h1, ._1fc5sz51, ._1fptcza0"
+
+
+def assert_native_settings(page):
+    """No desktop chrome, native select or draggable textarea on a phone settings screen."""
+    expect(page.locator(DESKTOP_CHROME)).to_have_count(0)
+    expect(page.locator("select")).to_have_count(0)
+    resizes = page.locator("textarea").evaluate_all(
+        "(areas) => areas.map((a) => getComputedStyle(a).resize)")
+    assert set(resizes) <= {"none"}, resizes
+
+
+def open_settings(page):
+    page.get_by_role("banner").get_by_role(
+        "button", name="Profile and settings", exact=True).click(timeout=60000)
+    page.wait_for_url("**/settings/")
+    expect(page.get_by_role("banner").get_by_role("heading", name="Settings", exact=True)
+           ).to_be_visible()
+
+
+def settings_row(page, title):
+    return page.get_by_role("button", name=re.compile("^" + re.escape(title)))
+
+
+def back(page):
+    page.get_by_role("banner").get_by_role("button", name="Back", exact=True).click()
+
+
+def settings_flow(browser):
+    """Profile and settings on the phone: the list, each section, a skipped session verified
+    from Devices & security, other sessions renamed and signed out, and sign out."""
+    (alice_user, alice_password), (user, password) = users
+    bob = api_login(user, password)
+
+    # A desktop session sets up secure messaging; it is the "other session" later on.
+    known = {d["device_id"] for d in api("/devices", bob["access_token"])["devices"]}
+    first = new_page(browser, DESKTOP)
+    login(first, user, password)
+    recovery_key = set_up_secure_messaging(first, password)
+    first_device = next(d["device_id"] for d in api("/devices", bob["access_token"])["devices"]
+                        if d["device_id"] not in known)
+
+    page = new_page(browser, PHONE)
+    login(page, user, password)
+    page.wait_for_url("**/verify/", timeout=60000)
+    page.get_by_role("button", name="Skip for now", exact=True).click()
+    page.get_by_role("dialog", name="Skip verification?").get_by_role(
+        "button", name="Skip", exact=True).click()
+    page.wait_for_url("**/home/")
+    home_index = history_index(page)
+
+    # The list: header with the Matrix ID, then the rows; no Agents without the Gateway.
+    open_settings(page)
+    expect(page.get_by_text(bob["user_id"], exact=True)).to_be_visible()
+    for title in ("Account", "Notifications", "Appearance", "Devices & security", "About",
+                  "Sign out"):
+        expect(settings_row(page, title)).to_be_visible()
+    expect(settings_row(page, "Agents")).to_have_count(0)
+    expect(settings_row(page, "Devices & security")).to_contain_text("isn’t verified")
+    assert_native_settings(page)
+    shots_light_and_dark(page, "task-14-list")
+
+    # Devices & security: this session is not verified and offers Verify; no red slabs.
+    settings_row(page, "Devices & security").click()
+    page.wait_for_url("**/settings/devices/")
+    expect(page.get_by_text("Not verified", exact=True)).to_be_visible(timeout=30000)
+    verify = page.get_by_role("button", name="Verify", exact=True)
+    expect(verify).to_be_visible()
+    assert verify.bounding_box()["height"] >= 40, verify.bounding_box()
+    expect(page.get_by_text("Verify Manually", exact=False)).to_have_count(0)
+    expect(page.get_by_text("Unverified", exact=True)).to_have_count(0)
+    assert_native_settings(page)
+    sessions = page.get_by_role("region", name="Other sessions")
+    expect(sessions.get_by_role("button")).not_to_have_count(0, timeout=30000)
+    shots_light_and_dark(page, "task-14-devices-unverified")
+
+    # Verify opens "Protect this device"; the recovery key brings back Devices & security.
+    verify.click()
+    page.wait_for_url("**/verify/")
+    page.get_by_role("button", name="Use recovery key", exact=True).click()
+    page.get_by_role("textbox", name="Recovery key").fill(recovery_key)
+    page.get_by_role("button", name="Continue", exact=True).click()
+    page.wait_for_url("**/settings/devices/", timeout=60000)
+    expect(page.get_by_text("Verified", exact=True).first).to_be_visible(timeout=30000)
+    expect(page.get_by_role("button", name="Verify", exact=True)).to_have_count(0)
+    shots_light_and_dark(page, "task-14-devices-verified")
+
+    # The desktop session: renamed, then signed out after the password question.
+    desktop_name = f"Smoke desktop {stamp}"
+    row = sessions.get_by_role("button", name=re.compile(re.escape(first_device)))
+    row.click()
+    page.get_by_role("dialog").get_by_role("button", name="Rename", exact=True).click()
+    rename = page.get_by_role("dialog", name="Rename session")
+    rename.get_by_role("textbox", name="Session name").fill(desktop_name)
+    rename.get_by_role("button", name="Save", exact=True).click()
+    expect(rename).to_have_count(0)
+    row = sessions.get_by_role("button", name=re.compile(re.escape(desktop_name)))
+    expect(row).to_be_visible(timeout=30000)
+    row.click()
+    page.get_by_role("dialog", name=desktop_name).get_by_role(
+        "button", name="Sign out", exact=True).click()
+    confirm = page.get_by_role("dialog", name=f"Sign out of {desktop_name}?")
+    confirm.get_by_role("button", name="Sign out", exact=True).click()
+    ask = page.get_by_role("dialog", name="Confirm it’s you")
+    ask.get_by_role("textbox", name="Password").fill("not the password")
+    ask.get_by_role("button", name="Continue", exact=True).click()
+    expect(ask.get_by_text("That password isn’t right", exact=False)).to_be_visible(timeout=30000)
+    assert_native_settings(page)
+    ask.get_by_role("textbox", name="Password").fill(password)
+    ask.get_by_role("button", name="Continue", exact=True).click()
+    expect(ask).to_have_count(0, timeout=30000)
+    expect(row).to_have_count(0, timeout=30000)
+    first.context.close()
+
+    back(page)
+    page.wait_for_url("**/settings/")
+    expect(settings_row(page, "Devices & security")).to_contain_text("is verified")
+
+    # Account: the display name is edited in a sheet; the Matrix ID is shown.
+    settings_row(page, "Account").click()
+    page.wait_for_url("**/settings/account/")
+    expect(page.get_by_text(bob["user_id"], exact=True).first).to_be_visible()
+    name_row = settings_row(page, "Display name")
+    old_name = api(f"/profile/{quote(bob['user_id'], safe='')}/displayname",
+                   bob["access_token"]).get("displayname") or user
+    expect(name_row).to_contain_text(old_name)
+    assert_native_settings(page)
+    shots_light_and_dark(page, "task-14-account")
+    name_row.click()
+    edit = page.get_by_role("dialog", name="Display name")
+    field = edit.get_by_role("textbox", name="Display name")
+    field.fill("   ")
+    edit.get_by_role("button", name="Save", exact=True).click()
+    expect(edit.get_by_text("Enter a name", exact=False)).to_be_visible()
+    field.fill(f"Bob {stamp}")
+    edit.get_by_role("button", name="Save", exact=True).click()
+    expect(edit).to_have_count(0, timeout=30000)
+    expect(name_row).to_contain_text(f"Bob {stamp}", timeout=30000)
+    api(f"/profile/{quote(bob['user_id'], safe='')}/displayname", bob["access_token"],
+        {"displayname": old_name}, method="PUT")
+    page.get_by_role("button", name="Change photo", exact=True).click()
+    photo = page.get_by_role("dialog", name="Profile photo")
+    expect(photo.get_by_role("button", name="Choose a photo", exact=True)).to_be_visible()
+    page.go_back()  # the back gesture closes the sheet, not the screen
+    expect(photo).to_have_count(0)
+    page.wait_for_url("**/settings/account/")
+    back(page)
+    page.wait_for_url("**/settings/")
+
+    # Notifications: switches and pickers, and a keyword added then removed.
+    settings_row(page, "Notifications").click()
+    page.wait_for_url("**/settings/notifications/")
+    sound = page.get_by_role("switch", name=re.compile("^Notification sound"))
+    before = sound.get_attribute("aria-checked")
+    sound.click()
+    expect(sound).not_to_have_attribute("aria-checked", before)
+    sound.click()
+    expect(sound).to_have_attribute("aria-checked", before)
+    rooms = settings_row(page, "Rooms")
+    expect(rooms).to_be_visible(timeout=30000)
+    rooms.click()
+    picker = page.get_by_role("dialog", name="Rooms")
+    expect(picker.get_by_role("radio")).to_have_count(3)
+    picker.get_by_role("radio", name="Off", exact=True).click()
+    expect(picker).to_have_count(0)
+    expect(rooms).to_contain_text("Off", timeout=30000)
+    rooms.click()
+    page.get_by_role("dialog", name="Rooms").get_by_role(
+        "radio", name="Notify with sound", exact=True).click()
+    expect(rooms).to_contain_text("Notify with sound", timeout=30000)
+    keyword = f"deploy{stamp}"
+    settings_row(page, "Add keyword").click()
+    add = page.get_by_role("dialog", name="Add keyword")
+    add.get_by_role("textbox", name="Keyword").fill(keyword)
+    add.get_by_role("button", name="Add", exact=True).click()
+    keyword_row = settings_row(page, f"“{keyword}”")
+    expect(keyword_row).to_be_visible(timeout=30000)
+    assert_native_settings(page)
+    shots_light_and_dark(page, "task-14-notifications")
+    keyword_row.click()
+    page.get_by_role("dialog", name=f"“{keyword}”").get_by_role(
+        "button", name="Remove keyword", exact=True).click()
+    expect(keyword_row).to_have_count(0, timeout=30000)
+    back(page)
+    page.wait_for_url("**/settings/")
+
+    # Appearance: the theme is a radio sheet; Dark applies at once, System puts it back.
+    settings_row(page, "Appearance").click()
+    page.wait_for_url("**/settings/appearance/")
+    theme = settings_row(page, "Theme")
+    expect(theme).to_contain_text("System default")
+    theme.click()
+    themes = page.get_by_role("dialog", name="Theme")
+    expect(themes.get_by_role("radio", name="System default", exact=True)).to_have_attribute(
+        "aria-checked", "true")
+    assert_native_settings(page)
+    shots_light_and_dark(page, "task-14-appearance")
+    themes.get_by_role("radio", name="Dark", exact=True).click()
+    expect(theme).to_contain_text("Dark")
+    expect(page.locator("body")).to_have_class(re.compile(r"(^| )dark-theme( |$)"))
+    theme.click()
+    page.get_by_role("dialog", name="Theme").get_by_role(
+        "radio", name="System default", exact=True).click()
+    expect(theme).to_contain_text("System default")
+    back(page)
+    page.wait_for_url("**/settings/")
+
+    # About: version and licenses, no desktop links.
+    settings_row(page, "About").click()
+    page.wait_for_url("**/settings/about/")
+    expect(page.get_by_text(re.compile(r"^Version "))).to_be_visible()
+    expect(settings_row(page, "Cinny")).to_contain_text("AGPL-3.0")
+    expect(page.locator("[data-phone-settings] a")).to_have_count(0)
+    assert_native_settings(page)
+    shots_light_and_dark(page, "task-14-about")
+    back(page)
+    page.wait_for_url("**/settings/")
+
+    # Back twice: the list, then the conversation list it came from.
+    settings_row(page, "Devices & security").click()
+    page.wait_for_url("**/settings/devices/")
+    page.go_back()
+    page.wait_for_url("**/settings/")
+    page.go_back()
+    page.wait_for_url("**/home/")
+    assert history_index(page) == home_index, "settings leave no back entries behind"
+
+    # Sign out asks first; Cancel keeps the session, Sign out ends it.
+    open_settings(page)
+    settings_row(page, "Sign out").click()
+    leave = page.get_by_role("dialog", name="Sign out?")
+    expect(leave).to_be_visible()
+    assert_native_settings(page)
+    shots_light_and_dark(page, "task-14-sign-out")
+    leave.get_by_role("button", name="Cancel", exact=True).click()
+    expect(leave).to_have_count(0)
+    settings_row(page, "Sign out").click()
+    page.get_by_role("dialog", name="Sign out?").get_by_role(
+        "button", name="Sign out", exact=True).click()
+    page.wait_for_url("**/login/**", timeout=60000)
+    page.context.close()
+
+    # Workspace administrators get Agents, which opens the Agent Manager.
+    def gateway(route):
+        path = route.request.url.split("/rimpo-gateway/v1/workspace", 1)[-1].split("?")[0]
+        if path in ("/agents", "/directory/agents"):
+            route.fulfill(json=[])
+        else:
+            route.fulfill(status=404, body="")
+
+    config = {"agentManager": {"homeserverUrl": hs, "gatewayUrl": "https://gateway.invalid"}}
+    admin = new_page(browser, PHONE, client_config=config)
+    admin.context.route("**/rimpo-gateway/**", gateway)
+    login(admin, alice_user, alice_password)
+    open_settings(admin)
+    agents = settings_row(admin, "Agents")
+    expect(agents).to_be_visible(timeout=30000)
+    agents.click()
+    admin.wait_for_url("**/agents-manage/")
+    back(admin)
+    admin.wait_for_url("**/settings/")
+    admin.context.close()
+    print("Settings: list, account, notifications, appearance, devices & security with "
+          "verification, session rename and sign out, about, sign out and Agents verified.",
+          flush=True)
+
+
 SCENARIOS = [
     shell_tabs, conversations_and_switcher, sign_in_screen, verify_prompt, room_flow,
-    thread_flow, visual_v2, agents_tab, agents_manage, activity_tab,
+    thread_flow, visual_v2, agents_tab, agents_manage, activity_tab, settings_flow,
 ]
 
 with sync_playwright() as p:

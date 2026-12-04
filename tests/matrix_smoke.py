@@ -334,4 +334,21 @@ with sync_playwright() as p:
             exercise_agent_request(alice, room, alice_auth, bob_auth)
             alice.set_viewport_size(test_users[0][2])
         print(f'Bidirectional message exchange and reload: {name}', flush=True)
+    # The phone leaves the room with its Back button, opens Settings from its avatar and signs
+    # out there, all through the UI.
+    profile = bob.get_by_role("banner").get_by_role("button", name="Profile and settings", exact=True)
+    for _ in range(5):
+        if profile.count():
+            break
+        bob.get_by_role("banner").get_by_role("button", name="Back", exact=True).click()
+        bob.wait_for_timeout(600)
+    profile.click()
+    bob.wait_for_url("**/settings/")
+    expect(bob.get_by_text(bob_auth["user_id"], exact=True)).to_be_visible()
+    bob.get_by_role("button", name=re.compile("^Sign out")).click()
+    bob.get_by_role("dialog", name="Sign out?").get_by_role("button", name="Sign out", exact=True).click()
+    bob.wait_for_url("**/login/**", timeout=60000)
+    expect(bob.get_by_role("button", name="Sign in", exact=True).or_(
+        bob.locator("input[name=usernameInput]"))).to_be_visible(timeout=30000)
+    print("Phone settings reached from the avatar; signed out through the UI.", flush=True)
     browser.close()

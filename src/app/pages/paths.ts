@@ -102,8 +102,9 @@ export const AGENTS_MANAGE_AGENT_PATH = '/agents-manage/:agentId/';
 /** Phone only: one agent's detail. */
 export const AGENT_PATH = '/agents/:agentId/';
 
-/** Phone only: profile and settings. */
+/** Phone only: profile and settings, then one of its sections (account, devices…). */
 export const SETTINGS_PATH = '/settings/';
+export const SETTINGS_SECTION_PATH = '/settings/:section/';
 
 /** Phone only: "Protect this device" (verify this session). */
 export const VERIFY_DEVICE_PATH = '/verify/';

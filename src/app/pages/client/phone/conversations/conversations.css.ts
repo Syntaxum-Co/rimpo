@@ -395,27 +395,10 @@ export const check = style({
   color: color.Primary.Main,
 });
 
-export const confirm = style({
-  display: 'flex',
-  flexDirection: 'column',
-  gap: toRem(16),
-  padding: `0 ${toRem(24)} ${toRem(16)}`,
-  fontSize: toRem(14),
-  lineHeight: toRem(20),
-});
-
-export const confirmActions = style({
-  display: 'flex',
-  justifyContent: 'flex-end',
-  gap: toRem(8),
-});
+// Confirm sheets share the phone form styles.
+export { confirm, confirmActions, criticalButton } from '../chrome/forms.css';
 
 export const flatButton = sheetActionButton;
-
-export const criticalButton = style([
-  sheetActionButton,
-  { backgroundColor: color.Critical.Main, color: color.Critical.OnMain },
-]);
 
 export const error = style({
   color: color.Critical.Main,
