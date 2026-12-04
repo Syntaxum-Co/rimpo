@@ -69,9 +69,10 @@ export const input = style({
   },
 });
 
-/** A 40 dp clear button inside the pill. */
+/** A 40 dp clear button inside the pill, with a 48 dp touch target. */
 export const clear = style({
   ...resetButton,
+  position: 'relative',
   flexShrink: 0,
   display: 'flex',
   alignItems: 'center',
@@ -80,6 +81,10 @@ export const clear = style({
   height: toRem(40),
   borderRadius: '50%',
   color: phoneMuted,
+  selectors: {
+    ...resetButton.selectors,
+    '&::after': { content: '""', position: 'absolute', inset: toRem(-4) },
+  },
 });
 
 /* Scope: "In #release", from a room's "Search in room" */
@@ -90,8 +95,10 @@ export const scopeRow = style({
   padding: `${toRem(10)} ${toRem(16)} ${toRem(2)}`,
 });
 
+/** The chip looks 34 dp tall; its touch target is 48 dp. */
 export const scopeChip = style({
   ...resetButton,
+  position: 'relative',
   display: 'flex',
   alignItems: 'center',
   gap: toRem(6),
@@ -103,6 +110,10 @@ export const scopeChip = style({
   color: phoneSelectedOn,
   fontSize: toRem(14),
   fontWeight: 600,
+  selectors: {
+    ...resetButton.selectors,
+    '&::after': { content: '""', position: 'absolute', inset: `${toRem(-7)} 0` },
+  },
 });
 
 export const scopeText = style({ ...ellipsis, minWidth: 0 });
@@ -121,7 +132,8 @@ export const sectionHeader = style({
   display: 'flex',
   alignItems: 'center',
   justifyContent: 'space-between',
-  padding: `${toRem(8)} ${toRem(8)} 0 ${toRem(20)}`,
+  padding: `${toRem(4)} ${toRem(8)} 0 ${toRem(20)}`,
+  fontSize: toRem(14),
 });
 
 export const sectionLabel = style({
@@ -131,16 +143,6 @@ export const sectionLabel = style({
   fontWeight: 600,
   letterSpacing: '0.02em',
   color: phoneMuted,
-});
-
-export const textButton = style({
-  ...resetButton,
-  height: toRem(40),
-  padding: `0 ${toRem(12)}`,
-  borderRadius: toRem(10),
-  color: color.Primary.Main,
-  fontSize: toRem(14),
-  fontWeight: 600,
 });
 
 export const plainList = style({
@@ -182,9 +184,9 @@ export const groupHeader = style({
   gap: toRem(10),
   margin: 0,
   padding: `${toRem(8)} ${toRem(20)} ${toRem(4)}`,
-  fontSize: toRem(14),
-  lineHeight: toRem(20),
-  fontWeight: 650,
+  fontSize: toRem(16),
+  lineHeight: toRem(22),
+  fontWeight: 600,
 });
 
 export const groupName = style({ ...ellipsis, minWidth: 0 });
@@ -220,7 +222,7 @@ export const sender = style({
   ...ellipsis,
   flexGrow: 1,
   minWidth: 0,
-  fontSize: toRem(15),
+  fontSize: toRem(16),
   lineHeight: toRem(22),
   fontWeight: 600,
 });
@@ -266,88 +268,3 @@ export const more = style({
   justifyContent: 'center',
   padding: toRem(16),
 });
-
-/* Start, empty and failed states */
-
-export const empty = style({
-  display: 'flex',
-  flexDirection: 'column',
-  alignItems: 'center',
-  gap: toRem(6),
-  padding: `${toRem(56)} ${toRem(32)} ${toRem(24)}`,
-  textAlign: 'center',
-});
-
-export const emptyIcon = style({
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  width: toRem(56),
-  height: toRem(56),
-  marginBottom: toRem(10),
-  borderRadius: toRem(16),
-  backgroundColor: phoneRaised,
-  color: color.Primary.Main,
-});
-
-export const emptyTitle = style({
-  margin: 0,
-  maxWidth: '100%',
-  fontSize: toRem(16),
-  lineHeight: toRem(22),
-  fontWeight: 600,
-  overflowWrap: 'anywhere',
-});
-
-export const emptyText = style({
-  maxWidth: toRem(280),
-  fontSize: toRem(14),
-  lineHeight: toRem(20),
-  color: phoneMuted,
-});
-
-export const notice = style({
-  display: 'flex',
-  alignItems: 'center',
-  gap: toRem(12),
-  margin: `${toRem(12)} ${toRem(16)}`,
-  padding: `${toRem(8)} ${toRem(8)} ${toRem(8)} ${toRem(14)}`,
-  borderRadius: toRem(12),
-  backgroundColor: phoneRaised,
-  fontSize: toRem(13.5),
-  lineHeight: toRem(19),
-});
-
-export const noticeText = style({ flexGrow: 1, minWidth: 0 });
-
-export const skeletonRow = style({
-  display: 'flex',
-  alignItems: 'center',
-  gap: toRem(14),
-  height: toRem(72),
-  padding: `0 ${toRem(16)}`,
-});
-
-export const skeletonAvatar = style({
-  flexShrink: 0,
-  width: toRem(36),
-  height: toRem(36),
-  borderRadius: '50%',
-  backgroundColor: phoneRaised,
-});
-
-export const skeletonText = style({
-  flexGrow: 1,
-  display: 'flex',
-  flexDirection: 'column',
-  gap: toRem(8),
-});
-
-export const skeletonLine = style({
-  width: '48%',
-  height: toRem(12),
-  borderRadius: toRem(6),
-  backgroundColor: phoneRaised,
-});
-
-export const skeletonLineLong = style([skeletonLine, { width: '86%' }]);

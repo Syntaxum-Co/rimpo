@@ -1,49 +1,20 @@
-import React, { ReactNode } from 'react';
+import React from 'react';
 import classNames from 'classnames';
-import { Avatar, Icon, toRem } from 'folds';
+import { Icon } from 'folds';
 import { useAtomValue } from 'jotai';
 import { useTranslation } from 'react-i18next';
 import { Icons } from '../../../../icons';
 import { useMatrixClient } from '../../../../hooks/useMatrixClient';
 import { useMediaAuthentication } from '../../../../hooks/useMediaAuthentication';
 import { roomToUnreadAtom } from '../../../../state/room/roomToUnread';
-import { nameInitials } from '../../../../utils/common';
 import { getRoomAvatarUrl } from '../../../../utils/room';
 import { RoomAvatar } from '../../../../components/room-avatar';
-import colorMXID from '../../../../../util/colorMXID';
 import { BottomSheet, ListRow } from '../chrome';
 import { entryKey, SpaceEntry } from '../data/spaces';
 import { countUnreadRooms, isRoomUnread } from '../data/conversations';
 import { useSpaceEntries } from '../hooks/useSpaceGraph';
+import { PhoneAvatar, TintedInitials } from '../chrome/PhoneAvatar';
 import * as css from './conversations.css';
-
-type PhoneAvatarProps = {
-  size: 32 | 36 | 48 | 64 | 96;
-  shape: keyof typeof css.avatarShape;
-  children: ReactNode;
-};
-
-/** A folds avatar at a phone size: 48 dp in lists, 32 dp in the bar and sheets. */
-export function PhoneAvatar({ size, shape, children }: PhoneAvatarProps) {
-  return (
-    <Avatar
-      aria-hidden
-      className={css.avatarShape[shape]}
-      style={{ width: toRem(size), height: toRem(size), fontSize: toRem(size * 0.4) }}
-    >
-      {children}
-    </Avatar>
-  );
-}
-
-/** Initials on a tint of the room's own hue, for rooms without a picture. */
-export function TintedInitials({ id, name }: { id: string; name: string }) {
-  return (
-    <span className={css.tint} style={{ ['--phone-tint' as string]: colorMXID(id) }}>
-      {nameInitials(name)}
-    </span>
-  );
-}
 
 export const useEntryName = (entry: SpaceEntry): string => {
   const mx = useMatrixClient();

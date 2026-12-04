@@ -20,7 +20,8 @@ import {
 import { LargeHeader, ListRow } from '../chrome';
 import { usePhoneEntry } from '../state';
 import { AgentActivity, formatAgentTime, PhoneAgent } from '../data/agents';
-import { PhoneAvatar, SpaceSwitcherSheet, useEntryName } from '../conversations/SpaceSwitcherSheet';
+import { SpaceSwitcherSheet, useEntryName } from '../conversations/SpaceSwitcherSheet';
+import { PhoneAvatar } from '../chrome/PhoneAvatar';
 import { OwnAvatar, WorkspaceMark } from '../conversations/TabHeaderMarks';
 import * as listCss from '../conversations/conversations.css';
 import { useAgentDirectory } from './useAgentDirectory';

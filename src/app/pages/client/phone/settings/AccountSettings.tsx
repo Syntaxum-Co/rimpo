@@ -19,7 +19,7 @@ import {
   useRipple,
   ValueRow,
 } from '../chrome';
-import { usePhoneBack } from '../room/PhoneRoom';
+import { usePhoneBack } from '../hooks/usePhoneBack';
 import { settingsFailureKey } from '../data/settings';
 import { GoodSummary, ProfilePicture, RowIcon, useOwnProfile } from './common';
 import * as formCss from '../chrome/forms.css';

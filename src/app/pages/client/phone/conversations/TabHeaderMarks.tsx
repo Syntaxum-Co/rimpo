@@ -15,7 +15,8 @@ import { UserAvatar } from '../../../../components/user-avatar';
 import { getSettingsPath } from '../../../pathUtils';
 import { useRipple } from '../chrome';
 import { SpaceEntry } from '../data/spaces';
-import { PhoneAvatar, useEntryName } from './SpaceSwitcherSheet';
+import { useEntryName } from './SpaceSwitcherSheet';
+import { PhoneAvatar } from '../chrome/PhoneAvatar';
 import * as css from './conversations.css';
 
 /** The tab-root header's own avatar (right): opens profile and settings. */

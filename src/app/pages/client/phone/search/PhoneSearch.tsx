@@ -1,5 +1,6 @@
 import React, {
   FormEvent,
+  memo,
   UIEvent,
   useCallback,
   useEffect,
@@ -11,7 +12,7 @@ import React, {
 } from 'react';
 import classNames from 'classnames';
 import { Icon, Spinner } from 'folds';
-import { useAtom } from 'jotai';
+import { useSetAtom, useStore } from 'jotai';
 import { Room, SearchOrderBy } from 'matrix-js-sdk';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { useNavigate, useSearchParams } from 'react-router-dom';
@@ -34,13 +35,14 @@ import {
 import { getMxIdLocalPart, mxcUrlToHttp } from '../../../../utils/matrix';
 import { nameInitials } from '../../../../utils/common';
 import { decodeSearchParamValueArray } from '../../../pathUtils';
-import { TopAppBar, useRipple } from '../chrome';
+import { EmptyState, Notice, SkeletonRows, textButton, TopAppBar, useRipple } from '../chrome';
 import { rippleHost } from '../chrome/chrome.css';
 import { RoomRowAvatar } from '../chrome/RoomRowAvatar';
-import { PhoneAvatar } from '../conversations/SpaceSwitcherSheet';
+import { PhoneAvatar } from '../chrome/PhoneAvatar';
 import { formatConversationTime } from '../data/conversations';
 import { roomThreadPath } from '../data/roomInfo';
 import {
+  dedupeByTarget,
   groupByRoom,
   highlightTerms,
   ResultTarget,
@@ -48,13 +50,12 @@ import {
   snippetParts,
 } from '../data/search';
 import { useMinuteNow } from '../hooks/useMinuteNow';
-import { usePhoneBack } from '../room/PhoneRoom';
+import { usePhoneBack } from '../hooks/usePhoneBack';
 import { searchScrollAtom, useRecentSearches } from '../state';
 import * as css from './search.css';
 
 // Scrolled this close to the end, the next page of results loads.
 const LOAD_MORE_PX = 600;
-const SKELETON_ROWS = 4;
 
 /** What a result shows of its event: the latest edit's text, without the reply fallback. */
 const resultText = (content: Record<string, unknown>): string => {
@@ -74,7 +75,7 @@ type ResultRowProps = {
 };
 
 /** A result: the sender's avatar, the sender and time, then the snippet with the match in mint. */
-function ResultRow({ room, item, terms, now, onOpen }: ResultRowProps) {
+function ResultRowView({ room, item, terms, now, onOpen }: ResultRowProps) {
   const mx = useMatrixClient();
   const authenticated = useMediaAuthentication();
   const { t, i18n } = useTranslation();
@@ -148,6 +149,8 @@ function ResultRow({ room, item, terms, now, onOpen }: ResultRowProps) {
   );
 }
 
+const ResultRow = memo(ResultRowView);
+
 type ResultGroupProps = Omit<ResultRowProps, 'item'> & { items: ResultItem[] };
 
 /** One room's results under its avatar and name; the section is named after the room. */
@@ -163,7 +166,7 @@ function ResultGroup({ room, items, terms, now, onOpen }: ResultGroupProps) {
       </h2>
       {items.map((item) => (
         <ResultRow
-          key={item.event.event_id}
+          key={resultTarget(item.event.event_id, item.event.content).eventId}
           room={room}
           item={item}
           terms={terms}
@@ -172,34 +175,6 @@ function ResultGroup({ room, items, terms, now, onOpen }: ResultGroupProps) {
         />
       ))}
     </section>
-  );
-}
-
-function SkeletonRows() {
-  return (
-    <div aria-hidden>
-      {Array.from({ length: SKELETON_ROWS }, (_, index) => (
-        <div key={index} className={css.skeletonRow}>
-          <span className={css.skeletonAvatar} />
-          <span className={css.skeletonText}>
-            <span className={css.skeletonLine} />
-            <span className={css.skeletonLineLong} />
-          </span>
-        </div>
-      ))}
-    </div>
-  );
-}
-
-function Empty({ title, text }: { title: string; text: string }) {
-  return (
-    <div className={css.empty}>
-      <span className={css.emptyIcon}>
-        <Icon src={Icons.Search} size="400" />
-      </span>
-      <h2 className={css.emptyTitle}>{title}</h2>
-      <span className={css.emptyText}>{text}</span>
-    </div>
   );
 }
 
@@ -220,7 +195,7 @@ function RecentSearches({ recent, onRun, onClear }: RecentSearchesProps) {
         </h2>
         <button
           type="button"
-          className={css.textButton}
+          className={textButton}
           aria-label={t('Phone.search.clear_recent_label')}
           onClick={onClear}
         >
@@ -268,6 +243,8 @@ export function PhoneSearch() {
       : [];
     return ids.length > 0 ? ids : undefined;
   }, [mx, roomsParam]);
+  // Narrowed to rooms this account is no longer in: say so rather than search everywhere.
+  const scopeLeft = !!roomsParam && !scope;
 
   const updateParams = useCallback(
     (change: (params: URLSearchParams) => void) =>
@@ -322,9 +299,9 @@ export function PhoneSearch() {
   );
   const searchMessages = useMessageSearch(searchParamsForQuery);
   // The key matches the desktop search's, so both read the same cache.
-  const { status, data, refetch, fetchNextPage, hasNextPage, isFetchingNextPage } =
+  const { status, data, refetch, isFetching, fetchNextPage, hasNextPage, isFetchingNextPage } =
     useInfiniteQuery({
-      enabled: !!term,
+      enabled: !!term && !scopeLeft,
       queryKey: ['search', term, searchParamsForQuery.order, scope, undefined],
       queryFn: ({ pageParam }) => searchMessages(pageParam),
       initialPageParam: '',
@@ -335,7 +312,11 @@ export function PhoneSearch() {
     () =>
       groupByRoom(data?.pages.flatMap((page) => page.groups) ?? []).flatMap((group) => {
         const room = mx.getRoom(group.roomId);
-        return room ? [{ room, items: group.items }] : [];
+        const items = dedupeByTarget(
+          group.items,
+          (item) => resultTarget(item.event.event_id, item.event.content).eventId
+        );
+        return room ? [{ room, items }] : [];
       }),
     [mx, data]
   );
@@ -357,15 +338,19 @@ export function PhoneSearch() {
 
   // Coming back from a result shows the results where they were left.
   const listRef = useRef<HTMLDivElement>(null);
-  const [scroll, setScroll] = useAtom(searchScrollAtom);
+  // Written on scroll without re-rendering; read once, for the results this screen opens on.
+  const setScroll = useSetAtom(searchScrollAtom);
+  const store = useStore();
+  const saved = useRef(store.get(searchScrollAtom));
   const scrollKey = `${term ?? ''}\n${roomsParam ?? ''}`;
   // The query whose results were last placed: a new query starts at the top.
   const placed = useRef<string>();
   useLayoutEffect(() => {
     if (placed.current === scrollKey || groups.length === 0 || !listRef.current) return;
     placed.current = scrollKey;
-    listRef.current.scrollTop = scroll?.query === scrollKey ? scroll.top : 0;
-  }, [groups.length, scroll, scrollKey]);
+    const { current } = saved;
+    listRef.current.scrollTop = current?.query === scrollKey ? current.top : 0;
+  }, [groups.length, scrollKey]);
 
   const handleScroll = (event: UIEvent<HTMLDivElement>) => {
     const { scrollTop, scrollHeight, clientHeight } = event.currentTarget;
@@ -380,12 +365,13 @@ export function PhoneSearch() {
   };
 
   const scopeLabel = useMemo(() => {
+    if (scopeLeft) return t('Phone.search.scope_left');
     if (!scope) return undefined;
     if (scope.length === 1) {
       return t('Phone.search.scope_room', { room: mx.getRoom(scope[0])?.name ?? scope[0] });
     }
     return t('Phone.search.scope_rooms', { count: scope.length });
-  }, [mx, scope, t]);
+  }, [mx, scope, scopeLeft, t]);
 
   const field = (
     <form role="search" className={css.form} onSubmit={handleSubmit}>
@@ -415,9 +401,11 @@ export function PhoneSearch() {
     </form>
   );
 
-  const loading = !!term && status === 'pending';
-  const failed = !!term && status === 'error';
-  const noResults = !!term && status === 'success' && groups.length === 0;
+  const searching = !!term && !scopeLeft;
+  // A retry after a failure shows the loading rows again, not the stale alert.
+  const loading = searching && (status === 'pending' || (status === 'error' && isFetching));
+  const failed = searching && status === 'error' && !isFetching;
+  const noResults = searching && status === 'success' && groups.length === 0;
 
   return (
     <div className={css.screen} data-phone-search>
@@ -440,19 +428,34 @@ export function PhoneSearch() {
           <RecentSearches recent={recent} onRun={run} onClear={clearRecent} />
         )}
         {!term && recent.length === 0 && (
-          <Empty title={t('Phone.search.start_title')} text={t('Phone.search.start_text')} />
+          <EmptyState
+            icon={Icons.Search}
+            title={t('Phone.search.start_title')}
+            text={t('Phone.search.start_text')}
+          />
         )}
-        {loading && <SkeletonRows />}
+        {term && scopeLeft && (
+          <EmptyState
+            icon={Icons.Search}
+            title={t('Phone.search.scope_left_title')}
+            text={t('Phone.search.scope_left_text')}
+          />
+        )}
+        {loading && <SkeletonRows avatar="person" />}
         {failed && (
-          <div role="alert" className={css.notice}>
-            <span className={css.noticeText}>{t('Phone.search.error')}</span>
-            <button type="button" className={css.textButton} onClick={() => refetch()}>
-              {t('Phone.common.try_again')}
-            </button>
-          </div>
+          <Notice
+            action={
+              <button type="button" className={textButton} onClick={() => refetch()}>
+                {t('Phone.common.try_again')}
+              </button>
+            }
+          >
+            {t('Phone.search.error')}
+          </Notice>
         )}
         {noResults && (
-          <Empty
+          <EmptyState
+            icon={Icons.Search}
             title={t('Phone.search.empty_title', { term })}
             text={t('Phone.search.empty_text')}
           />

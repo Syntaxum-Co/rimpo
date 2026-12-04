@@ -8,7 +8,7 @@ import rimpoIcon from '../../../../../../public/rimpo-icon.svg';
 import { getSettingsPath } from '../../../pathUtils';
 import { RIMPO_REPOSITORY_URL } from '../../../auth/AuthFooter';
 import { ConfirmSheet, FormScreen, Section } from '../chrome';
-import { usePhoneBack } from '../room/PhoneRoom';
+import { usePhoneBack } from '../hooks/usePhoneBack';
 import { SettingsRow } from './common';
 import * as css from './settings.css';
 

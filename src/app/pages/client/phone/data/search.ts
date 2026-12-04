@@ -30,9 +30,12 @@ export const parseRecentSearches = (value: unknown): string[] => {
 /**
  * The words to highlight in results: the server's highlights plus the query's own words.
  * Synapse on SQLite sends no highlights, and Postgres sends stems that can miss the typed form.
+ * When the server did send highlights, the query's 1-2 letter words ("a", "of") are left out,
+ * as they would light up half of every message.
  */
 export const highlightTerms = (highlights: string[], term: string): string[] => {
-  const words = [...highlights, ...term.split(/\s+/)].map((word) => word.trim()).filter(Boolean);
+  const queryWords = term.split(/\s+/).filter((word) => highlights.length === 0 || word.length > 2);
+  const words = [...highlights, ...queryWords].map((word) => word.trim()).filter(Boolean);
   const seen = new Set<string>();
   return words.filter((word) => {
     const key = word.toLocaleLowerCase();
@@ -105,4 +108,18 @@ export const groupByRoom = <T>(
     byRoom.set(roomId, [...(byRoom.get(roomId) ?? []), ...items]);
   });
   return Array.from(byRoom, ([roomId, items]) => ({ roomId, items }));
+};
+
+/**
+ * One result per message it opens: an edit opens its original, so when both match, only the
+ * first (the newer) stays.
+ */
+export const dedupeByTarget = <T>(items: T[], targetOf: (item: T) => string): T[] => {
+  const seen = new Set<string>();
+  return items.filter((item) => {
+    const target = targetOf(item);
+    if (seen.has(target)) return false;
+    seen.add(target);
+    return true;
+  });
 };

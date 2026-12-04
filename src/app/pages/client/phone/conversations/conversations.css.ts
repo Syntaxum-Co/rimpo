@@ -1,4 +1,4 @@
-import { globalStyle, style, styleVariants } from '@vanilla-extract/css';
+import { globalStyle, style } from '@vanilla-extract/css';
 import { color, toRem } from 'folds';
 import { rimpoAccent, rimpoSidebar } from '../../../../../colors.css';
 import {
@@ -86,12 +86,6 @@ export const ownAvatarButton = style({
 
 /* Avatars */
 
-export const avatarShape = styleVariants({
-  circle: { borderRadius: '50%' },
-  // 14 dp on 48 dp list avatars, 11 dp on 36-38 dp ones.
-  square: { borderRadius: '29%' },
-});
-
 export const entryIcon = style({
   display: 'flex',
   alignItems: 'center',
@@ -100,18 +94,6 @@ export const entryIcon = style({
   height: '100%',
   backgroundColor: color.Secondary.Container,
   color: color.Secondary.OnContainer,
-});
-
-/** A room without a picture: initials on a tint of the room's own hue (`--phone-tint`). */
-export const tint = style({
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  width: '100%',
-  height: '100%',
-  backgroundColor: `color-mix(in srgb, var(--phone-tint) 30%, ${color.Background.Container})`,
-  color: 'var(--phone-tint)',
-  fontWeight: 700,
 });
 
 /* Filter chips: 34 dp, fully rounded, filled; the selected one takes a mint tint */

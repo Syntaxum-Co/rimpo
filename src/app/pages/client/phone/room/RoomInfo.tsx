@@ -25,7 +25,7 @@ import { UserAvatar } from '../../../../components/user-avatar';
 import { haptic } from '../../../../plugins/android/ui';
 import { getHomePath } from '../../../pathUtils';
 import { afterLayersClose, BottomSheet, ListRow, TopAppBar } from '../chrome';
-import { PhoneAvatar, TintedInitials } from '../conversations/SpaceSwitcherSheet';
+import { PhoneAvatar, TintedInitials } from '../chrome/PhoneAvatar';
 import * as listCss from '../conversations/conversations.css';
 import { RoomNotificationMode } from '../../../../hooks/useRoomsNotificationPreferences';
 import {
@@ -33,7 +33,7 @@ import {
   RoomNotificationsSheet,
   useRoomNotificationMode,
 } from './RoomNotificationsSheet';
-import { usePhoneBack } from './PhoneRoom';
+import { usePhoneBack } from '../hooks/usePhoneBack';
 import * as css from './room.css';
 
 const MEMBERS_SHOWN = 8;

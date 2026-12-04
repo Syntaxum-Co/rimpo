@@ -11,7 +11,7 @@ import { logoutClient } from '../../../../../client/initMatrix';
 import { useCanManageAgents } from '../../welcome/useCanManageAgents';
 import { getAgentsManagePath, getSettingsSectionPath } from '../../../pathUtils';
 import { ConfirmSheet, FormScreen, Section, useRipple, WarningNote } from '../chrome';
-import { usePhoneBack } from '../room/PhoneRoom';
+import { usePhoneBack } from '../hooks/usePhoneBack';
 import { useThisDeviceVerification } from '../hooks/useThisDeviceVerification';
 import {
   settingsFailureKey,

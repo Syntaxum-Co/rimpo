@@ -18,7 +18,7 @@ import { roomToUnreadAtom } from '../../../../state/room/roomToUnread';
 import { useIgnoredUsers } from '../../../../hooks/useIgnoredUsers';
 import { getHomeSearchPath, getInboxPath } from '../../../pathUtils';
 import { InviteData, inviteTrust, makeInviteData } from '../../inbox/inviteData';
-import { BottomSheet, LargeHeader } from '../chrome';
+import { BottomSheet, EmptyState, LargeHeader, Notice, SkeletonRows, textButton } from '../chrome';
 import { activityFilterAtom } from '../state';
 import {
   ACTIVITY_FILTERS,
@@ -67,8 +67,6 @@ const EMPTY: Record<ActivityFilter, { icon: IconSrc; title: string; text: string
     text: 'Phone.activity.empty_invites_hint',
   },
 };
-
-const SKELETON_ROWS = 4;
 
 const SECTION_LABEL = {
   invites: 'Phone.activity.section_invites',
@@ -231,32 +229,7 @@ function ConfirmSheet({ invite, action, onClose }: ConfirmSheetProps) {
 function Empty({ filter }: { filter: ActivityFilter }) {
   const { t } = useTranslation();
   const { icon, title, text } = EMPTY[filter];
-  return (
-    <div className={css.empty}>
-      <span className={css.emptyIcon}>
-        <Icon src={icon} size="400" />
-      </span>
-      <h2 className={css.emptyTitle}>{t(title)}</h2>
-      <span className={css.emptyText}>{t(text)}</span>
-    </div>
-  );
-}
-
-/** Placeholder rows in the v2 row shape while the first page of mentions loads. */
-function SkeletonRows() {
-  return (
-    <div aria-hidden>
-      {Array.from({ length: SKELETON_ROWS }, (_, index) => (
-        <div key={index} className={css.skeletonRow}>
-          <span className={css.skeletonAvatar} />
-          <span className={css.skeletonText}>
-            <span className={css.skeletonLine} />
-            <span className={css.skeletonLineShort} />
-          </span>
-        </div>
-      ))}
-    </div>
-  );
+  return <EmptyState icon={icon} title={t(title)} text={t(text)} />;
 }
 
 type Joined = { roomId: string; name: string; space: boolean };
@@ -428,18 +401,17 @@ export function Activity() {
             </button>
           </div>
         )}
-        {markFailed && (
-          <div role="alert" className={css.notice}>
-            <span className={css.noticeText}>{t('Phone.activity.error_mark_read')}</span>
-          </div>
-        )}
+        {markFailed && <Notice>{t('Phone.activity.error_mark_read')}</Notice>}
         {mentionsFailed && (
-          <div role="alert" className={css.notice}>
-            <span className={css.noticeText}>{t('Phone.activity.error_load')}</span>
-            <button type="button" className={css.noticeAction} onClick={mentions.reload}>
-              {t('Phone.common.try_again')}
-            </button>
-          </div>
+          <Notice
+            action={
+              <button type="button" className={textButton} onClick={mentions.reload}>
+                {t('Phone.common.try_again')}
+              </button>
+            }
+          >
+            {t('Phone.activity.error_load')}
+          </Notice>
         )}
         {items.length === 0 && !mentionsPending && !mentionsFailed && <Empty filter={filter} />}
         <div className={css.rows}>
@@ -502,7 +474,7 @@ export function Activity() {
             );
           })}
         </div>
-        {mentionsPending && <SkeletonRows />}
+        {mentionsPending && <SkeletonRows avatar="room" />}
       </div>
       {joined && (
         <div role="status" className={classNames(workspaceNavTheme, css.snackbar)}>

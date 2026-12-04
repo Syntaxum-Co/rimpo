@@ -32,7 +32,7 @@ import {
   TextEditSheet,
   useRipple,
 } from '../chrome';
-import { usePhoneBack } from '../room/PhoneRoom';
+import { usePhoneBack } from '../hooks/usePhoneBack';
 import { useThisDeviceVerification } from '../hooks/useThisDeviceVerification';
 import {
   DeviceSecurity,

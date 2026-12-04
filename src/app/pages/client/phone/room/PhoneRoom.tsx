@@ -12,7 +12,6 @@ import type {
 import { PowerLevelsContextProvider, usePowerLevels } from '../../../../hooks/usePowerLevels';
 import { useIsDirectRoom, useRoom } from '../../../../hooks/useRoom';
 import { useRoomName } from '../../../../hooks/useRoomMeta';
-import { getHomePath } from '../../../pathUtils';
 import { roomInfoPath, roomThreadPath } from '../data/roomInfo';
 import { PhoneRoomHeader } from './PhoneRoomHeader';
 import { MessageActionsSheet } from './MessageActionsSheet';
@@ -23,22 +22,8 @@ import {
   threadComposerFocusAtom,
   useThreadParams,
 } from '../../../../features/room/thread/useThreadParams';
+import { usePhoneBack } from '../hooks/usePhoneBack';
 import * as css from './room.css';
-
-/**
- * Back for pushed phone screens, the same as system back: pop to the entry below, or, on a
- * cold deep link with nothing of the app below, replace this screen with `fallback`
- * (Conversations unless the screen has a parent of its own, such as a thread's room).
- */
-export const usePhoneBack = (fallback?: string): (() => void) => {
-  const navigate = useNavigate();
-  const location = useLocation();
-  return useCallback(() => {
-    const first = location.key === 'default' || window.history.state?.idx === 0;
-    if (first) navigate(fallback ?? getHomePath(), { replace: true });
-    else navigate(-1);
-  }, [navigate, location.key, fallback]);
-};
 
 const renderMessageActions = (props: PhoneMessageActionsProps) => (
   <MessageActionsSheet {...props} />

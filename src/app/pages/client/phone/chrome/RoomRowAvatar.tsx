@@ -5,7 +5,7 @@ import { useMediaAuthentication } from '../../../../hooks/useMediaAuthentication
 import { mDirectAtom } from '../../../../state/mDirectList';
 import { getDirectRoomAvatarUrl, getRoomAvatarUrl } from '../../../../utils/room';
 import { RoomAvatar } from '../../../../components/room-avatar';
-import { PhoneAvatar, TintedInitials } from '../conversations/SpaceSwitcherSheet';
+import { PhoneAvatar, TintedInitials } from './PhoneAvatar';
 
 /** A room's 48 dp avatar as in Chats: a rounded square, or a circle for direct messages. */
 export function RoomRowAvatar({ roomId, size = 48 }: { roomId: string; size?: 32 | 48 }) {

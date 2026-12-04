@@ -4,7 +4,7 @@ import { useSetting } from '../../../../state/hooks/settings';
 import { settingsAtom } from '../../../../state/settings';
 import { getSettingsPath } from '../../../pathUtils';
 import { FormScreen, PickerSheet, Section, SwitchRow, ValueRow } from '../chrome';
-import { usePhoneBack } from '../room/PhoneRoom';
+import { usePhoneBack } from '../hooks/usePhoneBack';
 import { THEME_LABELS, ThemeChoice, themeChoice, themeSettings } from '../data/settings';
 
 const THEME_CHOICES: ThemeChoice[] = ['system', 'light', 'dark'];

@@ -10,7 +10,7 @@ import { getAgentsPath } from '../../../pathUtils';
 import { BottomSheet, ListRow, TopAppBar } from '../chrome';
 import { pendingAskAtom } from '../state';
 import { PhoneAgent } from '../data/agents';
-import { usePhoneBack } from '../room/PhoneRoom';
+import { usePhoneBack } from '../hooks/usePhoneBack';
 import { useAgentDirectory } from './useAgentDirectory';
 import { AgentAvatar, AiTag } from './AgentsTab';
 import { RoomRowAvatar } from '../chrome/RoomRowAvatar';

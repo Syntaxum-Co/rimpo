@@ -25,7 +25,8 @@ import { useRoomName } from '../../../../hooks/useRoomMeta';
 import { useRoomPermissions } from '../../../../hooks/useRoomPermissions';
 import { TopAppBar } from '../chrome';
 import { roomPathOfThread } from '../data/roomInfo';
-import { usePhoneBack, usePhoneComposer, usePhoneTimeline } from './PhoneRoom';
+import { usePhoneComposer, usePhoneTimeline } from './PhoneRoom';
+import { usePhoneBack } from '../hooks/usePhoneBack';
 import * as css from './room.css';
 
 /**

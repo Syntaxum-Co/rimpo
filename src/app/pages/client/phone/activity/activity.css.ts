@@ -1,4 +1,4 @@
-import { globalStyle, keyframes, style } from '@vanilla-extract/css';
+import { globalStyle, style } from '@vanilla-extract/css';
 import { color, toRem } from 'folds';
 import { rimpoAccent } from '../../../../../colors.css';
 import {
@@ -233,68 +233,6 @@ export const error = style({
   color: color.Critical.Main,
 });
 
-/* Empty and failed states */
-
-export const empty = style({
-  display: 'flex',
-  flexDirection: 'column',
-  alignItems: 'center',
-  gap: toRem(6),
-  padding: `${toRem(56)} ${toRem(32)} ${toRem(24)}`,
-  textAlign: 'center',
-});
-
-export const emptyIcon = style({
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  width: toRem(56),
-  height: toRem(56),
-  marginBottom: toRem(10),
-  borderRadius: toRem(16),
-  backgroundColor: phoneRaised,
-  color: color.Primary.Main,
-});
-
-export const emptyTitle = style({
-  margin: 0,
-  fontSize: toRem(16),
-  lineHeight: toRem(22),
-  fontWeight: 600,
-});
-
-export const emptyText = style({
-  maxWidth: toRem(280),
-  fontSize: toRem(14),
-  lineHeight: toRem(20),
-  color: phoneMuted,
-});
-
-/** "Couldn't load your mentions": an inline note on the raised surface, with a retry. */
-export const notice = style({
-  display: 'flex',
-  alignItems: 'center',
-  gap: toRem(12),
-  margin: `${toRem(8)} ${toRem(16)}`,
-  padding: `${toRem(8)} ${toRem(8)} ${toRem(8)} ${toRem(14)}`,
-  borderRadius: toRem(12),
-  backgroundColor: phoneRaised,
-  fontSize: toRem(13.5),
-  lineHeight: toRem(19),
-});
-
-export const noticeText = style({ flexGrow: 1, minWidth: 0 });
-
-export const noticeAction = style({
-  ...resetButton,
-  flexShrink: 0,
-  height: toRem(40),
-  padding: `0 ${toRem(12)}`,
-  borderRadius: toRem(10),
-  color: color.Primary.Main,
-  fontWeight: 600,
-});
-
 /* "You joined launch · Open": a petrol snackbar above the floating nav */
 
 export const snackbar = style({
@@ -392,45 +330,3 @@ export const newPill = style({
     '&::after': { content: '""', position: 'absolute', inset: `${toRem(-6)} 0` },
   },
 });
-
-/* First load: rows in the v2 shape, softly pulsing */
-
-const pulse = keyframes({
-  '0%': { opacity: 1 },
-  '50%': { opacity: 0.55 },
-  '100%': { opacity: 1 },
-});
-
-export const skeletonRow = style({
-  display: 'flex',
-  alignItems: 'center',
-  gap: toRem(14),
-  height: toRem(72),
-  padding: `0 ${toRem(16)}`,
-  animation: `${pulse} 1.4s ease-in-out infinite`,
-  '@media': { '(prefers-reduced-motion: reduce)': { animation: 'none' } },
-});
-
-export const skeletonAvatar = style({
-  flexShrink: 0,
-  width: toRem(48),
-  height: toRem(48),
-  borderRadius: toRem(14),
-  backgroundColor: phoneRaised,
-});
-
-export const skeletonText = style({
-  flexGrow: 1,
-  display: 'flex',
-  flexDirection: 'column',
-  gap: toRem(8),
-});
-
-export const skeletonLine = style({
-  width: '62%',
-  height: toRem(12),
-  borderRadius: toRem(6),
-  backgroundColor: phoneRaised,
-});
-
-export const skeletonLineShort = style([skeletonLine, { width: '84%' }]);

@@ -8,7 +8,7 @@ import { haptic } from '../../../../plugins/android/ui';
 import { acceptInvite, InviteData, InviteTrust } from '../../inbox/inviteData';
 import { inviteFailureKey } from '../data/activity';
 import { formatConversationTime } from '../data/conversations';
-import { PhoneAvatar, TintedInitials } from '../conversations/SpaceSwitcherSheet';
+import { PhoneAvatar, TintedInitials } from '../chrome/PhoneAvatar';
 import * as listCss from '../conversations/conversations.css';
 import * as css from './activity.css';
 

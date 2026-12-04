@@ -667,7 +667,10 @@
       "scope_rooms_one": "Em {{count}} sala",
       "scope_rooms_other": "Em {{count}} salas",
       "scope_remove": "{{scope}}, buscar em todas as salas",
-      "loading_more": "Carregando mais resultados"
+      "loading_more": "Carregando mais resultados",
+      "scope_left": "Em uma sala da qual você não participa",
+      "scope_left_title": "Você não está nessa sala",
+      "scope_left_text": "As mensagens dela não podem ser buscadas. Remova o filtro para buscar em todas as salas."
     }
   }
 }

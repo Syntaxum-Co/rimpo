@@ -22,7 +22,7 @@ import { getHomeSearchPath, getSpaceSearchPath, withSearchParam } from '../../..
 import { _SearchPathSearchParams } from '../../../paths';
 import { afterLayersClose, BottomSheet, TopAppBar, TopAppBarAction } from '../chrome';
 import { ActionRow } from '../conversations/RoomActionsSheet';
-import { PhoneAvatar, TintedInitials } from '../conversations/SpaceSwitcherSheet';
+import { PhoneAvatar, TintedInitials } from '../chrome/PhoneAvatar';
 import { pendingAskAtom } from '../state';
 import { pendingAskFor } from '../data/agents';
 import { RoomNotificationsSheet } from './RoomNotificationsSheet';

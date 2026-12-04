@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   addRecentSearch,
+  dedupeByTarget,
   groupByRoom,
   highlightTerms,
   parseRecentSearches,
@@ -56,6 +57,11 @@ describe('parseRecentSearches (what local storage held)', () => {
 describe('highlightTerms', () => {
   it("adds the query's words to the server's highlights, once each", () => {
     expect(highlightTerms(['hello'], 'Hello  phone')).toEqual(['hello', 'phone']);
+  });
+
+  it("skips the query's 1-2 letter words when the server sent highlights", () => {
+    expect(highlightTerms(['release'], 'a release of the app')).toEqual(['release', 'the', 'app']);
+    expect(highlightTerms(['release'], 'is it ok')).toEqual(['release']);
   });
 
   it('uses the words alone when the server sends no highlights (SQLite)', () => {
@@ -134,6 +140,20 @@ describe('groupByRoom', () => {
     ).toEqual([
       { roomId: '!a', items: [1, 2, 4] },
       { roomId: '!b', items: [3] },
+    ]);
+  });
+});
+
+describe('dedupeByTarget', () => {
+  it('keeps one row per message an edit and its original open', () => {
+    const items = [
+      { id: '$edit', opens: '$original' },
+      { id: '$other', opens: '$other' },
+      { id: '$original', opens: '$original' },
+    ];
+    expect(dedupeByTarget(items, (item) => item.opens).map((item) => item.id)).toEqual([
+      '$edit',
+      '$other',
     ]);
   });
 });

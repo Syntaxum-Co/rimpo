@@ -14,7 +14,7 @@ import { getMxIdLocalPart, mxcUrlToHttp } from '../../../../utils/matrix';
 import { mDirectAtom } from '../../../../state/mDirectList';
 import { RoomAvatar } from '../../../../components/room-avatar';
 import { InviteUserPrompt } from '../../../../components/invite-user-prompt';
-import { PhoneAvatar, TintedInitials } from '../conversations/SpaceSwitcherSheet';
+import { PhoneAvatar, TintedInitials } from '../chrome/PhoneAvatar';
 import * as css from './room.css';
 
 /**

@@ -6,7 +6,7 @@ import { Icons } from '../../../../icons';
 import { Presence, useUserPresence } from '../../../../hooks/useUserPresence';
 import { RoomAvatar } from '../../../../components/room-avatar';
 import { ListRow } from '../chrome';
-import { PhoneAvatar, TintedInitials } from './SpaceSwitcherSheet';
+import { PhoneAvatar, TintedInitials } from '../chrome/PhoneAvatar';
 import * as css from './conversations.css';
 
 type ConversationRowProps = {

@@ -510,6 +510,26 @@ export const sheetActionButton = style({
   selectors: { '&:focus-visible': focusRing },
 });
 
+/* Avatars */
+
+export const avatarShape = styleVariants({
+  circle: { borderRadius: '50%' },
+  // 14 dp on 48 dp list avatars, 11 dp on 36-38 dp ones.
+  square: { borderRadius: '29%' },
+});
+
+/** A room without a picture: initials on a tint of the room's own hue (`--phone-tint`). */
+export const tint = style({
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+  width: '100%',
+  height: '100%',
+  backgroundColor: `color-mix(in srgb, var(--phone-tint) 30%, ${color.Background.Container})`,
+  color: 'var(--phone-tint)',
+  fontWeight: 700,
+});
+
 /* List row */
 
 export const listRow = style({

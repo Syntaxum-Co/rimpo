@@ -12,7 +12,7 @@ import { getMxIdLocalPart, mxcUrlToHttp } from '../../../../utils/matrix';
 import { nameInitials } from '../../../../utils/common';
 import { UserAvatar } from '../../../../components/user-avatar';
 import { ListRow } from '../chrome';
-import { PhoneAvatar } from '../conversations/SpaceSwitcherSheet';
+import { PhoneAvatar } from '../chrome/PhoneAvatar';
 import * as css from './settings.css';
 
 export type OwnProfile = {

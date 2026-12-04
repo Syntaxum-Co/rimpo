@@ -44,7 +44,7 @@ import {
   TextField,
   ValueRow,
 } from '../../chrome';
-import { usePhoneBack } from '../../room/PhoneRoom';
+import { usePhoneBack } from '../../hooks/usePhoneBack';
 import { RoomRowAvatar } from '../../chrome/RoomRowAvatar';
 import { useRoomLabel } from '../../hooks/useRoomLabel';
 import * as listCss from '../../conversations/conversations.css';

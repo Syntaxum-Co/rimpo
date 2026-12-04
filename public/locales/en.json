@@ -667,7 +667,10 @@
       "scope_rooms_one": "In {{count}} room",
       "scope_rooms_other": "In {{count}} rooms",
       "scope_remove": "{{scope}}, search everywhere instead",
-      "loading_more": "Loading more results"
+      "loading_more": "Loading more results",
+      "scope_left": "In a room you’re not in",
+      "scope_left_title": "You’re not in that room",
+      "scope_left_text": "Its messages can’t be searched. Remove the filter to search everywhere."
     }
   }
 }

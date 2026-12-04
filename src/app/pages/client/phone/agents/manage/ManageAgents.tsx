@@ -17,7 +17,7 @@ import {
 } from '../../../../pathUtils';
 import { FormScreen, ListRow, TopAppBarAction } from '../../chrome';
 import * as formCss from '../../chrome/forms.css';
-import { usePhoneBack } from '../../room/PhoneRoom';
+import { usePhoneBack } from '../../hooks/usePhoneBack';
 import { AgentAvatar, AiTag, SubtitleWithCount } from '../AgentsTab';
 import * as agentsCss from '../agents.css';
 import * as listCss from '../../conversations/conversations.css';

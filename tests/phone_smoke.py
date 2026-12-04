@@ -2435,6 +2435,18 @@ def settings_flow(browser):
           flush=True)
 
 
+def assert_touch_target(page, locator, size=48):
+    """The control answers taps across a `size` px square around its center (pseudo-element
+    hit areas included), as the 48 dp touch target rule asks."""
+    box = locator.bounding_box()
+    cx, cy = box["x"] + box["width"] / 2, box["y"] + box["height"] / 2
+    reach = size / 2 - 1
+    for dx, dy in ((0, -reach), (0, reach), (-reach, 0), (reach, 0)):
+        hit = locator.evaluate(
+            "(el, [x, y]) => el.contains(document.elementFromPoint(x, y))", [cx + dx, cy + dy])
+        assert hit, f"{locator} misses a tap at {dx:+.0f},{dy:+.0f} from its center"
+
+
 def search_flow(browser):
     """Search from the pill: recent searches, results by room with the match highlighted, a
     result opening its message in the room, and back through room → search → the tab."""
@@ -2474,6 +2486,7 @@ def search_flow(browser):
     shot(page, "task-15-search-empty.png")
 
     field.fill("hello phone")
+    assert_touch_target(page, bar.get_by_role("button", name="Clear search", exact=True))
     field.press("Enter")
     group = page.get_by_role("region", name="release", exact=True)
     row = group.get_by_role("button").filter(has_text=marker)
@@ -2509,6 +2522,7 @@ def search_flow(browser):
     expect(field).to_be_focused()
     scope = page.get_by_role("button", name="In release, search everywhere instead", exact=True)
     expect(scope).to_be_visible()
+    assert_touch_target(page, scope)
     field.fill("hello phone")
     field.press("Enter")
     expect(row).to_be_visible(timeout=30000)
@@ -2538,7 +2552,9 @@ def search_flow(browser):
     # Recent searches can be cleared.
     open_search()
     shot(page, "task-15-search-recent.png")
-    page.get_by_role("button", name="Clear recent searches", exact=True).click()
+    clear_recent = page.get_by_role("button", name="Clear recent searches", exact=True)
+    assert_touch_target(page, clear_recent)
+    clear_recent.click()
     expect(recent).to_have_count(0)
     back_to(r"/home/$")
 
