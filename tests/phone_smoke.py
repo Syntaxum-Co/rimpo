@@ -1896,7 +1896,7 @@ def agents_manage(browser):
           "question, inline errors and delete verified.", flush=True)
 
 
-def pending_invite(inviter, invitee, alias_name, name):
+def pending_invite(inviter, invitee, alias_name, name, reason=None):
     """`inviter`'s room `name`, created once (createRoom is rate-limited) and found by its alias
     later, with a fresh invite for `invitee`, who leaves and forgets it first if a past run
     joined it."""
@@ -1914,8 +1914,32 @@ def pending_invite(inviter, invitee, alias_name, name):
     if room_id in joined:
         api(f"/rooms/{room}/leave", invitee["access_token"], {}, method="POST")
         api(f"/rooms/{room}/forget", invitee["access_token"], {}, method="POST")
-    api(f"/rooms/{room}/invite", inviter["access_token"], {"user_id": invitee["user_id"]},
-        method="POST")
+    invite = {"user_id": invitee["user_id"]}
+    if reason:
+        invite["reason"] = reason
+    api(f"/rooms/{room}/invite", inviter["access_token"], invite, method="POST")
+    return room_id
+
+
+def set_ignored(user, ignored):
+    """Replaces `user`'s ignore list (the scenario restores it after "Ignore sender")."""
+    api(f"/user/{quote(user['user_id'], safe='')}/account_data/m.ignored_user_list",
+        user["access_token"], {"ignored_users": {uid: {} for uid in ignored}}, method="PUT")
+
+
+def shared_room(owner, member, alias_name, name):
+    """`owner`'s room `name` with `member` in it, created once and found by its alias later."""
+    alias = f"#{alias_name}:" + owner["user_id"].split(":", 1)[1]
+    try:
+        room_id = api("/directory/room/" + quote(alias, safe=""))["room_id"]
+    except urllib.error.HTTPError as error:
+        if error.code != 404:
+            raise
+        room_id = api("/createRoom", owner["access_token"], {
+            "name": name, "preset": "private_chat", "invite": [member["user_id"]],
+            "room_alias_name": alias_name,
+        })["room_id"]
+    api("/join/" + quote(room_id, safe=""), member["access_token"], {})
     return room_id
 
 
@@ -1931,6 +1955,9 @@ def activity_tab(browser):
     # Bob invites Alice to two rooms of his: she accepts one and declines the other.
     pending_invite(bob, alice, "phone-smoke-launch", "launch")
     pending_invite(bob, alice, "phone-smoke-offsite", "offsite")
+    # A third invite whose reason trips main's bad-words check: likely spam.
+    set_ignored(alice, [])
+    pending_invite(bob, alice, "phone-smoke-deals", "deals", reason="torture deals inside")
     display = api(f"/profile/{quote(alice['user_id'], safe='')}/displayname", token).get(
         "displayname") or user
     bob_name = api(f"/profile/{quote(bob['user_id'], safe='')}/displayname", token).get(
@@ -2024,6 +2051,26 @@ def activity_tab(browser):
     offsite.get_by_role("button", name="Decline", exact=True).click()
     confirm.get_by_role("button", name="Decline", exact=True).click()
     expect(offsite).to_have_count(0, timeout=30000)
+    # Likely spam waits behind one collapsed row; "Ignore sender" asks first, then ignores
+    # Bob and declines (restored right after, since every scenario needs Bob).
+    deals = page.get_by_role("article", name=re.compile(r"^deals\b"))
+    spam_row = page.get_by_role("button", name=re.compile(r"^Possible spam \(1\)"))
+    expect(spam_row).to_have_attribute("aria-expanded", "false")
+    expect(deals).to_have_count(0)
+    spam_row.click()
+    expect(deals).to_be_visible()
+    expect(deals.get_by_role("button", name="Decline", exact=True)).to_be_visible()
+    try:
+        deals.get_by_role("button", name="Ignore sender", exact=True).click()
+        ignore = page.get_by_role("dialog", name=re.compile("^Ignore"))
+        ignore.get_by_role("button", name="Ignore", exact=True).click()
+        expect(deals).to_have_count(0, timeout=30000)
+        expect(spam_row).to_have_count(0)
+        ignored = api(f"/user/{quote(alice['user_id'], safe='')}/account_data/"
+                      "m.ignored_user_list", token)["ignored_users"]
+        assert bob["user_id"] in ignored, ignored
+    finally:
+        set_ignored(alice, [])
     # Accepting joins at once.
     launch.get_by_role("button", name="Accept", exact=True).click()
     expect(launch).to_have_count(0, timeout=30000)
@@ -2047,6 +2094,32 @@ def activity_tab(browser):
     page.wait_for_url("**/home/")
     find_room_row(page, "launch")
     page.context.close()
+
+    # "Mark all as read" clears whole rooms, threads the client never loaded included: a fresh
+    # session whose first sync does not reach back to Bob's thread mention.
+    busy_id = shared_room(alice, bob, "phone-smoke-activity", "activity")
+    busy = quote(busy_id, safe="")
+    busy_root = api(f"/rooms/{busy}/send/m.room.message/{stamp}-busy-root", bob["access_token"],
+                    {"msgtype": "m.text", "body": f"weekly sync {stamp}"}, method="PUT")["event_id"]
+    api(f"/rooms/{busy}/send/m.room.message/{stamp}-busy-thread", bob["access_token"], {
+        "msgtype": "m.text", "body": f"{display}: notes are in {stamp}", "m.mentions": mentions,
+        "m.relates_to": {"rel_type": "m.thread", "event_id": busy_root, "is_falling_back": True,
+                         "m.in_reply_to": {"event_id": busy_root}},
+    }, method="PUT")
+    for index in range(12):
+        api(f"/rooms/{busy}/send/m.room.message/{stamp}-busy-{index}", bob["access_token"],
+            {"msgtype": "m.text", "body": f"status {index}"}, method="PUT")
+    fresh = new_page(browser, PHONE)
+    login(fresh, user, password)
+    fresh_nav = fresh.get_by_role("navigation", name="Primary")
+    expect(fresh_nav.locator("[data-activity-dot]")).to_be_visible(timeout=60000)
+    fresh_nav.get_by_role("link", name=re.compile("^Activity")).click()
+    fresh.wait_for_url("**/inbox/")
+    expect(fresh.get_by_role("button", name=re.compile(f"notes are in {stamp}"))).to_be_visible(
+        timeout=30000)
+    fresh.get_by_role("button", name="Mark all as read", exact=True).click()
+    expect(fresh_nav.locator("[data-activity-dot]")).to_have_count(0, timeout=30000)
+    fresh.context.close()
 
     # Desktop keeps Cinny's inbox.
     desktop = new_page(browser, DESKTOP)

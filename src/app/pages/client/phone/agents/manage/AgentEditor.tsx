@@ -31,7 +31,8 @@ import { PROVIDER_NAMES, ProviderId } from '../../../../../features/agents/provi
 import { getAgentsManagePath } from '../../../../pathUtils';
 import { afterLayersClose, BackLayer, BottomSheet, ListRow } from '../../chrome';
 import { usePhoneBack } from '../../room/PhoneRoom';
-import { RoomRowAvatar, useRoomLabel } from '../AgentsTab';
+import { RoomRowAvatar } from '../../chrome/RoomRowAvatar';
+import { useRoomLabel } from '../../hooks/useRoomLabel';
 import * as listCss from '../../conversations/conversations.css';
 import { ManageScreen } from './ManageAgents';
 import { MultilineField, Section, SliderField, SwitchRow, TextField, ValueRow } from './fields';

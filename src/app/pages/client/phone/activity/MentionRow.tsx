@@ -1,14 +1,14 @@
-import React from 'react';
+import React, { memo, useEffect, useReducer } from 'react';
 import classNames from 'classnames';
 import { Icon } from 'folds';
-import { INotification, MatrixEvent } from 'matrix-js-sdk';
+import { INotification, MatrixEvent, MatrixEventEvent } from 'matrix-js-sdk';
 import { useTranslation } from 'react-i18next';
 import { Icons } from '../../../../icons';
 import { useMatrixClient } from '../../../../hooks/useMatrixClient';
 import { getMemberDisplayName, trimReplyFromBody } from '../../../../utils/room';
 import { getMxIdLocalPart } from '../../../../utils/matrix';
 import { ListRow } from '../chrome';
-import { RoomRowAvatar } from '../agents/AgentsTab';
+import { RoomRowAvatar } from '../chrome/RoomRowAvatar';
 import { mentionKind, MentionKind, rawPreviewInput } from '../data/activity';
 import { formatConversationTime } from '../data/conversations';
 import { PreviewInput, PreviewLabels, previewParts } from '../data/preview';
@@ -49,32 +49,35 @@ type MentionRowProps = {
   onOpen: (notification: INotification, kind: MentionKind) => void;
 };
 
+/** Re-renders when the room's copy of the event is decrypted (memo keeps the list out). */
+const useDecryption = (local: MatrixEvent | undefined) => {
+  const [, bump] = useReducer((n: number) => n + 1, 0);
+  useEffect(() => {
+    if (!local || !local.isEncrypted()) return undefined;
+    local.on(MatrixEventEvent.Decrypted, bump);
+    return () => {
+      local.off(MatrixEventEvent.Decrypted, bump);
+    };
+  }, [local]);
+};
+
 /**
  * A mention or reply: the room's avatar, "Sender in #room" and the time, then the excerpt.
- * Undecryptable messages read "Encrypted message". Unread ones carry a coral dot.
+ * Undecryptable messages read "Encrypted message". Unread ones carry a coral dot. Props are
+ * plain values and stable objects, so a refresh that changed nothing re-renders no row.
  */
-export function MentionRow({
-  notification,
-  roomLabel,
-  unread,
-  now,
-  labels,
-  onOpen,
-}: MentionRowProps) {
+function MentionRowView({ notification, roomLabel, unread, now, labels, onOpen }: MentionRowProps) {
   const mx = useMatrixClient();
   const { t, i18n } = useTranslation();
   const { event } = notification;
   const room = mx.getRoom(notification.room_id);
+  const local = room?.findEventById(event.event_id);
+  useDecryption(local);
   if (!room) return null;
 
   const senderName =
     getMemberDisplayName(room, event.sender) ?? getMxIdLocalPart(event.sender) ?? event.sender;
-  const input = excerptInput(
-    notification,
-    room.findEventById(event.event_id),
-    senderName,
-    mx.getSafeUserId()
-  );
+  const input = excerptInput(notification, local, senderName, mx.getSafeUserId());
   const excerpt =
     input === 'deleted' ? t('Phone.activity.deleted') : previewParts(input, labels).text;
   const kind = mentionKind(event.content);
@@ -130,3 +133,5 @@ export function MentionRow({
     />
   );
 }
+
+export const MentionRow = memo(MentionRowView);

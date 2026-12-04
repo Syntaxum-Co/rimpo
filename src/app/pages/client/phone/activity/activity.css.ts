@@ -1,4 +1,4 @@
-import { globalStyle, style } from '@vanilla-extract/css';
+import { globalStyle, keyframes, style } from '@vanilla-extract/css';
 import { color, toRem } from 'folds';
 import { rimpoAccent } from '../../../../../colors.css';
 import {
@@ -194,6 +194,7 @@ export const inviteNoteIcon = style({
 
 export const inviteActions = style({
   display: 'flex',
+  flexWrap: 'wrap',
   gap: toRem(8),
   marginTop: toRem(10),
 });
@@ -202,8 +203,8 @@ const inviteButton = style({
   ...resetButton,
   position: 'relative',
   height: toRem(40),
-  minWidth: toRem(96),
-  padding: `0 ${toRem(18)}`,
+  minWidth: toRem(88),
+  padding: `0 ${toRem(16)}`,
   borderRadius: toRem(12),
   fontSize: toRem(14),
   fontWeight: 600,
@@ -326,3 +327,110 @@ export const snackbarAction = style({
   color: color.Primary.Main,
   fontWeight: 650,
 });
+
+/* "Possible spam (N)": one collapsed row in the invites, opened on demand */
+
+export const spamRow = style({
+  ...resetButton,
+  display: 'flex',
+  alignItems: 'center',
+  gap: toRem(14),
+  width: '100%',
+  minHeight: toRem(56),
+  padding: `0 ${toRem(20)} 0 ${toRem(16)}`,
+  textAlign: 'left',
+  color: phoneMuted,
+});
+
+export const spamIcon = style({
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+  width: toRem(48),
+  height: toRem(32),
+  color: color.Warning.Main,
+});
+
+export const spamLabel = style({
+  ...ellipsis,
+  flexGrow: 1,
+  minWidth: 0,
+  fontSize: toRem(14),
+  lineHeight: toRem(20),
+  fontWeight: 600,
+});
+
+/* "New mentions": a mint pill pinned over the top of a list that was scrolled down */
+
+export const newPillDock = style({
+  position: 'sticky',
+  top: toRem(4),
+  zIndex: 1,
+  height: 0,
+  display: 'flex',
+  justifyContent: 'center',
+  overflow: 'visible',
+});
+
+export const newPill = style({
+  ...resetButton,
+  position: 'relative',
+  display: 'flex',
+  alignItems: 'center',
+  gap: toRem(6),
+  height: toRem(36),
+  padding: `0 ${toRem(14)} 0 ${toRem(10)}`,
+  borderRadius: toRem(18),
+  backgroundColor: color.Primary.Main,
+  color: color.Primary.OnMain,
+  boxShadow: `0 ${toRem(4)} ${toRem(14)} rgba(0, 0, 0, 0.22)`,
+  fontSize: toRem(13.5),
+  fontWeight: 650,
+  selectors: {
+    ...resetButton.selectors,
+    // A 48 dp touch target around the 36 dp pill.
+    '&::after': { content: '""', position: 'absolute', inset: `${toRem(-6)} 0` },
+  },
+});
+
+/* First load: rows in the v2 shape, softly pulsing */
+
+const pulse = keyframes({
+  '0%': { opacity: 1 },
+  '50%': { opacity: 0.55 },
+  '100%': { opacity: 1 },
+});
+
+export const skeletonRow = style({
+  display: 'flex',
+  alignItems: 'center',
+  gap: toRem(14),
+  height: toRem(72),
+  padding: `0 ${toRem(16)}`,
+  animation: `${pulse} 1.4s ease-in-out infinite`,
+  '@media': { '(prefers-reduced-motion: reduce)': { animation: 'none' } },
+});
+
+export const skeletonAvatar = style({
+  flexShrink: 0,
+  width: toRem(48),
+  height: toRem(48),
+  borderRadius: toRem(14),
+  backgroundColor: phoneRaised,
+});
+
+export const skeletonText = style({
+  flexGrow: 1,
+  display: 'flex',
+  flexDirection: 'column',
+  gap: toRem(8),
+});
+
+export const skeletonLine = style({
+  width: '62%',
+  height: toRem(12),
+  borderRadius: toRem(6),
+  backgroundColor: phoneRaised,
+});
+
+export const skeletonLineShort = style([skeletonLine, { width: '84%' }]);

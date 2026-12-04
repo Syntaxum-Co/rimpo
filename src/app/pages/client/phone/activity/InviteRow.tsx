@@ -17,25 +17,41 @@ const NOTE_KEYS: Record<Exclude<InviteTrust, 'known'>, string> = {
   spam: 'Phone.activity.invite_spam',
 };
 
+/** Main's invite data says "Unknown" when the invite event names no sender. */
+const UNKNOWN_SENDER = 'Unknown';
+
+export const hasKnownSender = (invite: InviteData): boolean => invite.senderId !== UNKNOWN_SENDER;
+
+/** The inviter as the row names them: their name, or "Someone" in the device language. */
+export const useInviterName = (): ((invite: InviteData) => string) => {
+  const { t } = useTranslation();
+  return (invite) => (hasKnownSender(invite) ? invite.senderName : t('Phone.activity.someone'));
+};
+
+export type InviteAction = 'decline' | 'ignore';
+
 type InviteRowProps = {
   invite: InviteData;
   trust: InviteTrust;
   now: number;
-  /** Declining asks first: the parent opens its confirm sheet. */
-  onDecline: (invite: InviteData) => void;
+  /** Declining and ignoring ask first: the parent opens its confirm sheet. */
+  onConfirm: (invite: InviteData, action: InviteAction) => void;
   onAccepted: (invite: InviteData) => void;
 };
 
 /**
  * An invite: the room (or person), who invited you and when, a note for strangers and likely
- * spam, then Decline and Accept. Accepting joins at once; the room leaves this list for Chats.
+ * spam, then Decline and Accept (and "Ignore sender" for likely spam). Accepting joins at
+ * once; the room leaves this list for Chats.
  */
-export function InviteRow({ invite, trust, now, onDecline, onAccepted }: InviteRowProps) {
+export function InviteRow({ invite, trust, now, onConfirm, onAccepted }: InviteRowProps) {
   const mx = useMatrixClient();
   const { t, i18n } = useTranslation();
+  const inviterName = useInviterName();
   const titleId = useId();
   const [joining, setJoining] = useState(false);
   const [error, setError] = useState<string>();
+  const name = inviterName(invite);
 
   const accept = async () => {
     if (joining) return;
@@ -43,7 +59,11 @@ export function InviteRow({ invite, trust, now, onDecline, onAccepted }: InviteR
     setJoining(true);
     setError(undefined);
     try {
-      await acceptInvite(mx, invite.room);
+      // Joined, but the direct chats list was not saved: the chat still works, so say nothing.
+      await acceptInvite(mx, invite.room, () => {
+        // eslint-disable-next-line no-console
+        console.warn('Joined, but the direct chats list was not updated.');
+      });
       onAccepted(invite);
     } catch (failure) {
       setError(t(inviteFailureKey(failure, 'accept')));
@@ -51,9 +71,9 @@ export function InviteRow({ invite, trust, now, onDecline, onAccepted }: InviteR
     }
   };
 
-  let line = t('Phone.activity.invited_by', { name: invite.senderName });
+  let line = t('Phone.activity.invited_by', { name });
   if (invite.isDirect) line = t('Phone.activity.invited_direct');
-  else if (invite.isSpace) line = t('Phone.activity.invited_space', { name: invite.senderName });
+  else if (invite.isSpace) line = t('Phone.activity.invited_space', { name });
 
   return (
     <article className={css.invite} aria-labelledby={titleId}>
@@ -86,15 +106,25 @@ export function InviteRow({ invite, trust, now, onDecline, onAccepted }: InviteR
             <span className={css.inviteNoteIcon}>
               <Icon src={Icons.ShieldAlert} size="100" />
             </span>
-            {t(NOTE_KEYS[trust], { name: invite.senderName })}
+            {t(NOTE_KEYS[trust], { name })}
           </span>
         )}
         <div className={css.inviteActions}>
+          {trust === 'spam' && hasKnownSender(invite) && (
+            <button
+              type="button"
+              className={css.declineButton}
+              aria-disabled={joining}
+              onClick={() => !joining && onConfirm(invite, 'ignore')}
+            >
+              {t('Phone.activity.ignore_sender')}
+            </button>
+          )}
           <button
             type="button"
             className={css.declineButton}
             aria-disabled={joining}
-            onClick={() => !joining && onDecline(invite)}
+            onClick={() => !joining && onConfirm(invite, 'decline')}
           >
             {t('Phone.activity.decline')}
           </button>

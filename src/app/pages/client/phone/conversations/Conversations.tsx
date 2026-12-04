@@ -51,9 +51,9 @@ import {
   unreadChipBadge,
   unreadCountOf,
 } from '../data/conversations';
-import { PreviewLabels } from '../data/preview';
 import { useSpaceEntries, useSpaceGraph } from '../hooks/useSpaceGraph';
 import { roomPreview, useRoomListRevision } from '../hooks/usePreview';
+import { usePreviewLabels } from '../hooks/usePreviewLabels';
 import { ConversationRow } from './ConversationRow';
 import { SpaceSwitcherSheet, useEntryName } from './SpaceSwitcherSheet';
 import { OwnAvatar, WorkspaceMark } from './TabHeaderMarks';
@@ -77,22 +77,6 @@ const EMPTY_TEXT: Record<ConversationFilter, string> = {
 const SECTION_LABEL = {
   pinned: 'Phone.conversations.section_pinned',
   recent: 'Phone.conversations.section_recent',
-};
-
-/** The preview words in the device language. */
-export const usePreviewLabels = (): PreviewLabels => {
-  const { t } = useTranslation();
-  return useMemo(
-    () => ({
-      encrypted: t('Phone.preview.encrypted'),
-      you: t('Phone.preview.you'),
-      image: t('Phone.preview.image'),
-      video: t('Phone.preview.video'),
-      audio: t('Phone.preview.audio'),
-      file: t('Phone.preview.file'),
-    }),
-    [t]
-  );
 };
 
 /**

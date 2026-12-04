@@ -490,7 +490,17 @@
       "error_forbidden": "You can’t join this room anymore. The invite may have been withdrawn.",
       "error_gone": "This invite is no longer available.",
       "error_rate": "Too many attempts. Wait a moment and try again.",
-      "error_network": "Couldn’t reach your server. Check your connection and try again."
+      "error_network": "Couldn’t reach your server. Check your connection and try again.",
+      "someone": "Someone",
+      "ignore_sender": "Ignore sender",
+      "ignore_title": "Ignore {{name}}?",
+      "ignore_text": "You won’t see their messages or invites anymore, and this invite is declined. You can undo this in settings.",
+      "ignore": "Ignore",
+      "ignoring": "Ignoring…",
+      "error_ignore": "Couldn’t ignore this person. Try again.",
+      "new_mentions": "New mentions",
+      "spam_row_one": "Possible spam ({{count}})",
+      "spam_row_other": "Possible spam ({{count}})"
     }
   }
 }

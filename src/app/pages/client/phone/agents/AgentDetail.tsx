@@ -12,7 +12,9 @@ import { pendingAskAtom } from '../state';
 import { PhoneAgent } from '../data/agents';
 import { usePhoneBack } from '../room/PhoneRoom';
 import { useAgentDirectory } from './useAgentDirectory';
-import { AgentAvatar, AiTag, RoomRowAvatar, useRoomLabel } from './AgentsTab';
+import { AgentAvatar, AiTag } from './AgentsTab';
+import { RoomRowAvatar } from '../chrome/RoomRowAvatar';
+import { useRoomLabel } from '../hooks/useRoomLabel';
 import * as css from './agents.css';
 
 function Group({ title, children }: { title: string; children: ReactNode }) {

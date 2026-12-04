@@ -97,20 +97,36 @@ export const sortInvites = <T extends { inviteTs?: number }>(invites: readonly T
 
 export type ActivityItem =
   | { kind: 'section'; section: 'invites' | 'mentions' }
-  | { kind: 'invite'; roomId: string }
+  | { kind: 'invite'; roomId: string; spam?: true }
+  | { kind: 'spam'; count: number; open: boolean }
   | { kind: 'mention'; eventId: string };
+
+/** Likely spam invites, shown behind one collapsed row. */
+export type SpamInvites = { roomIds: readonly string[]; open: boolean };
+
+const NO_SPAM: SpamInvites = { roomIds: [], open: false };
 
 /**
  * The rows a chip shows. "All" puts invites first, since they wait on you, and labels the two
- * groups only when both are there.
+ * groups only when both are there. Likely spam follows the invites as one "Possible spam (N)"
+ * row, with its invites under it once opened.
  */
 export const activityItems = (
   filter: ActivityFilter,
   inviteRoomIds: readonly string[],
-  mentionEventIds: readonly string[]
+  mentionEventIds: readonly string[],
+  spam: SpamInvites = NO_SPAM
 ): ActivityItem[] => {
-  const invites: ActivityItem[] =
-    filter === 'mentions' ? [] : inviteRoomIds.map((roomId) => ({ kind: 'invite', roomId }));
+  const invites: ActivityItem[] = [];
+  if (filter !== 'mentions') {
+    inviteRoomIds.forEach((roomId) => invites.push({ kind: 'invite', roomId }));
+    if (spam.roomIds.length > 0) {
+      invites.push({ kind: 'spam', count: spam.roomIds.length, open: spam.open });
+      if (spam.open) {
+        spam.roomIds.forEach((roomId) => invites.push({ kind: 'invite', roomId, spam: true }));
+      }
+    }
+  }
   const mentions: ActivityItem[] =
     filter === 'invites' ? [] : mentionEventIds.map((eventId) => ({ kind: 'mention', eventId }));
   if (invites.length > 0 && mentions.length > 0) {
@@ -122,6 +138,26 @@ export const activityItems = (
     ];
   }
   return [...invites, ...mentions];
+};
+
+type NotificationLike = { event: { event_id: string }; read: boolean };
+
+/**
+ * A refreshed page of notifications that keeps what did not change: the previous array when
+ * nothing did, else the previous object for each unchanged notification, so memoized rows
+ * skip the refresh.
+ */
+export const stableNotifications = <T extends NotificationLike>(
+  prev: readonly T[],
+  next: readonly T[]
+): T[] => {
+  const known = new Map(prev.map((item) => [item.event.event_id, item]));
+  const result = next.map((item) => {
+    const old = known.get(item.event.event_id);
+    return old && old.read === item.read ? old : item;
+  });
+  const same = result.length === prev.length && result.every((item, index) => item === prev[index]);
+  return same ? (prev as T[]) : result;
 };
 
 type InviteAction = 'accept' | 'decline';

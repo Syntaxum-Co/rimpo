@@ -490,7 +490,17 @@
       "error_forbidden": "Você não pode mais entrar nesta sala. O convite pode ter sido retirado.",
       "error_gone": "Este convite não está mais disponível.",
       "error_rate": "Muitas tentativas. Aguarde um pouco e tente de novo.",
-      "error_network": "Não foi possível falar com o seu servidor. Verifique a conexão e tente de novo."
+      "error_network": "Não foi possível falar com o seu servidor. Verifique a conexão e tente de novo.",
+      "someone": "Alguém",
+      "ignore_sender": "Ignorar remetente",
+      "ignore_title": "Ignorar {{name}}?",
+      "ignore_text": "Você não verá mais as mensagens nem os convites dessa pessoa, e este convite será recusado. Dá para desfazer isso nas configurações.",
+      "ignore": "Ignorar",
+      "ignoring": "Ignorando…",
+      "error_ignore": "Não foi possível ignorar essa pessoa. Tente de novo.",
+      "new_mentions": "Novas menções",
+      "spam_row_one": "Possível spam ({{count}})",
+      "spam_row_other": "Possível spam ({{count}})"
     }
   }
 }

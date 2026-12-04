@@ -104,13 +104,26 @@ export const inviteTrust = (
   return 'known';
 };
 
-/** Joins an invited room; a direct chat invite is also added to the direct chats list. */
-export const acceptInvite = async (mx: MatrixClient, room: Room): Promise<void> => {
+/**
+ * Joins an invited room; a direct chat invite is also added to the direct chats list. With
+ * `onDirectFailure`, a failure to save that list after the join succeeded goes there instead
+ * of failing the accept (the room is joined either way).
+ */
+export const acceptInvite = async (
+  mx: MatrixClient,
+  room: Room,
+  onDirectFailure?: (error: unknown) => void
+): Promise<void> => {
   const userId = mx.getSafeUserId();
   const dmUserId = isDirectInvite(room, userId) ? guessDmRoomUserId(room, userId) : undefined;
 
   await mx.joinRoom(room.roomId);
   if (dmUserId) {
-    await addRoomIdToMDirect(mx, room.roomId, dmUserId);
+    try {
+      await addRoomIdToMDirect(mx, room.roomId, dmUserId);
+    } catch (error) {
+      if (!onDirectFailure) throw error;
+      onDirectFailure(error);
+    }
   }
 };

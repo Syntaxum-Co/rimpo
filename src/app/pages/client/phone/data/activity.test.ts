@@ -10,6 +10,7 @@ import {
   mentionKind,
   rawPreviewInput,
   sortInvites,
+  stableNotifications,
 } from './activity';
 import { previewParts } from './preview';
 
@@ -151,6 +152,46 @@ describe('activityItems', () => {
       { kind: 'invite', roomId: '!a' },
       { kind: 'invite', roomId: '!b' },
     ]);
+  });
+
+  it('folds likely spam into one row after the invites, opened on demand', () => {
+    const spam = { roomIds: ['!s1', '!s2'], open: false };
+    expect(activityItems('invites', ['!a'], mentions, spam)).toEqual([
+      { kind: 'invite', roomId: '!a' },
+      { kind: 'spam', count: 2, open: false },
+    ]);
+    expect(activityItems('all', [], [], { ...spam, open: true })).toEqual([
+      { kind: 'spam', count: 2, open: true },
+      { kind: 'invite', roomId: '!s1', spam: true },
+      { kind: 'invite', roomId: '!s2', spam: true },
+    ]);
+    // Spam counts as an invite group on All.
+    expect(activityItems('all', [], mentions, spam)[0]).toEqual({
+      kind: 'section',
+      section: 'invites',
+    });
+    expect(activityItems('mentions', [], mentions, spam)).toEqual([
+      { kind: 'mention', eventId: '$1' },
+    ]);
+  });
+});
+
+describe('stableNotifications', () => {
+  const note = (id: string, read: boolean) => ({ event: { event_id: id }, read });
+
+  it('keeps the previous array when a refresh brought nothing new', () => {
+    const prev = [note('$1', false), note('$2', true)];
+    expect(stableNotifications(prev, [note('$1', false), note('$2', true)])).toBe(prev);
+  });
+
+  it('reuses unchanged rows and takes changed ones', () => {
+    const prev = [note('$1', false), note('$2', true)];
+    const next = [note('$0', false), note('$1', true), note('$2', true)];
+    const result = stableNotifications(prev, next);
+    expect(result).not.toBe(prev);
+    expect(result[0]).toBe(next[0]);
+    expect(result[1]).toBe(next[1]);
+    expect(result[2]).toBe(prev[1]);
   });
 });
 

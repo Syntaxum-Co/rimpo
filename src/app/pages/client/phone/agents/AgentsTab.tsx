@@ -1,18 +1,14 @@
 import React, { useCallback, useState } from 'react';
 import { Icon } from 'folds';
-import { useAtomValue } from 'jotai';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Icons } from '../../../../icons';
 import { useMatrixClient } from '../../../../hooks/useMatrixClient';
 import { useMediaAuthentication } from '../../../../hooks/useMediaAuthentication';
 import { useRoomNavigate } from '../../../../hooks/useRoomNavigate';
-import { mDirectAtom } from '../../../../state/mDirectList';
 import { mxcUrlToHttp } from '../../../../utils/matrix';
 import { nameInitials } from '../../../../utils/common';
-import { getDirectRoomAvatarUrl, getRoomAvatarUrl } from '../../../../utils/room';
 import { UserAvatar } from '../../../../components/user-avatar';
-import { RoomAvatar } from '../../../../components/room-avatar';
 import { PROVIDER_NAMES } from '../../../../features/agents/providers';
 import { useCanManageAgents } from '../../welcome/useCanManageAgents';
 import {
@@ -24,16 +20,13 @@ import {
 import { LargeHeader, ListRow } from '../chrome';
 import { usePhoneEntry } from '../state';
 import { AgentActivity, formatAgentTime, PhoneAgent } from '../data/agents';
-import {
-  PhoneAvatar,
-  SpaceSwitcherSheet,
-  TintedInitials,
-  useEntryName,
-} from '../conversations/SpaceSwitcherSheet';
+import { PhoneAvatar, SpaceSwitcherSheet, useEntryName } from '../conversations/SpaceSwitcherSheet';
 import { OwnAvatar, WorkspaceMark } from '../conversations/TabHeaderMarks';
 import * as listCss from '../conversations/conversations.css';
 import { useAgentDirectory } from './useAgentDirectory';
 import { useRecentAgentActivity } from './useRecentAgentActivity';
+import { RoomRowAvatar } from '../chrome/RoomRowAvatar';
+import { useRoomLabel } from '../hooks/useRoomLabel';
 import { useMinuteNow } from '../hooks/useMinuteNow';
 import * as css from './agents.css';
 
@@ -70,42 +63,6 @@ export function AiTag() {
     </span>
   );
 }
-
-/** A room's 48 dp avatar as in Chats: a rounded square, or a circle for direct messages. */
-export function RoomRowAvatar({ roomId, size = 48 }: { roomId: string; size?: 32 | 48 }) {
-  const mx = useMatrixClient();
-  const authenticated = useMediaAuthentication();
-  const directs = useAtomValue(mDirectAtom);
-  const room = mx.getRoom(roomId);
-  if (!room) return null;
-  const direct = directs.has(roomId);
-  return (
-    <PhoneAvatar size={size} shape={direct ? 'circle' : 'square'}>
-      <RoomAvatar
-        roomId={roomId}
-        src={
-          direct
-            ? getDirectRoomAvatarUrl(mx, room, 96, authenticated)
-            : getRoomAvatarUrl(mx, room, 96, authenticated)
-        }
-        renderFallback={() => <TintedInitials id={roomId} name={room.name} />}
-      />
-    </PhoneAvatar>
-  );
-}
-
-/** "#name" for rooms, the person's name for direct messages. */
-export const useRoomLabel = (): ((roomId: string) => string) => {
-  const mx = useMatrixClient();
-  const directs = useAtomValue(mDirectAtom);
-  return useCallback(
-    (roomId: string) => {
-      const name = mx.getRoom(roomId)?.name ?? roomId;
-      return directs.has(roomId) ? name : `#${name}`;
-    },
-    [mx, directs]
-  );
-};
 
 /** "text · N rooms": the text gives way, the count always shows whole. */
 export function SubtitleWithCount({ text, count }: { text?: string; count: string }) {

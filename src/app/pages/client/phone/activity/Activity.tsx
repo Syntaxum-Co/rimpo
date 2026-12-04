@@ -1,8 +1,8 @@
-import React, { UIEvent, useCallback, useEffect, useMemo, useState } from 'react';
+import React, { UIEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import classNames from 'classnames';
 import { Icon, IconSrc } from 'folds';
 import { useAtom, useAtomValue } from 'jotai';
-import { INotification, NotificationCountType } from 'matrix-js-sdk';
+import { INotification } from 'matrix-js-sdk';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Icons } from '../../../../icons';
@@ -15,7 +15,7 @@ import { settingsAtom } from '../../../../state/settings';
 import { allRoomsAtom } from '../../../../state/room-list/roomList';
 import { allInvitesAtom } from '../../../../state/room-list/inviteList';
 import { roomToUnreadAtom } from '../../../../state/room/roomToUnread';
-import { markAsRead, markThreadAsRead } from '../../../../utils/notifications';
+import { useIgnoredUsers } from '../../../../hooks/useIgnoredUsers';
 import { getHomeSearchPath, getInboxPath } from '../../../pathUtils';
 import { InviteData, inviteTrust, makeInviteData } from '../../inbox/inviteData';
 import { BottomSheet, LargeHeader } from '../chrome';
@@ -34,12 +34,13 @@ import { isRoomMentioned } from '../data/conversations';
 import { roomThreadPath } from '../data/roomInfo';
 import { useSpaceGraph } from '../hooks/useSpaceGraph';
 import { useRoomListRevision } from '../hooks/usePreview';
-import { usePreviewLabels } from '../conversations/Conversations';
+import { usePreviewLabels } from '../hooks/usePreviewLabels';
 import { OwnAvatar } from '../conversations/TabHeaderMarks';
-import { useRoomLabel } from '../agents/AgentsTab';
+import { useRoomLabel } from '../hooks/useRoomLabel';
 import { useMinuteNow } from '../hooks/useMinuteNow';
 import * as listCss from '../conversations/conversations.css';
-import { InviteRow } from './InviteRow';
+import { InviteAction, InviteRow, useInviterName } from './InviteRow';
+import { markRoomsRead } from './markRoomsRead';
 import { MentionRow } from './MentionRow';
 import { useActivityMentions } from './useActivityMentions';
 import * as css from './activity.css';
@@ -66,6 +67,8 @@ const EMPTY: Record<ActivityFilter, { icon: IconSrc; title: string; text: string
     text: 'Phone.activity.empty_invites_hint',
   },
 };
+
+const SKELETON_ROWS = 4;
 
 const SECTION_LABEL = {
   invites: 'Phone.activity.section_invites',
@@ -105,92 +108,119 @@ const useMentionedRooms = (): string[] => {
   );
 };
 
-/**
- * Main's "Mark as read" for each room with unread mentions, plus the room's threads with
- * unread messages, since thread replies have their own receipts.
- */
+/** Marks the rooms the dot counts as read, whole rooms included their threads. */
 const useMarkAllRead = (roomIds: string[]) => {
   const mx = useMatrixClient();
   const [hideActivity] = useSetting(settingsAtom, 'hideActivity');
-  return useCallback(async () => {
-    const work = roomIds.flatMap((roomId) => {
-      const room = mx.getRoom(roomId);
-      if (!room) return [];
-      const threads = room
-        .getThreads()
-        .filter(
-          (thread) =>
-            room.getThreadUnreadNotificationCount(thread.id, NotificationCountType.Total) > 0
-        )
-        .map((thread) => markThreadAsRead(mx, thread, hideActivity));
-      return [markAsRead(mx, roomId, hideActivity), ...threads];
-    });
-    const results = await Promise.allSettled(work);
-    if (results.some((result) => result.status === 'rejected')) throw new Error('mark read');
-  }, [mx, roomIds, hideActivity]);
+  return useCallback(() => markRoomsRead(mx, roomIds, hideActivity), [mx, roomIds, hideActivity]);
 };
 
-type DeclineSheetProps = {
+/** Counts the times `value` went up (new mentions), ignoring the times it went down. */
+const useRisingCount = (value: number): number => {
+  const previous = useRef(value);
+  const [count, setCount] = useState(0);
+  useEffect(() => {
+    if (value > previous.current) setCount((n) => n + 1);
+    previous.current = value;
+  }, [value]);
+  return count;
+};
+
+type ConfirmSheetProps = {
   invite?: InviteData;
+  action: InviteAction;
   onClose: () => void;
 };
 
-/** "Decline invite to X?": declining cannot be undone without a new invite. */
-function DeclineSheet({ invite, onClose }: DeclineSheetProps) {
+const CONFIRM_COPY: Record<
+  InviteAction,
+  { title: string; text: string; button: string; busy: string }
+> = {
+  decline: {
+    title: 'Phone.activity.decline_title',
+    text: 'Phone.activity.decline_text',
+    button: 'Phone.activity.decline',
+    busy: 'Phone.activity.declining',
+  },
+  ignore: {
+    title: 'Phone.activity.ignore_title',
+    text: 'Phone.activity.ignore_text',
+    button: 'Phone.activity.ignore',
+    busy: 'Phone.activity.ignoring',
+  },
+};
+
+/**
+ * "Decline invite to X?" (it cannot be undone without a new invite), or "Ignore X?" for likely
+ * spam: Cinny's ignore list, then the invite is declined. It cannot be dismissed while busy.
+ */
+function ConfirmSheet({ invite, action, onClose }: ConfirmSheetProps) {
   const mx = useMatrixClient();
   const { t } = useTranslation();
+  const ignoredUsers = useIgnoredUsers();
+  const inviterName = useInviterName();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
   // Keeps the copy while the sheet slides out after `invite` is cleared.
-  const [shown, setShown] = useState(invite);
+  const last = useRef(invite);
+  if (invite) last.current = invite;
+  const shown = invite ?? last.current;
+  const copy = CONFIRM_COPY[action];
 
   useEffect(() => {
     if (!invite) return;
-    setShown(invite);
     setBusy(false);
     setError(undefined);
   }, [invite]);
 
-  if (!shown) return null;
+  const close = () => {
+    if (!busy) onClose();
+  };
 
-  const decline = async () => {
-    if (busy) return;
+  const confirm = async () => {
+    if (busy || !shown) return;
     setBusy(true);
     setError(undefined);
     try {
+      if (action === 'ignore' && !ignoredUsers.includes(shown.senderId)) {
+        await mx.setIgnoredUsers([...ignoredUsers, shown.senderId]);
+      }
       await mx.leave(shown.roomId);
+      setBusy(false);
       onClose();
     } catch (failure) {
-      setError(t(inviteFailureKey(failure, 'decline')));
-    } finally {
+      setError(
+        action === 'ignore'
+          ? t('Phone.activity.error_ignore')
+          : t(inviteFailureKey(failure, 'decline'))
+      );
       setBusy(false);
     }
   };
 
+  let name = '';
+  if (shown) name = action === 'ignore' ? inviterName(shown) : shown.roomName;
+
   return (
-    <BottomSheet
-      open={!!invite}
-      onClose={onClose}
-      title={t('Phone.activity.decline_title', { name: shown.roomName })}
-    >
+    <BottomSheet open={!!invite} onClose={close} title={t(copy.title, { name })}>
       <div className={listCss.confirm}>
-        <span>{t('Phone.activity.decline_text')}</span>
+        <span>{t(copy.text)}</span>
         {error && (
           <span role="alert" className={listCss.error}>
             {error}
           </span>
         )}
         <div className={listCss.confirmActions}>
-          <button type="button" className={listCss.flatButton} onClick={onClose}>
+          <button type="button" className={listCss.flatButton} aria-disabled={busy} onClick={close}>
             {t('Phone.common.cancel')}
           </button>
           <button
             type="button"
             className={listCss.criticalButton}
             aria-disabled={busy}
-            onClick={decline}
+            onClick={confirm}
           >
-            {busy ? t('Phone.activity.declining') : t('Phone.activity.decline')}
+            {busy ? t(copy.busy) : t(copy.button)}
           </button>
         </div>
       </div>
@@ -212,6 +242,23 @@ function Empty({ filter }: { filter: ActivityFilter }) {
   );
 }
 
+/** Placeholder rows in the v2 row shape while the first page of mentions loads. */
+function SkeletonRows() {
+  return (
+    <div aria-hidden>
+      {Array.from({ length: SKELETON_ROWS }, (_, index) => (
+        <div key={index} className={css.skeletonRow}>
+          <span className={css.skeletonAvatar} />
+          <span className={css.skeletonText}>
+            <span className={css.skeletonLine} />
+            <span className={css.skeletonLineShort} />
+          </span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 type Joined = { roomId: string; name: string; space: boolean };
 
 /**
@@ -228,18 +275,21 @@ export function Activity() {
   const labels = usePreviewLabels();
   const roomLabel = useRoomLabel();
   const now = useMinuteNow();
+  // Invites and room names follow the room list; mention rows are memoized apart from it.
   useRoomListRevision();
+  const listRef = useRef<HTMLDivElement>(null);
 
   const invites = useInvites();
   const mentioned = useMentionedRooms();
-  // A new mention, or a newly joined room, reloads the list at once.
+  // New mentions reload the list at the top, or offer "New mentions" when scrolled down.
   const highlights = mentioned.reduce((sum, id) => sum + (unread.get(id)?.highlight ?? 0), 0);
-  const allRooms = useAtomValue(allRoomsAtom);
-  const mentions = useActivityMentions(`${highlights}/${allRooms.length}`);
+  const mentions = useActivityMentions(useRisingCount(highlights));
   const markAllRead = useMarkAllRead(mentioned);
   const [marking, setMarking] = useState(false);
   const [markFailed, setMarkFailed] = useState(false);
-  const [declining, setDeclining] = useState<InviteData>();
+  const [confirming, setConfirming] = useState<{ invite: InviteData; action: InviteAction }>();
+  const [confirmAction, setConfirmAction] = useState<InviteAction>('decline');
+  const [spamOpen, setSpamOpen] = useState(false);
   const [joined, setJoined] = useState<Joined>();
 
   useEffect(() => {
@@ -258,8 +308,12 @@ export function Activity() {
   );
   const items = activityItems(
     filter,
-    invites.map(({ invite }) => invite.roomId),
-    mentions.notifications.map((item) => item.event.event_id)
+    invites.filter(({ trust }) => trust !== 'spam').map(({ invite }) => invite.roomId),
+    mentions.notifications.map((item) => item.event.event_id),
+    {
+      roomIds: invites.filter(({ trust }) => trust === 'spam').map(({ invite }) => invite.roomId),
+      open: spamOpen,
+    }
   );
   const mentionsPending = filter !== 'invites' && mentions.status === 'loading';
   const mentionsFailed = filter !== 'invites' && mentions.status === 'error';
@@ -295,6 +349,23 @@ export function Activity() {
     setAtTop(scrollTop < AT_TOP_PX);
     if (hasMore && scrollHeight - scrollTop - clientHeight < LOAD_MORE_PX) loadMore();
   };
+
+  const showNewMentions = () => {
+    listRef.current?.scrollTo({ top: 0 });
+    mentions.setAtTop(true);
+    mentions.reload();
+  };
+
+  const confirmInvite = useCallback((invite: InviteData, action: InviteAction) => {
+    setConfirmAction(action);
+    setConfirming({ invite, action });
+  }, []);
+  const closeConfirm = useCallback(() => setConfirming(undefined), []);
+  const onAccepted = useCallback(
+    (invite: InviteData) =>
+      setJoined({ roomId: invite.roomId, name: invite.roomName, space: invite.isSpace }),
+    []
+  );
 
   const openJoined = () => {
     if (!joined) return;
@@ -348,7 +419,15 @@ export function Activity() {
           </button>
         )}
       </div>
-      <div className={css.list} onScroll={handleScroll} aria-busy={mentionsPending}>
+      <div ref={listRef} className={css.list} onScroll={handleScroll} aria-busy={mentionsPending}>
+        {mentions.hasNew && filter !== 'invites' && (
+          <div className={css.newPillDock}>
+            <button type="button" className={css.newPill} onClick={showNewMentions}>
+              <Icon src={Icons.ChevronTop} size="100" />
+              {t('Phone.activity.new_mentions')}
+            </button>
+          </div>
+        )}
         {markFailed && (
           <div role="alert" className={css.notice}>
             <span className={css.noticeText}>{t('Phone.activity.error_mark_read')}</span>
@@ -372,6 +451,25 @@ export function Activity() {
                 </h2>
               );
             }
+            if (item.kind === 'spam') {
+              return (
+                <button
+                  key="spam"
+                  type="button"
+                  className={css.spamRow}
+                  aria-expanded={item.open}
+                  onClick={() => setSpamOpen((open) => !open)}
+                >
+                  <span className={css.spamIcon}>
+                    <Icon src={Icons.ShieldAlert} size="200" />
+                  </span>
+                  <span className={css.spamLabel}>
+                    {t('Phone.activity.spam_row', { count: item.count })}
+                  </span>
+                  <Icon src={item.open ? Icons.ChevronTop : Icons.ChevronBottom} size="200" />
+                </button>
+              );
+            }
             if (item.kind === 'invite') {
               const entry = byRoomId.get(item.roomId);
               if (!entry) return null;
@@ -381,14 +479,8 @@ export function Activity() {
                   invite={entry.invite}
                   trust={entry.trust}
                   now={now}
-                  onDecline={setDeclining}
-                  onAccepted={(invite) =>
-                    setJoined({
-                      roomId: invite.roomId,
-                      name: invite.roomName,
-                      space: invite.isSpace,
-                    })
-                  }
+                  onConfirm={confirmInvite}
+                  onAccepted={onAccepted}
                 />
               );
             }
@@ -410,6 +502,7 @@ export function Activity() {
             );
           })}
         </div>
+        {mentionsPending && <SkeletonRows />}
       </div>
       {joined && (
         <div role="status" className={classNames(workspaceNavTheme, css.snackbar)}>
@@ -421,7 +514,11 @@ export function Activity() {
           </button>
         </div>
       )}
-      <DeclineSheet invite={declining} onClose={() => setDeclining(undefined)} />
+      <ConfirmSheet
+        invite={confirming?.invite}
+        action={confirming?.action ?? confirmAction}
+        onClose={closeConfirm}
+      />
     </div>
   );
 }
