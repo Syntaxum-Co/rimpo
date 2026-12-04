@@ -57,35 +57,15 @@ class MainActivity : TauriActivity() {
         }
     }
 
-    override fun setContentView(view: View) {
-        if (Build.VERSION.SDK_INT >= 35) {
-            // Android 15 makes the status bar transparent. Paint only its inset above the WebView.
-            val background = View(this).apply {
-                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
-            }
-            statusBarBackground = background
-            val content = FrameLayout(this).apply {
-                addView(view, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
-                addView(background, FrameLayout.LayoutParams(MATCH_PARENT, 0, Gravity.TOP))
-            }
-            ViewCompat.setOnApplyWindowInsetsListener(content) { _, insets ->
-                val top = insets.getInsets(WindowInsetsCompat.Type.statusBars()).top
-                val params = background.layoutParams
-                if (params.height != top) {
-                    params.height = top
-                    background.layoutParams = params
-                }
-                insets
-            }
-            super.setContentView(content)
-        } else {
-            super.setContentView(view)
-        }
-        applyStatusBar()
-    }
-
     override fun onWebViewCreate(webView: WebView) {
         super.onWebViewCreate(webView)
+        // Wry installs its content view after this callback. Wait for the WebView to attach.
+        webView.post {
+            if (Build.VERSION.SDK_INT >= 35 && statusBarBackground == null) {
+                attachStatusBarBackground(webView)
+            }
+            applyStatusBar()
+        }
         webView.settings.setSupportZoom(false)
         webView.settings.builtInZoomControls = false
         webView.settings.displayZoomControls = false
@@ -117,6 +97,27 @@ class MainActivity : TauriActivity() {
                 handleUiMessage(webView, message.data)
             }
         }
+    }
+
+    private fun attachStatusBarBackground(webView: WebView) {
+        // Android 15 makes the status bar transparent. Paint only its inset above the WebView.
+        val background = View(this).apply {
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+        }
+        statusBarBackground = background
+        ViewCompat.setOnApplyWindowInsetsListener(background) { view, insets ->
+            val top = insets.getInsets(WindowInsetsCompat.Type.statusBars()).top
+            val params = view.layoutParams
+            if (params.height != top) {
+                params.height = top
+                view.layoutParams = params
+            }
+            insets
+        }
+        val top = ViewCompat.getRootWindowInsets(webView)
+            ?.getInsets(WindowInsetsCompat.Type.statusBars())?.top ?: 0
+        addContentView(background, FrameLayout.LayoutParams(MATCH_PARENT, top, Gravity.TOP))
+        ViewCompat.requestApplyInsets(background)
     }
 
     private fun handleUiMessage(webView: WebView, data: String?) {
