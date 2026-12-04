@@ -1671,13 +1671,11 @@ def agents_tab(browser):
     page.wait_for_url("**/agents/")
 
     manage.click()
-    page.wait_for_url("**/agents/manage/")
+    page.wait_for_url("**/agents-manage/")
     bar = page.get_by_role("banner")
     expect(bar.get_by_role("heading", name="Manage agents", exact=True)).to_be_visible()
-    expect(page.get_by_role("button", name="Close agents")).to_have_count(0)
-    expect(page.get_by_text("Name", exact=True)).to_be_visible(timeout=30000)
+    expect(page.get_by_text("No agents yet", exact=False)).to_be_visible(timeout=30000)
     expect(page.get_by_role("navigation", name="Primary")).to_have_count(0)
-    shots_light_and_dark(page, "task-12-manage")
     bar.get_by_role("button", name="Back", exact=True).click()
     page.wait_for_url("**/agents/")
     page.context.close()
@@ -1686,9 +1684,195 @@ def agents_tab(browser):
           "verified.", flush=True)
 
 
+def agents_manage(browser):
+    """The phone Agent Manager against a mocked Gateway admin API: list, editor, pickers,
+    slider, rooms, save, the discard question, inline errors and delete."""
+    (user, password), (other, other_password) = users
+    alice = api_login(user, password)
+    bob = api_login(other, other_password)
+    room_id = release_room(alice, bob)
+    triage_id = triage_room(alice, bob)
+    store = {"sentinel": {
+        "id": "sentinel", "matrix_user_id": bob["user_id"], "name": "Sentinel",
+        "description": "Writes release notes", "system_prompt": "You write release notes.\n" * 3,
+        "model": "test/model", "provider": "openrouter", "temperature": 1.5, "max_tokens": 512,
+        "daily_request_limit": 20, "enabled": True,
+        "rooms": {room_id: {"share_with_provider": "openrouter",
+                            "allowed_senders": [alice["user_id"]]}},
+    }}
+    writes = []
+
+    def gateway(route):
+        request = route.request
+        path = request.url.split("/rimpo-gateway/v1/workspace", 1)[-1].split("?")[0]
+        if path == "/directory/agents":
+            route.fulfill(json=[{
+                "id": a["id"], "name": a["name"], "matrixUserId": a["matrix_user_id"],
+                "description": a["description"], "provider": a["provider"], "model": a["model"],
+                "roomIds": list(a["rooms"]),
+            } for a in store.values()])
+        elif path == "/agents" and request.method == "GET":
+            route.fulfill(json=list(store.values()))
+        elif path.startswith("/agents/") and request.method == "PUT":
+            body = json.loads(request.post_data)
+            writes.append(("PUT", path, body))
+            store[body["id"]] = body
+            route.fulfill(json=body)
+        elif path.startswith("/agents/") and request.method == "DELETE":
+            writes.append(("DELETE", path, None))
+            store.pop(unquote(path.split("/")[2]), None)
+            route.fulfill(status=204, body="")
+        elif path.startswith("/rooms/") and path.endswith("/agents"):
+            route.fulfill(json=[])
+        else:
+            route.fulfill(status=404, body="")
+
+    config = {"agentManager": {"homeserverUrl": hs, "gatewayUrl": "https://gateway.invalid"}}
+    page = new_page(browser, PHONE, client_config=config)
+    page.context.route("**/rimpo-gateway/**", gateway)
+    login(page, user, password)
+    open_agents_tab(page)
+    page.get_by_role("button", name="Manage agents").click(timeout=30000)
+    page.wait_for_url("**/agents-manage/")
+    bar = page.get_by_role("banner")
+
+    # The list: 72 dp rows with the avatar, name, AI tag, model and room count.
+    row = page.get_by_role("button", name=re.compile(r"^Sentinel AI\b"))
+    expect(row).to_contain_text("test/model", timeout=30000)
+    expect(row).to_contain_text("1 room")
+    assert round(row.bounding_box()["height"]) == 72, row.bounding_box()
+    expect(bar.get_by_role("button", name="New agent", exact=True)).to_be_visible()
+    expect(page.locator("select")).to_have_count(0)
+    shots_light_and_dark(page, "task-12-manage")
+
+    # The editor: grouped fields, Save off until something changes, no native widgets.
+    row.click()
+    page.wait_for_url("**/agents-manage/sentinel/")
+    expect(bar.get_by_role("heading", name="Sentinel", exact=True)).to_be_visible()
+    save = bar.get_by_role("button", name="Save", exact=True)
+    expect(save).to_be_disabled()
+    expect(page.locator("select")).to_have_count(0)
+    resizes = page.locator("textarea").evaluate_all(
+        "(areas) => areas.map((a) => getComputedStyle(a).resize)")
+    assert len(resizes) >= 2 and set(resizes) == {"none"}, resizes
+    agent_id = page.get_by_label("Agent ID", exact=True)
+    expect(agent_id).to_have_attribute("readonly", "")
+    name = page.get_by_label("Name", exact=True)
+    assert round(name.bounding_box()["height"]) >= 56, name.bounding_box()
+    expect(page.get_by_role("switch", name=re.compile(r"^#release"))).to_have_attribute(
+        "aria-checked", "true")
+    triage = page.get_by_role("switch", name=re.compile(r"^#triage"))
+    expect(triage).to_have_attribute("aria-checked", "false")
+    expect(page.get_by_text("1.5", exact=True)).to_be_visible()
+    shots_light_and_dark(page, "task-12-manage-edit")
+
+    name.fill("Sentinel Prime")
+    expect(save).to_be_enabled()
+    expect(bar.get_by_role("heading", name="Sentinel Prime", exact=True)).to_be_visible()
+
+    # Back with unsaved changes asks first, from the app bar and from the back gesture.
+    discard = page.get_by_role("dialog", name="Discard changes?")
+    edit_url = page.url
+    bar.get_by_role("button", name="Back", exact=True).click()
+    expect(discard).to_be_visible()
+    discard.get_by_role("button", name="Keep editing", exact=True).click()
+    expect(discard).to_have_count(0)
+    page.wait_for_timeout(300)
+    assert page.url == edit_url, page.url
+    page.go_back()
+    expect(discard).to_be_visible()
+    discard.get_by_role("button", name="Keep editing", exact=True).click()
+    expect(discard).to_have_count(0)
+    page.wait_for_timeout(300)
+    assert page.url == edit_url, page.url
+    expect(name).to_have_value("Sentinel Prime")
+
+    # The provider picker is a sheet; Anthropic clamps the temperature to 1.
+    page.get_by_role("button", name=re.compile(r"^AI provider")).click()
+    picker = page.get_by_role("dialog", name="AI provider")
+    expect(picker).to_be_visible()
+    shots_light_and_dark(page, "task-12-manage-provider")
+    picker.get_by_role("button", name=re.compile(r"^Anthropic")).click()
+    expect(picker).to_have_count(0)
+    expect(page.get_by_role("button", name=re.compile(r"^AI provider"))).to_contain_text(
+        "Anthropic")
+    expect(page.get_by_text("1.0", exact=True)).to_be_visible()
+    page.get_by_label("Temperature", exact=True).fill("0.7")
+    expect(page.get_by_text("0.7", exact=True)).to_be_visible()
+    triage.click()
+    expect(triage).to_have_attribute("aria-checked", "true")
+    expect(triage).to_contain_text("1 person can call it")
+    page.get_by_role("button", name=re.compile(r"^Model")).evaluate(
+        "(e) => e.scrollIntoView({ block: 'start' })")
+    shots_light_and_dark(page, "task-12-manage-model")
+
+    # Save: the provider change is confirmed first, then one PUT with the edited agent.
+    save.click()
+    confirm = page.get_by_role("dialog", name="Switch to Anthropic?")
+    expect(confirm).to_be_visible()
+    confirm.get_by_role("button", name="Switch and save", exact=True).click()
+    page.wait_for_url("**/agents-manage/")
+    assert [w[0] for w in writes] == ["PUT"], writes
+    method, path, body = writes[0]
+    assert path == "/agents/sentinel", path
+    assert body["name"] == "Sentinel Prime" and body["provider"] == "anthropic", body
+    assert body["temperature"] == 0.7, body["temperature"]
+    assert set(body["rooms"]) == {room_id, triage_id}, body["rooms"]
+    assert all(p["share_with_provider"] == "anthropic" for p in body["rooms"].values()), body
+    assert body["rooms"][triage_id]["allowed_senders"] == [alice["user_id"]], body["rooms"]
+    expect(page.get_by_role("button", name=re.compile(r"^Sentinel Prime AI\b"))).to_contain_text(
+        "2 rooms")
+
+    # Discard: an edit left with back and "Discard" sends nothing.
+    page.get_by_role("button", name=re.compile(r"^Sentinel Prime AI\b")).click()
+    page.wait_for_url("**/agents-manage/sentinel/")
+    page.get_by_label("Description", exact=True).fill("Something else")
+    page.go_back()
+    expect(discard).to_be_visible()
+    discard.get_by_role("button", name="Discard", exact=True).click()
+    page.wait_for_url("**/agents-manage/")
+    assert len(writes) == 1, writes
+
+    # A new agent: plain-language errors next to the fields, and no request.
+    bar.get_by_role("button", name="New agent", exact=True).click()
+    page.wait_for_url("**/agents-manage/new/")
+    expect(bar.get_by_role("heading", name="New agent", exact=True)).to_be_visible()
+    new_id = page.get_by_label("Agent ID", exact=True)
+    new_id.fill("manage")
+    new_id.blur()
+    expect(page.get_by_text("This ID is reserved. Pick another one.")).to_be_visible()
+    new_id.fill("bad id!")
+    new_id.blur()
+    expect(page.get_by_text("Use lowercase letters, numbers, - or _", exact=False)).to_be_visible()
+    save.click()
+    expect(page.get_by_role("alert")).to_contain_text("Some fields need a look")
+    expect(page.get_by_text("This can’t be empty.").first).to_be_visible()
+    shots_light_and_dark(page, "task-12-manage-new")
+    bar.get_by_role("button", name="Back", exact=True).click()
+    discard.get_by_role("button", name="Discard", exact=True).click()
+    page.wait_for_url("**/agents-manage/")
+    assert len(writes) == 1, writes
+
+    # Delete, after a confirmation.
+    page.get_by_role("button", name=re.compile(r"^Sentinel Prime AI\b")).click()
+    page.wait_for_url("**/agents-manage/sentinel/")
+    page.get_by_role("button", name="Delete agent", exact=True).click()
+    sure = page.get_by_role("dialog", name="Delete Sentinel Prime?")
+    expect(sure).to_be_visible()
+    sure.get_by_role("button", name="Delete", exact=True).click()
+    page.wait_for_url("**/agents-manage/")
+    assert writes[-1][:2] == ("DELETE", "/agents/sentinel"), writes
+    expect(page.get_by_text("No agents yet", exact=False)).to_be_visible()
+    bar.get_by_role("button", name="Back", exact=True).click()
+    page.wait_for_url("**/agents/")
+    page.context.close()
+    print("Agent manager: list, editor, provider sheet, slider, rooms, save PUT, discard "
+          "question, inline errors and delete verified.", flush=True)
+
+
 SCENARIOS = [
     shell_tabs, conversations_and_switcher, sign_in_screen, verify_prompt, room_flow,
-    thread_flow, visual_v2, agents_tab,
+    thread_flow, visual_v2, agents_tab, agents_manage,
 ]
 
 with sync_playwright() as p:

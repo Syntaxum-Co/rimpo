@@ -4,7 +4,6 @@ import { rimpoSidebar } from '../../../../../colors.css';
 import {
   listRow,
   listRowContent,
-  phoneFieldLine,
   phoneMuted,
   phoneRaised,
   phoneTabRootList,
@@ -251,29 +250,4 @@ export const groupNote = style({
   fontSize: toRem(14),
   lineHeight: toRem(20),
   color: phoneMuted,
-});
-
-/* Manage agents: the shared manager inside a phone screen */
-
-export const manager = style({
-  flexGrow: 1,
-  minHeight: 0,
-  display: 'flex',
-  flexDirection: 'column',
-  paddingBottom: 'var(--phone-bottom)',
-});
-
-// The manager's native selects follow the phone fields, not the browser's light defaults.
-globalStyle(`${manager} select`, {
-  minHeight: toRem(48),
-  padding: `0 ${toRem(12)}`,
-  borderRadius: toRem(12),
-  border: `${toRem(1.5)} solid ${phoneFieldLine}`,
-  backgroundColor: color.Surface.Container,
-  color: color.Surface.OnContainer,
-  fontSize: toRem(16),
-});
-globalStyle(`${manager} option`, {
-  backgroundColor: color.Surface.Container,
-  color: color.Surface.OnContainer,
 });

@@ -1,5 +1,6 @@
 import { matchPath } from 'react-router-dom';
 import {
+  AGENTS_MANAGE_PATH,
   AGENTS_PATH,
   CREATE_PATH,
   DIRECT_PATH,
@@ -25,6 +26,8 @@ const NOT_A_SPACE = [SPACES_PATH, EXPLORE_PATH, CREATE_PATH, SETTINGS_PATH, VERI
 
 export const phoneLocation = (pathname: string): PhoneLocation => {
   if (is(AGENTS_PATH, pathname, false)) return { tab: 'agents', root: is(AGENTS_PATH, pathname) };
+  // The Agent Manager's screens are pushed from the Agents tab (and are not a space).
+  if (is(AGENTS_MANAGE_PATH, pathname, false)) return { tab: 'agents', root: false };
   if (is(INBOX_PATH, pathname, false)) return { tab: 'activity', root: is(INBOX_PATH, pathname) };
   // Room lists (home, direct messages, a space) are the Conversations root until the phone
   // conversations screen replaces them; everything else is a pushed screen.

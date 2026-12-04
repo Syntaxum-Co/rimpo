@@ -23,6 +23,9 @@ describe('phoneLocation', () => {
     ['/settings/', 'conversations'],
     ['/verify/', 'conversations'],
     ['/agents/@notes:server/', 'agents'],
+    ['/agents-manage/', 'agents'],
+    ['/agents-manage/new/', 'agents'],
+    ['/agents-manage/notes/', 'agents'],
     ['/inbox/notifications/', 'activity'],
     ['/inbox/invites/', 'activity'],
   ])('treats %s as a pushed screen of %s', (pathname, tab) => {

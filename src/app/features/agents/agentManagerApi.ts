@@ -31,6 +31,14 @@ const gatewayBase = (mx: MatrixClient, config?: AgentManagerConfig) =>
 export const agentManagerAvailable = (mx: MatrixClient, config?: AgentManagerConfig): boolean =>
   gatewayBase(mx, config) !== undefined;
 
+/** A failed Gateway request; `status` is the HTTP status, or 0 when nothing answered. */
+export class GatewayRequestError extends Error {
+  constructor(message: string, readonly status: number) {
+    super(message);
+    this.name = 'GatewayRequestError';
+  }
+}
+
 export async function requestWorkspaceGateway<T>(
   mx: MatrixClient,
   config: AgentManagerConfig,
@@ -40,7 +48,7 @@ export async function requestWorkspaceGateway<T>(
   const token = mx.getAccessToken();
   const base = gatewayBase(mx, config);
   if (!base || !token) {
-    throw new Error('Sign in with the configured workspace homeserver.');
+    throw new GatewayRequestError('Sign in with the configured workspace homeserver.', 0);
   }
 
   const response = await fetch(`${base}${path}`, {
@@ -52,16 +60,24 @@ export async function requestWorkspaceGateway<T>(
     mode: base.startsWith('/') ? 'same-origin' : 'cors',
   });
   if (response.status === 401 || response.status === 403) {
-    throw new Error('Workspace administrator access is required.');
+    throw new GatewayRequestError('Workspace administrator access is required.', response.status);
   }
   if (response.status === 409) {
-    throw new Error('That agent ID or Matrix account is already in use.');
+    throw new GatewayRequestError(
+      'That agent ID or Matrix account is already in use.',
+      response.status
+    );
   }
   if (response.status === 422) {
-    throw new Error('Check the agent configuration and its provisioned Matrix account.');
+    throw new GatewayRequestError(
+      'Check the agent configuration and its provisioned Matrix account.',
+      response.status
+    );
   }
+  // A deletion answers 204 with no body.
+  if (response.status === 204) return undefined as T;
   if (!response.ok || !response.headers.get('Content-Type')?.includes('application/json')) {
-    throw new Error('The workspace Agent Gateway is unavailable.');
+    throw new GatewayRequestError('The workspace Agent Gateway is unavailable.', response.status);
   }
   return response.json();
 }

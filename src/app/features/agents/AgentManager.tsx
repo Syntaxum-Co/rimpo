@@ -5,29 +5,15 @@ import { Page, PageContent, PageHeader } from '../../components/page';
 import type { AgentManagerConfig } from '../../hooks/useClientConfig';
 import { useMatrixClient } from '../../hooks/useMatrixClient';
 import {
-  AGENT_DIRECTORY_CHANGED,
   AgentExecution,
   ManagedAgent,
   agentManagerError,
   requestAgentManager,
 } from './agentManagerApi';
+import { AGENT_ID_PATTERN, MATRIX_ID_PATTERN, NEW_AGENT } from './managedAgent';
+import { useManagedAgents } from './useManagedAgents';
 
 import { isProviderId, PROVIDER_NAMES } from './providers';
-
-const newAgent: ManagedAgent = {
-  id: '',
-  matrix_user_id: '',
-  name: '',
-  description: '',
-  system_prompt: '',
-  model: '',
-  provider: 'openrouter',
-  temperature: 0.4,
-  max_tokens: 512,
-  daily_request_limit: 20,
-  enabled: false,
-  rooms: {},
-};
 
 function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -56,7 +42,7 @@ function AgentForm({
     const values = new FormData(event.currentTarget);
     const value = (name: string) => String(values.get(name) ?? '').trim();
     const id = value('id');
-    if (!/^[a-z0-9][a-z0-9_-]{0,63}$/.test(id)) {
+    if (!AGENT_ID_PATTERN.test(id)) {
       setError('Use lowercase letters, numbers, hyphens or underscores for the agent ID.');
       return;
     }
@@ -70,7 +56,7 @@ function AgentForm({
           !/^!\S+$/.test(roomId) ||
           !senders.length ||
           rooms[roomId] ||
-          senders.some((sender) => !/^@[^\s:]+:[^\s/]+$/.test(sender))
+          senders.some((sender) => !MATRIX_ID_PATTERN.test(sender))
         ) {
           return false;
         }
@@ -269,53 +255,29 @@ function ExecutionHistory({ agentId, gateway }: { agentId: string; gateway: Agen
 export function AgentManager({
   gateway,
   requestClose,
-  hideHeader,
 }: {
   gateway: AgentManagerConfig;
   requestClose: () => void;
-  /** The host draws its own header with a way back (the phone's pushed screen). */
-  hideHeader?: boolean;
 }) {
-  const mx = useMatrixClient();
-  const [agents, setAgents] = useState<ManagedAgent[]>();
+  const managed = useManagedAgents(gateway);
+  const { agents } = managed;
   const [selected, setSelected] = useState<string>();
-  const [reload, setReload] = useState(0);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
+  const [saveError, setSaveError] = useState('');
   const [saved, setSaved] = useState(false);
   const agent = agents?.find(({ id }) => id === selected);
-
-  useEffect(() => {
-    const abort = new AbortController();
-    requestAgentManager<ManagedAgent[]>(mx, gateway, '', { signal: abort.signal })
-      .then(setAgents)
-      .catch((failure) => {
-        if (!abort.signal.aborted) setError(agentManagerError(failure));
-      });
-    return () => abort.abort();
-  }, [gateway, mx, reload]);
+  const error = saveError || (managed.error ? agentManagerError(managed.error) : '');
 
   const save = async (updated: ManagedAgent) => {
     setBusy(true);
     setSaved(false);
-    setError('');
+    setSaveError('');
     try {
-      const result = await requestAgentManager<ManagedAgent>(
-        mx,
-        gateway,
-        `/${encodeURIComponent(updated.id)}`,
-        { method: 'PUT', body: JSON.stringify(updated) }
-      );
-      setAgents((previous) =>
-        [...(previous ?? []).filter(({ id }) => id !== result.id), result].sort((a, b) =>
-          a.id.localeCompare(b.id)
-        )
-      );
+      const result = await managed.save(updated);
       setSelected(result.id);
       setSaved(true);
-      window.dispatchEvent(new Event(AGENT_DIRECTORY_CHANGED));
     } catch (failure) {
-      setError(agentManagerError(failure));
+      setSaveError(agentManagerError(failure));
     } finally {
       setBusy(false);
     }
@@ -323,16 +285,14 @@ export function AgentManager({
 
   return (
     <Page>
-      {!hideHeader && (
-        <PageHeader outlined={false}>
-          <Box grow="Yes">
-            <Text size="H3">Agents</Text>
-          </Box>
-          <IconButton aria-label="Close agents" onClick={requestClose} variant="Surface">
-            <Icon src={Icons.Cross} />
-          </IconButton>
-        </PageHeader>
-      )}
+      <PageHeader outlined={false}>
+        <Box grow="Yes">
+          <Text size="H3">Agents</Text>
+        </Box>
+        <IconButton aria-label="Close agents" onClick={requestClose} variant="Surface">
+          <Icon src={Icons.Cross} />
+        </IconButton>
+      </PageHeader>
       <Box grow="Yes">
         <Scroll hideTrack>
           <PageContent>
@@ -343,8 +303,8 @@ export function AgentManager({
                 <Button
                   variant="Secondary"
                   onClick={() => {
-                    setError('');
-                    setReload(reload + 1);
+                    setSaveError('');
+                    managed.reload();
                   }}
                 >
                   Retry
@@ -359,7 +319,7 @@ export function AgentManager({
                       onChange={(event) => {
                         setSelected(event.target.value || undefined);
                         setSaved(false);
-                        setError('');
+                        setSaveError('');
                       }}
                       style={{ font: 'inherit', padding: config.space.S200 }}
                     >
@@ -373,7 +333,7 @@ export function AgentManager({
                   </Field>
                   <AgentForm
                     key={agent?.id ?? 'new'}
-                    agent={agent ?? newAgent}
+                    agent={agent ?? NEW_AGENT}
                     busy={busy}
                     save={save}
                   />

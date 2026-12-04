@@ -26,6 +26,7 @@ import {
   CREATE_PATH,
   AGENTS_PATH,
   AGENTS_MANAGE_PATH,
+  AGENTS_MANAGE_NEW_PATH,
   SETTINGS_PATH,
   VERIFY_DEVICE_PATH,
 } from './paths';
@@ -168,6 +169,9 @@ export const getInboxInvitesPath = (): string => INBOX_INVITES_PATH;
 
 export const getAgentsPath = (): string => AGENTS_PATH;
 export const getAgentsManagePath = (): string => AGENTS_MANAGE_PATH;
+export const getAgentsManageNewPath = (): string => AGENTS_MANAGE_NEW_PATH;
+export const getAgentsManageAgentPath = (agentId: string): string =>
+  `${AGENTS_MANAGE_PATH}${encodeURIComponent(agentId)}/`;
 // Built by hand: `generatePath` drops the trailing slash every other phone path keeps.
 export const getAgentPath = (agentId: string): string =>
   `${AGENTS_PATH}${encodeURIComponent(agentId)}/`;

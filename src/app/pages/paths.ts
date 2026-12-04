@@ -92,8 +92,13 @@ export const INBOX_INVITES_PATH = `/inbox/${_INVITES_PATH}`;
 
 /** Phone only: the Agents tab. */
 export const AGENTS_PATH = '/agents/';
-/** Phone only: the Agent Manager, full screen (the Gateway decides who may use it). */
-export const AGENTS_MANAGE_PATH = '/agents/manage/';
+/**
+ * Phone only: the Agent Manager's list, then a new agent and an agent's settings. Outside
+ * `/agents/` so no agent ID can collide with it; the Gateway also reserves `manage` and `new`.
+ */
+export const AGENTS_MANAGE_PATH = '/agents-manage/';
+export const AGENTS_MANAGE_NEW_PATH = '/agents-manage/new/';
+export const AGENTS_MANAGE_AGENT_PATH = '/agents-manage/:agentId/';
 /** Phone only: one agent's detail. */
 export const AGENT_PATH = '/agents/:agentId/';
 
