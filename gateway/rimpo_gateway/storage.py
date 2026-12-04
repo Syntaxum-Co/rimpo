@@ -25,6 +25,13 @@ class Store:
             upsert=True,
         )
 
+    async def delete_agent(self, agent_id: str) -> bool:
+        """Removes the agent and its sync cursor. Queued requests are then denied by the
+        worker, which finds no agent; the execution history stays for auditing."""
+        result = await self.agents.delete_one({"_id": agent_id})
+        await self.cursors.delete_one({"_id": agent_id})
+        return result.deleted_count > 0
+
     async def list_agents(self) -> list[Agent]:
         return [
             Agent.model_validate(data)

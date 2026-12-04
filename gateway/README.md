@@ -61,7 +61,7 @@ printf 'header = "Authorization: Bearer %s"\n' "$(cat "$RIMPO_GATEWAY_ADMIN_FILE
     --request PUT --json @agent.json http://127.0.0.1:8010/v1/agents/notes
 ```
 
-`GET /v1/agents` lists configurations and `GET /v1/agents/notes/executions` returns the last 50 runs. Once the agent has done its first sync, send `!agent notes --openrouter Organize these notes` in the room. You can also start the message with `--openrouter` and mention the agent account with the client's mention picker. The flag is what marks the message as leaving for an external provider, so it's required either way.
+`GET /v1/agents` lists configurations, `GET /v1/agents/notes/executions` returns the last 50 runs, and `DELETE /v1/agents/notes` removes the configuration and its sync position. Requests still queued for it are then denied, and its execution history stays. The IDs `manage` and `new` are reserved because the app uses them in links. Once the agent has done its first sync, send `!agent notes --openrouter Organize these notes` in the room. You can also start the message with `--openrouter` and mention the agent account with the client's mention picker. The flag is what marks the message as leaving for an external provider, so it's required either way.
 
 ## Optional static directory
 

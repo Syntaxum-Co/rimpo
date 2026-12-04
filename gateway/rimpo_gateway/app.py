@@ -194,6 +194,15 @@ async def save_agent(agent_id: AgentId, request: Request):
     return agent
 
 
+@agents.delete("/agents/{agent_id}", status_code=204)
+async def delete_agent(agent_id: AgentId, request: Request):
+    if not await request.app.state.store.delete_agent(agent_id):
+        raise HTTPException(404, "agent not found")
+    actor = getattr(request.state, "workspace_admin", None)
+    if actor:
+        audit_log.info("Workspace administrator %r deleted agent %s", actor, agent_id)
+
+
 @agents.get("/agents", response_model=list[Agent])
 async def list_agents(request: Request):
     return await request.app.state.store.list_agents()

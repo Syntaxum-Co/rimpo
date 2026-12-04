@@ -1,7 +1,14 @@
 from datetime import timedelta
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
+from pydantic import (
+    AfterValidator,
+    BaseModel,
+    ConfigDict,
+    Field,
+    StringConstraints,
+    model_validator,
+)
 
 MAX_QUEUE_AGE = timedelta(minutes=10)
 ProviderId = Literal["openrouter", "openai", "anthropic", "qwen", "deepseek"]
@@ -13,7 +20,22 @@ PROVIDER_NAMES: dict[ProviderId, str] = {
     "deepseek": "DeepSeek",
 }
 
-AgentId = Annotated[str, StringConstraints(pattern=r"^[a-z0-9][a-z0-9_-]{0,63}$")]
+# The phone client routes `/agents-manage/new/`; an agent with that ID, or one named like
+# the former `/agents/manage/` page, could not be told apart in a link.
+RESERVED_AGENT_IDS = frozenset({"manage", "new"})
+
+
+def _not_reserved(value: str) -> str:
+    if value in RESERVED_AGENT_IDS:
+        raise ValueError("agent id is reserved")
+    return value
+
+
+AgentId = Annotated[
+    str,
+    StringConstraints(pattern=r"^[a-z0-9][a-z0-9_-]{0,63}$"),
+    AfterValidator(_not_reserved),
+]
 MatrixId = Annotated[
     str, StringConstraints(pattern=r"^@[^\s:]+:[^\s/]+$", max_length=255)
 ]

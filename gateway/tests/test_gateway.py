@@ -179,6 +179,7 @@ async def test_workspace_admin_uses_matrix_identity_for_list_and_save(
     store = SimpleNamespace(
         list_agents=AsyncMock(return_value=[stored]),
         save_agent=AsyncMock(),
+        delete_agent=AsyncMock(return_value=True),
         get_agent=AsyncMock(return_value=stored),
         history=AsyncMock(
             return_value=[{"execution_id": "execution", "status": "completed"}]
@@ -242,6 +243,20 @@ async def test_workspace_admin_uses_matrix_identity_for_list_and_save(
         assert (
             await client.get(f"{path}/{agent.id}/executions", headers=admin)
         ).json()[0]["status"] == "completed"
+
+        # Deleting is an admin action too, and an unknown agent is a 404.
+        assert (
+            await client.delete(f"{path}/{agent.id}", headers=member)
+        ).status_code == 403
+        store.delete_agent.assert_not_awaited()
+        assert (
+            await client.delete(f"{path}/{agent.id}", headers=admin)
+        ).status_code == 204
+        store.delete_agent.assert_awaited_once_with(agent.id)
+        store.delete_agent.return_value = False
+        assert (
+            await client.delete(f"{path}/missing", headers=admin)
+        ).status_code == 404
 
         monkeypatch.setattr(app.state, "workspace_admins", set())
         assert (await client.get(path, headers=admin)).status_code == 404
@@ -577,7 +592,7 @@ async def test_workspace_cors_allows_only_listed_origins(monkeypatch):
         assert (
             allowed.headers["access-control-allow-origin"] == "https://tauri.localhost"
         )
-        assert allowed.headers["access-control-allow-methods"] == "GET, PUT"
+        assert allowed.headers["access-control-allow-methods"] == "GET, PUT, DELETE"
         assert (
             allowed.headers["access-control-allow-headers"]
             == "Authorization, Content-Type"
@@ -638,6 +653,34 @@ def test_allowed_origins_parsing(monkeypatch):
     monkeypatch.setenv("RIMPO_GATEWAY_ALLOWED_ORIGINS", "https://a.example,*")
     with pytest.raises(ValueError):
         allowed_origins_from_env()
+
+
+@pytest.mark.parametrize("reserved", ["manage", "new"])
+def test_agent_ids_reserved_by_client_routes_are_rejected(agent, reserved):
+    with pytest.raises(ValidationError):
+        Agent.model_validate({**agent.model_dump(mode="json"), "id": reserved})
+
+
+@pytest.mark.asyncio
+async def test_store_delete_agent_removes_the_agent_and_its_cursor():
+    from types import SimpleNamespace
+    from unittest.mock import AsyncMock
+
+    from rimpo_gateway.storage import Store
+
+    database = SimpleNamespace(
+        agents=SimpleNamespace(
+            delete_one=AsyncMock(return_value=SimpleNamespace(deleted_count=1))
+        ),
+        sync_cursors=SimpleNamespace(delete_one=AsyncMock()),
+        executions=SimpleNamespace(),
+    )
+    store = Store(database)
+    assert await store.delete_agent("helper") is True
+    database.agents.delete_one.assert_awaited_once_with({"_id": "helper"})
+    database.sync_cursors.delete_one.assert_awaited_once_with({"_id": "helper"})
+    database.agents.delete_one.return_value = SimpleNamespace(deleted_count=0)
+    assert await store.delete_agent("helper") is False
 
 
 def test_thread_requests_are_answered_in_the_same_thread(agent):

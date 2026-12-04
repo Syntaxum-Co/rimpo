@@ -36,7 +36,7 @@ class WorkspaceCors:
             if allowed:
                 response = [
                     (b"access-control-allow-origin", origin.encode("latin-1")),
-                    (b"access-control-allow-methods", b"GET, PUT"),
+                    (b"access-control-allow-methods", b"GET, PUT, DELETE"),
                     (b"access-control-allow-headers", b"Authorization, Content-Type"),
                     (b"access-control-max-age", b"600"),
                     (b"vary", b"Origin"),
