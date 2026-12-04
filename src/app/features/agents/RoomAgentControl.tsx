@@ -131,7 +131,8 @@ function AgentRequest({ room, threadRootId, agents, onClose }: AgentRequestProps
               <Text size="T300">
                 This request is posted in this room. If authorized, the Gateway sends your text and
                 the agent’s instructions to {providerName}
-                {provider === 'openrouter' ? ' and the selected model provider' : ''}.
+                {provider === 'openrouter' ? ' and the selected model provider' : ''}. If the agent
+                uses tools, their results may also be sent to the provider.
               </Text>
               {error && (
                 <Text role="alert" size="T300">
