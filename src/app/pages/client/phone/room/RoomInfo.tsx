@@ -1,7 +1,7 @@
 import React, { ReactNode, useCallback, useMemo, useState } from 'react';
 import { Icon, IconSrc } from 'folds';
 import { MatrixEvent, MsgType } from 'matrix-js-sdk';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Icons } from '../../../../icons';
 import { useMatrixClient } from '../../../../hooks/useMatrixClient';
@@ -10,6 +10,13 @@ import { useIsDirectRoom, useRoom } from '../../../../hooks/useRoom';
 import { useRoomName, useRoomTopic } from '../../../../hooks/useRoomMeta';
 import { useRoomMembers } from '../../../../hooks/useRoomMembers';
 import { useStateEvent } from '../../../../hooks/useStateEvent';
+import { useSpaceOptionally } from '../../../../hooks/useSpace';
+import { usePowerLevels } from '../../../../hooks/usePowerLevels';
+import { useRoomCreators } from '../../../../hooks/useRoomCreators';
+import { useRoomPermissions } from '../../../../hooks/useRoomPermissions';
+import { useRoomPinnedEvents } from '../../../../hooks/useRoomPinnedEvents';
+import { useRoomNavigate } from '../../../../hooks/useRoomNavigate';
+import { useOpenUserRoomProfile } from '../../../../state/hooks/userRoomProfile';
 import { StateEvent } from '../../../../../types/matrix/room';
 import { getMxIdLocalPart, mxcUrlToHttp } from '../../../../utils/matrix';
 import {
@@ -34,6 +41,9 @@ import {
   useRoomNotificationMode,
 } from './RoomNotificationsSheet';
 import { usePhoneBack } from '../hooks/usePhoneBack';
+import { roomSettingsPath } from '../data/roomInfo';
+import { InviteSheet } from './InviteSheet';
+import { PinnedSheet } from './PinnedSheet';
 import * as css from './room.css';
 
 const MEMBERS_SHOWN = 8;
@@ -91,7 +101,16 @@ export function RoomInfo() {
   const encrypted = !!useStateEvent(room, StateEvent.RoomEncryption);
   const mode = useRoomNotificationMode(room.roomId);
   const [showAll, setShowAll] = useState(false);
-  const [sheet, setSheet] = useState<'notifications' | 'leave'>();
+  const { pathname } = useLocation();
+  const space = useSpaceOptionally();
+  const { navigateRoom } = useRoomNavigate();
+  const openProfile = useOpenUserRoomProfile();
+  const pinned = useRoomPinnedEvents(room);
+  const powerLevels = usePowerLevels(room);
+  const creators = useRoomCreators(room);
+  const permissions = useRoomPermissions(creators, powerLevels);
+  const canInvite = permissions.action('invite', mx.getSafeUserId());
+  const [sheet, setSheet] = useState<'notifications' | 'leave' | 'invite' | 'pinned'>();
   const [leaving, setLeaving] = useState(false);
   const [error, setError] = useState<string>();
   const closeSheet = useCallback(() => setSheet(undefined), []);
@@ -109,6 +128,12 @@ export function RoomInfo() {
   const avatarSrc = direct
     ? getDirectRoomAvatarUrl(mx, room, 96, authenticated)
     : getRoomAvatarUrl(mx, room, 96, authenticated);
+
+  // The message opens in Room info's place, so back from it returns to the room.
+  const handlePinnedOpen = (roomId: string, eventId: string) => {
+    setSheet(undefined);
+    afterLayersClose(() => navigateRoom(roomId, eventId, { replace: true }));
+  };
 
   const handleLeave = async () => {
     if (leaving) return;
@@ -143,6 +168,31 @@ export function RoomInfo() {
           {topic && <span className={css.infoTopic}>{topic}</span>}
         </div>
 
+        <section className={css.group}>
+          <ListRow
+            height={56}
+            leading={<RowIcon src={Icons.Setting} />}
+            title={t('Phone.roomSettings.title')}
+            subtitle={t('Phone.roomInfo.settings_text')}
+            onClick={() => navigate(roomSettingsPath(pathname))}
+          />
+          {canInvite && (
+            <ListRow
+              height={56}
+              leading={<RowIcon src={Icons.UserPlus} />}
+              title={t('Phone.invite.people')}
+              onClick={() => setSheet('invite')}
+            />
+          )}
+          <ListRow
+            height={56}
+            leading={<RowIcon src={Icons.Pin} />}
+            title={t('Phone.room.pinned')}
+            subtitle={t('Phone.roomInfo.pinned_count', { count: pinned.length })}
+            onClick={() => setSheet('pinned')}
+          />
+        </section>
+
         <Group title={t('Phone.roomInfo.members')}>
           {shownMembers.map((member) => {
             const mxc = getMemberAvatarMxc(room, member.userId);
@@ -169,6 +219,9 @@ export function RoomInfo() {
                 }
                 title={displayName}
                 subtitle={member.userId}
+                onClick={() =>
+                  openProfile(room.roomId, space?.roomId, member.userId, new DOMRect())
+                }
               />
             );
           })}
@@ -243,6 +296,13 @@ export function RoomInfo() {
         </section>
       </div>
 
+      {canInvite && <InviteSheet room={room} open={sheet === 'invite'} onClose={closeSheet} />}
+      <PinnedSheet
+        room={room}
+        open={sheet === 'pinned'}
+        onClose={closeSheet}
+        onOpen={handlePinnedOpen}
+      />
       <RoomNotificationsSheet
         roomId={room.roomId}
         open={sheet === 'notifications'}

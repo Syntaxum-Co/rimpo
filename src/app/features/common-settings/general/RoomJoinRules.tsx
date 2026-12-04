@@ -37,6 +37,57 @@ type RestrictedRoomAllowContent = {
   type: RestrictedAllowType;
 };
 
+/**
+ * Sets the room's join rule. For space-only rules, the allowed spaces are the room's parents
+ * (its `m.space.parent` events, else the selected space and its subspaces that hold it).
+ */
+export const useSetRoomJoinRule = (): ((joinRule: ExtendedJoinRules) => Promise<void>) => {
+  const mx = useMatrixClient();
+  const room = useRoom();
+  const roomIdToParents = useAtomValue(roomToParentsAtom);
+  const space = useSpaceOptionally();
+  const subspacesScope = useRecursiveChildSpaceScopeFactory(mx, roomIdToParents);
+  const subspaces = useSpaceChildren(allRoomsAtom, space?.roomId ?? '', subspacesScope);
+
+  return useCallback(
+    async (joinRule: ExtendedJoinRules) => {
+      const allow: RestrictedRoomAllowContent[] = [];
+      if (joinRule === JoinRule.Restricted || joinRule === 'knock_restricted') {
+        const roomParents = roomIdToParents.get(room.roomId);
+
+        const parents = getStateEvents(room, StateEvent.SpaceParent)
+          .map((event) => event.getStateKey())
+          .filter((parentId) => typeof parentId === 'string')
+          .filter((parentId) => roomParents?.has(parentId));
+
+        if (parents.length === 0 && space && roomParents) {
+          // if no m.space.parent found
+          // find parent in current space
+          const selectedParents = subspaces.filter((rId) => roomParents.has(rId));
+          if (roomParents.has(space.roomId)) {
+            selectedParents.push(space.roomId);
+          }
+          selectedParents.forEach((pId) => parents.push(pId));
+        }
+        parents.forEach((parentRoomId) => {
+          if (!parentRoomId) return;
+          allow.push({
+            type: RestrictedAllowType.RoomMembership,
+            room_id: parentRoomId,
+          });
+        });
+      }
+
+      const c: RoomJoinRulesEventContent = {
+        join_rule: joinRule as JoinRule,
+      };
+      if (allow.length > 0) c.allow = allow;
+      await mx.sendStateEvent(room.roomId, StateEvent.RoomJoinRules as any, c);
+    },
+    [mx, room, space, subspaces, roomIdToParents]
+  );
+};
+
 type RoomJoinRulesProps = {
   permissions: RoomPermissionsAPI;
 };
@@ -47,10 +98,8 @@ export function RoomJoinRules({ permissions }: RoomJoinRulesProps) {
   const allowRestricted = restrictedSupported(room.getVersion());
   const allowKnock = knockSupported(room.getVersion());
 
-  const roomIdToParents = useAtomValue(roomToParentsAtom);
   const space = useSpaceOptionally();
-  const subspacesScope = useRecursiveChildSpaceScopeFactory(mx, roomIdToParents);
-  const subspaces = useSpaceChildren(allRoomsAtom, space?.roomId ?? '', subspacesScope);
+  const setJoinRule = useSetRoomJoinRule();
 
   const canEdit = permissions.stateEvent(StateEvent.RoomHistoryVisibility, mx.getSafeUserId());
 
@@ -77,45 +126,7 @@ export function RoomJoinRules({ permissions }: RoomJoinRulesProps) {
   const icons = useJoinRuleIcons(room.getType());
   const labels = useRoomJoinRuleLabel();
 
-  const [submitState, submit] = useAsyncCallback(
-    useCallback(
-      async (joinRule: ExtendedJoinRules) => {
-        const allow: RestrictedRoomAllowContent[] = [];
-        if (joinRule === JoinRule.Restricted || joinRule === 'knock_restricted') {
-          const roomParents = roomIdToParents.get(room.roomId);
-
-          const parents = getStateEvents(room, StateEvent.SpaceParent)
-            .map((event) => event.getStateKey())
-            .filter((parentId) => typeof parentId === 'string')
-            .filter((parentId) => roomParents?.has(parentId));
-
-          if (parents.length === 0 && space && roomParents) {
-            // if no m.space.parent found
-            // find parent in current space
-            const selectedParents = subspaces.filter((rId) => roomParents.has(rId));
-            if (roomParents.has(space.roomId)) {
-              selectedParents.push(space.roomId);
-            }
-            selectedParents.forEach((pId) => parents.push(pId));
-          }
-          parents.forEach((parentRoomId) => {
-            if (!parentRoomId) return;
-            allow.push({
-              type: RestrictedAllowType.RoomMembership,
-              room_id: parentRoomId,
-            });
-          });
-        }
-
-        const c: RoomJoinRulesEventContent = {
-          join_rule: joinRule as JoinRule,
-        };
-        if (allow.length > 0) c.allow = allow;
-        await mx.sendStateEvent(room.roomId, StateEvent.RoomJoinRules as any, c);
-      },
-      [mx, room, space, subspaces, roomIdToParents]
-    )
-  );
+  const [submitState, submit] = useAsyncCallback(setJoinRule);
 
   const submitting = submitState.status === AsyncStatus.Loading;
 

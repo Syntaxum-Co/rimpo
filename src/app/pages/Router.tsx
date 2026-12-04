@@ -27,6 +27,7 @@ import {
   _LOBBY_PATH,
   _NOTIFICATIONS_PATH,
   _ROOM_INFO_PATH,
+  _ROOM_SETTINGS_PATH,
   _ROOM_THREAD_PATH,
   _ROOM_PATH,
   _SEARCH_PATH,
@@ -94,6 +95,12 @@ import { RoomInfo } from './client/phone/room/RoomInfo';
 import { PhoneThread } from './client/phone/room/PhoneThread';
 import { Activity, ActivityRedirect } from './client/phone/activity/Activity';
 import { PhoneSearch } from './client/phone/search/PhoneSearch';
+import { NewMessage } from './client/phone/create/NewMessage';
+import { CreateRoom } from './client/phone/create/CreateRoom';
+import { JoinCreateSpace } from './client/phone/spaces/JoinCreateSpace';
+import { SpaceLobby } from './client/phone/spaces/SpaceLobby';
+import { RoomSettings } from './client/phone/room/RoomSettings';
+import { PhoneUserProfileRenderer } from './client/phone/profile/UserProfileSheet';
 
 export const createRouter = (clientConfig: ClientConfig, screenSize: ScreenSize) => {
   const { hashRouter } = clientConfig;
@@ -166,12 +173,20 @@ export const createRouter = (clientConfig: ClientConfig, screenSize: ScreenSize)
                         </ClientLayout>
                         <CallStatusRenderer />
                       </CallEmbedProvider>
-                      <SearchModalRenderer />
-                      <UserRoomProfileRenderer />
-                      <CreateRoomModalRenderer />
-                      <CreateSpaceModalRenderer />
-                      <RoomSettingsRenderer />
-                      <SpaceSettingsRenderer />
+                      {mobile ? (
+                        // Phones open profiles in a sheet; the desktop modals have no phone
+                        // entry point (each has a native screen instead).
+                        <PhoneUserProfileRenderer />
+                      ) : (
+                        <>
+                          <SearchModalRenderer />
+                          <UserRoomProfileRenderer />
+                          <CreateRoomModalRenderer />
+                          <CreateSpaceModalRenderer />
+                          <RoomSettingsRenderer />
+                          <SpaceSettingsRenderer />
+                        </>
+                      )}
                       <ReceiveSelfDeviceVerification />
                       <AutoRestoreBackupOnVerification />
                     </ClientNonUIFeatures>
@@ -197,7 +212,10 @@ export const createRouter = (clientConfig: ClientConfig, screenSize: ScreenSize)
           }
         >
           {mobile ? null : <Route index element={<WelcomePage />} />}
-          <Route path={_CREATE_PATH} element={<HomeCreateRoom />} />
+          <Route
+            path={_CREATE_PATH}
+            element={mobile ? <CreateRoom kind="room" /> : <HomeCreateRoom />}
+          />
           <Route path={_JOIN_PATH} element={<p>join</p>} />
           <Route path={_SEARCH_PATH} element={mobile ? <PhoneSearch /> : <HomeSearch />} />
           {mobile && (
@@ -216,6 +234,16 @@ export const createRouter = (clientConfig: ClientConfig, screenSize: ScreenSize)
               element={
                 <HomeRouteRoomProvider>
                   <PhoneThread />
+                </HomeRouteRoomProvider>
+              }
+            />
+          )}
+          {mobile && (
+            <Route
+              path={_ROOM_SETTINGS_PATH}
+              element={
+                <HomeRouteRoomProvider>
+                  <RoomSettings />
                 </HomeRouteRoomProvider>
               }
             />
@@ -242,7 +270,7 @@ export const createRouter = (clientConfig: ClientConfig, screenSize: ScreenSize)
           }
         >
           {mobile ? null : <Route index element={<WelcomePage />} />}
-          <Route path={_CREATE_PATH} element={<DirectCreate />} />
+          <Route path={_CREATE_PATH} element={mobile ? <NewMessage /> : <DirectCreate />} />
           {mobile && (
             <Route
               path={_ROOM_INFO_PATH}
@@ -263,6 +291,16 @@ export const createRouter = (clientConfig: ClientConfig, screenSize: ScreenSize)
               }
             />
           )}
+          {mobile && (
+            <Route
+              path={_ROOM_SETTINGS_PATH}
+              element={
+                <DirectRouteRoomProvider>
+                  <RoomSettings />
+                </DirectRouteRoomProvider>
+              }
+            />
+          )}
           <Route
             path={_ROOM_PATH}
             element={
@@ -270,7 +308,7 @@ export const createRouter = (clientConfig: ClientConfig, screenSize: ScreenSize)
             }
           />
         </Route>
-        <Route path={SPACES_PATH} element={<Spaces />} />
+        <Route path={SPACES_PATH} element={mobile ? <JoinCreateSpace /> : <Spaces />} />
         <Route
           path={SPACE_PATH}
           element={
@@ -300,7 +338,7 @@ export const createRouter = (clientConfig: ClientConfig, screenSize: ScreenSize)
               element={<WelcomePage />}
             />
           )}
-          <Route path={_LOBBY_PATH} element={<Lobby />} />
+          <Route path={_LOBBY_PATH} element={mobile ? <SpaceLobby /> : <Lobby />} />
           <Route path={_SEARCH_PATH} element={mobile ? <PhoneSearch /> : <SpaceSearch />} />
           {mobile && (
             <Route
@@ -318,6 +356,16 @@ export const createRouter = (clientConfig: ClientConfig, screenSize: ScreenSize)
               element={
                 <SpaceRouteRoomProvider>
                   <PhoneThread />
+                </SpaceRouteRoomProvider>
+              }
+            />
+          )}
+          {mobile && (
+            <Route
+              path={_ROOM_SETTINGS_PATH}
+              element={
+                <SpaceRouteRoomProvider>
+                  <RoomSettings />
                 </SpaceRouteRoomProvider>
               }
             />
@@ -353,7 +401,7 @@ export const createRouter = (clientConfig: ClientConfig, screenSize: ScreenSize)
           <Route path={_FEATURED_PATH} element={<FeaturedRooms />} />
           <Route path={_SERVER_PATH} element={<PublicRooms />} />
         </Route>
-        <Route path={CREATE_PATH} element={<Create />} />
+        <Route path={CREATE_PATH} element={mobile ? <CreateRoom kind="space" /> : <Create />} />
         {mobile ? (
           <Route path={INBOX_PATH}>
             <Route index element={<Activity />} />

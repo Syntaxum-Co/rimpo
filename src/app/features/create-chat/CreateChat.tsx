@@ -1,6 +1,12 @@
 import { Box, Button, color, config, Icon, Input, Spinner, Switch, Text } from 'folds';
 import React, { FormEventHandler, useCallback, useState } from 'react';
-import { ICreateRoomStateEvent, MatrixError, Preset, Visibility } from 'matrix-js-sdk';
+import {
+  ICreateRoomStateEvent,
+  MatrixClient,
+  MatrixError,
+  Preset,
+  Visibility,
+} from 'matrix-js-sdk';
 import { useNavigate } from 'react-router-dom';
 import { Icons } from '../../icons';
 import { SettingTile } from '../../components/setting-tile';
@@ -14,6 +20,29 @@ import { createRoomEncryptionState } from '../../components/create-room';
 import { useAlive } from '../../hooks/useAlive';
 import { getDirectRoomPath } from '../../pages/pathUtils';
 
+/** Starts a private chat with `userId` and records it as a direct chat; resolves to its ID. */
+export const createDirectChat = async (
+  mx: MatrixClient,
+  userId: string,
+  encrypted: boolean
+): Promise<string> => {
+  const initialState: ICreateRoomStateEvent[] = [];
+
+  if (encrypted) initialState.push(createRoomEncryptionState());
+
+  const result = await mx.createRoom({
+    is_direct: true,
+    invite: [userId],
+    visibility: Visibility.Private,
+    preset: Preset.TrustedPrivateChat,
+    initial_state: initialState,
+  });
+
+  addRoomIdToMDirect(mx, result.room_id, userId);
+
+  return result.room_id;
+};
+
 type CreateChatProps = {
   defaultUserId?: string;
 };
@@ -26,26 +55,7 @@ export function CreateChat({ defaultUserId }: CreateChatProps) {
   const [invalidUserId, setInvalidUserId] = useState(false);
 
   const [createState, create] = useAsyncCallback<string, Error | MatrixError, [string, boolean]>(
-    useCallback(
-      async (userId, encrypted) => {
-        const initialState: ICreateRoomStateEvent[] = [];
-
-        if (encrypted) initialState.push(createRoomEncryptionState());
-
-        const result = await mx.createRoom({
-          is_direct: true,
-          invite: [userId],
-          visibility: Visibility.Private,
-          preset: Preset.TrustedPrivateChat,
-          initial_state: initialState,
-        });
-
-        addRoomIdToMDirect(mx, result.room_id, userId);
-
-        return result.room_id;
-      },
-      [mx]
-    )
+    useCallback((userId, encrypted) => createDirectChat(mx, userId, encrypted), [mx])
   );
   const loading = createState.status === AsyncStatus.Loading;
   const error = createState.status === AsyncStatus.Error ? createState.error : undefined;

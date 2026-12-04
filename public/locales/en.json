@@ -151,7 +151,17 @@
       "direct": "Direct messages",
       "other": "Other rooms",
       "space": "Space",
-      "join_or_create": "Join or create a space"
+      "join_or_create": "Join or create a space",
+      "screen_title": "Spaces",
+      "create": "Create a space",
+      "join_address": "Join a space by address",
+      "address_label": "Space address or link",
+      "yours": "Your spaces",
+      "none_title": "No spaces yet",
+      "none_text": "Create one for your team, or join one by its address.",
+      "private": "Private",
+      "public": "Public",
+      "restricted": "Restricted"
     },
     "new": {
       "title": "New conversation",
@@ -163,7 +173,11 @@
       "label": "Room address or link",
       "placeholder": "#room:server",
       "invalid": "That isn’t a room address. Use one like #room:server or a matrix.to link.",
-      "submit": "Join"
+      "submit": "Join",
+      "join_room": "Join room",
+      "join_space": "Join space",
+      "joining": "Joining…",
+      "open": "Open"
     },
     "roomActions": {
       "mark_read": "Mark as read",
@@ -231,7 +245,9 @@
     "composer": {
       "emoji": "Emoji",
       "attach": "Attach",
-      "send": "Send"
+      "send": "Send",
+      "emoji_tab": "Emoji",
+      "stickers_tab": "Stickers"
     },
     "thread": {
       "title": "Thread",
@@ -299,7 +315,10 @@
       "not_encrypted_text": "Messages are not end-to-end encrypted.",
       "leave": "Leave room",
       "leave_title": "Leave {{name}}?",
-      "leave_text": "You will stop getting its messages."
+      "leave_text": "You will stop getting its messages.",
+      "settings_text": "Name, topic, who can join",
+      "pinned_count_one": "{{count}} pinned message",
+      "pinned_count_other": "{{count}} pinned messages"
     },
     "agent": {
       "request": "Request",
@@ -671,6 +690,107 @@
       "scope_left": "In a room you’re not in",
       "scope_left_title": "You’re not in that room",
       "scope_left_text": "Its messages can’t be searched. Remove the filter to search everywhere."
+    },
+    "create": {
+      "user_id": "User ID",
+      "user_id_placeholder": "@name:server",
+      "user_id_helper": "Their full Matrix ID, like @name:server.",
+      "user_id_invalid": "That isn’t a user ID. Use one like @name:server.",
+      "encryption": "End-to-end encryption",
+      "encryption_text": "Can’t be turned off once the room exists.",
+      "start_chat": "Start chat",
+      "starting": "Starting…",
+      "new_space": "New space",
+      "create_room": "Create room",
+      "create_space": "Create space",
+      "creating": "Creating…",
+      "name": "Name",
+      "name_missing": "Give it a name.",
+      "topic": "Topic",
+      "optional": "Optional",
+      "access": "Who can join",
+      "access_private": "Invited people",
+      "access_private_text": "Only people you invite can join.",
+      "access_space": "Space members",
+      "access_space_text": "Members of its space can join.",
+      "access_public": "Anyone",
+      "access_public_text": "Anyone can find it and join.",
+      "address": "Address",
+      "address_placeholder": "room-name",
+      "address_helper": "People can join with {{address}}."
+    },
+    "errors": {
+      "forbidden": "You don’t have permission to do that here.",
+      "not_found": "That room or person couldn’t be found.",
+      "rate": "Too many requests. Wait a moment and try again.",
+      "network": "Couldn’t reach the server. Check your connection and try again.",
+      "in_use": "That address is taken. Try another one.",
+      "generic": "Something went wrong. Try again."
+    },
+    "lobby": {
+      "rooms": "Rooms",
+      "open_named": "Open {{name}}",
+      "join_named": "Join {{name}}",
+      "error": "Couldn’t load the rooms of this space.",
+      "empty_title": "No rooms yet",
+      "empty_text": "Rooms added to this space show up here."
+    },
+    "profile": {
+      "title": "Profile",
+      "message": "Message",
+      "copy_id": "Copy user ID",
+      "copied": "Copied",
+      "invite": "Invite back",
+      "uninvite": "Cancel invite",
+      "kick": "Remove from room",
+      "ban": "Ban",
+      "unban": "Unban",
+      "banned": "Banned from this room.",
+      "banned_reason": "Banned from this room: {{reason}}",
+      "invited": "Invited, hasn’t joined yet.",
+      "kick_title": "Remove {{name}}?",
+      "kick_text": "{{name}} leaves {{room}} and can join again if allowed.",
+      "ban_title": "Ban {{name}}?",
+      "ban_text": "{{name}} leaves {{room}} and can’t come back until unbanned.",
+      "unban_title": "Unban {{name}}?",
+      "unban_text": "{{name}} will be able to join {{room}} again.",
+      "invite_title": "Invite {{name}} back?",
+      "invite_text": "{{name}} gets an invite to {{room}}."
+    },
+    "roomSettings": {
+      "title": "Room settings",
+      "about": "About",
+      "privacy": "Privacy",
+      "no_topic": "No topic",
+      "history": "Message history",
+      "history_shared": "Members see all messages",
+      "history_invited": "Members see messages since their invite",
+      "history_joined": "Members see messages since they joined",
+      "history_world": "Anyone can read all messages",
+      "access_knock": "Ask to join",
+      "access_knock_text": "People ask, and members let them in.",
+      "encryption_off": "Off. Messages are not end-to-end encrypted.",
+      "encrypt_title": "Turn on encryption?",
+      "encrypt_text": "Once it’s on, it can’t be turned off.",
+      "encrypt": "Turn on",
+      "save": "Save",
+      "saving": "Saving…"
+    },
+    "invite": {
+      "people": "Invite people",
+      "title": "Invite to {{name}}",
+      "invite": "Invite",
+      "inviting": "Inviting…",
+      "sent": "Invited {{user}}.",
+      "suggestions": "Suggestions"
+    },
+    "pinned": {
+      "empty_title": "No pinned messages",
+      "empty_text": "Long-press a message and choose Pin to keep it here.",
+      "unpin": "Unpin",
+      "unavailable": "Unavailable",
+      "unavailable_text": "This message couldn’t be loaded.",
+      "no_text": "Message"
     }
   }
 }

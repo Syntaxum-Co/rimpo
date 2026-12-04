@@ -17,6 +17,7 @@ import { PhoneRoomHeader } from './PhoneRoomHeader';
 import { MessageActionsSheet } from './MessageActionsSheet';
 import { AttachSheet } from './AttachSheet';
 import { EmojiSheet } from './EmojiSheet';
+import { ReactionSheet } from './ReactionSheet';
 import { PhoneRoomIntro } from './PhoneRoomIntro';
 import {
   threadComposerFocusAtom,
@@ -48,6 +49,7 @@ export const usePhoneTimeline = (): RoomTimelinePhone => {
         agentCompleted: (agent: string) => t('Phone.agent.completed', { agent }),
       },
       renderIntro,
+      ReactionSheet,
     }),
     [t]
   );

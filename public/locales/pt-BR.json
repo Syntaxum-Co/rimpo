@@ -151,7 +151,17 @@
       "direct": "Mensagens diretas",
       "other": "Outras salas",
       "space": "Espaço",
-      "join_or_create": "Entrar ou criar um espaço"
+      "join_or_create": "Entrar ou criar um espaço",
+      "screen_title": "Espaços",
+      "create": "Criar um espaço",
+      "join_address": "Entrar em um espaço pelo endereço",
+      "address_label": "Endereço ou link do espaço",
+      "yours": "Seus espaços",
+      "none_title": "Nenhum espaço ainda",
+      "none_text": "Crie um para sua equipe ou entre em um pelo endereço.",
+      "private": "Privado",
+      "public": "Público",
+      "restricted": "Restrito"
     },
     "new": {
       "title": "Nova conversa",
@@ -163,7 +173,11 @@
       "label": "Endereço ou link da sala",
       "placeholder": "#sala:servidor",
       "invalid": "Isso não é um endereço de sala. Use algo como #sala:servidor ou um link matrix.to.",
-      "submit": "Entrar"
+      "submit": "Entrar",
+      "join_room": "Entrar na sala",
+      "join_space": "Entrar no espaço",
+      "joining": "Entrando…",
+      "open": "Abrir"
     },
     "roomActions": {
       "mark_read": "Marcar como lida",
@@ -231,7 +245,9 @@
     "composer": {
       "emoji": "Emoji",
       "attach": "Anexar",
-      "send": "Enviar"
+      "send": "Enviar",
+      "emoji_tab": "Emoji",
+      "stickers_tab": "Figurinhas"
     },
     "thread": {
       "title": "Tópico",
@@ -299,7 +315,10 @@
       "not_encrypted_text": "As mensagens não têm criptografia de ponta a ponta.",
       "leave": "Sair da sala",
       "leave_title": "Sair de {{name}}?",
-      "leave_text": "Você vai parar de receber as mensagens dela."
+      "leave_text": "Você vai parar de receber as mensagens dela.",
+      "settings_text": "Nome, tópico, quem pode entrar",
+      "pinned_count_one": "{{count}} mensagem fixada",
+      "pinned_count_other": "{{count}} mensagens fixadas"
     },
     "agent": {
       "request": "Pedido",
@@ -671,6 +690,107 @@
       "scope_left": "Em uma sala da qual você não participa",
       "scope_left_title": "Você não está nessa sala",
       "scope_left_text": "As mensagens dela não podem ser buscadas. Remova o filtro para buscar em todas as salas."
+    },
+    "create": {
+      "user_id": "ID de usuário",
+      "user_id_placeholder": "@nome:servidor",
+      "user_id_helper": "O ID Matrix completo, como @nome:servidor.",
+      "user_id_invalid": "Isso não é um ID de usuário. Use um como @nome:servidor.",
+      "encryption": "Criptografia de ponta a ponta",
+      "encryption_text": "Não pode ser desligada depois que a sala existir.",
+      "start_chat": "Iniciar conversa",
+      "starting": "Iniciando…",
+      "new_space": "Novo espaço",
+      "create_room": "Criar sala",
+      "create_space": "Criar espaço",
+      "creating": "Criando…",
+      "name": "Nome",
+      "name_missing": "Dê um nome.",
+      "topic": "Tópico",
+      "optional": "Opcional",
+      "access": "Quem pode entrar",
+      "access_private": "Pessoas convidadas",
+      "access_private_text": "Só quem você convidar pode entrar.",
+      "access_space": "Membros do espaço",
+      "access_space_text": "Membros do espaço podem entrar.",
+      "access_public": "Qualquer pessoa",
+      "access_public_text": "Qualquer pessoa pode encontrar e entrar.",
+      "address": "Endereço",
+      "address_placeholder": "nome-da-sala",
+      "address_helper": "As pessoas podem entrar com {{address}}."
+    },
+    "errors": {
+      "forbidden": "Você não tem permissão para fazer isso aqui.",
+      "not_found": "Não foi possível encontrar essa sala ou pessoa.",
+      "rate": "Muitas solicitações. Aguarde um pouco e tente de novo.",
+      "network": "Não foi possível falar com o servidor. Verifique a conexão e tente de novo.",
+      "in_use": "Esse endereço já está em uso. Tente outro.",
+      "generic": "Algo deu errado. Tente de novo."
+    },
+    "lobby": {
+      "rooms": "Salas",
+      "open_named": "Abrir {{name}}",
+      "join_named": "Entrar em {{name}}",
+      "error": "Não foi possível carregar as salas deste espaço.",
+      "empty_title": "Nenhuma sala ainda",
+      "empty_text": "As salas adicionadas a este espaço aparecem aqui."
+    },
+    "profile": {
+      "title": "Perfil",
+      "message": "Mensagem",
+      "copy_id": "Copiar ID de usuário",
+      "copied": "Copiado",
+      "invite": "Convidar de novo",
+      "uninvite": "Cancelar convite",
+      "kick": "Remover da sala",
+      "ban": "Banir",
+      "unban": "Desbanir",
+      "banned": "Banido desta sala.",
+      "banned_reason": "Banido desta sala: {{reason}}",
+      "invited": "Convidado, ainda não entrou.",
+      "kick_title": "Remover {{name}}?",
+      "kick_text": "{{name}} sai de {{room}} e pode voltar se for permitido.",
+      "ban_title": "Banir {{name}}?",
+      "ban_text": "{{name}} sai de {{room}} e não pode voltar até ser desbanido.",
+      "unban_title": "Desbanir {{name}}?",
+      "unban_text": "{{name}} poderá entrar em {{room}} de novo.",
+      "invite_title": "Convidar {{name}} de novo?",
+      "invite_text": "{{name}} recebe um convite para {{room}}."
+    },
+    "roomSettings": {
+      "title": "Configurações da sala",
+      "about": "Sobre",
+      "privacy": "Privacidade",
+      "no_topic": "Sem tópico",
+      "history": "Histórico de mensagens",
+      "history_shared": "Membros veem todas as mensagens",
+      "history_invited": "Membros veem as mensagens desde o convite",
+      "history_joined": "Membros veem as mensagens desde que entraram",
+      "history_world": "Qualquer pessoa pode ler todas as mensagens",
+      "access_knock": "Pedir para entrar",
+      "access_knock_text": "As pessoas pedem e os membros as deixam entrar.",
+      "encryption_off": "Desligada. As mensagens não têm criptografia de ponta a ponta.",
+      "encrypt_title": "Ligar a criptografia?",
+      "encrypt_text": "Depois de ligada, não pode ser desligada.",
+      "encrypt": "Ligar",
+      "save": "Salvar",
+      "saving": "Salvando…"
+    },
+    "invite": {
+      "people": "Convidar pessoas",
+      "title": "Convidar para {{name}}",
+      "invite": "Convidar",
+      "inviting": "Convidando…",
+      "sent": "{{user}} foi convidado.",
+      "suggestions": "Sugestões"
+    },
+    "pinned": {
+      "empty_title": "Nenhuma mensagem fixada",
+      "empty_text": "Toque e segure uma mensagem e escolha Fixar para mantê-la aqui.",
+      "unpin": "Desafixar",
+      "unavailable": "Indisponível",
+      "unavailable_text": "Não foi possível carregar esta mensagem.",
+      "no_text": "Mensagem"
     }
   }
 }

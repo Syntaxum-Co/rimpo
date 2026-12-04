@@ -269,7 +269,10 @@ with sync_playwright() as p:
             page.get_by_role("dialog", name="Your spaces").get_by_role(
                 "button", name="Join or create a space", exact=True).click()
         expect(page.get_by_role("heading", name="Spaces", exact=True)).to_be_visible()
-        space_row = page.get_by_role("link", name=space_name, exact=False)
+        # Desktop lists spaces as links; the phone's native Spaces screen as rows (buttons)
+        # that open the space's lobby.
+        row_role = "link" if page.viewport_size["width"] > 750 else "button"
+        space_row = page.get_by_role(row_role, name=space_name, exact=False)
         expect(space_row).to_contain_text("Private")
         expect(space_row).to_contain_text("2 members")
         space_row.click()

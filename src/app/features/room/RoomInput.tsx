@@ -136,8 +136,17 @@ export type PhoneComposerOptions = {
   labels: { emoji: string; attach: string; send: string; alsoSendToRoom?: string };
   /** Opens the attach choices; each choice calls `pick`. */
   onAttach: (pick: PickFiles) => void;
-  /** Holds the emoji board in a bottom sheet; system back closes it. */
-  EmojiSheet: ComponentType<{ open: boolean; onClose: () => void; children: ReactNode }>;
+  /**
+   * Holds the emoji board in a bottom sheet with Emoji and Stickers tabs; system back closes
+   * it.
+   */
+  EmojiSheet: ComponentType<{
+    open: boolean;
+    onClose: () => void;
+    tab: EmojiBoardTab;
+    onTabChange: (tab: EmojiBoardTab) => void;
+    children: ReactNode;
+  }>;
 };
 
 // Five lines of 15 sp text plus the field padding.
@@ -267,6 +276,7 @@ export const RoomInput = forwardRef<HTMLDivElement, RoomInputProps>(
     const [hasText, setHasText] = useState(false);
     const [phoneEmoji, setPhoneEmoji] = useState(false);
     const closePhoneEmoji = useCallback(() => setPhoneEmoji(false), []);
+    const [phoneEmojiTab, setPhoneEmojiTab] = useState(EmojiBoardTab.Emoji);
     const handleChange = useCallback(() => setHasText(!isEmptyEditor(editor)), [editor]);
 
     const isComposing = useComposingCheck();
@@ -862,13 +872,21 @@ export const RoomInput = forwardRef<HTMLDivElement, RoomInputProps>(
           </Box>
         )}
         {phone && (
-          <phone.EmojiSheet open={phoneEmoji} onClose={closePhoneEmoji}>
+          <phone.EmojiSheet
+            open={phoneEmoji}
+            onClose={closePhoneEmoji}
+            tab={phoneEmojiTab}
+            onTabChange={setPhoneEmojiTab}
+          >
             <EmojiBoard
+              tab={phoneEmojiTab}
               imagePackRooms={imagePackRooms}
               returnFocusOnDeactivate={false}
               onEmojiSelect={handleEmoticonSelect}
               onCustomEmojiSelect={handleEmoticonSelect}
+              onStickerSelect={handleStickerSelect}
               requestClose={closePhoneEmoji}
+              closeOnOutsideClick={false}
             />
           </phone.EmojiSheet>
         )}

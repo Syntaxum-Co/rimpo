@@ -166,6 +166,39 @@ export const submit = style({
 /* Emoji sheet */
 
 /** Holds Cinny's emoji board at the sheet's full width. */
+/** Emoji and Stickers: 48 dp tabs, the selected one in mint with a mint line under it. */
+export const emojiTabs = style({
+  display: 'flex',
+  gap: toRem(4),
+  padding: `0 ${toRem(12)}`,
+  borderBottom: `${toRem(1)} solid ${phoneFieldLine}`,
+});
+
+export const emojiTab = style({
+  ...resetButton,
+  position: 'relative',
+  minWidth: toRem(88),
+  minHeight: toRem(48),
+  padding: `0 ${toRem(16)}`,
+  fontSize: toRem(14.5),
+  fontWeight: 600,
+  color: phoneMuted,
+  selectors: {
+    '&:focus-visible': focusRing,
+    '&[aria-selected="true"]': { color: color.Primary.Main },
+    '&[aria-selected="true"]::after': {
+      content: '""',
+      position: 'absolute',
+      left: toRem(12),
+      right: toRem(12),
+      bottom: 0,
+      height: toRem(3),
+      borderRadius: `${toRem(3)} ${toRem(3)} 0 0`,
+      backgroundColor: color.Primary.Main,
+    },
+  },
+});
+
 export const emojiSheet = style({
   display: 'flex',
   height: `min(${toRem(420)}, 60vh)`,
@@ -179,6 +212,18 @@ globalStyle(`${emojiSheet} ${emojiBoardBase}`, {
   border: 'none',
   borderRadius: 0,
   boxShadow: 'none',
+  backgroundColor: 'transparent',
+});
+
+/** The reaction viewer drops its modal frame and takes the sheet's width. */
+export const reactionSheet = style({
+  display: 'flex',
+  height: `min(${toRem(420)}, 60vh)`,
+});
+
+globalStyle(`${reactionSheet} > *`, {
+  width: '100%',
+  maxWidth: 'none',
   backgroundColor: 'transparent',
 });
 

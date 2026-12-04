@@ -15,7 +15,6 @@ import { roomToParentsAtom } from '../../../../state/room/roomToParents';
 import { getCanonicalAliasOrRoomId } from '../../../../utils/matrix';
 import { getDirectRoomAvatarUrl, getRoomAvatarUrl } from '../../../../utils/room';
 import { RoomAvatar } from '../../../../components/room-avatar';
-import { RoomPinMenu } from '../../../../features/room/room-pin-menu';
 import { useRoomAgentDirectory } from '../../../../features/agents/RoomAgentDirectory';
 import { useCallableRoomAgents } from '../../../../features/agents/RoomAgentControl';
 import { getHomeSearchPath, getSpaceSearchPath, withSearchParam } from '../../../pathUtils';
@@ -27,6 +26,7 @@ import { pendingAskAtom } from '../state';
 import { pendingAskFor } from '../data/agents';
 import { RoomNotificationsSheet } from './RoomNotificationsSheet';
 import { AskAgentSheet } from './AskAgentSheet';
+import { PinnedSheet } from './PinnedSheet';
 import * as css from './room.css';
 
 type Sheet = 'menu' | 'pinned' | 'notifications' | 'agents';
@@ -178,9 +178,12 @@ export function PhoneRoomHeader({
         />
         <ActionRow icon={Icons.Info} label={t('Phone.room.info')} onClick={handleRoomInfo} />
       </BottomSheet>
-      <BottomSheet open={sheet === 'pinned'} onClose={closeSheet} title={t('Phone.room.pinned')}>
-        <RoomPinMenu room={room} requestClose={closeSheet} onOpen={handlePinnedOpen} hideHeader />
-      </BottomSheet>
+      <PinnedSheet
+        room={room}
+        open={sheet === 'pinned'}
+        onClose={closeSheet}
+        onOpen={handlePinnedOpen}
+      />
       <RoomNotificationsSheet
         roomId={room.roomId}
         open={sheet === 'notifications'}

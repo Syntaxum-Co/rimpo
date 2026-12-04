@@ -9,10 +9,13 @@ type JoinRoomSheetProps = {
   onClose: () => void;
   /** Called with a valid address; the caller closes the sheet and opens the room. */
   onJoin: (address: JoinAddress) => void;
+  /** Translated title and field label, for joining a space instead of a room. */
+  title?: string;
+  label?: string;
 };
 
 /** "Join a room" by address or matrix.to link; the room screen then offers to join it. */
-export function JoinRoomSheet({ open, onClose, onJoin }: JoinRoomSheetProps) {
+export function JoinRoomSheet({ open, onClose, onJoin, title, label }: JoinRoomSheetProps) {
   const { t } = useTranslation();
   const fieldId = useId();
   const errorId = useId();
@@ -36,11 +39,11 @@ export function JoinRoomSheet({ open, onClose, onJoin }: JoinRoomSheetProps) {
   };
 
   return (
-    <BottomSheet open={open} onClose={onClose} title={t('Phone.new.join')}>
+    <BottomSheet open={open} onClose={onClose} title={title ?? t('Phone.new.join')}>
       <form className={css.form} onSubmit={handleSubmit} noValidate>
         <div className={css.field}>
           <label htmlFor={fieldId} className={css.field}>
-            <span className={css.fieldLabel}>{t('Phone.join.label')}</span>
+            <span className={css.fieldLabel}>{label ?? t('Phone.join.label')}</span>
             <input
               id={fieldId}
               className={css.fieldInput}

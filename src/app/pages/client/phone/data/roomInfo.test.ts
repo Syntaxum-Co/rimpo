@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { roomInfoPath, roomPathOfThread, roomThreadPath } from './roomInfo';
+import {
+  roomInfoPath,
+  roomInfoPathOfSettings,
+  roomPathOfThread,
+  roomSettingsPath,
+  roomThreadPath,
+} from './roomInfo';
 
 describe('roomInfoPath', () => {
   it('adds info/ to a room path', () => {
@@ -42,5 +48,27 @@ describe('roomPathOfThread', () => {
 
   it('keeps a path without a thread', () => {
     expect(roomPathOfThread('/home/!abc%3Alocalhost')).toBe('/home/!abc%3Alocalhost/');
+  });
+});
+
+describe('roomSettingsPath', () => {
+  it('puts settings/ in place of info/', () => {
+    expect(roomSettingsPath('/home/%23release%3Alocalhost/info/')).toBe(
+      '/home/%23release%3Alocalhost/settings/'
+    );
+    expect(roomSettingsPath('/%23north%3Alocalhost/!abc%3Alocalhost/info')).toBe(
+      '/%23north%3Alocalhost/!abc%3Alocalhost/settings/'
+    );
+  });
+
+  it('round-trips with roomInfoPathOfSettings', () => {
+    const info = '/direct/!abc%3Alocalhost/info/';
+    expect(roomInfoPathOfSettings(roomSettingsPath(info))).toBe(info);
+  });
+
+  it('leaves a path without the segment as it is', () => {
+    expect(roomInfoPathOfSettings('/home/%23settings%3Alocalhost/')).toBe(
+      '/home/%23settings%3Alocalhost/'
+    );
   });
 });

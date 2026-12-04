@@ -25,3 +25,16 @@ export const roomPathOfThread = (pathname: string): string => {
   const at = base.lastIndexOf('/thread/');
   return at === -1 ? base : base.slice(0, at + 1);
 };
+
+const replaceLast = (pathname: string, from: string, to: string): string => {
+  const base = pathname.endsWith('/') ? pathname : `${pathname}/`;
+  return base.endsWith(`/${from}/`) ? `${base.slice(0, -(from.length + 1))}${to}/` : base;
+};
+
+/** Room settings, opened from Room info: `<base>/<room>/info/` → `<base>/<room>/settings/`. */
+export const roomSettingsPath = (infoPathname: string): string =>
+  replaceLast(infoPathname, 'info', 'settings');
+
+/** Room info, the parent of Room settings: `<base>/<room>/settings/` → `<base>/<room>/info/`. */
+export const roomInfoPathOfSettings = (settingsPathname: string): string =>
+  replaceLast(settingsPathname, 'settings', 'info');

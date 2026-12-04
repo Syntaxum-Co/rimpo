@@ -363,6 +363,11 @@ type EmojiBoardProps = {
   onStickerSelect?: (mxc: string, shortcode: string, label: string) => void;
   allowTextCustomEmoji?: boolean;
   addToRecentEmoji?: boolean;
+  /**
+   * Whether a click outside the board closes it (the default). A container that handles its
+   * own dismissal (the phone's bottom sheet, with controls of its own) turns it off.
+   */
+  closeOnOutsideClick?: boolean;
 };
 
 export function EmojiBoard({
@@ -376,6 +381,7 @@ export function EmojiBoard({
   onStickerSelect,
   allowTextCustomEmoji,
   addToRecentEmoji = true,
+  closeOnOutsideClick = true,
 }: EmojiBoardProps) {
   const mx = useMatrixClient();
 
@@ -494,7 +500,7 @@ export function EmojiBoard({
         returnFocusOnDeactivate,
         initialFocus: false,
         onDeactivate: requestClose,
-        clickOutsideDeactivates: true,
+        clickOutsideDeactivates: closeOnOutsideClick,
         allowOutsideClick: true,
         isKeyForward: (evt: KeyboardEvent) =>
           !editableActiveElement() && isKeyHotkey(['arrowdown', 'arrowright'], evt),

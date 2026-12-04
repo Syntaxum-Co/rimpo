@@ -1,4 +1,4 @@
-import React, { MouseEventHandler, useCallback, useState } from 'react';
+import React, { ComponentType, MouseEventHandler, ReactNode, useCallback, useState } from 'react';
 import {
   Box,
   Modal,
@@ -30,9 +30,23 @@ export type ReactionsProps = {
   canSendReaction?: boolean;
   relations: Relations;
   onReactionToggle: (targetEventId: string, key: string, shortcode?: string) => void;
+  /** Phones: holds the reaction viewer in a bottom sheet instead of a centered modal. */
+  ViewerSheet?: ComponentType<{ open: boolean; onClose: () => void; children: ReactNode }>;
 };
 export const Reactions = as<'div', ReactionsProps>(
-  ({ className, room, relations, mEventId, canSendReaction, onReactionToggle, ...props }, ref) => {
+  (
+    {
+      className,
+      room,
+      relations,
+      mEventId,
+      canSendReaction,
+      onReactionToggle,
+      ViewerSheet,
+      ...props
+    },
+    ref
+  ) => {
     const mx = useMatrixClient();
     const useAuthentication = useMediaAuthentication();
     const [viewer, setViewer] = useState<boolean | string>(false);
@@ -94,7 +108,17 @@ export const Reactions = as<'div', ReactionsProps>(
             </TooltipProvider>
           );
         })}
-        {reactions.length > 0 && (
+        {reactions.length > 0 && ViewerSheet && (
+          <ViewerSheet open={!!viewer} onClose={() => setViewer(false)}>
+            <ReactionViewer
+              room={room}
+              initialKey={typeof viewer === 'string' ? viewer : undefined}
+              relations={relations}
+              requestClose={() => setViewer(false)}
+            />
+          </ViewerSheet>
+        )}
+        {reactions.length > 0 && !ViewerSheet && (
           <Overlay
             onContextMenu={(evt: any) => {
               evt.stopPropagation();

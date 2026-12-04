@@ -275,6 +275,7 @@ export function Conversations() {
   const handleNew = (action: NewConversationAction) => {
     if (action === 'message') openFromSheet(getDirectCreatePath());
     if (action === 'room') openFromSheet(getHomeCreatePath());
+    if (action === 'space') openFromSheet(getSpacesPath());
     // One sheet hands over to the other; both back entries unwind together later.
     if (action === 'join') setSheet('join');
   };

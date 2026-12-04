@@ -1,5 +1,6 @@
 /* eslint-disable react/destructuring-assignment */
 import React, {
+  ComponentType,
   Dispatch,
   MouseEventHandler,
   ReactNode,
@@ -286,6 +287,8 @@ export type RoomTimelinePhone = {
   };
   /** The phone room intro, in place of Cinny's card at the start of the room. */
   renderIntro: (room: Room) => ReactNode;
+  /** Holds the reaction viewer (a long-press on a reaction) in a bottom sheet. */
+  ReactionSheet: ComponentType<{ open: boolean; onClose: () => void; children: ReactNode }>;
 };
 
 type RoomTimelineProps = {
@@ -1349,6 +1352,7 @@ export function RoomTimeline({
                   mEventId={mEventId}
                   canSendReaction={canSendReaction}
                   onReactionToggle={handleReactionToggle}
+                  ViewerSheet={phone?.ReactionSheet}
                 />
               )
             }
@@ -1439,6 +1443,7 @@ export function RoomTimeline({
                   mEventId={mEventId}
                   canSendReaction={canSendReaction}
                   onReactionToggle={handleReactionToggle}
+                  ViewerSheet={phone?.ReactionSheet}
                 />
               )
             }
@@ -1545,6 +1550,7 @@ export function RoomTimeline({
                   mEventId={mEventId}
                   canSendReaction={canSendReaction}
                   onReactionToggle={handleReactionToggle}
+                  ViewerSheet={phone?.ReactionSheet}
                 />
               )
             }
