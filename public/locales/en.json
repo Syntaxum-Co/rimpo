@@ -310,6 +310,27 @@
       "send": "Send to {{provider}}",
       "completed": "{{agent}} completed a request"
     },
+    "agents": {
+      "ai": "AI",
+      "rooms_one": "{{count}} room",
+      "rooms_other": "{{count}} rooms",
+      "activity": "Recent activity",
+      "replied_in": "{{agent}} replied in {{room}}",
+      "unavailable": "Agent directory unavailable",
+      "unavailable_hint": "Showing the agents set up in this app, without descriptions or models.",
+      "empty": "No agents in this space yet.",
+      "manage": "Manage agents",
+      "manage_hint": "Add agents and choose their rooms",
+      "manage_unavailable": "Agent management isn’t available on this server.",
+      "agent": "Agent",
+      "not_found": "This agent isn’t available to you here.",
+      "ask": "Ask in a room",
+      "choose_room": "Choose a room",
+      "available_in": "Available in",
+      "details": "Details",
+      "provider": "Provider",
+      "model": "Model"
+    },
     "settings": {
       "title": "Settings"
     },

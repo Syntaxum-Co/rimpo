@@ -1,16 +1,13 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import classNames from 'classnames';
-import { Icon } from 'folds';
 import { useAtomValue } from 'jotai';
 import { useTranslation } from 'react-i18next';
 import { useMatch, useNavigate } from 'react-router-dom';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { Icons } from '../../../../icons';
-import { workspaceNavTheme } from '../../../../../colors.css';
 import { useMatrixClient } from '../../../../hooks/useMatrixClient';
 import { useMediaAuthentication } from '../../../../hooks/useMediaAuthentication';
 import { useClientConfig } from '../../../../hooks/useClientConfig';
-import { useUserProfile } from '../../../../hooks/useUserProfile';
 import { useSelectedSpace } from '../../../../hooks/router/useSelectedSpace';
 import {
   getRoomNotificationMode,
@@ -20,11 +17,9 @@ import {
 import { mDirectAtom } from '../../../../state/mDirectList';
 import { roomToUnreadAtom } from '../../../../state/room/roomToUnread';
 import { roomToParentsAtom } from '../../../../state/room/roomToParents';
-import { getCanonicalAliasOrRoomId, mxcUrlToHttp } from '../../../../utils/matrix';
+import { getCanonicalAliasOrRoomId } from '../../../../utils/matrix';
 import { getDirectRoomAvatarUrl, getOrphanParents, getRoomAvatarUrl } from '../../../../utils/room';
-import { nameInitials } from '../../../../utils/common';
 import { factoryRoomIdByActivity } from '../../../../utils/sort';
-import { UserAvatar } from '../../../../components/user-avatar';
 import { JoinAddress } from '../../../../components/join-address-prompt';
 import { VirtualTile } from '../../../../components/virtualizer';
 import {
@@ -35,13 +30,12 @@ import {
   getHomePath,
   getHomeRoomPath,
   getHomeSearchPath,
-  getSettingsPath,
   getSpaceRoomPath,
   getSpacesPath,
   withSearchParam,
 } from '../../../pathUtils';
 import { _RoomSearchParams, DIRECT_PATH } from '../../../paths';
-import { LargeHeader, useRipple } from '../chrome';
+import { LargeHeader } from '../chrome';
 import { usePhoneEntry } from '../state';
 import { useShellFab } from '../shellFab';
 import { entryKey, SpaceEntry } from '../data/spaces';
@@ -61,7 +55,8 @@ import { PreviewLabels } from '../data/preview';
 import { useSpaceEntries, useSpaceGraph } from '../hooks/useSpaceGraph';
 import { roomPreview, useRoomListRevision } from '../hooks/usePreview';
 import { ConversationRow } from './ConversationRow';
-import { PhoneAvatar, SpaceSwitcherSheet, useEntryName } from './SpaceSwitcherSheet';
+import { SpaceSwitcherSheet, useEntryName } from './SpaceSwitcherSheet';
+import { OwnAvatar, WorkspaceMark } from './TabHeaderMarks';
 import { NewConversationAction, NewConversationSheet } from './NewConversationSheet';
 import { RoomActionsSheet } from './RoomActionsSheet';
 import { JoinRoomSheet } from './JoinRoomSheet';
@@ -124,57 +119,6 @@ const useRouteEntry = (setEntry: (entry: SpaceEntry) => void) => {
     navigate(getHomePath(), { replace: true });
   }, [directRoot, spaceId, graph, roomToParents, setEntry, navigate]);
 };
-
-function OwnAvatar() {
-  const mx = useMatrixClient();
-  const navigate = useNavigate();
-  const { t } = useTranslation();
-  const authenticated = useMediaAuthentication();
-  const userId = mx.getSafeUserId();
-  const profile = useUserProfile(userId);
-  const { ref, onPointerDown } = useRipple<HTMLButtonElement>();
-  const src = profile.avatarUrl
-    ? mxcUrlToHttp(mx, profile.avatarUrl, authenticated, 96, 96, 'crop') ?? undefined
-    : undefined;
-  return (
-    <button
-      ref={ref}
-      type="button"
-      className={css.ownAvatarButton}
-      aria-label={t('Phone.conversations.profile')}
-      onPointerDown={onPointerDown}
-      onClick={() => navigate(getSettingsPath())}
-    >
-      <PhoneAvatar size={32} shape="circle">
-        <UserAvatar
-          userId={userId}
-          src={src}
-          renderFallback={() => nameInitials(profile.displayName ?? userId.slice(1))}
-        />
-      </PhoneAvatar>
-    </button>
-  );
-}
-
-/** The current entry's 36 dp petrol tile: the space picture or initial, else an icon. */
-function WorkspaceMark({ entry }: { entry: SpaceEntry }) {
-  const mx = useMatrixClient();
-  const authenticated = useMediaAuthentication();
-  const name = useEntryName(entry);
-  const room = entry.kind === 'space' ? mx.getRoom(entry.spaceId) : null;
-  const src = room ? getRoomAvatarUrl(mx, room, 96, authenticated) : undefined;
-  let mark: React.ReactNode = nameInitials(name).slice(0, 1);
-  if (src) mark = <img className={css.workspaceMarkImage} src={src} alt="" />;
-  else if (entry.kind !== 'space') {
-    mark = <Icon src={entry.kind === 'direct' ? Icons.User : Icons.Hash} size="200" />;
-  }
-  return (
-    // The workspace navigation's theme: mint on petrol in light and dark alike.
-    <span className={classNames(workspaceNavTheme, css.workspaceMark)} aria-hidden>
-      {mark}
-    </span>
-  );
-}
 
 type ConversationListProps = {
   items: ConversationItem[];

@@ -33,6 +33,8 @@ import {
   _SERVER_PATH,
   CREATE_PATH,
   AGENTS_PATH,
+  AGENTS_MANAGE_PATH,
+  AGENT_PATH,
   SETTINGS_PATH,
   VERIFY_DEVICE_PATH,
 } from './paths';
@@ -78,6 +80,8 @@ import { getFallbackSession } from '../state/sessions';
 import { CallStatusRenderer } from './CallStatusRenderer';
 import { CallEmbedProvider } from '../components/CallEmbedProvider';
 import { AgentsTab } from './client/phone/agents/AgentsTab';
+import { AgentDetail } from './client/phone/agents/AgentDetail';
+import { AgentManagerScreen } from './client/phone/agents/AgentManagerScreen';
 import { Conversations } from './client/phone/conversations/Conversations';
 import { SettingsScreen } from './client/phone/settings/SettingsScreen';
 import { ProtectDevice } from './client/phone/verify/ProtectDevice';
@@ -369,6 +373,8 @@ export const createRouter = (clientConfig: ClientConfig, screenSize: ScreenSize)
           <Route path={_INVITES_PATH} element={<Invites />} />
         </Route>
         {mobile && <Route path={AGENTS_PATH} element={<AgentsTab />} />}
+        {mobile && <Route path={AGENTS_MANAGE_PATH} element={<AgentManagerScreen />} />}
+        {mobile && <Route path={AGENT_PATH} element={<AgentDetail />} />}
         {mobile && <Route path={SETTINGS_PATH} element={<SettingsScreen />} />}
         {mobile && <Route path={VERIFY_DEVICE_PATH} element={<ProtectDevice />} />}
       </Route>

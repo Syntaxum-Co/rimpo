@@ -1,11 +1,18 @@
 import { useCallback, useMemo } from 'react';
-import { useAtom, useAtomValue } from 'jotai';
+import { atom, useAtom, useAtomValue } from 'jotai';
 import { atomWithStorage } from 'jotai/utils';
 import { useMatrixClient } from '../../../hooks/useMatrixClient';
 import { mDirectAtom } from '../../../state/mDirectList';
 import { allRoomsAtom } from '../../../state/room-list/roomList';
 import { entryKey, listEntries, resolveEntry, roomsInSpace, SpaceEntry } from './data/spaces';
 import { useSpaceGraph } from './hooks/useSpaceGraph';
+import type { PendingAsk } from './data/agents';
+
+/**
+ * Set by the Agents tab's "Ask in a room" just before it opens the room; the room screen opens
+ * the request sheet for that agent once and clears it. In memory only: a reload forgets it.
+ */
+export const pendingAskAtom = atom<PendingAsk | undefined>(undefined);
 
 /** The Conversations tab's space entry, stored as its `entryKey`. */
 export const phoneEntryAtom = atomWithStorage<string | undefined>(

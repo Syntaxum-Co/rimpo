@@ -310,6 +310,27 @@
       "send": "Enviar para {{provider}}",
       "completed": "{{agent}} concluiu um pedido"
     },
+    "agents": {
+      "ai": "IA",
+      "rooms_one": "{{count}} sala",
+      "rooms_other": "{{count}} salas",
+      "activity": "Atividade recente",
+      "replied_in": "{{agent}} respondeu em {{room}}",
+      "unavailable": "Diretório de agentes indisponível",
+      "unavailable_hint": "Mostrando os agentes configurados neste app, sem descrição nem modelo.",
+      "empty": "Ainda não há agentes neste espaço.",
+      "manage": "Gerenciar agentes",
+      "manage_hint": "Adicione agentes e escolha as salas deles",
+      "manage_unavailable": "O gerenciamento de agentes não está disponível neste servidor.",
+      "agent": "Agente",
+      "not_found": "Este agente não está disponível para você aqui.",
+      "ask": "Pedir em uma sala",
+      "choose_room": "Escolha uma sala",
+      "available_in": "Disponível em",
+      "details": "Detalhes",
+      "provider": "Provedor",
+      "model": "Modelo"
+    },
     "settings": {
       "title": "Configurações"
     },

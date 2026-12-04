@@ -1,0 +1,105 @@
+import { useEffect, useMemo, useState } from 'react';
+import { useAtomValue } from 'jotai';
+import { useMatrixClient } from '../../../../hooks/useMatrixClient';
+import { useClientConfig } from '../../../../hooks/useClientConfig';
+import { allRoomsAtom } from '../../../../state/room-list/roomList';
+import {
+  AGENT_DIRECTORY_CHANGED,
+  agentManagerAvailable,
+  fetchAgentDirectory,
+} from '../../../../features/agents/agentManagerApi';
+import { DirectoryResult, PhoneAgent, ResolvedDirectory, resolveDirectory } from '../data/agents';
+import { usePhoneEntry } from '../state';
+import { useSpaceEntries } from '../hooks/useSpaceGraph';
+
+/**
+ * The last Gateway answer, shared by the tab and the detail screens so moving between them
+ * does not ask again. `retried` records that the one retry on focus after a failure was used.
+ */
+type Cached = { key: string; result: DirectoryResult; at: number; retried: boolean };
+let cached: Cached | undefined;
+const FRESH_MS = 30_000;
+
+export type AgentDirectory = ResolvedDirectory & {
+  /** The Gateway was asked and has not answered yet. */
+  loading: boolean;
+  /** The same directory across every joined room, for an agent outside the current space. */
+  everywhere: PhoneAgent[];
+};
+
+/**
+ * The agents the user can call in the current space: the Gateway's user directory when one is
+ * configured, else the static `agents` config. If the Gateway fails, the static config stands
+ * in and `unavailable` is set; it is asked again once, on the next window focus, and never in
+ * a loop. A change from the Agent Manager asks again.
+ */
+export const useAgentDirectory = (): AgentDirectory => {
+  const mx = useMatrixClient();
+  const { agents: staticAgents, agentManager } = useClientConfig();
+  const [entry] = usePhoneEntry();
+  const { roomsFor } = useSpaceEntries();
+  const joined = useAtomValue(allRoomsAtom);
+  const gateway =
+    agentManager && agentManagerAvailable(mx, agentManager) ? agentManager : undefined;
+  const key = gateway ? `${mx.getSafeUserId()} ${mx.getHomeserverUrl()}` : undefined;
+  const [answer, setAnswer] = useState<{ key: string; result: DirectoryResult } | undefined>(() =>
+    key && cached?.key === key ? cached : undefined
+  );
+  const result = key && answer?.key === key ? answer.result : undefined;
+
+  useEffect(() => {
+    if (!gateway || !key) return undefined;
+    let request: AbortController | undefined;
+
+    const load = (retried: boolean) => {
+      request?.abort();
+      const current = new AbortController();
+      request = current;
+      fetchAgentDirectory(mx, gateway, { signal: current.signal })
+        .then(
+          (agents): DirectoryResult =>
+            Array.isArray(agents) ? { ok: true, agents } : { ok: false }
+        )
+        .catch((): DirectoryResult => ({ ok: false }))
+        .then((next) => {
+          if (current.signal.aborted) return;
+          cached = { key, result: next, at: Date.now(), retried };
+          setAnswer({ key, result: next });
+        });
+    };
+
+    const retryOnce = () => {
+      if (cached?.key !== key || cached.result.ok || cached.retried) return;
+      cached.retried = true;
+      load(true);
+    };
+    const reload = () => load(false);
+
+    const fresh = cached?.key === key && Date.now() - cached.at < FRESH_MS;
+    if (fresh && cached) setAnswer({ key, result: cached.result });
+    else load(false);
+    window.addEventListener('focus', retryOnce);
+    window.addEventListener(AGENT_DIRECTORY_CHANGED, reload);
+    return () => {
+      request?.abort();
+      window.removeEventListener('focus', retryOnce);
+      window.removeEventListener(AGENT_DIRECTORY_CHANGED, reload);
+    };
+  }, [mx, gateway, key]);
+
+  const loading = !!gateway && result === undefined;
+  const entryRooms = useMemo(() => new Set(roomsFor(entry)), [roomsFor, entry]);
+  const joinedRooms = useMemo(() => new Set(joined), [joined]);
+
+  return useMemo(() => {
+    if (loading) {
+      return { agents: [], everywhere: [], source: 'gateway', unavailable: false, loading };
+    }
+    const answered = gateway ? result : undefined;
+    return {
+      ...resolveDirectory(answered, staticAgents, entryRooms),
+      everywhere: resolveDirectory(answered, staticAgents, joinedRooms).agents,
+      loading,
+    };
+  }, [loading, gateway, result, staticAgents, entryRooms, joinedRooms]);
+};

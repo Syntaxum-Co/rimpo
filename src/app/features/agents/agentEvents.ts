@@ -11,20 +11,20 @@ export type RoomAgent = {
   provider?: ProviderId;
 };
 
+/** Whether a configured agent entry is well formed (config.json is not trusted to be). */
+export const isRoomAgent = (agent: RoomAgent | undefined): agent is RoomAgent =>
+  !!agent &&
+  typeof agent.matrixUserId === 'string' &&
+  /^@[^\s:]+:[^\s/]+$/.test(agent.matrixUserId) &&
+  typeof agent.name === 'string' &&
+  agent.name.trim().length > 0 &&
+  agent.name.length <= 80 &&
+  (agent.provider === undefined || isProviderId(agent.provider)) &&
+  Array.isArray(agent.roomIds);
+
 export const getRoomAgents = (agents: RoomAgent[] | undefined, roomId: string): RoomAgent[] =>
   Array.isArray(agents)
-    ? agents.filter(
-        (agent) =>
-          agent &&
-          typeof agent.matrixUserId === 'string' &&
-          /^@[^\s:]+:[^\s/]+$/.test(agent.matrixUserId) &&
-          typeof agent.name === 'string' &&
-          agent.name.trim().length > 0 &&
-          agent.name.length <= 80 &&
-          (agent.provider === undefined || isProviderId(agent.provider)) &&
-          Array.isArray(agent.roomIds) &&
-          agent.roomIds.includes(roomId)
-      )
+    ? agents.filter((agent) => isRoomAgent(agent) && agent.roomIds.includes(roomId))
     : [];
 
 export const buildAgentMessage = (

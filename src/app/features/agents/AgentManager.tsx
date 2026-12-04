@@ -269,9 +269,12 @@ function ExecutionHistory({ agentId, gateway }: { agentId: string; gateway: Agen
 export function AgentManager({
   gateway,
   requestClose,
+  hideHeader,
 }: {
   gateway: AgentManagerConfig;
   requestClose: () => void;
+  /** The host draws its own header with a way back (the phone's pushed screen). */
+  hideHeader?: boolean;
 }) {
   const mx = useMatrixClient();
   const [agents, setAgents] = useState<ManagedAgent[]>();
@@ -320,14 +323,16 @@ export function AgentManager({
 
   return (
     <Page>
-      <PageHeader outlined={false}>
-        <Box grow="Yes">
-          <Text size="H3">Agents</Text>
-        </Box>
-        <IconButton aria-label="Close agents" onClick={requestClose} variant="Surface">
-          <Icon src={Icons.Cross} />
-        </IconButton>
-      </PageHeader>
+      {!hideHeader && (
+        <PageHeader outlined={false}>
+          <Box grow="Yes">
+            <Text size="H3">Agents</Text>
+          </Box>
+          <IconButton aria-label="Close agents" onClick={requestClose} variant="Surface">
+            <Icon src={Icons.Cross} />
+          </IconButton>
+        </PageHeader>
+      )}
       <Box grow="Yes">
         <Scroll hideTrack>
           <PageContent>

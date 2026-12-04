@@ -1,5 +1,5 @@
-import React, { useCallback, useState } from 'react';
-import { useAtomValue } from 'jotai';
+import React, { useCallback, useEffect, useState } from 'react';
+import { useAtom, useAtomValue } from 'jotai';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Icons } from '../../../../icons';
@@ -23,6 +23,8 @@ import { _SearchPathSearchParams } from '../../../paths';
 import { afterLayersClose, BottomSheet, TopAppBar, TopAppBarAction } from '../chrome';
 import { ActionRow } from '../conversations/RoomActionsSheet';
 import { PhoneAvatar, TintedInitials } from '../conversations/SpaceSwitcherSheet';
+import { pendingAskAtom } from '../state';
+import { pendingAskFor } from '../data/agents';
 import { RoomNotificationsSheet } from './RoomNotificationsSheet';
 import { AskAgentSheet } from './AskAgentSheet';
 import * as css from './room.css';
@@ -69,6 +71,19 @@ export function PhoneRoomHeader({
   const agents = useCallableRoomAgents(room, useRoomAgentDirectory());
   const [sheet, setSheet] = useState<Sheet>();
   const closeSheet = useCallback(() => setSheet(undefined), []);
+  const [askAgent, setAskAgent] = useState<string>();
+  const [pendingAsk, setPendingAsk] = useAtom(pendingAskAtom);
+
+  // "Ask in a room" from the Agents tab: open the request sheet for that agent once the room
+  // offers it (the room's directory may still be loading), then forget the request.
+  const pendingAgent = pendingAskFor(pendingAsk, room.roomId, Date.now());
+  const pendingCallable = agents.some(({ matrixUserId }) => matrixUserId === pendingAgent);
+  useEffect(() => {
+    if (!pendingAgent || !pendingCallable) return;
+    setPendingAsk(undefined);
+    setAskAgent(pendingAgent);
+    setSheet('agents');
+  }, [pendingAgent, pendingCallable, setPendingAsk]);
 
   const avatarSrc = direct
     ? getDirectRoomAvatarUrl(mx, room, 96, authenticated)
@@ -161,7 +176,13 @@ export function PhoneRoomHeader({
         onClose={closeSheet}
       />
       {agents.length > 0 && (
-        <AskAgentSheet room={room} agents={agents} open={sheet === 'agents'} onClose={closeSheet} />
+        <AskAgentSheet
+          room={room}
+          agents={agents}
+          preferred={askAgent}
+          open={sheet === 'agents'}
+          onClose={closeSheet}
+        />
       )}
     </>
   );

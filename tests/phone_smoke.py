@@ -695,13 +695,18 @@ def release_room(alice, bob):
     return room_id
 
 
-def find_room_row(page, name="release"):
-    """From Chats, switches to "Other rooms" and returns the row of the room with this name."""
+def switch_to_other_rooms(page):
+    """Picks "Other rooms" in the tab root's space switcher (the release room lives there)."""
     bar = page.get_by_role("banner")
     bar.get_by_role("button", name=re.compile(r"switch space", re.I)).click(timeout=60000)
     spaces = page.get_by_role("dialog", name="Your spaces")
     spaces.get_by_role("button", name=re.compile("^Other rooms")).click()
     expect(spaces).to_have_count(0)
+
+
+def find_room_row(page, name="release"):
+    """From Chats, switches to "Other rooms" and returns the row of the room with this name."""
+    switch_to_other_rooms(page)
     row = page.get_by_role("button", name=re.compile("^" + re.escape(name) + r"(?![-\w])"))
     expect(row).to_be_visible(timeout=30000)
     return row
@@ -1475,9 +1480,174 @@ def visual_v2(browser):
           "verified.", flush=True)
 
 
+def open_agents_tab(page):
+    page.get_by_role("navigation", name="Primary").get_by_role(
+        "link", name=re.compile("^Agents")).click()
+    page.wait_for_url("**/agents/")
+    expect(page.get_by_role("banner").get_by_role("heading", name="Agents", exact=True)
+           ).to_be_visible()
+    switch_to_other_rooms(page)
+
+
+def shots_light_and_dark(page, name):
+    page.mouse.move(0, 0)
+    for scheme in ("light", "dark"):
+        page.emulate_media(color_scheme=scheme)
+        shot(page, f"{name}-{scheme}.png")
+    page.emulate_media(color_scheme="light")
+
+
+def agents_tab(browser):
+    (user, password), (other, other_password) = users
+    alice = api_login(user, password)
+    bob = api_login(other, other_password)
+    room_id = release_room(alice, bob)
+    room = quote(room_id, safe="")
+    # Bob stands in for the agent "Sentinel": one answer with its completed report is the
+    # recent activity.
+    answer_id = api(f"/rooms/{room}/send/m.room.message/{stamp}-agents-answer",
+                    bob["access_token"], {"msgtype": "m.notice", "body": "Release notes are ready."},
+                    method="PUT")["event_id"]
+    api(f"/rooms/{room}/send/com.rimpo.agent.report/{stamp}-agents-report", bob["access_token"], {
+        "version": 1, "status": "completed", "provider": "openrouter", "model": "test/model",
+        "execution_id": "c" * 64, "m.relates_to": {"rel_type": "m.reference", "event_id": answer_id},
+    }, method="PUT")
+    static = {"agents": [{"matrixUserId": bob["user_id"], "name": "Sentinel",
+                          "roomIds": [room_id], "provider": "openrouter"}]}
+    gateway_config = {**static, "agentManager": {"homeserverUrl": hs,
+                                                 "gatewayUrl": "https://gateway.invalid"}}
+    unavailable = "Agent directory unavailable"
+    sentinel_row = re.compile(r"^Sentinel AI\b")
+    activity_row = re.compile(r"^Sentinel replied in #release")
+
+    # 1. Static config only: the configured agent with its AI tag, no unavailable row, no FAB.
+    page = new_page(browser, PHONE, client_config=static)
+    login(page, user, password)
+    open_agents_tab(page)
+    row = page.get_by_role("button", name=sentinel_row)
+    expect(row).to_be_visible(timeout=30000)
+    expect(row.locator("[data-ai-tag]")).to_have_text("AI")
+    expect(row).to_contain_text("1 room")
+    expect(page.get_by_text(unavailable)).to_have_count(0)
+    expect(page.get_by_role("button", name="New conversation", exact=True)).to_have_count(0)
+    expect(page.get_by_role("heading", name="Recent activity", exact=True)).to_be_visible()
+    expect(page.get_by_role("button", name=activity_row).first).to_contain_text("OpenRouter")
+    expect(page.get_by_role("button", name="Manage agents")).to_have_count(0)
+
+    # The detail: rooms, provider, and "Ask in a room" opens the room with the request sheet.
+    row.click()
+    page.wait_for_url(re.compile(r"/agents/[^/]+/$"))
+    detail_url = page.url
+    bar = page.get_by_role("banner")
+    expect(bar.get_by_role("heading", name="Sentinel", exact=True)).to_be_visible()
+    expect(page.get_by_role("navigation", name="Primary")).to_have_count(0)
+    expect(page.get_by_text("OpenRouter", exact=True)).to_be_visible()
+    expect(page.get_by_role("button", name=re.compile(r"^#release(?![-\w])"))).to_be_visible()
+    page.get_by_role("button", name="Ask in a room", exact=True).click()
+    ask = page.get_by_role("dialog", name="Ask an agent")
+    expect(ask).to_be_visible(timeout=30000)
+    expect(ask).to_contain_text("Sentinel")
+    expect(page.get_by_role("banner").get_by_role("heading", name="release", exact=True)
+           ).to_be_visible()
+    room_url = page.url
+    page.go_back()
+    expect(ask).to_have_count(0)
+    assert page.url == room_url, page.url
+    page.go_back()
+    page.wait_for_url(detail_url)
+    page.get_by_role("banner").get_by_role("button", name="Back", exact=True).click()
+    page.wait_for_url("**/agents/")
+
+    # Recent activity opens the answer in its room.
+    page.get_by_role("button", name=activity_row).first.click()
+    page.wait_for_url(re.compile(re.escape(quote(answer_id, safe=""))))
+    expect(page.locator(f'[data-message-id="{answer_id}"]')).to_be_visible(timeout=30000)
+    page.go_back()
+    page.wait_for_url("**/agents/")
+    page.context.close()
+
+    # 2. A Gateway is configured but unreachable: the static agents with an inline note, one
+    # request, one retry on focus, and no loop.
+    page = new_page(browser, PHONE, client_config=gateway_config)
+    calls = []
+
+    def down(route):
+        if route.request.url.endswith("/directory/agents"):
+            calls.append(route.request.url)
+        route.fulfill(status=503, body="")
+
+    page.context.route("**/rimpo-gateway/**", down)
+    login(page, user, password)
+    open_agents_tab(page)
+    expect(page.get_by_text(unavailable, exact=True)).to_be_visible(timeout=30000)
+    expect(page.get_by_role("button", name=sentinel_row)).to_be_visible()
+    expect(page.get_by_role("button", name="Manage agents")).to_have_count(0)
+    page.wait_for_timeout(1500)
+    first = len(calls)
+    assert first >= 1, calls
+    for _ in range(3):
+        page.evaluate("window.dispatchEvent(new Event('focus'))")
+        page.wait_for_timeout(500)
+    page.wait_for_timeout(1500)
+    assert len(calls) == first + 1, (first, calls)
+    expect(page.get_by_text(unavailable, exact=True)).to_be_visible()
+    shots_light_and_dark(page, "task-12-unavailable")
+    page.context.close()
+
+    # 3. The Gateway answers: descriptions and models, and admins get "Manage agents".
+    def gateway(route):
+        path = route.request.url.split("/rimpo-gateway/v1/workspace", 1)[-1].split("?")[0]
+        if path == "/directory/agents":
+            route.fulfill(json=[{
+                "id": "sentinel", "name": "Sentinel", "matrixUserId": bob["user_id"],
+                "description": "Writes release notes and triages incidents",
+                "provider": "openrouter", "model": "test/model", "roomIds": [room_id],
+            }])
+        elif path == "/agents":
+            route.fulfill(json=[])
+        elif path.startswith("/rooms/") and path.endswith("/agents"):
+            route.fulfill(json=[{"matrixUserId": bob["user_id"], "name": "Sentinel",
+                                 "provider": "openrouter"}])
+        else:
+            route.fulfill(status=404, body="")
+
+    page = new_page(browser, PHONE, client_config=gateway_config)
+    page.context.route("**/rimpo-gateway/**", gateway)
+    login(page, user, password)
+    open_agents_tab(page)
+    row = page.get_by_role("button", name=sentinel_row)
+    expect(row).to_contain_text("Writes release notes", timeout=30000)
+    expect(page.get_by_text(unavailable)).to_have_count(0)
+    manage = page.get_by_role("button", name="Manage agents")
+    expect(manage).to_be_visible(timeout=30000)
+    shots_light_and_dark(page, "task-12-agents")
+
+    row.click()
+    page.wait_for_url("**/agents/sentinel/")
+    expect(page.get_by_text("test/model", exact=True)).to_be_visible()
+    expect(page.get_by_text("Writes release notes and triages incidents")).to_be_visible()
+    shots_light_and_dark(page, "task-12-detail")
+    page.go_back()
+    page.wait_for_url("**/agents/")
+
+    manage.click()
+    page.wait_for_url("**/agents/manage/")
+    bar = page.get_by_role("banner")
+    expect(bar.get_by_role("heading", name="Manage agents", exact=True)).to_be_visible()
+    expect(page.get_by_role("button", name="Close agents")).to_have_count(0)
+    expect(page.get_by_text("Name", exact=True)).to_be_visible(timeout=30000)
+    expect(page.get_by_role("navigation", name="Primary")).to_have_count(0)
+    shots_light_and_dark(page, "task-12-manage")
+    bar.get_by_role("button", name="Back", exact=True).click()
+    page.wait_for_url("**/agents/")
+    page.context.close()
+    print("Agents tab: static fallback, unavailable Gateway with one retry, directory, detail, "
+          "Ask in a room, recent activity and Manage agents verified.", flush=True)
+
+
 SCENARIOS = [
     shell_tabs, conversations_and_switcher, sign_in_screen, verify_prompt, room_flow,
-    thread_flow, visual_v2,
+    thread_flow, visual_v2, agents_tab,
 ]
 
 with sync_playwright() as p:

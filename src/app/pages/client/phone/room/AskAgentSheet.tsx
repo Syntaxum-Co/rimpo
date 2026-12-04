@@ -14,12 +14,14 @@ import * as css from './room.css';
 type AskAgentSheetProps = {
   room: Room;
   agents: RoomAgent[];
+  /** The agent to select when the sheet opens (the Agents tab's "Ask in a room"). */
+  preferred?: string;
   open: boolean;
   onClose: () => void;
 };
 
 /** Phone face of Cinny's agent request: pick an agent, write the request, post it in the room. */
-export function AskAgentSheet({ room, agents, open, onClose }: AskAgentSheetProps) {
+export function AskAgentSheet({ room, agents, preferred, open, onClose }: AskAgentSheetProps) {
   const { t } = useTranslation();
   const [selected, setSelected] = useState(agents[0]?.matrixUserId);
   const fieldId = useId();
@@ -45,7 +47,8 @@ export function AskAgentSheet({ room, agents, open, onClose }: AskAgentSheetProp
     if (!open) return;
     setError(false);
     setSending(false);
-  }, [open]);
+    if (preferred) setSelected(preferred);
+  }, [open, preferred]);
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();

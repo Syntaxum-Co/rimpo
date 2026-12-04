@@ -87,8 +87,10 @@ export type AgentDirectoryEntry = {
 
 export const fetchAgentDirectory = (
   mx: MatrixClient,
-  config: AgentManagerConfig
-): Promise<AgentDirectoryEntry[]> => requestWorkspaceGateway(mx, config, '/directory/agents');
+  config: AgentManagerConfig,
+  options?: RequestInit
+): Promise<AgentDirectoryEntry[]> =>
+  requestWorkspaceGateway(mx, config, '/directory/agents', options);
 
 export const AGENT_DIRECTORY_CHANGED = 'rimpo:agent-directory-changed';
 
