@@ -275,7 +275,7 @@ The spec's `GET /v1/workspace/agents` collides with the existing workspace-admin
 **Files:**
 
 - Create: `src/app/pages/client/phone/agents/AgentsTab.tsx`, `AgentDetail.tsx`, `useAgentDirectory.ts`, `useRecentAgentActivity.ts`, `agents.css.ts`
-- Modify: `src/app/pages/Router.tsx` (`/agents/`, `/agents/:agentId/`), Agent Manager page reachable full-screen on phone (`/agents/manage/`) using the existing `AgentManager` component
+- Modify: `src/app/pages/Router.tsx` (`/agents/`, `/agents/:agentId/`), Agent Manager page reachable full-screen on phone (`/agents-manage/`) using the existing `AgentManager` component
 
 **Interfaces:**
 
@@ -305,7 +305,7 @@ The spec's `GET /v1/workspace/agents` collides with the existing workspace-admin
 - Create: `src/app/pages/client/phone/settings/PhoneSettings.tsx`, `SettingsList.tsx`, `DevicesSecurity.tsx`, `settings.css.ts`
 - Modify: `src/app/pages/paths.ts` (`SETTINGS_PATH = '/settings/'`, sub-routes `/settings/:section/`), `src/app/features/settings/Settings.tsx` (export section bodies so phone screens can render them without the desktop modal)
 
-**Interfaces:** Header (avatar, display name, muted Matrix ID); rows with leading Lucide icon, title, summary, chevron: Account (`User`), Notifications (`Bell`), Appearance (`Palette`: System / Light / Dark), Devices & security (`ShieldCheck`), Agents (admins, `Sparkles` → `/agents/manage/`), About (`Info`, version + licenses), Sign out (`LogOut`, destructive, confirm sheet). Each section is a pushed screen with `TopAppBar onBack`. `DevicesSecurity` per spec §8: one row for this device ("Verified" with check, or "Not verified" + "Verify" → `/verify/`), other sessions list, recovery/backup rows; warnings colored text/icon only, no filled red blocks.
+**Interfaces:** Header (avatar, display name, muted Matrix ID); rows with leading Lucide icon, title, summary, chevron: Account (`User`), Notifications (`Bell`), Appearance (`Palette`: System / Light / Dark), Devices & security (`ShieldCheck`), Agents (admins, `Sparkles` → `/agents-manage/`), About (`Info`, version + licenses), Sign out (`LogOut`, destructive, confirm sheet). Each section is a pushed screen with `TopAppBar onBack`. `DevicesSecurity` per spec §8: one row for this device ("Verified" with check, or "Not verified" + "Verify" → `/verify/`), other sessions list, recovery/backup rows; warnings colored text/icon only, no filled red blocks.
 
 - [ ] **Step 1: Scenario** `settings_flow`: avatar → `/settings/` shows the seven rows (Agents hidden for non-admin); Devices & security shows "Not verified" and a "Verify" button for the skipped session; no element with the old "Verify Manually" red tile; back twice returns to `/home/`.
 - [ ] **Step 2–4:** fail → implement → pass. **Step 5: Commit** `feat: phone settings and device security`.
