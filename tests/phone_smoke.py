@@ -353,21 +353,28 @@ def offer_registration(page):
 def record_step_slides(page):
     """Records incoming horizontal slides in the sign-in sheet."""
     page.evaluate("""() => {
+      const sheet = document.querySelector('[data-testid=phone-auth-sheet]');
       window.__stepSlides = 0;
-      document.addEventListener('animationstart', (event) => {
-        if (!event.target.closest('[data-testid=phone-auth-sheet]')) return;
-        const animation = event.target.getAnimations().find(
-          (item) => item.animationName === event.animationName);
-        if (!animation) return;
-
-        // The production CSS can use translate() in place of translateX().
-        const frames = animation.effect.getKeyframes();
-        const from = new DOMMatrixReadOnly(frames[0].transform);
-        const to = new DOMMatrixReadOnly(frames.at(-1).transform);
-        if (from.m41 > 0 && to.m41 === 0 && from.m42 === 0 && to.m42 === 0) {
-          window.__stepSlides += 1;
+      // Read the animation when its class is attached, even if a busy frame misses its start.
+      const observer = new MutationObserver((mutations) => {
+        for (const mutation of mutations) {
+          const elements = mutation.type === 'attributes' ? [mutation.target] : mutation.addedNodes;
+          for (const element of elements) {
+            if (!(element instanceof HTMLElement)) continue;
+            for (const animation of element.getAnimations()) {
+              if (!(animation instanceof CSSAnimation)) continue;
+              // The production CSS can use translate() in place of translateX().
+              const frames = animation.effect.getKeyframes();
+              const from = new DOMMatrixReadOnly(frames[0].transform);
+              const to = new DOMMatrixReadOnly(frames.at(-1).transform);
+              if (from.m41 > 0 && to.m41 === 0 && from.m42 === 0 && to.m42 === 0) {
+                window.__stepSlides += 1;
+              }
+            }
+          }
         }
-      }, true);
+      });
+      observer.observe(sheet, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] });
     }""")
 
 
@@ -2233,7 +2240,7 @@ def settings_flow(browser):
     page.wait_for_url("**/settings/devices/")
     expect(page.get_by_text("Not verified", exact=True)).to_be_visible(timeout=30000)
     verify = page.get_by_role("button", name="Verify", exact=True)
-    expect(verify).to_be_visible()
+    verify.click(trial=True)  # wait for the screen to finish sliding before measuring
     assert verify.bounding_box()["height"] >= 40, verify.bounding_box()
     # The 40 dp pill answers taps across a 48 dp band: probe 23.5 px above and below its center.
     hits = verify.evaluate("""(button) => {
