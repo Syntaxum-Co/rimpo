@@ -9,12 +9,17 @@ from urllib.parse import urlsplit
 
 import httpx
 from fastapi import APIRouter, Depends, FastAPI, Header, HTTPException, Request
+from pydantic import Field
 from pymongo import AsyncMongoClient
 from pymongo.errors import DuplicateKeyError
 from redis.asyncio import Redis
 
+from .autonomous_tools import AutonomousToolEngine, AutonomousTools
+from .autonomous_tools.engine import Conflict, ToolUnavailable
+from .autonomous_tools.loop import ToolId
+from .autonomous_tools.registry import Publication, Record
 from .integrations import Matrix, configured_providers, read_secret
-from .models import Agent, AgentId, RoomAgentSummary, RoomId
+from .models import Agent, AgentId, MatrixId, RoomAgentSummary, RoomId
 from .storage import Store
 from .worker import Worker
 
@@ -52,7 +57,7 @@ async def lifespan(app: FastAPI):
         if item.strip()
     }
     async with (
-        AsyncMongoClient(
+        AsyncMongoClient[dict](
             os.environ["MONGODB_URI"], tz_aware=True, serverSelectionTimeoutMS=5000
         ) as mongo,
         Redis.from_url(os.environ["REDIS_URL"], socket_timeout=5) as redis,
@@ -61,7 +66,7 @@ async def lifespan(app: FastAPI):
     ):
         store = Store(mongo.get_default_database())
         await store.initialize()
-        await redis.ping()
+        await redis.execute_command("PING")
         worker = Worker(
             store,
             redis,
@@ -70,6 +75,7 @@ async def lifespan(app: FastAPI):
             secret_dir,
             configured_providers(provider_http),
             redis_prefix=os.environ.get("RIMPO_REDIS_PREFIX", "rimpo"),
+            tool_workspace=os.environ.get("RIMPO_TOOL_WORKSPACE", "default"),
         )
         app.state.store = store
         app.state.worker = worker
@@ -239,6 +245,109 @@ async def room_agents(
         for agent in candidates
         if agent.matrix_user_id in members
     ]
+
+
+def tool_admin(request: Request) -> tuple[AutonomousToolEngine, str]:
+    worker = request.app.state.worker
+    return AutonomousToolEngine(
+        request.app.state.store.tool_registry
+    ), worker.tool_workspace
+
+
+@agents.get("/tools/{tool_id}")
+async def review_tool(tool_id: ToolId, request: Request):
+    engine, workspace = tool_admin(request)
+    tool = await engine.registry.get(tool_id)
+    if tool is None or tool.owner.workspace != workspace:
+        raise HTTPException(404, "tool unavailable")
+    response = tool.model_dump(mode="json")
+    response["metrics"] = {
+        version.number: await engine.registry.metrics(tool.id, version.number)
+        for version in tool.versions
+    }
+    return response
+
+
+class ApproveTool(Publication):
+    allowed_users: frozenset[MatrixId] = Field(
+        default_factory=frozenset, max_length=100
+    )
+
+
+@agents.post("/tools/{tool_id}/approve")
+async def approve_tool(tool_id: ToolId, approval: ApproveTool, request: Request):
+    engine, workspace = tool_admin(request)
+    tool = await engine.registry.get(tool_id)
+    if tool is None or tool.owner.workspace != workspace:
+        raise HTTPException(404, "publication request unavailable")
+    store = request.app.state.store
+    author = next(
+        (
+            agent
+            for agent in await store.list_agents()
+            if agent.matrix_user_id == tool.owner.agent
+        ),
+        None,
+    )
+    options = author.autonomous_tools if author and author.enabled else False
+    policy = author.rooms.get(tool.owner.team) if author and tool.owner.team else None
+    if (
+        not isinstance(options, AutonomousTools)
+        or not options.enabled
+        or options.sharing == "private"
+        or (approval.scope == "workspace" and options.sharing != "workspace_approved")
+        or policy is None
+        or tool.owner.user not in policy.allowed_senders
+    ):
+        raise HTTPException(403, "tool sharing denied by agent policy")
+    try:
+        published = await engine.approve(
+            workspace,
+            tool_id,
+            approval.version,
+            approval.scope,
+            allowed_users=approval.allowed_users,
+        )
+    except ToolUnavailable:
+        raise HTTPException(404, "publication request unavailable") from None
+    except Conflict:
+        raise HTTPException(409, "tool changed during review") from None
+    audit_log.info(
+        "Tool publication approved by %r for %s version %d (%s)",
+        getattr(request.state, "workspace_admin", "operator"),
+        tool_id,
+        approval.version,
+        approval.scope,
+    )
+    return published.published
+
+
+class RollbackRequest(Record):
+    version: int
+
+
+@agents.post("/tools/{tool_id}/rollback")
+async def rollback_tool(tool_id: ToolId, rollback: RollbackRequest, request: Request):
+    engine, workspace = tool_admin(request)
+    tool = await engine.registry.get(tool_id)
+    if tool is None or tool.owner.workspace != workspace:
+        raise HTTPException(404, "tool unavailable")
+    try:
+        tool.version(rollback.version)
+    except ValueError:
+        raise HTTPException(404, "version unavailable") from None
+    try:
+        # Revoke shared access while rolling back. A new request needs fresh approval.
+        await engine.change(tool, active=rollback.version, pending=None, published=None)
+    except Conflict:
+        raise HTTPException(409, "tool changed during rollback") from None
+    audit_log.info(
+        "Tool rollback by %r for %s to version %d",
+        getattr(request.state, "workspace_admin", "operator"),
+        tool_id,
+        rollback.version,
+    )
+    return {"id": tool_id, "version": rollback.version}
 
 
 app.include_router(agents, prefix="/v1", dependencies=[Depends(require_admin)])

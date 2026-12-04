@@ -3,6 +3,8 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
+from .autonomous_tools.config import AutonomousTools
+
 MAX_QUEUE_AGE = timedelta(minutes=10)
 ProviderId = Literal["openrouter", "openai", "anthropic", "qwen", "deepseek"]
 PROVIDER_NAMES: dict[ProviderId, str] = {
@@ -57,6 +59,9 @@ class Agent(BaseModel):
     max_tokens: int = Field(default=512, ge=16, le=4096)
     daily_request_limit: int = Field(default=20, ge=1, le=1000)
     enabled: bool = False
+    autonomous_tools: AutonomousTools | Literal[False] = Field(
+        default_factory=AutonomousTools
+    )
     rooms: dict[RoomId, RoomPolicy] = Field(default_factory=dict, max_length=50)
 
 
