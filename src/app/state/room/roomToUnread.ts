@@ -233,7 +233,13 @@ export const useBindRoomToUnreadAtom = (mx: MatrixClient, unreadAtom: typeof roo
           (receiptType) => content[eventId][receiptType][myUserId]
         )
       );
-      if (isMyReceipt) {
+      if (!isMyReceipt) return;
+
+      // A receipt can be for an earlier event or a single thread. Keep the remaining counts.
+      const unreadInfo = getUnreadInfo(room);
+      if (unreadInfo.total > 0 && getNotificationType(mx, room.roomId) !== NotificationType.Mute) {
+        setUnreadAtom({ type: 'PUT', unreadInfo });
+      } else {
         setUnreadAtom({ type: 'DELETE', roomId: room.roomId });
       }
     };

@@ -23,6 +23,7 @@ config["listeners"] = [
 unlimited = {"per_second": 1000, "burst_count": 1000}
 config["rc_message"] = unlimited
 config["rc_registration"] = unlimited
+config["rc_room_creation"] = unlimited
 config["rc_login"] = {
     "address": unlimited,
     "account": unlimited,

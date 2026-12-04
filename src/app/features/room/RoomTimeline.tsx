@@ -751,7 +751,11 @@ export function RoomTimeline({
           setTimeline((ct) => ({
             ...ct,
             range: {
-              start: ct.range.start + 1,
+              // Keep short timelines intact so back pagination cannot interrupt the live scroll.
+              start:
+                ct.range.end - ct.range.start >= PAGINATION_LIMIT
+                  ? ct.range.start + 1
+                  : ct.range.start,
               end: ct.range.end + 1,
             },
           }));

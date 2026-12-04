@@ -128,8 +128,12 @@ export function PasswordLoginForm({ defaultUsername, defaultEmail }: PasswordLog
 
   useLoginComplete(loginState.status === AsyncStatus.Success ? loginState.data : undefined);
 
+  // The form renders the error from loginState.
+  const submitLogin = (...args: Parameters<typeof login>) =>
+    startLogin(...args).catch(() => undefined);
+
   const handleUsernameLogin = (username: string, password: string) => {
-    startLogin(baseUrl, {
+    submitLogin(baseUrl, {
       type: 'm.login.password',
       identifier: {
         type: 'm.id.user',
@@ -147,7 +151,7 @@ export function PasswordLoginForm({ defaultUsername, defaultEmail }: PasswordLog
 
     const getBaseUrl = factoryGetBaseUrl(clientConfig, mxIdServer);
 
-    startLogin(getBaseUrl, {
+    submitLogin(getBaseUrl, {
       type: 'm.login.password',
       identifier: {
         type: 'm.id.user',
@@ -158,7 +162,7 @@ export function PasswordLoginForm({ defaultUsername, defaultEmail }: PasswordLog
     });
   };
   const handleEmailLogin = (email: string, password: string) => {
-    startLogin(baseUrl, {
+    submitLogin(baseUrl, {
       type: 'm.login.password',
       identifier: {
         type: 'm.id.thirdparty',

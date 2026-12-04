@@ -351,28 +351,36 @@ def offer_registration(page):
 
 
 def record_step_slides(page):
-    """Keeps the transforms of every animation that starts in the sign-in sheet."""
+    """Records incoming horizontal slides in the sign-in sheet."""
     page.evaluate("""() => {
-      window.__stepSlides = [];
+      window.__stepSlides = 0;
       document.addEventListener('animationstart', (event) => {
         if (!event.target.closest('[data-testid=phone-auth-sheet]')) return;
-        event.target.getAnimations().forEach((animation) => {
-          window.__stepSlides.push(animation.effect.getKeyframes().map((k) => k.transform || ''));
-        });
+        const animation = event.target.getAnimations().find(
+          (item) => item.animationName === event.animationName);
+        if (!animation) return;
+
+        // The production CSS can use translate() in place of translateX().
+        const frames = animation.effect.getKeyframes();
+        const from = new DOMMatrixReadOnly(frames[0].transform);
+        const to = new DOMMatrixReadOnly(frames.at(-1).transform);
+        if (from.m41 > 0 && to.m41 === 0 && from.m42 === 0 && to.m42 === 0) {
+          window.__stepSlides += 1;
+        }
       }, true);
     }""")
 
 
 def expect_step_slide(page):
-    # The production CSS minifier writes translateX(-32px) as translate(-32px).
-    page.wait_for_function("""window.__stepSlides.some((t) => t.some((v) =>
-        v.includes('translateX') || /translate\\(\\s*-?[1-9]/.test(v)))""")
-    page.evaluate("window.__stepSlides = []")
+    page.wait_for_function("window.__stepSlides > 0")
+    page.evaluate("window.__stepSlides = 0")
 
 
 def sign_in_screen(browser):
     custom = {"homeserverList": [], "allowCustomHomeservers": True, "allowRegistration": True}
     page = new_page(browser, PHONE, custom)
+    page_errors = []
+    page.on("pageerror", lambda error: page_errors.append(error))
     offer_registration(page)
     page.goto(web + "/login/")
     expect(page.locator("body")).to_have_class(re.compile(r"\bphone-ui\b"), timeout=30000)
@@ -484,6 +492,7 @@ def sign_in_screen(browser):
         return text.left >= innerWidth || text.bottom <= sheet.top; }""")
     expect(page.get_by_role("heading", name="Your team's workspace")).to_be_in_viewport()
     shot(page, "task-18-register.png")
+    assert not page_errors, page_errors
     page.context.close()
 
     # The dark app theme gets the same dark screen.
@@ -898,6 +907,7 @@ def room_flow(browser):
     print(f"Server echo reached the pressed row {echoed_in:.2f}s into the press.", flush=True)
     page.go_back()
     expect(sheet).to_have_count(0)
+    assert page.url == room_url, page.url
 
     # Long-press opens the actions sheet; back closes it and stays in the room.
     press_hello()
