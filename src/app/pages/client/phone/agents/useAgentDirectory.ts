@@ -20,6 +20,14 @@ type Cached = { key: string; result: DirectoryResult; at: number; retried: boole
 let cached: Cached | undefined;
 const FRESH_MS = 30_000;
 
+// A change made in the Agent Manager (whose screens replace the tab) makes the cache stale
+// even when no directory hook is mounted to hear it.
+if (typeof window !== 'undefined') {
+  window.addEventListener(AGENT_DIRECTORY_CHANGED, () => {
+    cached = undefined;
+  });
+}
+
 export type AgentDirectory = ResolvedDirectory & {
   /** The Gateway was asked and has not answered yet. */
   loading: boolean;

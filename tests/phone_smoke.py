@@ -695,6 +695,22 @@ def release_room(alice, bob):
     return room_id
 
 
+def triage_room(alice, bob):
+    """A second room Alice and Bob share ("triage"), for agents that live in several rooms."""
+    alias = "#phone-smoke-triage:" + alice["user_id"].split(":", 1)[1]
+    try:
+        room_id = api("/directory/room/" + quote(alias, safe=""))["room_id"]
+    except urllib.error.HTTPError as error:
+        if error.code != 404:
+            raise
+        room_id = api("/createRoom", alice["access_token"], {
+            "name": "triage", "preset": "private_chat", "invite": [bob["user_id"]],
+            "room_alias_name": "phone-smoke-triage",
+        })["room_id"]
+    api("/join/" + quote(room_id, safe=""), bob["access_token"], {})
+    return room_id
+
+
 def switch_to_other_rooms(page):
     """Picks "Other rooms" in the tab root's space switcher (the release room lives there)."""
     bar = page.get_by_role("banner")
@@ -1502,6 +1518,7 @@ def agents_tab(browser):
     alice = api_login(user, password)
     bob = api_login(other, other_password)
     room_id = release_room(alice, bob)
+    triage_id = triage_room(alice, bob)
     room = quote(room_id, safe="")
     # Bob stands in for the agent "Sentinel": one answer with its completed report is the
     # recent activity.
@@ -1601,7 +1618,8 @@ def agents_tab(browser):
             route.fulfill(json=[{
                 "id": "sentinel", "name": "Sentinel", "matrixUserId": bob["user_id"],
                 "description": "Writes release notes and triages incidents",
-                "provider": "openrouter", "model": "test/model", "roomIds": [room_id],
+                "provider": "openrouter", "model": "test/model",
+                "roomIds": [room_id, triage_id],
             }])
         elif path == "/agents":
             route.fulfill(json=[])
@@ -1617,6 +1635,10 @@ def agents_tab(browser):
     open_agents_tab(page)
     row = page.get_by_role("button", name=sentinel_row)
     expect(row).to_contain_text("Writes release notes", timeout=30000)
+    # The room count is never cut off, however long the description.
+    count = row.get_by_text("2 rooms", exact=True)
+    expect(count).to_be_visible()
+    assert count.evaluate("(e) => e.scrollWidth <= e.clientWidth"), "room count truncated"
     expect(page.get_by_text(unavailable)).to_have_count(0)
     manage = page.get_by_role("button", name="Manage agents")
     expect(manage).to_be_visible(timeout=30000)
@@ -1627,6 +1649,24 @@ def agents_tab(browser):
     expect(page.get_by_text("test/model", exact=True)).to_be_visible()
     expect(page.get_by_text("Writes release notes and triages incidents")).to_be_visible()
     shots_light_and_dark(page, "task-12-detail")
+
+    # Two rooms: "Ask in a room" asks which one first, and the room replaces the sheet's entry.
+    detail_url = page.url
+    page.get_by_role("button", name="Ask in a room", exact=True).click()
+    choose = page.get_by_role("dialog", name="Choose a room")
+    expect(choose).to_be_visible()
+    expect(choose.get_by_role("button", name=re.compile(r"^#release(?![-\w])"))).to_be_visible()
+    shots_light_and_dark(page, "task-12-choose-room")
+    choose.get_by_role("button", name=re.compile(r"^#triage(?![-\w])")).click()
+    ask = page.get_by_role("dialog", name="Ask an agent")
+    expect(ask).to_be_visible(timeout=30000)
+    expect(page.get_by_role("banner").get_by_role("heading", name="triage", exact=True)
+           ).to_be_visible()
+    page.go_back()
+    expect(ask).to_have_count(0)
+    page.go_back()
+    page.wait_for_url(detail_url)
+    expect(choose).to_have_count(0)
     page.go_back()
     page.wait_for_url("**/agents/")
 
@@ -1642,7 +1682,8 @@ def agents_tab(browser):
     page.wait_for_url("**/agents/")
     page.context.close()
     print("Agents tab: static fallback, unavailable Gateway with one retry, directory, detail, "
-          "Ask in a room, recent activity and Manage agents verified.", flush=True)
+          "Ask in a room (one room and a choice of two), recent activity and Manage agents "
+          "verified.", flush=True)
 
 
 SCENARIOS = [

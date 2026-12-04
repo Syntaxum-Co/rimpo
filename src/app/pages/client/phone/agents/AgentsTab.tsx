@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { Icon } from 'folds';
 import { useAtomValue } from 'jotai';
 import { useNavigate } from 'react-router-dom';
@@ -36,8 +36,11 @@ import { useAgentDirectory } from './useAgentDirectory';
 import { useRecentAgentActivity } from './useRecentAgentActivity';
 import * as css from './agents.css';
 
+/** What `AgentAvatar` needs: the directory's agents and the manager's both fit. */
+export type AvatarAgent = Pick<PhoneAgent, 'name' | 'matrixUserId' | 'roomIdsHere'>;
+
 /** An agent's picture from a room it shares with you, else its mint initial on petrol. */
-export function AgentAvatar({ agent, size }: { agent: PhoneAgent; size: 48 | 64 }) {
+export function AgentAvatar({ agent, size }: { agent: AvatarAgent; size: 48 | 64 }) {
   const mx = useMatrixClient();
   const authenticated = useMediaAuthentication();
   const mxc = agent.roomIdsHere
@@ -103,6 +106,17 @@ export const useRoomLabel = (): ((roomId: string) => string) => {
   );
 };
 
+/** "text · N rooms": the text gives way, the count always shows whole. */
+export function SubtitleWithCount({ text, count }: { text?: string; count: string }) {
+  return (
+    <span className={css.subtitleLine}>
+      {text && <span className={css.subtitleClip}>{text}</span>}
+      {text && <span className={css.subtitleKeep}>&nbsp;·&nbsp;</span>}
+      <span className={css.subtitleKeep}>{count}</span>
+    </span>
+  );
+}
+
 function AgentRow({ agent, onOpen }: { agent: PhoneAgent; onOpen: (agent: PhoneAgent) => void }) {
   const { t } = useTranslation();
   const rooms = t('Phone.agents.rooms', { count: agent.roomIdsHere.length });
@@ -115,23 +129,32 @@ function AgentRow({ agent, onOpen }: { agent: PhoneAgent; onOpen: (agent: PhoneA
           <AiTag />
         </span>
       }
-      subtitle={
-        <span className={css.subtitle}>
-          {agent.description ? `${agent.description} · ${rooms}` : rooms}
-        </span>
-      }
+      subtitle={<SubtitleWithCount text={agent.description} count={rooms} />}
       onClick={() => onOpen(agent)}
     />
   );
 }
 
+const MINUTE_MS = 60 * 1000;
+
+/** The current time, moving on every minute, so "2 min ago" keeps up while the tab is open. */
+const useMinuteNow = (): number => {
+  const [now, setNow] = useState(Date.now);
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), MINUTE_MS);
+    return () => window.clearInterval(timer);
+  }, []);
+  return now;
+};
+
 type ActivityRowProps = {
   activity: AgentActivity;
+  now: number;
   roomLabel: string;
   onOpen: (activity: AgentActivity) => void;
 };
 
-function ActivityRow({ activity, roomLabel, onOpen }: ActivityRowProps) {
+function ActivityRow({ activity, now, roomLabel, onOpen }: ActivityRowProps) {
   const { t, i18n } = useTranslation();
   return (
     <ListRow
@@ -145,7 +168,7 @@ function ActivityRow({ activity, roomLabel, onOpen }: ActivityRowProps) {
         <span className={css.subtitle}>
           {PROVIDER_NAMES[activity.provider]} ·{' '}
           <time dateTime={new Date(activity.ts).toISOString()}>
-            {formatAgentTime(activity.ts, Date.now(), i18n.language)}
+            {formatAgentTime(activity.ts, now, i18n.language)}
           </time>
         </span>
       }
@@ -168,6 +191,7 @@ export function AgentsTab() {
   const roomLabel = useRoomLabel();
   const { agents, source, unavailable, loading } = useAgentDirectory();
   const activity = useRecentAgentActivity(agents);
+  const now = useMinuteNow();
   // The Gateway decides who administers; the row waits for its directory to answer, too.
   const canManage = useCanManageAgents() && source === 'gateway' && !unavailable && !loading;
   const [switcher, setSwitcher] = useState(false);
@@ -236,6 +260,7 @@ export function AgentsTab() {
                 <ActivityRow
                   key={item.eventId}
                   activity={item}
+                  now={now}
                   roomLabel={roomLabel(item.roomId)}
                   onOpen={openActivity}
                 />

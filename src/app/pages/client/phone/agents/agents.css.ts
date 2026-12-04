@@ -129,6 +129,19 @@ export const subtitle = style({
   color: phoneMuted,
 });
 
+/** A subtitle whose text truncates while its trailing count never does. */
+export const subtitleLine = style({
+  display: 'flex',
+  minWidth: 0,
+  fontSize: toRem(14),
+  lineHeight: toRem(20),
+  color: phoneMuted,
+});
+
+export const subtitleClip = style({ ...ellipsis, minWidth: 0 });
+
+export const subtitleKeep = style({ flexShrink: 0, whiteSpace: 'nowrap' });
+
 /** The 48 dp tile of the "Manage agents" row, matching the avatars above it. */
 export const manageIcon = style({
   display: 'flex',
@@ -238,11 +251,6 @@ export const groupNote = style({
   fontSize: toRem(14),
   lineHeight: toRem(20),
   color: phoneMuted,
-});
-
-export const hash = style({
-  marginRight: toRem(2),
-  opacity: 0.6,
 });
 
 /* Manage agents: the shared manager inside a phone screen */

@@ -151,7 +151,7 @@ const message = (id: string, sender: string, ts: number): MatrixEvent =>
   });
 
 describe('recentAgentReports', () => {
-  it('lists valid reports of known agents across rooms, newest first, up to the limit', () => {
+  it('lists valid reports of known agents in their own rooms, newest first, up to the limit', () => {
     const out = recentAgentReports(
       [
         {
@@ -164,7 +164,8 @@ describe('recentAgentReports', () => {
           ],
         },
         { roomId: '!b', events: [report('$new', '@scribe:localhost', 300)] },
-        { roomId: '!c', events: [report('$mid', '@scribe:localhost', 200)] },
+        // Scribe is not listed for !c: its reports there are not its activity here.
+        { roomId: '!c', events: [report('$elsewhere', '@scribe:localhost', 600)] },
       ],
       [scribe],
       2
@@ -180,13 +181,13 @@ describe('recentAgentReports', () => {
         ts: 300,
       },
       {
-        roomId: '!c',
-        eventId: '$mid',
-        answerId: '$mid-answer',
+        roomId: '!a',
+        eventId: '$old',
+        answerId: '$old-answer',
         agentName: 'Scribe',
         provider: 'anthropic',
         model: 'claude',
-        ts: 200,
+        ts: 100,
       },
     ]);
   });

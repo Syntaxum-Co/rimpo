@@ -70,8 +70,12 @@ export function PhoneRoomHeader({
   const subtitle = useSubtitle();
   const agents = useCallableRoomAgents(room, useRoomAgentDirectory());
   const [sheet, setSheet] = useState<Sheet>();
-  const closeSheet = useCallback(() => setSheet(undefined), []);
+  // The agent "Ask in a room" chose is preselected only for the sheet it opened.
   const [askAgent, setAskAgent] = useState<string>();
+  const closeSheet = useCallback(() => {
+    setSheet(undefined);
+    setAskAgent(undefined);
+  }, []);
   const [pendingAsk, setPendingAsk] = useAtom(pendingAskAtom);
 
   // "Ask in a room" from the Agents tab: open the request sheet for that agent once the room
@@ -84,6 +88,13 @@ export function PhoneRoomHeader({
     setAskAgent(pendingAgent);
     setSheet('agents');
   }, [pendingAgent, pendingCallable, setPendingAsk]);
+  // Strictly one-shot: leaving the room drops a request it never got to open.
+  const currentRoomId = room.roomId;
+  useEffect(
+    () => () =>
+      setPendingAsk((pending) => (pending?.roomId === currentRoomId ? undefined : pending)),
+    [currentRoomId, setPendingAsk]
+  );
 
   const avatarSrc = direct
     ? getDirectRoomAvatarUrl(mx, room, 96, authenticated)

@@ -89,7 +89,11 @@ export type AgentActivity = {
   ts: number;
 };
 
-/** The newest completed agent reports among the given rooms' events, newest first. */
+/**
+ * The newest completed agent reports among the given rooms' events, newest first. A report
+ * counts only in a room the agent is listed for, so another workspace's bot with the same
+ * account does not show up as this agent's activity.
+ */
 export const recentAgentReports = (
   rooms: Array<{ roomId: string; events: MatrixEvent[] }>,
   agents: RoomAgent[],
@@ -102,7 +106,7 @@ export const recentAgentReports = (
       if (event.getType() !== AGENT_REPORT_EVENT) return;
       const report = readAgentReport(event, agents);
       const eventId = event.getId();
-      if (!report || !eventId) return;
+      if (!report || !eventId || !report.agent.roomIds.includes(roomId)) return;
       activity.push({
         roomId,
         eventId,

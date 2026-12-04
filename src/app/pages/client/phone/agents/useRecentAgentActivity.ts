@@ -5,8 +5,8 @@ import { useRoomListRevision } from '../hooks/usePreview';
 
 /**
  * The latest completed agent reports (`com.rimpo.agent.report`, checked by `readAgentReport`)
- * that the listed agents posted in the rooms they are listed for, newest first. Read from the
- * live timelines the client already has; recomputed when the room list's timelines change.
+ * that the listed agents posted in the rooms listed for them in this space, newest first.
+ * Read from the live timelines the client already has; recomputed when they change.
  */
 export const useRecentAgentActivity = (agents: PhoneAgent[], limit = 10): AgentActivity[] => {
   const mx = useMatrixClient();
