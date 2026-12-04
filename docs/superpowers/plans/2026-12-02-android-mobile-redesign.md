@@ -495,3 +495,12 @@ Step 4's device checklist adds these checks:
 - thread screen;
 - the emoji sheet with the keyboard;
 - pt-BR on a device set to Portuguese.
+
+## Extras queue (added 2026-12-04, not scheduled)
+
+These Telegram-inspired features were requested as extras for after the main plan. Each one needs a short spec section and mockup approval before it gets a full task. None blocks Task 16.
+
+- **Extra A: Saved messages.** A private self-room, pinned at the top of Chats and created on first use. "Save" is added to the message actions sheet, and forwarding to Saved works. It also serves as a place to ask an agent something privately.
+- **Extra B: Swipe to reply and double tap to react.** In room and thread timelines, swipe a message right to reply (with a haptic tick at the threshold) and double tap to add the default quick reaction. Both coexist with long-press and vertical scrolling.
+- **Extra C: Scheduled and silent send.** Long-pressing Send opens a sheet with "Send without sound" (`m.mentions` empty plus a no-notify push hint where supported) and "Schedule message", with a date and time picker. The Gateway stores and sends scheduled messages; server-side authorization is required.
+- **Extra D: Full-screen media viewer.** Images and videos open full screen with pinch zoom, swipe to dismiss, and swipe between the room's media. PDFs open in an in-app viewer. Room info "Files" becomes a paginated media and files gallery fetched from the server.
