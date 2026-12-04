@@ -80,7 +80,7 @@ const SECTION_LABEL = {
 };
 
 /** The preview words in the device language. */
-const usePreviewLabels = (): PreviewLabels => {
+export const usePreviewLabels = (): PreviewLabels => {
   const { t } = useTranslation();
   return useMemo(
     () => ({

@@ -7,12 +7,19 @@ import { allRoomsAtom } from '../../../state/room-list/roomList';
 import { entryKey, listEntries, resolveEntry, roomsInSpace, SpaceEntry } from './data/spaces';
 import { useSpaceGraph } from './hooks/useSpaceGraph';
 import type { PendingAsk } from './data/agents';
+import type { ActivityFilter } from './data/activity';
 
 /**
  * Set by the Agents tab's "Ask in a room" just before it opens the room; the room screen opens
  * the request sheet for that agent once and clears it. In memory only: a reload forgets it.
  */
 export const pendingAskAtom = atom<PendingAsk | undefined>(undefined);
+
+/**
+ * The Activity tab's chip. In memory, so it survives opening a mention and coming back (the
+ * tab root remounts), and notification taps can choose it before they open the tab.
+ */
+export const activityFilterAtom = atom<ActivityFilter>('all');
 
 /** The Conversations tab's space entry, stored as its `entryKey`. */
 export const phoneEntryAtom = atomWithStorage<string | undefined>(

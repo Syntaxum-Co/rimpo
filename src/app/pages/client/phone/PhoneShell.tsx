@@ -22,7 +22,8 @@ import { getAgentsPath, getHomePath, getInboxPath } from '../../pathUtils';
 import { BottomNav, BottomNavItem, Fab, PhoneScreen } from './chrome';
 import { navDock } from './chrome/chrome.css';
 import { cameFromConversations, PhoneTab, PhoneTabState, phoneLocation, tabSwitch } from './tabs';
-import { countUnreadRooms, isRoomMentioned, isRoomUnread } from './data/conversations';
+import { countUnreadRooms, isRoomUnread } from './data/conversations';
+import { hasNewActivity } from './data/activity';
 import { useSpaceGraph } from './hooks/useSpaceGraph';
 import { useVerifyPrompt } from './hooks/useThisDeviceVerification';
 import { ShellFab, ShellFabProvider } from './shellFab';
@@ -38,7 +39,8 @@ const isTab = (key: string): key is PhoneTab => TABS.some((tab) => tab.key === k
 
 /**
  * Rooms with unread messages across every switcher entry (spaces themselves excluded), and
- * whether there is new activity: a mention or an invite.
+ * whether there is new activity: an unread mention or a pending invite, which the Activity
+ * screen lists across every entry too.
  */
 const useUnreadSummary = (): { unreadRooms: number; activity: boolean } => {
   const graph = useSpaceGraph();
@@ -49,7 +51,7 @@ const useUnreadSummary = (): { unreadRooms: number; activity: boolean } => {
     const ids = rooms.filter((id) => !graph.isSpace(id));
     return {
       unreadRooms: countUnreadRooms(ids, (id) => isRoomUnread(unread, id)),
-      activity: invites.length > 0 || ids.some((id) => isRoomMentioned(unread, id)),
+      activity: hasNewActivity(ids, invites.length, unread),
     };
   }, [graph, rooms, invites, unread]);
 };

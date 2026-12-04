@@ -91,6 +91,7 @@ import { ProtectDevice } from './client/phone/verify/ProtectDevice';
 import { PhoneRoom } from './client/phone/room/PhoneRoom';
 import { RoomInfo } from './client/phone/room/RoomInfo';
 import { PhoneThread } from './client/phone/room/PhoneThread';
+import { Activity, ActivityRedirect } from './client/phone/activity/Activity';
 
 export const createRouter = (clientConfig: ClientConfig, screenSize: ScreenSize) => {
   const { hashRouter } = clientConfig;
@@ -351,30 +352,36 @@ export const createRouter = (clientConfig: ClientConfig, screenSize: ScreenSize)
           <Route path={_SERVER_PATH} element={<PublicRooms />} />
         </Route>
         <Route path={CREATE_PATH} element={<Create />} />
-        <Route
-          path={INBOX_PATH}
-          element={
-            <PageRoot
-              nav={
-                <MobileFriendlyPageNav path={INBOX_PATH}>
-                  <Inbox />
-                </MobileFriendlyPageNav>
-              }
-            >
-              <Outlet />
-            </PageRoot>
-          }
-        >
-          {mobile ? null : (
+        {mobile ? (
+          <Route path={INBOX_PATH}>
+            <Route index element={<Activity />} />
+            <Route path={_NOTIFICATIONS_PATH} element={<ActivityRedirect filter="mentions" />} />
+            <Route path={_INVITES_PATH} element={<ActivityRedirect filter="invites" />} />
+          </Route>
+        ) : (
+          <Route
+            path={INBOX_PATH}
+            element={
+              <PageRoot
+                nav={
+                  <MobileFriendlyPageNav path={INBOX_PATH}>
+                    <Inbox />
+                  </MobileFriendlyPageNav>
+                }
+              >
+                <Outlet />
+              </PageRoot>
+            }
+          >
             <Route
               index
               loader={() => redirect(getInboxNotificationsPath())}
               element={<WelcomePage />}
             />
-          )}
-          <Route path={_NOTIFICATIONS_PATH} element={<Notifications />} />
-          <Route path={_INVITES_PATH} element={<Invites />} />
-        </Route>
+            <Route path={_NOTIFICATIONS_PATH} element={<Notifications />} />
+            <Route path={_INVITES_PATH} element={<Invites />} />
+          </Route>
+        )}
         {mobile && <Route path={AGENTS_PATH} element={<AgentsTab />} />}
         {mobile && <Route path={AGENTS_MANAGE_PATH} element={<ManageAgents />} />}
         {mobile && <Route path={AGENTS_MANAGE_NEW_PATH} element={<AgentEditor />} />}

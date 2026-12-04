@@ -724,7 +724,18 @@ def find_room_row(page, name="release"):
     """From Chats, switches to "Other rooms" and returns the row of the room with this name."""
     switch_to_other_rooms(page)
     row = page.get_by_role("button", name=re.compile("^" + re.escape(name) + r"(?![-\w])"))
-    expect(row).to_be_visible(timeout=30000)
+    try:
+        expect(row).to_be_visible(timeout=10000)
+    except AssertionError:
+        # The list is virtualized: on a long-lived dev account an older room sits further down.
+        for _ in range(40):
+            if row.count():
+                break
+            page.mouse.move(PHONE["width"] / 2, PHONE["height"] / 2)
+            page.mouse.wheel(0, 600)
+            page.wait_for_timeout(150)
+        row.scroll_into_view_if_needed(timeout=30000)
+        expect(row).to_be_visible(timeout=30000)
     return row
 
 
@@ -1292,6 +1303,7 @@ def thread_flow(browser):
     expect(intro).to_contain_text("Created by")
     expect(page.get_by_text("Invite Member", exact=True)).to_have_count(0)
     invite = intro.get_by_role("button", name="Invite people", exact=True)
+    page.wait_for_timeout(400)  # the push slide settles before measuring
     invite_box = invite.bounding_box()
     intro_box = intro.bounding_box()
     assert invite_box["height"] >= 48, invite_box
@@ -1884,9 +1896,172 @@ def agents_manage(browser):
           "question, inline errors and delete verified.", flush=True)
 
 
+def pending_invite(inviter, invitee, alias_name, name):
+    """`inviter`'s room `name`, created once (createRoom is rate-limited) and found by its alias
+    later, with a fresh invite for `invitee`, who leaves and forgets it first if a past run
+    joined it."""
+    alias = f"#{alias_name}:" + inviter["user_id"].split(":", 1)[1]
+    try:
+        room_id = api("/directory/room/" + quote(alias, safe=""))["room_id"]
+    except urllib.error.HTTPError as error:
+        if error.code != 404:
+            raise
+        room_id = api("/createRoom", inviter["access_token"], {
+            "name": name, "preset": "private_chat", "room_alias_name": alias_name,
+        })["room_id"]
+    room = quote(room_id, safe="")
+    joined = api("/joined_rooms", invitee["access_token"])["joined_rooms"]
+    if room_id in joined:
+        api(f"/rooms/{room}/leave", invitee["access_token"], {}, method="POST")
+        api(f"/rooms/{room}/forget", invitee["access_token"], {}, method="POST")
+    api(f"/rooms/{room}/invite", inviter["access_token"], {"user_id": invitee["user_id"]},
+        method="POST")
+    return room_id
+
+
+def activity_tab(browser):
+    (user, password), (other, other_password) = users
+    alice = api_login(user, password)
+    bob = api_login(other, other_password)
+    token = alice["access_token"]
+    room_id = release_room(alice, bob)
+    room = quote(room_id, safe="")
+    mark_all_read(token)
+    reject_invites(token)
+    # Bob invites Alice to two rooms of his: she accepts one and declines the other.
+    pending_invite(bob, alice, "phone-smoke-launch", "launch")
+    pending_invite(bob, alice, "phone-smoke-offsite", "offsite")
+    display = api(f"/profile/{quote(alice['user_id'], safe='')}/displayname", token).get(
+        "displayname") or user
+    bob_name = api(f"/profile/{quote(bob['user_id'], safe='')}/displayname", token).get(
+        "displayname") or other
+    mentions = {"user_ids": [alice["user_id"]]}
+    # A mention in the room, and one inside a thread.
+    mention_text = f"can you cover the on-call shift {stamp}?"
+    mention_id = api(f"/rooms/{room}/send/m.room.message/{stamp}-activity-mention",
+                     bob["access_token"], {
+                         "msgtype": "m.text", "body": f"{display}: {mention_text}",
+                         "m.mentions": mentions,
+                     }, method="PUT")["event_id"]
+    root_id = api(f"/rooms/{room}/send/m.room.message/{stamp}-activity-root", bob["access_token"],
+                  {"msgtype": "m.text", "body": f"rollout plan {stamp}"}, method="PUT")["event_id"]
+    thread_text = f"checklist is in the thread {stamp}"
+    api(f"/rooms/{room}/send/m.room.message/{stamp}-activity-thread", bob["access_token"], {
+        "msgtype": "m.text", "body": f"{display}: {thread_text}", "m.mentions": mentions,
+        "m.relates_to": {"rel_type": "m.thread", "event_id": root_id, "is_falling_back": True,
+                         "m.in_reply_to": {"event_id": root_id}},
+    }, method="PUT")
+
+    page = new_page(browser, PHONE)
+    login(page, user, password)
+    nav = page.get_by_role("navigation", name="Primary")
+    bar = page.get_by_role("banner")
+    dot = nav.locator("[data-activity-dot]")
+    expect(dot).to_be_visible(timeout=60000)
+    nav.get_by_role("link", name=re.compile("^Activity")).click()
+    page.wait_for_url("**/inbox/")
+    expect(bar.get_by_role("heading", name="Activity", exact=True)).to_be_visible()
+    # The phone screen, not Cinny's inbox; no FAB on Activity.
+    expect(page.get_by_text("Notification Messages")).to_have_count(0)
+    expect(page.get_by_role("button", name="New conversation", exact=True)).to_have_count(0)
+    chips = page.get_by_role("group", name="Filter activity")
+    chip = {name: chips.get_by_role("button", name=re.compile("^" + name))
+            for name in ("All", "Mentions", "Invites")}
+    expect(chip["All"]).to_have_attribute("aria-pressed", "true")
+
+    mention_row = page.get_by_role("button", name=re.compile(re.escape(mention_text)))
+    thread_row = page.get_by_role("button", name=re.compile(re.escape(thread_text)))
+    launch = page.get_by_role("article", name=re.compile(r"^launch\b"))
+    offsite = page.get_by_role("article", name=re.compile(r"^offsite\b"))
+    # All: both invites under "Invites", both mentions under "Mentions and replies".
+    expect(mention_row).to_be_visible(timeout=30000)
+    expect(thread_row).to_be_visible()
+    expect(mention_row).to_contain_text(bob_name)
+    expect(mention_row).to_contain_text("#release")
+    expect(mention_row.locator("[data-unread]")).to_be_visible()
+    expect(launch).to_be_visible()
+    expect(offsite).to_be_visible()
+    expect(page.get_by_role("heading", name="Invites", exact=True)).to_be_visible()
+    expect(page.get_by_role("heading", name="Mentions and replies", exact=True)).to_be_visible()
+    shots_light_and_dark(page, "task-13-all")
+
+    chip["Mentions"].click()
+    expect(chip["Mentions"]).to_have_attribute("aria-pressed", "true")
+    expect(mention_row).to_be_visible()
+    expect(launch).to_have_count(0)
+    shots_light_and_dark(page, "task-13-mentions")
+
+    # A thread mention opens the phone thread screen; back returns to Activity, same chip.
+    thread_row.click()
+    page.wait_for_url(re.compile("/thread/" + re.escape(quote(root_id, safe="")) + "/$"),
+                      timeout=30000)
+    expect(nav).to_have_count(0)
+    page.go_back()
+    page.wait_for_url("**/inbox/")
+    expect(chip["Mentions"]).to_have_attribute("aria-pressed", "true")
+    # A mention opens its event in the room.
+    mention_row.click()
+    page.wait_for_url(re.compile("/" + re.escape(quote(mention_id, safe="")) + "/?$"),
+                      timeout=30000)
+    expect(bar.get_by_role("heading", name="release", exact=True)).to_be_visible(timeout=30000)
+    bar.get_by_role("button", name="Back", exact=True).click()
+    page.wait_for_url("**/inbox/")
+
+    chip["Invites"].click()
+    expect(mention_row).to_have_count(0)
+    expect(launch.get_by_role("button", name="Accept", exact=True)).to_be_visible()
+    expect(launch.get_by_role("button", name="Decline", exact=True)).to_be_visible()
+    expect(launch).to_contain_text(bob_name)
+    shots_light_and_dark(page, "task-13-invites")
+
+    # Declining asks first; Cancel keeps the invite.
+    offsite.get_by_role("button", name="Decline", exact=True).click()
+    confirm = page.get_by_role("dialog", name=re.compile("^Decline"))
+    expect(confirm).to_be_visible()
+    confirm.get_by_role("button", name="Cancel", exact=True).click()
+    expect(confirm).to_have_count(0)
+    expect(offsite).to_be_visible()
+    offsite.get_by_role("button", name="Decline", exact=True).click()
+    confirm.get_by_role("button", name="Decline", exact=True).click()
+    expect(offsite).to_have_count(0, timeout=30000)
+    # Accepting joins at once.
+    launch.get_by_role("button", name="Accept", exact=True).click()
+    expect(launch).to_have_count(0, timeout=30000)
+    expect(page.get_by_text("No invites", exact=True)).to_be_visible()
+    shots_light_and_dark(page, "task-13-empty")
+
+    # A new mention lights the dot again; "Mark all as read" clears it, as on desktop.
+    api(f"/rooms/{room}/send/m.room.message/{stamp}-activity-again", bob["access_token"], {
+        "msgtype": "m.text", "body": f"{display}: one more thing {stamp}", "m.mentions": mentions,
+    }, method="PUT")
+    chip["All"].click()
+    expect(page.get_by_role("button", name=re.compile(f"one more thing {stamp}"))).to_be_visible(
+        timeout=30000)
+    expect(dot).to_be_visible(timeout=30000)
+    page.get_by_role("button", name="Mark all as read", exact=True).click()
+    expect(dot).to_have_count(0, timeout=30000)
+    expect(page.get_by_role("button", name="Mark all as read", exact=True)).to_have_count(0)
+
+    # The accepted room is now in Chats.
+    nav.get_by_role("link", name=re.compile("^Chats")).click()
+    page.wait_for_url("**/home/")
+    find_room_row(page, "launch")
+    page.context.close()
+
+    # Desktop keeps Cinny's inbox.
+    desktop = new_page(browser, DESKTOP)
+    login(desktop, user, password)
+    desktop.goto(web + "/inbox/")
+    desktop.wait_for_url("**/inbox/notifications/")
+    expect(desktop.get_by_text("Notification Messages").first).to_be_visible(timeout=30000)
+    desktop.context.close()
+    print("Activity: chips, mention and thread rows, invites accepted and declined, empty state, "
+          "mark all as read and the tab dot verified; desktop inbox unchanged.", flush=True)
+
+
 SCENARIOS = [
     shell_tabs, conversations_and_switcher, sign_in_screen, verify_prompt, room_flow,
-    thread_flow, visual_v2, agents_tab, agents_manage,
+    thread_flow, visual_v2, agents_tab, agents_manage, activity_tab,
 ]
 
 with sync_playwright() as p:

@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useState } from 'react';
 import { Icon } from 'folds';
 import { useAtomValue } from 'jotai';
 import { useNavigate } from 'react-router-dom';
@@ -34,6 +34,7 @@ import { OwnAvatar, WorkspaceMark } from '../conversations/TabHeaderMarks';
 import * as listCss from '../conversations/conversations.css';
 import { useAgentDirectory } from './useAgentDirectory';
 import { useRecentAgentActivity } from './useRecentAgentActivity';
+import { useMinuteNow } from '../hooks/useMinuteNow';
 import * as css from './agents.css';
 
 /** What `AgentAvatar` needs: the directory's agents and the manager's both fit. */
@@ -134,18 +135,6 @@ function AgentRow({ agent, onOpen }: { agent: PhoneAgent; onOpen: (agent: PhoneA
     />
   );
 }
-
-const MINUTE_MS = 60 * 1000;
-
-/** The current time, moving on every minute, so "2 min ago" keeps up while the tab is open. */
-const useMinuteNow = (): number => {
-  const [now, setNow] = useState(Date.now);
-  useEffect(() => {
-    const timer = window.setInterval(() => setNow(Date.now()), MINUTE_MS);
-    return () => window.clearInterval(timer);
-  }, []);
-  return now;
-};
 
 type ActivityRowProps = {
   activity: AgentActivity;
