@@ -1,15 +1,19 @@
 import React, { useMemo } from 'react';
 import { Box, Text, color } from 'folds';
-import { Link, useSearchParams } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { SSOAction } from 'matrix-js-sdk';
-import { useAuthFlows } from '../../../hooks/useAuthFlows';
+import { RegisterFlowStatus, useAuthFlows } from '../../../hooks/useAuthFlows';
 import { useAuthServer } from '../../../hooks/useAuthServer';
 import { useParsedLoginFlows } from '../../../hooks/useParsedLoginFlows';
 import { PasswordLoginForm } from './PasswordLoginForm';
 import { SSOLogin } from '../SSOLogin';
 import { TokenLogin } from './TokenLogin';
 import { OrDivider } from '../OrDivider';
-import { getLoginPath, getRegisterPath, withSearchParam } from '../../pathUtils';
+import { getLoginPath, withSearchParam } from '../../pathUtils';
+import { AuthFormHeader } from '../AuthFormHeader';
+import { useAuthStep } from '../AuthStepContext';
+import * as css from '../styles.css';
 import { usePathWithOrigin } from '../../../hooks/usePathWithOrigin';
 import { LoginPathSearchParams } from '../../paths';
 import { useClientConfig } from '../../../hooks/useClientConfig';
@@ -36,8 +40,11 @@ const useLoginSearchParams = (searchParams: URLSearchParams): LoginPathSearchPar
 
 export function Login() {
   const server = useAuthServer();
-  const { hashRouter, allowRegistration } = useClientConfig();
-  const { loginFlows } = useAuthFlows();
+  const { t } = useTranslation();
+  const { hashRouter } = useClientConfig();
+  const { loginFlows, registerFlows } = useAuthFlows();
+  const authStep = useAuthStep();
+  const canRegister = registerFlows.status === RegisterFlowStatus.FlowRequired;
   const [searchParams] = useSearchParams();
   const loginSearchParams = useLoginSearchParams(searchParams);
   const ssoRedirectUrl = usePathWithOrigin(getLoginPath(server));
@@ -56,9 +63,7 @@ export function Login() {
 
   return (
     <Box direction="Column" gap="500">
-      <Text size="H2" priority="400">
-        Login
-      </Text>
+      <AuthFormHeader />
       {parsedFlows.token && loginSearchParams.loginToken && (
         <TokenLogin token={loginSearchParams.loginToken} />
       )}
@@ -85,19 +90,24 @@ export function Login() {
       )}
       {!parsedFlows.password && !parsedFlows.sso && (
         <>
-          <Text style={{ color: color.Critical.Main }}>
-            {`This client does not support login on "${server}" homeserver. Password and SSO based login method not found.`}
-          </Text>
+          <Text style={{ color: color.Critical.Main }}>{t('Auth.choose.unsupported')}</Text>
           <span data-spacing-node />
         </>
       )}
-      {allowRegistration === true ? (
-        <Text align="Center">
-          Do not have an account? <Link to={getRegisterPath(server)}>Register</Link>
+      {canRegister ? (
+        <Text align="Center" size="T300" className={css.AuthMuted}>
+          {t('Auth.login.no_account')}{' '}
+          <button
+            type="button"
+            className={css.InlineLink}
+            onClick={() => authStep?.goTo('register')}
+          >
+            {t('Auth.choose.register')}
+          </button>
         </Text>
       ) : (
-        <Text align="Center" size="T300">
-          Need access? Contact your workspace administrator.
+        <Text align="Center" size="T300" className={css.AuthMuted}>
+          {t('Auth.login.need_access')}
         </Text>
       )}
     </Box>

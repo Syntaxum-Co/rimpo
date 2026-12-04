@@ -24,7 +24,9 @@ import { CustomElement } from './slate';
 import * as css from './Editor.css';
 import { toggleKeyboardShortcut } from './keyboard';
 
-const initialValue: CustomElement[] = [
+// Slate tracks nodes by object identity, so every editor needs its own initial nodes:
+// a shared array breaks the room composer as soon as a thread composer mounts.
+const createInitialValue = (): CustomElement[] => [
   {
     type: BlockType.Paragraph,
     children: [{ text: '' }],
@@ -96,6 +98,7 @@ export const CustomEditor = forwardRef<HTMLDivElement, CustomEditorProps>(
     );
 
     const renderLeaf = useCallback((props: RenderLeafProps) => <RenderLeaf {...props} />, []);
+    const [initialValue] = useState(createInitialValue);
 
     const handleKeydown: KeyboardEventHandler = useCallback(
       (evt) => {

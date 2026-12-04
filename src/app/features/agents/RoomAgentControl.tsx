@@ -28,11 +28,12 @@ import { PROVIDER_NAMES } from './providers';
 
 type AgentRequestProps = {
   room: Room;
+  threadRootId?: string;
   agents: RoomAgent[];
   onClose: () => void;
 };
 
-function AgentRequest({ room, agents, onClose }: AgentRequestProps) {
+function AgentRequest({ room, threadRootId, agents, onClose }: AgentRequestProps) {
   const [selected, setSelected] = useState(agents[0]?.matrixUserId ?? '');
   const [prompt, setPrompt] = useState('');
   const [sending, setSending] = useState(false);
@@ -60,7 +61,7 @@ function AgentRequest({ room, agents, onClose }: AgentRequestProps) {
     try {
       await room.client.sendMessage(
         room.roomId,
-        buildAgentMessage(agent.matrixUserId, prompt, provider)
+        buildAgentMessage(agent.matrixUserId, prompt, provider, threadRootId)
       );
       if (alive()) onClose();
     } catch {
@@ -130,7 +131,8 @@ function AgentRequest({ room, agents, onClose }: AgentRequestProps) {
               <Text size="T300">
                 This request is posted in this room. If authorized, the Gateway sends your text and
                 the agent’s instructions to {providerName}
-                {provider === 'openrouter' ? ' and the selected model provider' : ''}.
+                {provider === 'openrouter' ? ' and the selected model provider' : ''}. If the agent
+                uses tools, their results may also be sent to the provider.
               </Text>
               {error && (
                 <Text role="alert" size="T300">
@@ -157,7 +159,15 @@ function AgentRequest({ room, agents, onClose }: AgentRequestProps) {
   );
 }
 
-function ConfiguredRoomAgents({ room, agents }: { room: Room; agents: RoomAgent[] }) {
+function ConfiguredRoomAgents({
+  room,
+  threadRootId,
+  agents,
+}: {
+  room: Room;
+  threadRootId?: string;
+  agents: RoomAgent[];
+}) {
   const [open, setOpen] = useState(false);
   const encryption = useStateEvent(room, StateEvent.RoomEncryption);
   const members = useRoomMembers(room.client, room.roomId);
@@ -181,14 +191,26 @@ function ConfiguredRoomAgents({ room, agents }: { room: Room; agents: RoomAgent[
       >
         <Icon src={Icons.Code} />
       </IconButton>
-      {open && <AgentRequest room={room} agents={available} onClose={() => setOpen(false)} />}
+      {open && (
+        <AgentRequest
+          room={room}
+          threadRootId={threadRootId}
+          agents={available}
+          onClose={() => setOpen(false)}
+        />
+      )}
     </>
   );
 }
 
-export function RoomAgentControl({ room }: { room: Room }) {
+export function RoomAgentControl({ room, threadRootId }: { room: Room; threadRootId?: string }) {
   const roomAgents = useRoomAgentDirectory();
   return roomAgents.length > 0 ? (
-    <ConfiguredRoomAgents key={room.roomId} room={room} agents={roomAgents} />
+    <ConfiguredRoomAgents
+      key={room.roomId}
+      room={room}
+      threadRootId={threadRootId}
+      agents={roomAgents}
+    />
   ) : null;
 }

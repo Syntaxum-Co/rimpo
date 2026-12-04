@@ -53,6 +53,7 @@ const NavItemBase = style({
   color: OnContainer,
   outline: 'none',
   minHeight: toRem(36),
+  borderRadius: toRem(6),
 
   selectors: {
     '&:hover, &:focus-visible': {
@@ -66,17 +67,18 @@ const NavItemBase = style({
     },
     '&[aria-selected=true]': {
       backgroundColor: ContainerActive,
+      boxShadow: `inset ${toRem(3)} 0 0 ${color.Primary.Main}`,
     },
     [`&:has(.${NavLink}:focus-visible)`]: {
-      outline: `${config.borderWidth.B600} solid ${ContainerLine}`,
-      outlineOffset: `calc(-1 * ${config.borderWidth.B600})`,
+      outline: `${toRem(2)} solid ${color.Primary.Main}`,
+      outlineOffset: `calc(-1 * ${toRem(2)})`,
     },
   },
   '@supports': {
     [`not selector(:has(.${NavLink}:focus-visible))`]: {
       ':focus-within': {
-        outline: `${config.borderWidth.B600} solid ${ContainerLine}`,
-        outlineOffset: `calc(-1 * ${config.borderWidth.B600})`,
+        outline: `${toRem(2)} solid ${color.Primary.Main}`,
+        outlineOffset: `calc(-1 * ${toRem(2)})`,
       },
     },
   },
@@ -111,7 +113,7 @@ export const NavItemContent = style({
   flexGrow: 1,
   display: 'flex',
   alignItems: 'center',
-  fontWeight: config.fontWeight.W500,
+  fontWeight: config.fontWeight.W400,
 
   selectors: {
     '&:hover': {

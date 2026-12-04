@@ -56,7 +56,7 @@ export function ExploreTab() {
       <SidebarItemTooltip tooltip="Explore Community">
         {(triggerRef) => (
           <SidebarAvatar as="button" ref={triggerRef} outlined onClick={handleExploreClick}>
-            <Icon src={Icons.Explore} filled={exploreSelected} />
+            <Icon size="400" src={Icons.Explore} />
           </SidebarAvatar>
         )}
       </SidebarItemTooltip>

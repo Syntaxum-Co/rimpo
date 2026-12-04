@@ -38,13 +38,7 @@
   },
   "bundle": {
     "active": true,
-    "targets": [
-      "appimage",
-      "deb",
-      "dmg",
-      "msi",
-      "nsis"
-    ],
+    "targets": ["appimage", "deb", "dmg", "msi", "nsis"],
     "category": "SocialNetworking",
     "shortDescription": "rimpo Matrix Workspace",
     "icon": [

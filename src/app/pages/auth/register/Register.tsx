@@ -1,6 +1,7 @@
 import React, { useMemo } from 'react';
 import { Box, Text, color } from 'folds';
-import { Link, useSearchParams } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { SSOAction } from 'matrix-js-sdk';
 import { useAuthServer } from '../../../hooks/useAuthServer';
 import { RegisterFlowStatus, useAuthFlows } from '../../../hooks/useAuthFlows';
@@ -10,6 +11,9 @@ import { OrDivider } from '../OrDivider';
 import { SSOLogin } from '../SSOLogin';
 import { SupportedUIAFlowsLoader } from '../../../components/SupportedUIAFlowsLoader';
 import { getLoginPath } from '../../pathUtils';
+import { AuthFormHeader } from '../AuthFormHeader';
+import { useAuthStep } from '../AuthStepContext';
+import * as css from '../styles.css';
 import { usePathWithOrigin } from '../../../hooks/usePathWithOrigin';
 import { RegisterPathSearchParams } from '../../paths';
 
@@ -24,7 +28,9 @@ const useRegisterSearchParams = (searchParams: URLSearchParams): RegisterPathSea
   );
 
 export function Register() {
+  const { t } = useTranslation();
   const server = useAuthServer();
+  const authStep = useAuthStep();
   const { loginFlows, registerFlows } = useAuthFlows();
   const [searchParams] = useSearchParams();
   const registerSearchParams = useRegisterSearchParams(searchParams);
@@ -35,9 +41,7 @@ export function Register() {
 
   return (
     <Box direction="Column" gap="500">
-      <Text size="H2" priority="400">
-        Register
-      </Text>
+      <AuthFormHeader />
       {registerFlows.status === RegisterFlowStatus.RegistrationDisabled && !sso && (
         <Text style={{ color: color.Critical.Main }} size="T300">
           Registration has been disabled on this homeserver.
@@ -90,8 +94,11 @@ export function Register() {
           <span data-spacing-node />
         </>
       )}
-      <Text align="Center">
-        Already have an account? <Link to={getLoginPath(server)}>Login</Link>
+      <Text align="Center" size="T300" className={css.AuthMuted}>
+        {t('Auth.register.have_account')}{' '}
+        <button type="button" className={css.InlineLink} onClick={() => authStep?.goTo('login')}>
+          {t('Auth.choose.login')}
+        </button>
       </Text>
     </Box>
   );

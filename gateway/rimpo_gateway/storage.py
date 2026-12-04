@@ -5,6 +5,7 @@ from pymongo import ReturnDocument
 from pymongo.errors import DuplicateKeyError
 
 from .models import MAX_QUEUE_AGE, Agent, Invocation
+from .tool_storage import MongoToolRegistry
 
 
 class Store:
@@ -12,8 +13,10 @@ class Store:
         self.agents = database.agents
         self.cursors = database.sync_cursors
         self.jobs = database.executions
+        self.tool_registry = MongoToolRegistry(database)
 
     async def initialize(self):
+        await self.tool_registry.initialize()
         await self.agents.create_index("matrix_user_id", unique=True)
         await self.jobs.create_index([("status", 1), ("created_at", 1)])
         await self.jobs.create_index([("agent_id", 1), ("created_at", -1)])
@@ -96,6 +99,24 @@ class Store:
         await self.jobs.update_one(
             {"_id": execution_id, "status": "processing"},
             {"$set": {"provider": provider, "model": model, "usage": usage}},
+        )
+
+    async def record_tool_call(
+        self, execution_id: str, action: str, tool_id: str | None, success: bool
+    ):
+        await self.jobs.update_one(
+            {"_id": execution_id, "status": "processing"},
+            {
+                "$push": {
+                    "tool_calls": {
+                        "version": 1,
+                        "action": action,
+                        "tool_id": tool_id,
+                        "success": success,
+                        "created_at": datetime.now(UTC),
+                    }
+                }
+            },
         )
 
     async def finish(self, execution_id: str, status: str, **metadata):

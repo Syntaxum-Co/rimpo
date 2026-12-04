@@ -14,6 +14,7 @@ import { ReactEditor } from 'slate-react';
 import { Transforms, Editor } from 'slate';
 import {
   Box,
+  Checkbox,
   Dialog,
   Icon,
   IconButton,
@@ -72,6 +73,7 @@ import {
   TUploadMetadata,
   roomIdToMsgDraftAtomFamily,
   roomIdToReplyDraftAtomFamily,
+  getComposerDraftKey,
   roomIdToUploadItemsAtomFamily,
   roomUploadAtomFamily,
 } from '../../state/room/roomInputDrafts';
@@ -117,6 +119,7 @@ import { useTheme } from '../../hooks/useTheme';
 import { useRoomCreatorsTag } from '../../hooks/useRoomCreatorsTag';
 import { usePowerLevelTags } from '../../hooks/usePowerLevelTags';
 import { useComposingCheck } from '../../hooks/useComposingCheck';
+import { useRoomName } from '../../hooks/useRoomMeta';
 import { RoomAgentControl } from '../agents/RoomAgentControl';
 
 interface RoomInputProps {
@@ -124,10 +127,15 @@ interface RoomInputProps {
   fileDropContainerRef: RefObject<HTMLElement>;
   roomId: string;
   room: Room;
+  /** Sends into this thread instead of the room's main timeline. */
+  threadRootId?: string;
 }
 export const RoomInput = forwardRef<HTMLDivElement, RoomInputProps>(
-  ({ editor, fileDropContainerRef, roomId, room }, ref) => {
+  ({ editor, fileDropContainerRef, roomId, room, threadRootId }, ref) => {
     const mx = useMatrixClient();
+    const draftKey = getComposerDraftKey(roomId, threadRootId);
+    const [alsoSendToRoom, setAlsoSendToRoom] = useState(false);
+    const roomName = useRoomName(room);
     const useAuthentication = useMediaAuthentication();
     const [enterForNewline] = useSetting(settingsAtom, 'enterForNewline');
     const [isMarkdown] = useSetting(settingsAtom, 'isMarkdown');
@@ -140,8 +148,8 @@ export const RoomInput = forwardRef<HTMLDivElement, RoomInputProps>(
     const powerLevels = usePowerLevelsContext();
     const creators = useRoomCreators(room);
 
-    const [msgDraft, setMsgDraft] = useAtom(roomIdToMsgDraftAtomFamily(roomId));
-    const [replyDraft, setReplyDraft] = useAtom(roomIdToReplyDraftAtomFamily(roomId));
+    const [msgDraft, setMsgDraft] = useAtom(roomIdToMsgDraftAtomFamily(draftKey));
+    const [replyDraft, setReplyDraft] = useAtom(roomIdToReplyDraftAtomFamily(draftKey));
     const replyUserID = replyDraft?.userId;
 
     const powerLevelTags = usePowerLevelTags(room, powerLevels);
@@ -162,7 +170,22 @@ export const RoomInput = forwardRef<HTMLDivElement, RoomInputProps>(
       legacyUsernameColor || direct ? colorMXID(replyUserID ?? '') : replyPowerColor;
 
     const [uploadBoard, setUploadBoard] = useState(true);
-    const [selectedFiles, setSelectedFiles] = useAtom(roomIdToUploadItemsAtomFamily(roomId));
+    const [selectedFiles, setSelectedFiles] = useAtom(roomIdToUploadItemsAtomFamily(draftKey));
+
+    // m.thread relation; the reply fallback points at the replied event or the latest reply.
+    const getThreadRelation = useCallback(
+      (replyToId?: string) => {
+        if (!threadRootId) return undefined;
+        const latestId = room.getThread(threadRootId)?.lastReply()?.getId() ?? threadRootId;
+        return {
+          rel_type: RelationType.Thread,
+          event_id: threadRootId,
+          is_falling_back: !replyToId,
+          'm.in_reply_to': { event_id: replyToId ?? latestId },
+        };
+      },
+      [room, threadRootId]
+    );
     const uploadFamilyObserverAtom = createUploadFamilyObserverAtom(
       roomUploadAtomFamily,
       selectedFiles.map((f) => f.file)
@@ -294,7 +317,13 @@ export const RoomInput = forwardRef<HTMLDivElement, RoomInputProps>(
       });
       handleCancelUpload(uploads);
       const contents = fulfilledPromiseSettledResult(await Promise.allSettled(contentsPromises));
-      contents.forEach((content) => mx.sendMessage(roomId, content as any));
+      contents.forEach((content) => {
+        const threadRelation = getThreadRelation();
+        mx.sendMessage(
+          roomId,
+          (threadRelation ? { ...content, 'm.relates_to': threadRelation } : content) as any
+        );
+      });
     };
 
     const submit = useCallback(() => {
@@ -361,7 +390,9 @@ export const RoomInput = forwardRef<HTMLDivElement, RoomInputProps>(
         content.format = 'org.matrix.custom.html';
         content.formatted_body = formattedBody;
       }
-      if (replyDraft) {
+      if (threadRootId) {
+        content['m.relates_to'] = getThreadRelation(replyDraft?.eventId);
+      } else if (replyDraft) {
         content['m.relates_to'] = {
           'm.in_reply_to': {
             event_id: replyDraft.eventId,
@@ -374,11 +405,30 @@ export const RoomInput = forwardRef<HTMLDivElement, RoomInputProps>(
         }
       }
       mx.sendMessage(roomId, content as any);
+      if (threadRootId && alsoSendToRoom) {
+        // A plain reply to the root in the main timeline, so the room sees it and can open the thread.
+        mx.sendMessage(roomId, {
+          ...content,
+          'm.relates_to': { 'm.in_reply_to': { event_id: threadRootId } },
+        } as any);
+      }
       resetEditor(editor);
       resetEditorHistory(editor);
       setReplyDraft(undefined);
       sendTypingStatus(false);
-    }, [mx, roomId, editor, replyDraft, sendTypingStatus, setReplyDraft, isMarkdown, commands]);
+    }, [
+      mx,
+      roomId,
+      editor,
+      replyDraft,
+      sendTypingStatus,
+      setReplyDraft,
+      isMarkdown,
+      commands,
+      threadRootId,
+      alsoSendToRoom,
+      getThreadRelation,
+    ]);
 
     const handleKeyDown: KeyboardEventHandler = useCallback(
       (evt) => {
@@ -440,10 +490,12 @@ export const RoomInput = forwardRef<HTMLDivElement, RoomInputProps>(
         await getImageUrlBlob(stickerUrl)
       );
 
+      const threadRelation = getThreadRelation();
       mx.sendEvent(roomId, EventType.Sticker, {
         body: label,
         url: mxc,
         info,
+        ...(threadRelation && { 'm.relates_to': threadRelation }),
       });
     };
 
@@ -538,9 +590,11 @@ export const RoomInput = forwardRef<HTMLDivElement, RoomInputProps>(
           />
         )}
         <CustomEditor
-          editableName="RoomInput"
+          editableName={threadRootId ? 'ThreadInput' : 'RoomInput'}
           editor={editor}
-          placeholder="Send a message..."
+          placeholder={
+            (threadRootId && 'Reply…') || (direct ? `Message ${roomName}` : `Message #${roomName}`)
+          }
           onKeyDown={handleKeyDown}
           onKeyUp={handleKeyUp}
           onPaste={handlePaste}
@@ -561,7 +615,9 @@ export const RoomInput = forwardRef<HTMLDivElement, RoomInputProps>(
                     <Icon src={Icons.Cross} size="50" />
                   </IconButton>
                   <Box direction="Row" gap="200" alignItems="Center">
-                    {replyDraft.relation?.rel_type === RelationType.Thread && <ThreadIndicator />}
+                    {!threadRootId && replyDraft.relation?.rel_type === RelationType.Thread && (
+                      <ThreadIndicator />
+                    )}
                     <ReplyLayout
                       userColor={replyUsernameColor}
                       username={
@@ -595,7 +651,7 @@ export const RoomInput = forwardRef<HTMLDivElement, RoomInputProps>(
           }
           after={
             <>
-              <RoomAgentControl room={room} />
+              <RoomAgentControl room={room} threadRootId={threadRootId} />
               <IconButton
                 variant="SurfaceVariant"
                 size="300"
@@ -671,7 +727,7 @@ export const RoomInput = forwardRef<HTMLDivElement, RoomInputProps>(
                   </PopOut>
                 )}
               </UseStateProvider>
-              <IconButton onClick={submit} variant="SurfaceVariant" size="300" radii="300">
+              <IconButton onClick={submit} variant="Primary" size="300" radii="300">
                 <Icon src={Icons.Send} />
               </IconButton>
             </>
@@ -685,6 +741,25 @@ export const RoomInput = forwardRef<HTMLDivElement, RoomInputProps>(
             )
           }
         />
+        {threadRootId && (
+          <Box
+            as="label"
+            alignItems="Center"
+            gap="200"
+            style={{ padding: `${config.space.S200} ${config.space.S100} 0`, cursor: 'pointer' }}
+          >
+            <Checkbox
+              checked={alsoSendToRoom}
+              onClick={() => setAlsoSendToRoom(!alsoSendToRoom)}
+              size="50"
+              variant="Primary"
+              aria-label={`Also send to ${direct ? roomName : `#${roomName}`}`}
+            />
+            <Text size="T200" priority="300">
+              Also send to {direct ? roomName : `#${roomName}`}
+            </Text>
+          </Box>
+        )}
       </div>
     );
   }

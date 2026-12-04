@@ -3,6 +3,8 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
+from .autonomous_tools.config import AutonomousTools
+
 MAX_QUEUE_AGE = timedelta(minutes=10)
 ProviderId = Literal["openrouter", "openai", "anthropic", "qwen", "deepseek"]
 PROVIDER_NAMES: dict[ProviderId, str] = {
@@ -18,6 +20,7 @@ MatrixId = Annotated[
     str, StringConstraints(pattern=r"^@[^\s:]+:[^\s/]+$", max_length=255)
 ]
 RoomId = Annotated[str, StringConstraints(pattern=r"^![^\s/]+$", max_length=255)]
+EventId = Annotated[str, StringConstraints(pattern=r"^\$\S{1,254}$")]
 
 
 class RoomPolicy(BaseModel):
@@ -56,6 +59,9 @@ class Agent(BaseModel):
     max_tokens: int = Field(default=512, ge=16, le=4096)
     daily_request_limit: int = Field(default=20, ge=1, le=1000)
     enabled: bool = False
+    autonomous_tools: AutonomousTools | Literal[False] = Field(
+        default_factory=AutonomousTools
+    )
     rooms: dict[RoomId, RoomPolicy] = Field(default_factory=dict, max_length=50)
 
 
@@ -71,6 +77,8 @@ class Invocation(BaseModel):
     sender: MatrixId
     prompt: str = Field(min_length=1, max_length=4000)
     provider: ProviderId = "openrouter"
+    # Root of the m.thread the request was sent in; the answer is posted there too.
+    thread_root_id: EventId | None = None
 
 
 class Completion(BaseModel):

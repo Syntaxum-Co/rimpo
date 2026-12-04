@@ -1,0 +1,146 @@
+# Autonomous Python tools
+
+Rimpo can discover, create, test, execute, revise and share small Python tools. The
+Gateway enables the feature by default for registered agents. Set
+`"autonomous_tools": false` in an agent's configuration to keep the original
+single-turn provider call. The Web Agent Manager preserves settings configured
+through the API.
+
+```python
+from rimpo_gateway.autonomous_tools import AutonomousTools
+from rimpo_gateway.models import Agent
+
+agent = Agent(
+    id="analyst",
+    name="Analyst",
+    matrix_user_id="@analyst:example.org",
+    system_prompt="Help with calculations and data transformations.",
+    provider="deepseek",
+    model="deepseek-chat",
+    autonomous_tools=AutonomousTools(
+        enabled=True,
+        auto_create=True,
+        auto_improve=True,
+        auto_reuse=True,
+        sharing="workspace_approved",
+        sandbox="monty",
+    ),
+)
+```
+
+Configure the account, room and sender grants before enabling the Gateway agent.
+For a direct DeepSeek call the model is `deepseek-chat`. For OpenRouter use
+`provider="openrouter"` and its catalog ID `deepseek/deepseek-chat`. The room's
+provider flag covers the original request and any tool results or contracts
+sent back to that provider during the run.
+
+## Run the standalone example
+
+From `gateway/` on Linux with Python 3.12 or later:
+
+```sh
+python -m pip install -r requirements-sdk.txt
+PYTHONPATH=. python examples/shared_tool.py
+```
+
+Two scripted agents use a temporary SQLite registry and the real Monty
+sandbox. The first searches, creates and requests team publication of a
+conversion tool. The operator approves the request. The second agent opens the
+registry independently, discovers the approved version and computes
+`25 °C = 77.0 °F`. The script needs no provider keys, Matrix account or Gateway
+services.
+
+The reusable Python API is `rimpo_gateway.autonomous_tools.AutonomousToolEngine`.
+It accepts a `Registry` and a `Sandbox`, and its methods take a trusted
+`Principal`. The caller authenticates principals and approvers. The companion
+`run_with_tools` loop accepts a model callback and authorization, reservation
+and usage callbacks. The Gateway adapts its existing provider interfaces to
+this contract. Its JSON envelope works through ordinary text completions on
+OpenRouter, OpenAI, Anthropic, Qwen and DeepSeek.
+
+## Discovery, execution and revisions
+
+The loop advertises `search_tools`, `list_tools`, `describe_tool`, `create_tool`,
+`test_tool`, `execute_tool`, `update_tool` and `publish_tool`, subject to the
+agent configuration. It asks the model to search first and passes up to eight
+identifiers and descriptions per query. Pass the last ID as `after` to read
+the next page. The loop loads the contract on request.
+Creation reuses a visible exact-name match and an atomic registry key prevents
+concurrent duplicate names within the same owner scope. Models compose tools
+by passing the result of one call as arguments to another.
+
+A draft supplies a Python snippet and example inputs with expected outputs.
+The snippet reads a dictionary called `arguments` and returns the value of its
+trailing expression. The engine infers JSON Schemas from the examples and
+validates both input and output. An update preserves the original contract and
+runs the earlier regression examples along with its new examples. The active
+version changes only after successful validation and an atomic registry write.
+An update leaves any already approved shared version pinned. If execution
+fails, the model sees a redacted error and can inspect the source of its own
+tool, propose a revision and add a regression case. The registry retains up
+to 24 validated versions with at most 32 distinct regression cases and counts successes and failures by version.
+
+## Access and approvals
+
+A Gateway deployment and its registry database form a workspace boundary. Set
+`RIMPO_TOOL_WORKSPACE` to a stable ID for direct deployments, and provision separate
+Gateway databases and admin credentials per organization. In the Gateway a team
+is a Matrix room. The request's authenticated Matrix sender forms a user
+boundary. An administrator can grant additional users access to shared tools
+by including their full Matrix IDs in `allowed_users` during review. Each user
+still needs the calling agent's normal sender and room authorization.
+
+| Scope     | Who can execute                                                           |
+| --------- | ------------------------------------------------------------------------- |
+| Private   | The creator agent for the same sender and room.                           |
+| Team      | Agents authorized for an approved sender in the creator's room.           |
+| Workspace | Agents authorized for an approved sender in a room in the same workspace. |
+
+Set `sharing` to `private`, `team_approved` or `workspace_approved` to control
+which scopes the agent can request. Shared publication requires an
+administrator. Use the existing operator API under `/v1` or the Matrix
+workspace administrator API under `/v1/workspace`:
+
+- `GET /tools/{id}` for the pending request, exact source, regression examples,
+  version history and metrics.
+- `POST /tools/{id}/approve` with `{"version": 1, "scope": "team"}` to approve
+  the specific pending version and scope. Optional `allowed_users` grants access
+  to other authorized senders.
+- `POST /tools/{id}/rollback` with `{"version": 1}` to restore the private
+  active version and revoke the current shared publication and pending request.
+  The agent can submit a new publication request afterward.
+
+Keep examples synthetic and review the code, description and fixtures before
+publication. The execution history stores action, tool ID and success status.
+Publication and rollback use the Gateway's existing admin audit log.
+
+## Sandbox and library choices
+
+- **Pydantic Monty 1.7.0** is MIT-licensed and requires Python 3.11 or newer.
+  It pins matching client and native runtime packages. Rimpo uses it on Linux
+  with Python 3.12. Monty implements a subset of Python and its standard
+  library. Rimpo exposes JSON data with zero host callbacks, mounts or external
+  modules. The subprocess receives an empty environment and inherits CPU and
+  address-space limits. Monty also enforces its own allocation, recursion and
+  CPU limits, and Rimpo bounds wall time and serialized output. Unavailable
+  runtimes and limit violations fail closed. [Monty](https://github.com/pydantic/monty), [package metadata](https://pypi.org/project/pydantic-monty/1.7.0/)
+- **Agent Skills 1.6.0** is BSD-3-Clause and requires Python 3.10 or newer. Its
+  reusable skill format and Pydantic AI toolsets depend on Pydantic AI Slim,
+  Pydantic Graph, MCP, PyYAML and Code Sandboxes. Rimpo uses its own
+  `Registry` contract for discovery and storage. It needs authenticated
+  tenant-scoped records with immutable executable versions and approvals.
+  The contract leaves room for a future adapter that imports reviewed skills.
+  [Agent Skills](https://github.com/datalayer/agent-skills), [package metadata](https://pypi.org/project/agent-skills/1.6.0/)
+
+Tool runs execute pure transformations. The sandbox has no connection to
+credentials, the filesystem or remote services. External actions require a
+separately authorized integration such as a future MCP adapter. The same
+authorization and version checks can be used when exposing approved tools
+through MCP.
+
+The Gateway permits up to eight model turns and two repair attempts per run.
+Additional model turns consume the existing Redis daily quota. The loop
+records provider-reported usage, stops scheduling tools at 24,000 reported
+tokens and caps elapsed time at 75 seconds. Each model request also retains the
+agent's output-token cap. Tool snippets have a three-second subprocess deadline,
+and their JSON arguments and results are capped at 8 KiB in the engine.

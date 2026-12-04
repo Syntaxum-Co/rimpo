@@ -30,6 +30,18 @@ The Gateway has adapters for OpenRouter and for the direct OpenAI, Anthropic, Qw
 
 On the client side, a public directory in `config.json` drives the send dialog and the rendering of reports from known accounts in a room. Authorization still happens in the Gateway. The Web Agent Manager goes through an optional same-origin proxy and uses the current Matrix session: the Gateway calls `whoami` on the configured homeserver and checks an operator-controlled admin list. Agent and provider credentials stay in the Gateway. The same proxy serves a per-room directory to authorized members, so the client can list the active agents the session is allowed to call. Deployments without the proxy can keep declaring the static directory.
 
+## Autonomous tools
+
+The provider-independent [autonomous tools SDK](gateway/AUTONOMOUS_TOOLS.md) lives
+under `gateway/rimpo_gateway/autonomous_tools/`. The Gateway adapts the existing
+provider interface to a bounded, multi-turn protocol. It rechecks the Matrix and
+provider policy before executing tools and reserves daily quota per model turn.
+
+The registry stores immutable versions and uses compare-and-swap writes per
+tool. The SDK supports SQLite and the Gateway uses MongoDB. Tests and execution
+run in a Monty subprocess. Shared approvals pin a version independently of
+private revisions.
+
 ## Execution and approval
 
 The model proposes actions. A deterministic evaluator checks type, schema, agent, room and permissions. MCP uses authorized servers and runs sandboxed with limited network and resources. Sensitive tools are denied by default. An approval records the action with immutable parameters, risk, expiry and identity. The backend validates the session against the configured homeserver and the approver's current permission. The state transition is atomic and bound to a single run. Audit logs record decisions and costs with secrets redacted. Matrix text, MCP results and attachments are all treated as untrusted data.

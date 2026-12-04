@@ -4,6 +4,16 @@ import Backend, { HttpBackendOptions } from 'i18next-http-backend';
 import { initReactI18next } from 'react-i18next';
 import { trimTrailingSlash } from './utils/common';
 
+/** Locales with a file in public/locales. */
+const SUPPORTED_LANGUAGES = ['en', 'de', 'pt-BR'];
+
+/** Maps a browser language (pt, pt-PT, de-AT…) to one of the supported files. */
+const toSupportedLanguage = (lng: string): string => {
+  const base = lng.split('-')[0].toLowerCase();
+  if (base === 'pt') return 'pt-BR';
+  return SUPPORTED_LANGUAGES.includes(base) ? base : 'en';
+};
+
 i18n
   // i18next-http-backend
   // loads translations from your server
@@ -19,10 +29,14 @@ i18n
   .init<HttpBackendOptions>({
     debug: false,
     fallbackLng: 'en',
+    supportedLngs: SUPPORTED_LANGUAGES,
     interpolation: {
       escapeValue: false, // not needed for react as it escapes by default
     },
-    load: 'languageOnly',
+    load: 'currentOnly',
+    detection: {
+      convertDetectedLanguage: toSupportedLanguage,
+    },
     backend: {
       loadPath: `${trimTrailingSlash(import.meta.env.BASE_URL)}/public/locales/{{lng}}.json`,
     },

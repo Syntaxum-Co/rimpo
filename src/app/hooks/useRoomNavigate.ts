@@ -32,8 +32,8 @@ export const useRoomNavigate = () => {
     [mx, navigate]
   );
 
-  const navigateRoom = useCallback(
-    (roomId: string, eventId?: string, opts?: NavigateOptions) => {
+  const getRoomNavigatePath = useCallback(
+    (roomId: string, eventId?: string): string => {
       const roomIdOrAlias = getCanonicalAliasOrRoomId(mx, roomId);
       const openSpaceTimeline = developerTools && spaceSelectedId === roomId;
 
@@ -48,25 +48,41 @@ export const useRoomNavigate = () => {
 
         const pSpaceIdOrAlias = getCanonicalAliasOrRoomId(mx, parentSpace);
 
-        navigate(
-          getSpaceRoomPath(pSpaceIdOrAlias, openSpaceTimeline ? roomId : roomIdOrAlias, eventId),
-          opts
+        return getSpaceRoomPath(
+          pSpaceIdOrAlias,
+          openSpaceTimeline ? roomId : roomIdOrAlias,
+          eventId
         );
-        return;
       }
 
       if (mDirects.has(roomId)) {
-        navigate(getDirectRoomPath(roomIdOrAlias, eventId), opts);
-        return;
+        return getDirectRoomPath(roomIdOrAlias, eventId);
       }
 
-      navigate(getHomeRoomPath(roomIdOrAlias, eventId), opts);
+      return getHomeRoomPath(roomIdOrAlias, eventId);
     },
-    [mx, navigate, spaceSelectedId, roomToParents, mDirects, developerTools]
+    [mx, spaceSelectedId, roomToParents, mDirects, developerTools]
+  );
+
+  const navigateRoom = useCallback(
+    (roomId: string, eventId?: string, opts?: NavigateOptions) => {
+      navigate(getRoomNavigatePath(roomId, eventId), opts);
+    },
+    [navigate, getRoomNavigatePath]
+  );
+
+  /** Opens a room with a thread's side panel showing. */
+  const navigateThread = useCallback(
+    (roomId: string, threadRootId: string, opts?: NavigateOptions) => {
+      const search = new URLSearchParams({ thread: threadRootId });
+      navigate(`${getRoomNavigatePath(roomId)}?${search.toString()}`, opts);
+    },
+    [navigate, getRoomNavigatePath]
   );
 
   return {
     navigateSpace,
     navigateRoom,
+    navigateThread,
   };
 };

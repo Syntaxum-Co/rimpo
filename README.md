@@ -63,7 +63,7 @@ The client is then available on port 3000. In production, put it behind HTTPS. Y
 
 Edit `config.json` before building, or mount your own read-only at `/app/config.json`. For a company workspace, set `homeserverList` to your Matrix domain and leave `allowCustomHomeservers` and `allowRegistration` off. Your homeserver handles accounts and SSO.
 
-To add agents, follow the [Agent Gateway guide](gateway/README.md). It covers the Python service, provider keys, MongoDB, Redis and the same-origin proxy used by the Agent Manager.
+To add agents, follow the [Agent Gateway guide](gateway/README.md). It covers the Python service, provider keys, MongoDB, Redis and the same-origin proxy used by the Agent Manager. Agents can build, validate and reuse sandboxed Python tools through the [autonomous tools SDK](gateway/AUTONOMOUS_TOOLS.md).
 
 ## Download
 

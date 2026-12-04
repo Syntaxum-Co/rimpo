@@ -11,6 +11,8 @@ type Session = {
   deviceId: string;
 };
 
+const THREAD_SUPPORT_STORE_KEY = 'rimpoThreadSupportStore';
+
 export const initClient = async (session: Session): Promise<MatrixClient> => {
   const indexedDBStore = new IndexedDBStore({
     indexedDB: global.indexedDB,
@@ -19,6 +21,13 @@ export const initClient = async (session: Session): Promise<MatrixClient> => {
   });
 
   const legacyCryptoStore = new IndexedDBCryptoStore(global.indexedDB, 'crypto-store');
+
+  // The sync cache written before thread support placed thread replies in the main
+  // timeline. Drop it once so the SDK rebuilds rooms and threads from a fresh sync.
+  if (localStorage.getItem(THREAD_SUPPORT_STORE_KEY) !== 'true') {
+    await indexedDBStore.deleteAllData();
+    localStorage.setItem(THREAD_SUPPORT_STORE_KEY, 'true');
+  }
 
   const mx = createClient({
     baseUrl: session.baseUrl,
@@ -43,6 +52,8 @@ export const initClient = async (session: Session): Promise<MatrixClient> => {
 export const startClient = async (mx: MatrixClient) => {
   await mx.startClient({
     lazyLoadMembers: true,
+    // Thread replies live in their own timelines (room.getThread) instead of the main one.
+    threadSupport: true,
   });
 };
 

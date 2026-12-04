@@ -7,7 +7,7 @@ The Gateway gives each agent its own existing Matrix account. Its admin API is s
 1. On your homeserver, create a dedicated Matrix account and session for each agent. Save the session token as `<id>.token` in the directory set by `RIMPO_MATRIX_TOKEN_DIR`. Provision that directory outside the repository, ideally from a secrets manager or in memory. The files must be readable by the container's UID 65532. Keep using the same Matrix session for as long as its sync cursor is in use.
 2. Point `RIMPO_GATEWAY_ADMIN_FILE` at a file containing an admin token, for example one generated with `openssl rand -hex 32`. Provide provider keys as deployment secrets, as described in the table below. Keep these files out of Git and out of unencrypted config backups.
 3. Set `MATRIX_HOMESERVER` to the HTTPS Client-Server URL and run `docker compose -f compose.agents.yaml up --build -d`. MongoDB and Redis stay on the internal network. Run a single Gateway per set of agents and keep its volumes. On Dokploy, keep the admin port private and provide the same paths and mounts.
-4. Have each agent account join the rooms it is allowed in. Let the people in those rooms know that the flagged command sends only the selected text and the agent's instructions to the provider authorized for that room, and only configure users and rooms that agreed to it. The Gateway never accepts invites on its own.
+4. Have each agent account join the rooms it is allowed in. Let people in those rooms know that the flagged command sends the selected text, the agent's instructions and any tool results used in the run to the provider authorized for that room. Only configure users and rooms that agreed to it. The Gateway never accepts invites on its own.
 
 ## AI providers
 
@@ -62,6 +62,12 @@ printf 'header = "Authorization: Bearer %s"\n' "$(cat "$RIMPO_GATEWAY_ADMIN_FILE
 ```
 
 `GET /v1/agents` lists configurations and `GET /v1/agents/notes/executions` returns the last 50 runs. Once the agent has done its first sync, send `!agent notes --openrouter Organize these notes` in the room. You can also start the message with `--openrouter` and mention the agent account with the client's mention picker. The flag is what marks the message as leaving for an external provider, so it's required either way.
+
+## Autonomous tools
+
+Agents can build and reuse sandboxed Python tools. Set `"autonomous_tools": false`
+to use the single-turn provider path. See the [autonomous tools guide](AUTONOMOUS_TOOLS.md)
+for the standalone SDK example, sharing scopes and approval API.
 
 ## Optional static directory
 

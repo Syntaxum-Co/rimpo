@@ -16,6 +16,7 @@ import {
   Ban,
   Baseline,
   Bell,
+  Bot,
   BellDot,
   BellOff,
   BellRing,
@@ -110,6 +111,8 @@ import {
   Volume2,
   VolumeX,
   X,
+  MonitorSmartphone,
+  ShieldCheck,
 } from 'lucide';
 
 const STROKE = 1.75;
@@ -277,6 +280,10 @@ export const Icons = {
   VolumeHighGlobe: withBadge(Volume2, Globe),
   VolumeHighLock: withBadge(Volume2, Lock),
   VolumeMute: lucide(VolumeX),
+  // Rimpo additions
+  Bot: lucide(Bot),
+  Devices: lucide(MonitorSmartphone),
+  ShieldCheck: lucide(ShieldCheck),
   Warning: lucide(TriangleExclamationPoint),
 } satisfies Record<string, IconSrc>;
 

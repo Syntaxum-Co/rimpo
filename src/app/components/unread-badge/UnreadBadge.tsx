@@ -1,6 +1,7 @@
 import React, { CSSProperties, ReactNode } from 'react';
 import { Box, Badge, toRem, Text } from 'folds';
 import { millify } from '../../plugins/millify';
+import { rimpoAccent } from '../../../colors.css';
 
 type UnreadBadgeProps = {
   highlight?: boolean;
@@ -25,9 +26,12 @@ export function UnreadBadge({ highlight, count }: UnreadBadgeProps) {
       fill="Solid"
       radii="Pill"
       outlined={false}
+      style={
+        highlight ? { backgroundColor: rimpoAccent.Main, color: rimpoAccent.OnMain } : undefined
+      }
     >
       {count > 0 && (
-        <Text as="span" size="L400">
+        <Text as="span" size="L400" style={{ fontVariantNumeric: 'tabular-nums' }}>
           {millify(count)}
         </Text>
       )}

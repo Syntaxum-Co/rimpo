@@ -24,8 +24,8 @@ export const SidebarStack = style([
     flexDirection: 'column',
     justifyContent: 'center',
     alignItems: 'center',
-    gap: config.space.S300,
-    padding: `${config.space.S300} 0`,
+    gap: config.space.S200,
+    padding: `${config.space.S400} 0`,
   },
 ]);
 
@@ -63,7 +63,9 @@ export const DropTarget = style({
   },
 });
 
-const PUSH_X = 2;
+// Marks the active item so the icon button inside it can take the active background.
+const SidebarItemActive = style({});
+
 export const SidebarItem = recipe({
   base: [
     DefaultReset,
@@ -73,26 +75,17 @@ export const SidebarItem = recipe({
       alignItems: 'center',
       justifyContent: 'center',
       position: 'relative',
-      transition: 'transform 200ms cubic-bezier(0, 0.8, 0.67, 0.97)',
 
       selectors: {
-        '&:hover': {
-          transform: `translateX(${toRem(PUSH_X)})`,
-        },
         '&::before': {
           content: '',
           display: 'none',
           position: 'absolute',
-          left: toRem(-6.5 - PUSH_X),
-          width: toRem(3 + PUSH_X),
-          height: toRem(16),
-          borderRadius: `0 ${toRem(4)} ${toRem(4)} 0`,
-          background: 'CurrentColor',
-          transition: 'height 200ms linear',
-        },
-        '&:hover::before': {
-          display: 'block',
+          left: toRem(-6.5),
           width: toRem(3),
+          height: toRem(24),
+          borderRadius: `0 ${toRem(3)} ${toRem(3)} 0`,
+          background: color.Primary.Main,
         },
       },
     },
@@ -101,17 +94,16 @@ export const SidebarItem = recipe({
   ],
   variants: {
     active: {
-      true: {
-        selectors: {
-          '&::before': {
-            display: 'block',
-            height: toRem(24),
-          },
-          '&:hover::before': {
-            width: toRem(3 + PUSH_X),
+      true: [
+        SidebarItemActive,
+        {
+          selectors: {
+            '&::before': {
+              display: 'block',
+            },
           },
         },
-      },
+      ],
     },
   },
 });
@@ -173,9 +165,25 @@ export const SidebarAvatar = recipe({
         height: toRem(42),
       },
     },
+    // Icon buttons: no outline, no background at rest, hover and active fills only.
     outlined: {
       true: {
-        border: `${config.borderWidth.B300} solid ${color.Background.ContainerLine}`,
+        backgroundColor: 'transparent',
+        color: color.Background.OnContainer,
+        borderRadius: toRem(8),
+        transition: 'background-color 120ms ease-out',
+        selectors: {
+          'button&:hover': {
+            backgroundColor: color.Background.ContainerHover,
+          },
+          [`${SidebarItemActive} &, ${SidebarItemActive} button&:hover`]: {
+            backgroundColor: color.Background.ContainerActive,
+          },
+          'button&:focus-visible': {
+            outline: `${toRem(2)} solid ${color.Primary.Main}`,
+            outlineOffset: toRem(2),
+          },
+        },
       },
     },
   },

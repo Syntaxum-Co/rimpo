@@ -109,7 +109,7 @@ export function CreateTab() {
               outlined
               onClick={handleMenu}
             >
-              <Icon src={Icons.Plus} />
+              <Icon size="400" src={Icons.Plus} />
             </SidebarAvatar>
             {joinAddress && (
               <JoinAddressPrompt
