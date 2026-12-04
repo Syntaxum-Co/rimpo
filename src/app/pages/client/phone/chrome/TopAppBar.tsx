@@ -40,13 +40,26 @@ type TopAppBarProps = {
   onBack?: () => void;
   /** Set while content is scrolled under the bar. */
   elevated?: boolean;
+  /**
+   * Takes the title's place (Search's field). The title stays as the screen's heading for
+   * assistive technology only.
+   */
+  field?: ReactNode;
 };
 
 /**
  * Top app bar of pushed screens: the screen's own surface, continuing under the status bar,
  * with a hairline under it. Tab roots use `LargeHeader` instead.
  */
-export function TopAppBar({ title, subtitle, leading, actions, onBack, elevated }: TopAppBarProps) {
+export function TopAppBar({
+  title,
+  subtitle,
+  leading,
+  actions,
+  onBack,
+  elevated,
+  field,
+}: TopAppBarProps) {
   const { t } = useTranslation();
   return (
     <header data-chrome className={classNames(css.topAppBar, elevated && css.topAppBarElevated)}>
@@ -55,10 +68,17 @@ export function TopAppBar({ title, subtitle, leading, actions, onBack, elevated 
           <TopAppBarAction icon={Icons.ArrowLeft} label={t('Phone.common.back')} onClick={onBack} />
         )}
         {leading && <div className={css.topAppBarSlot}>{leading}</div>}
-        <div className={css.topAppBarHeading}>
-          <h1 className={css.topAppBarTitle}>{title}</h1>
-          {subtitle && <div className={css.topAppBarSubtitle}>{subtitle}</div>}
-        </div>
+        {field ? (
+          <div className={css.topAppBarField}>
+            <h1 className={css.visuallyHidden}>{title}</h1>
+            {field}
+          </div>
+        ) : (
+          <div className={css.topAppBarHeading}>
+            <h1 className={css.topAppBarTitle}>{title}</h1>
+            {subtitle && <div className={css.topAppBarSubtitle}>{subtitle}</div>}
+          </div>
+        )}
         {actions && <div className={css.topAppBarSlot}>{actions}</div>}
       </div>
     </header>

@@ -648,6 +648,26 @@
       "new_mentions": "Novas menções",
       "spam_row_one": "Possível spam ({{count}})",
       "spam_row_other": "Possível spam ({{count}})"
+    },
+    "search": {
+      "title": "Buscar",
+      "field": "Buscar mensagens",
+      "clear": "Limpar busca",
+      "recent": "Buscas recentes",
+      "clear_recent": "Limpar",
+      "clear_recent_label": "Limpar buscas recentes",
+      "start_title": "Busque nas suas mensagens",
+      "start_text": "Encontre mensagens nas suas salas por uma palavra ou frase. Mensagens em salas criptografadas não podem ser buscadas aqui.",
+      "empty_title": "Nenhuma mensagem corresponde a “{{term}}”",
+      "empty_text": "Tente outras palavras. Mensagens em salas criptografadas não podem ser buscadas aqui.",
+      "error": "Não foi possível buscar agora. Verifique sua conexão.",
+      "in_thread": "Em um tópico",
+      "deleted": "Mensagem apagada",
+      "scope_room": "Em {{room}}",
+      "scope_rooms_one": "Em {{count}} sala",
+      "scope_rooms_other": "Em {{count}} salas",
+      "scope_remove": "{{scope}}, buscar em todas as salas",
+      "loading_more": "Carregando mais resultados"
     }
   }
 }

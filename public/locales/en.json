@@ -648,6 +648,26 @@
       "new_mentions": "New mentions",
       "spam_row_one": "Possible spam ({{count}})",
       "spam_row_other": "Possible spam ({{count}})"
+    },
+    "search": {
+      "title": "Search",
+      "field": "Search messages",
+      "clear": "Clear search",
+      "recent": "Recent searches",
+      "clear_recent": "Clear",
+      "clear_recent_label": "Clear recent searches",
+      "start_title": "Search your messages",
+      "start_text": "Find messages in your rooms by a word or phrase. Messages in encrypted rooms can’t be searched here.",
+      "empty_title": "No messages match “{{term}}”",
+      "empty_text": "Try other words. Messages in encrypted rooms can’t be searched here.",
+      "error": "Couldn’t search right now. Check your connection.",
+      "in_thread": "In a thread",
+      "deleted": "Message deleted",
+      "scope_room": "In {{room}}",
+      "scope_rooms_one": "In {{count}} room",
+      "scope_rooms_other": "In {{count}} rooms",
+      "scope_remove": "{{scope}}, search everywhere instead",
+      "loading_more": "Loading more results"
     }
   }
 }

@@ -8,6 +8,7 @@ import { entryKey, listEntries, resolveEntry, roomsInSpace, SpaceEntry } from '.
 import { useSpaceGraph } from './hooks/useSpaceGraph';
 import type { PendingAsk } from './data/agents';
 import type { ActivityFilter } from './data/activity';
+import { addRecentSearch, parseRecentSearches } from './data/search';
 
 /**
  * Set by the Agents tab's "Ask in a room" just before it opens the room; the room screen opens
@@ -63,3 +64,33 @@ export const usePhoneEntry = (): [SpaceEntry, (entry: SpaceEntry) => void] => {
   const setEntry = useCallback((next: SpaceEntry) => setSaved(entryKey(next)), [setSaved]);
   return [entry, setEntry];
 };
+
+/**
+ * The Search screen's last searches on this device (signing out clears local storage). Stored
+ * as JSON and read back through `parseRecentSearches`, so a damaged value reads as none.
+ */
+const recentSearchesAtom = atomWithStorage<unknown>('rimpo.phone.recentSearches', [], undefined, {
+  getOnInit: true,
+});
+
+export const useRecentSearches = (): {
+  recent: string[];
+  add: (term: string) => void;
+  clear: () => void;
+} => {
+  const [stored, setStored] = useAtom(recentSearchesAtom);
+  const recent = useMemo(() => parseRecentSearches(stored), [stored]);
+  const add = useCallback(
+    (term: string) =>
+      setStored((previous: unknown) => addRecentSearch(parseRecentSearches(previous), term)),
+    [setStored]
+  );
+  const clear = useCallback(() => setStored([]), [setStored]);
+  return { recent, add, clear };
+};
+
+/**
+ * Where the Search results were scrolled to, for the query they belong to, so coming back from
+ * a result shows the same place. In memory only.
+ */
+export const searchScrollAtom = atom<{ query: string; top: number } | undefined>(undefined);

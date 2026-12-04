@@ -2435,9 +2435,134 @@ def settings_flow(browser):
           flush=True)
 
 
+def search_flow(browser):
+    """Search from the pill: recent searches, results by room with the match highlighted, a
+    result opening its message in the room, and back through room → search → the tab."""
+    (user, password), (other, other_password) = users
+    alice = api_login(user, password)
+    bob = api_login(other, other_password)
+    room_id = release_room(alice, bob)
+    # Server-side search only covers unencrypted rooms; "release" is one.
+    state = api(f"/rooms/{quote(room_id, safe='')}/state", alice["access_token"])
+    assert not any(e["type"] == "m.room.encryption" for e in state), "release is encrypted"
+    marker = f"search{stamp}"
+    event_id = api(
+        f"/rooms/{quote(room_id, safe='')}/send/m.room.message/{stamp}-search",
+        bob["access_token"], {"msgtype": "m.text", "body": f"hello phone {marker}"},
+        method="PUT")["event_id"]
+
+    page = new_page(browser, PHONE)
+    login(page, user, password)
+    bar = page.get_by_role("banner")
+    home_index = history_index(page)
+    field = bar.get_by_role("searchbox", name="Search messages", exact=True)
+
+    def open_search():
+        bar.get_by_role("button", name="Search messages and people", exact=True).click(
+            timeout=60000)
+        page.wait_for_url(re.compile(r"/home/search/"))
+        expect(field).to_be_focused()
+
+    def back_to(pattern):
+        bar.get_by_role("button", name="Back", exact=True).click()
+        page.wait_for_url(re.compile(pattern))
+
+    open_search()
+    expect(page.get_by_role("navigation", name="Primary")).to_have_count(0)
+    stray = page.evaluate(DESKTOP_CHROME_JS)
+    assert not stray, stray
+    shot(page, "task-15-search-empty.png")
+
+    field.fill("hello phone")
+    field.press("Enter")
+    group = page.get_by_role("region", name="release", exact=True)
+    row = group.get_by_role("button").filter(has_text=marker)
+    expect(row).to_be_visible(timeout=30000)
+    assert "term=hello" in page.url, page.url
+    assert history_index(page) == home_index + 1, "a search replaces its own entry"
+    marks = row.locator("mark")
+    expect(marks.first).to_be_visible()
+    assert {m.lower() for m in marks.all_inner_texts()} >= {"hello", "phone"}, \
+        marks.all_inner_texts()
+    plain = row.get_by_text(marker)
+    assert marks.first.evaluate("(el) => getComputedStyle(el).color") != plain.evaluate(
+        "(el) => getComputedStyle(el).color"), "the match is not highlighted"
+    stray = page.evaluate(DESKTOP_CHROME_JS)
+    assert not stray, stray
+    shot(page, "task-15-search-results.png")
+    page.emulate_media(color_scheme="dark")
+    shot(page, "task-15-search-results-dark.png")
+    page.emulate_media(color_scheme="light")
+
+    # The result opens its message in the room, in view.
+    row.click()
+    page.wait_for_url(re.compile(re.escape(quote(event_id, safe=""))))
+    expect(bar.get_by_role("heading", name="release", exact=True)).to_be_visible(timeout=30000)
+    expect(page.locator(f'[data-message-id="{event_id}"]')).to_be_in_viewport(timeout=30000)
+
+    # "Search in room" opens Search narrowed to the room, shown as a chip that widens it again.
+    room_url = page.url
+    bar.get_by_role("button", name="More options", exact=True).click()
+    page.get_by_role("dialog", name="release").get_by_role(
+        "button", name="Search in room", exact=True).click()
+    page.wait_for_url(re.compile(r"/search/\?rooms="))
+    expect(field).to_be_focused()
+    scope = page.get_by_role("button", name="In release, search everywhere instead", exact=True)
+    expect(scope).to_be_visible()
+    field.fill("hello phone")
+    field.press("Enter")
+    expect(row).to_be_visible(timeout=30000)
+    expect(page.locator("section[aria-labelledby]")).to_have_count(1)
+    scope.click()
+    expect(scope).to_have_count(0)
+    assert "rooms=" not in page.url, page.url
+    back_to(re.escape(room_url) + "$")
+
+    # Back returns to the search with its query and results, then to the tab.
+    back_to(r"/home/search/")
+    expect(field).to_have_value("hello phone")
+    expect(row).to_be_visible(timeout=30000)
+    back_to(r"/home/$")
+    assert history_index(page) == home_index
+
+    # The query is a recent search: tapping it runs it again.
+    open_search()
+    recent = page.get_by_role("list", name="Recent searches")
+    expect(recent.get_by_role("button").first).to_have_text("hello phone")
+    recent.get_by_role("button", name="hello phone", exact=True).click()
+    expect(row).to_be_visible(timeout=30000)
+    expect(field).to_have_value("hello phone")
+    shot(page, "task-15-search-recent-rerun.png")
+    back_to(r"/home/$")
+
+    # Recent searches can be cleared.
+    open_search()
+    shot(page, "task-15-search-recent.png")
+    page.get_by_role("button", name="Clear recent searches", exact=True).click()
+    expect(recent).to_have_count(0)
+    back_to(r"/home/$")
+
+    # Back from search returns to the tab it was opened from.
+    page.get_by_role("navigation", name="Primary").get_by_role(
+        "link", name=re.compile("^Agents")).click()
+    page.wait_for_url("**/agents/")
+    open_search()
+    back_to(r"/agents/$")
+
+    # A cold link to Search has nothing below it: back goes to Chats.
+    page.goto(web + "/home/search/")
+    expect(field).to_be_focused(timeout=60000)
+    back_to(r"/home/$")
+    page.context.close()
+    print("Search: pill, focus, results by room with highlight, open in room, search in room, "
+          "back with results, recent searches (re-run, clear), back to the tab and cold link "
+          "verified.", flush=True)
+
+
 SCENARIOS = [
     shell_tabs, conversations_and_switcher, sign_in_screen, verify_prompt, room_flow,
     thread_flow, visual_v2, agents_tab, agents_manage, activity_tab, settings_flow,
+    search_flow,
 ]
 
 with sync_playwright() as p:

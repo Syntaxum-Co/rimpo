@@ -93,6 +93,7 @@ import { PhoneRoom } from './client/phone/room/PhoneRoom';
 import { RoomInfo } from './client/phone/room/RoomInfo';
 import { PhoneThread } from './client/phone/room/PhoneThread';
 import { Activity, ActivityRedirect } from './client/phone/activity/Activity';
+import { PhoneSearch } from './client/phone/search/PhoneSearch';
 
 export const createRouter = (clientConfig: ClientConfig, screenSize: ScreenSize) => {
   const { hashRouter } = clientConfig;
@@ -198,7 +199,7 @@ export const createRouter = (clientConfig: ClientConfig, screenSize: ScreenSize)
           {mobile ? null : <Route index element={<WelcomePage />} />}
           <Route path={_CREATE_PATH} element={<HomeCreateRoom />} />
           <Route path={_JOIN_PATH} element={<p>join</p>} />
-          <Route path={_SEARCH_PATH} element={<HomeSearch />} />
+          <Route path={_SEARCH_PATH} element={mobile ? <PhoneSearch /> : <HomeSearch />} />
           {mobile && (
             <Route
               path={_ROOM_INFO_PATH}
@@ -300,7 +301,7 @@ export const createRouter = (clientConfig: ClientConfig, screenSize: ScreenSize)
             />
           )}
           <Route path={_LOBBY_PATH} element={<Lobby />} />
-          <Route path={_SEARCH_PATH} element={<SpaceSearch />} />
+          <Route path={_SEARCH_PATH} element={mobile ? <PhoneSearch /> : <SpaceSearch />} />
           {mobile && (
             <Route
               path={_ROOM_INFO_PATH}

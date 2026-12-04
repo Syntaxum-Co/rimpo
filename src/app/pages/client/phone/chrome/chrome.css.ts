@@ -138,6 +138,27 @@ export const topAppBarSubtitle = style({
   color: phoneMuted,
 });
 
+/** A control in the title's place, filling the bar between back and the actions. */
+export const topAppBarField = style({
+  flexGrow: 1,
+  minWidth: 0,
+  display: 'flex',
+  alignItems: 'center',
+});
+
+/** Read by assistive technology, not shown. */
+export const visuallyHidden = style({
+  position: 'absolute',
+  width: 1,
+  height: 1,
+  margin: -1,
+  padding: 0,
+  overflow: 'hidden',
+  clip: 'rect(0 0 0 0)',
+  whiteSpace: 'nowrap',
+  border: 0,
+});
+
 export const topAppBarSlot = style({
   display: 'flex',
   alignItems: 'center',
