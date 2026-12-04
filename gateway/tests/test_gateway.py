@@ -655,10 +655,94 @@ def test_allowed_origins_parsing(monkeypatch):
         allowed_origins_from_env()
 
 
+@pytest.mark.asyncio
 @pytest.mark.parametrize("reserved", ["manage", "new"])
-def test_agent_ids_reserved_by_client_routes_are_rejected(agent, reserved):
+async def test_reserved_agent_ids_are_refused_on_save_only(
+    monkeypatch, agent, reserved
+):
+    from types import SimpleNamespace
+    from unittest.mock import AsyncMock
+
+    from rimpo_gateway.app import app
+
+    # Stored before the ID was reserved: it still reads, lists and can be deleted.
+    data = {**agent.model_dump(mode="json"), "id": reserved}
+    assert Agent.model_validate(data).id == reserved
     with pytest.raises(ValidationError):
-        Agent.model_validate({**agent.model_dump(mode="json"), "id": reserved})
+        Agent.model_validate({**data, "id": "Not An Id"})
+
+    store = SimpleNamespace(
+        list_agents=AsyncMock(return_value=[Agent.model_validate(data)]),
+        save_agent=AsyncMock(),
+        delete_agent=AsyncMock(return_value=True),
+    )
+    monkeypatch.setattr(app.state, "admin_token", "admin-test-token", raising=False)
+    monkeypatch.setattr(app.state, "store", store, raising=False)
+    headers = {"Authorization": "Bearer admin-test-token"}
+    async with httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=app), base_url="http://test"
+    ) as client:
+        listed = await client.get("/v1/agents", headers=headers)
+        assert listed.status_code == 200
+        assert listed.json()[0]["id"] == reserved
+        saved = await client.put(f"/v1/agents/{reserved}", headers=headers, json=data)
+        assert saved.status_code == 422
+        store.save_agent.assert_not_awaited()
+        deleted = await client.delete(f"/v1/agents/{reserved}", headers=headers)
+        assert deleted.status_code == 204
+        store.delete_agent.assert_awaited_once_with(reserved)
+
+
+@pytest.mark.asyncio
+async def test_store_lists_an_agent_stored_under_a_reserved_id(agent):
+    from types import SimpleNamespace
+
+    from rimpo_gateway.storage import Store
+
+    document = {**agent.model_dump(mode="json"), "id": "manage"}
+
+    class Cursor:
+        def sort(self, *_):
+            return self
+
+        def __aiter__(self):
+            async def documents():
+                yield document
+
+            return documents()
+
+    database = SimpleNamespace(
+        agents=SimpleNamespace(find=lambda *_: Cursor()),
+        sync_cursors=SimpleNamespace(),
+        executions=SimpleNamespace(),
+    )
+    assert [stored.id for stored in await Store(database).list_agents()] == ["manage"]
+
+
+@pytest.mark.asyncio
+async def test_admin_cli_delete_requires_the_administrator_token(monkeypatch):
+    from types import SimpleNamespace
+    from unittest.mock import AsyncMock
+
+    from rimpo_gateway.app import app
+
+    store = SimpleNamespace(delete_agent=AsyncMock(return_value=True))
+    monkeypatch.setattr(app.state, "admin_token", "admin-test-token", raising=False)
+    monkeypatch.setattr(app.state, "store", store, raising=False)
+    async with httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=app), base_url="http://test"
+    ) as client:
+        assert (await client.delete("/v1/agents/helper")).status_code == 401
+        wrong = {"Authorization": "Bearer not-the-token"}
+        assert (
+            await client.delete("/v1/agents/helper", headers=wrong)
+        ).status_code == 401
+        store.delete_agent.assert_not_awaited()
+        right = {"Authorization": "Bearer admin-test-token"}
+        assert (
+            await client.delete("/v1/agents/helper", headers=right)
+        ).status_code == 204
+        store.delete_agent.assert_awaited_once_with("helper")
 
 
 @pytest.mark.asyncio

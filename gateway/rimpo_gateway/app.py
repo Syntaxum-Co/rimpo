@@ -15,7 +15,14 @@ from redis.asyncio import Redis
 
 from .cors import WorkspaceCors, allowed_origins_from_env
 from .integrations import Matrix, configured_providers, read_secret
-from .models import Agent, AgentDirectoryEntry, AgentId, RoomAgentSummary, RoomId
+from .models import (
+    Agent,
+    AgentDirectoryEntry,
+    AgentId,
+    RoomAgentSummary,
+    RoomId,
+    WritableAgentId,
+)
 from .storage import Store
 from .worker import Worker
 
@@ -159,7 +166,7 @@ async def health(request: Request):
 
 
 @agents.put("/agents/{agent_id}", response_model=Agent)
-async def save_agent(agent_id: AgentId, request: Request):
+async def save_agent(agent_id: WritableAgentId, request: Request):
     # Return field-independent errors so accidental credentials in extra fields are never echoed.
     try:
         agent = Agent.model_validate(await request.json())

@@ -1799,6 +1799,11 @@ def agents_manage(browser):
     expect(page.get_by_text("1.0", exact=True)).to_be_visible()
     page.get_by_label("Temperature", exact=True).fill("0.7")
     expect(page.get_by_text("0.7", exact=True)).to_be_visible()
+    # On then quickly off ends off, whenever the room's members finish loading.
+    triage.click()
+    triage.click()
+    page.wait_for_timeout(1000)
+    expect(triage).to_have_attribute("aria-checked", "false")
     triage.click()
     expect(triage).to_have_attribute("aria-checked", "true")
     expect(triage).to_contain_text("1 person can call it")
@@ -1859,8 +1864,17 @@ def agents_manage(browser):
     page.get_by_role("button", name="Delete agent", exact=True).click()
     sure = page.get_by_role("dialog", name="Delete Sentinel Prime?")
     expect(sure).to_be_visible()
+    page.evaluate("""() => {
+        window.__sawNotFound = false;
+        new MutationObserver(() => {
+            if (document.body.innerText.includes("This agent doesn’t exist anymore.")) {
+                window.__sawNotFound = true;
+            }
+        }).observe(document.body, { childList: true, subtree: true, characterData: true });
+    }""")
     sure.get_by_role("button", name="Delete", exact=True).click()
     page.wait_for_url("**/agents-manage/")
+    assert not page.evaluate("window.__sawNotFound"), "the editor flashed 'not found'"
     assert writes[-1][:2] == ("DELETE", "/agents/sentinel"), writes
     expect(page.get_by_text("No agents yet", exact=False)).to_be_visible()
     bar.get_by_role("button", name="Back", exact=True).click()

@@ -379,6 +379,7 @@
       "rooms_none": "Ligue as salas onde as pessoas podem chamar este agente.",
       "rooms_need_account": "Informe a conta Matrix primeiro; as salas dela aparecem aqui.",
       "rooms_empty": "Ainda não há salas para escolher. Convide {{account}} para uma sala sem criptografia em que você esteja.",
+      "rooms_limit": "Um agente pode responder em até {{count}} salas. Desligue uma para adicionar outra.",
       "room_senders_one": "{{count}} pessoa pode chamar",
       "room_senders_other": "{{count}} pessoas podem chamar",
       "danger": "Zona de perigo",

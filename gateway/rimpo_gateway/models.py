@@ -31,11 +31,11 @@ def _not_reserved(value: str) -> str:
     return value
 
 
-AgentId = Annotated[
-    str,
-    StringConstraints(pattern=r"^[a-z0-9][a-z0-9_-]{0,63}$"),
-    AfterValidator(_not_reserved),
-]
+# Any stored or requested agent ID. Reading, listing and deleting accept every ID of this
+# shape, so an agent saved before an ID was reserved still loads and can be removed.
+AgentId = Annotated[str, StringConstraints(pattern=r"^[a-z0-9][a-z0-9_-]{0,63}$")]
+# The ID of an agent being saved: reserved IDs are refused only on write.
+WritableAgentId = Annotated[AgentId, AfterValidator(_not_reserved)]
 MatrixId = Annotated[
     str, StringConstraints(pattern=r"^@[^\s:]+:[^\s/]+$", max_length=255)
 ]

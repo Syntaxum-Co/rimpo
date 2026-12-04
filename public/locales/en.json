@@ -379,6 +379,7 @@
       "rooms_none": "Turn on the rooms where people can call this agent.",
       "rooms_need_account": "Add the Matrix account first; its rooms show up here.",
       "rooms_empty": "No rooms to pick yet. Invite {{account}} to an unencrypted room you’re in.",
+      "rooms_limit": "An agent can answer in up to {{count}} rooms. Turn one off to add another.",
       "room_senders_one": "{{count}} person can call it",
       "room_senders_other": "{{count}} people can call it",
       "danger": "Danger zone",

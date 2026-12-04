@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { GatewayRequestError, ManagedAgent } from './agentManagerApi';
 import {
+  MAX_AGENT_ROOMS,
   NEW_AGENT,
   agentChanged,
   gatewayFailure,
@@ -101,6 +102,15 @@ describe('withRoom', () => {
     expect(withRoom(on, '!a:example.org', ['@zed:x.org']).rooms['!a:example.org']).toEqual(
       saved.rooms['!a:example.org']
     );
+  });
+
+  it('adds no room past the Gateway limit', () => {
+    let full: ManagedAgent = { ...saved, rooms: {} };
+    for (let i = 0; i < MAX_AGENT_ROOMS; i += 1) {
+      full = withRoom(full, `!r${i}:example.org`, ['@bob:x.org']);
+    }
+    expect(Object.keys(full.rooms)).toHaveLength(MAX_AGENT_ROOMS);
+    expect(withRoom(full, '!extra:example.org', ['@bob:x.org'])).toBe(full);
   });
 
   it('disables a room', () => {

@@ -8,6 +8,8 @@ export const RESERVED_AGENT_IDS: readonly string[] = ['manage', 'new'];
 export const MATRIX_ID_PATTERN = /^@[^\s:]+:[^\s/]+$/;
 /** The Gateway keeps at most this many senders per room. */
 export const MAX_ROOM_SENDERS = 100;
+/** The Gateway gives one agent at most this many rooms. */
+export const MAX_AGENT_ROOMS = 50;
 
 export const AGENT_LIMITS = {
   name: 80,
@@ -128,7 +130,7 @@ export const withProvider = (agent: ManagedAgent, provider: ProviderId): Managed
 /**
  * Enables the agent in a room for `senders` (the agent's own account left out, at most
  * `MAX_ROOM_SENDERS`), or disables it with `undefined`. A room already enabled keeps its
- * policy.
+ * policy, and no room is added past `MAX_AGENT_ROOMS`.
  */
 export const withRoom = (
   agent: ManagedAgent,
@@ -139,6 +141,7 @@ export const withRoom = (
   if (!senders) {
     delete rooms[roomId];
   } else if (!rooms[roomId]) {
+    if (Object.keys(rooms).length >= MAX_AGENT_ROOMS) return agent;
     const allowed = senders
       .filter((sender) => sender !== agent.matrix_user_id && MATRIX_ID_PATTERN.test(sender))
       .slice(0, MAX_ROOM_SENDERS);

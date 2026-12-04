@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Room } from 'matrix-js-sdk';
 import classNames from 'classnames';
 import { Icon } from 'folds';
@@ -13,6 +13,7 @@ import {
 } from '../../../../../features/agents/agentManagerApi';
 import {
   AGENT_LIMITS,
+  MAX_AGENT_ROOMS,
   AgentField,
   AgentFieldError,
   agentChanged,
@@ -171,6 +172,9 @@ const SAVE_FAILURE_KEYS: Record<GatewayFailure | 'check', string> = {
   unavailable: 'Phone.manage.save_unavailable',
 };
 
+// Long enough for back's popstate and the screen under it to render.
+const LEAVE_SETTLE_MS = 250;
+
 const numberText = (value: number): string => (Number.isFinite(value) ? String(value) : '');
 const parseNumber = (text: string): number => (text.trim() ? Number(text.trim()) : NaN);
 
@@ -223,11 +227,15 @@ function AgentForm({ saved, isNew, managed, back }: FormProps) {
   const fieldError = (field: AgentField) => errorText(field, errors[field]);
 
   // Leaves the editor once every open layer (sheets, the guard) has gone back over its entry.
-  const leave = () => {
+  const leave = (then?: () => void) => {
     setLeaving(true);
     setSheet(undefined);
     setDiscardOpen(false);
-    afterLayersClose(back);
+    afterLayersClose(() => {
+      back();
+      // Let the route change land before `then` touches what this screen shows.
+      if (then) window.setTimeout(then, LEAVE_SETTLE_MS);
+    });
   };
 
   // Back with unsaved changes asks first: the app bar's arrow here, the back gesture through
@@ -278,13 +286,12 @@ function AgentForm({ saved, isNew, managed, back }: FormProps) {
     setBusy(true);
     setDeleteFailure(undefined);
     try {
-      await managed.remove(saved.id);
-      leave();
+      // Back first, then out of the list, so "not found" never flashes here.
+      await managed.remove(saved.id, (drop) => leave(drop));
     } catch (error) {
       const kind = gatewayFailure(error);
       if (kind === 'not_found') {
-        managed.reload();
-        leave();
+        leave(managed.reload);
       } else {
         setDeleteFailure(kind);
       }
@@ -293,17 +300,41 @@ function AgentForm({ saved, isNew, managed, back }: FormProps) {
     }
   };
 
+  // The latest tap per room wins: a room turned on and quickly off again ends off, whenever
+  // its members finish loading.
+  const roomTaps = useRef(new Map<string, number>());
+  const [pendingRooms, setPendingRooms] = useState<ReadonlySet<string>>(new Set());
+  const [roomLimit, setRoomLimit] = useState(false);
+  const setPending = (roomId: string, pending: boolean) =>
+    setPendingRooms((previous) => {
+      const next = new Set(previous);
+      if (pending) next.add(roomId);
+      else next.delete(roomId);
+      return next;
+    });
+
   const toggleRoom = async (roomId: string, on: boolean) => {
+    const tap = (roomTaps.current.get(roomId) ?? 0) + 1;
+    roomTaps.current.set(roomId, tap);
+    setFailure(undefined);
     if (!on) {
-      set('rooms', withRoom(draft, roomId, undefined).rooms);
+      setPending(roomId, false);
+      setRoomLimit(false);
+      setDraft((previous) => withRoom(previous, roomId, undefined));
       return;
     }
+    if (Object.keys(draft.rooms).length + pendingRooms.size >= MAX_AGENT_ROOMS) {
+      setRoomLimit(true);
+      return;
+    }
+    setPending(roomId, true);
     // Everyone in the room may call the agent; the room's members may still be loading.
     const room = mx.getRoom(roomId);
     await room?.loadMembersIfNeeded().catch(() => undefined);
+    if (roomTaps.current.get(roomId) !== tap) return;
     const members = room?.getJoinedMembers().map(({ userId }) => userId) ?? [];
     setDraft((previous) => withRoom(previous, roomId, members));
-    setFailure(undefined);
+    setPending(roomId, false);
   };
 
   const editSheet = (key: EditSheet) => {
@@ -475,6 +506,11 @@ function AgentForm({ saved, isNew, managed, back }: FormProps) {
             {t('Phone.manage.rooms_empty', { account: draft.matrix_user_id })}
           </p>
         )}
+        {roomLimit && (
+          <p role="alert" className={classNames(css.sectionNote, css.critical)}>
+            {t('Phone.manage.rooms_limit', { count: MAX_AGENT_ROOMS })}
+          </p>
+        )}
         {candidates.map((roomId) => {
           const policy = draft.rooms[roomId];
           return (
@@ -487,7 +523,7 @@ function AgentForm({ saved, isNew, managed, back }: FormProps) {
                   ? t('Phone.manage.room_senders', { count: policy.allowed_senders.length })
                   : undefined
               }
-              checked={!!policy}
+              checked={!!policy || pendingRooms.has(roomId)}
               onChange={(on) => toggleRoom(roomId, on)}
             />
           );
@@ -615,7 +651,7 @@ function AgentForm({ saved, isNew, managed, back }: FormProps) {
             <button type="button" className={listCss.flatButton} onClick={keepEditing}>
               {t('Phone.manage.keep_editing')}
             </button>
-            <button type="button" className={listCss.criticalButton} onClick={leave}>
+            <button type="button" className={listCss.criticalButton} onClick={() => leave()}>
               {t('Phone.manage.discard')}
             </button>
           </div>
