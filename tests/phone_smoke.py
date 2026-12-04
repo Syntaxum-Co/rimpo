@@ -364,7 +364,9 @@ def record_step_slides(page):
 
 
 def expect_step_slide(page):
-    page.wait_for_function("window.__stepSlides.some((t) => t.some((v) => v.includes('translateX')))")
+    # The production CSS minifier writes translateX(-32px) as translate(-32px).
+    page.wait_for_function("""window.__stepSlides.some((t) => t.some((v) =>
+        v.includes('translateX') || /translate\\(\\s*-?[1-9]/.test(v)))""")
     page.evaluate("window.__stepSlides = []")
 
 
