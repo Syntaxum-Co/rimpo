@@ -1,0 +1,50 @@
+import { lazyNamed } from '../../../utils/lazyNamed';
+
+// Phone screens other than Chats load on demand, so the first paint of /home/ only parses the
+// shell and the chat list. PhoneShell preloads them once the list is on screen.
+export const PhoneRoom = lazyNamed(() => import('./room/PhoneRoom'), 'PhoneRoom');
+export const PhoneThread = lazyNamed(() => import('./room/PhoneThread'), 'PhoneThread');
+export const RoomInfo = lazyNamed(() => import('./room/RoomInfo'), 'RoomInfo');
+export const RoomSettings = lazyNamed(() => import('./room/RoomSettings'), 'RoomSettings');
+export const PhoneSearch = lazyNamed(() => import('./search/PhoneSearch'), 'PhoneSearch');
+export const PhoneSettings = lazyNamed(() => import('./settings/PhoneSettings'), 'PhoneSettings');
+export const ProtectDevice = lazyNamed(() => import('./verify/ProtectDevice'), 'ProtectDevice');
+export const NewMessage = lazyNamed(() => import('./create/NewMessage'), 'NewMessage');
+export const CreateRoom = lazyNamed(() => import('./create/CreateRoom'), 'CreateRoom');
+export const JoinCreateSpace = lazyNamed(
+  () => import('./spaces/JoinCreateSpace'),
+  'JoinCreateSpace'
+);
+export const SpaceLobby = lazyNamed(() => import('./spaces/SpaceLobby'), 'SpaceLobby');
+export const AgentsTab = lazyNamed(() => import('./agents/AgentsTab'), 'AgentsTab');
+export const AgentDetail = lazyNamed(() => import('./agents/AgentDetail'), 'AgentDetail');
+export const ManageAgents = lazyNamed(() => import('./agents/manage/ManageAgents'), 'ManageAgents');
+export const AgentEditor = lazyNamed(() => import('./agents/manage/AgentEditor'), 'AgentEditor');
+export const Activity = lazyNamed(() => import('./activity/Activity'), 'Activity');
+export const ActivityRedirect = lazyNamed(() => import('./activity/Activity'), 'ActivityRedirect');
+
+const screens = [
+  PhoneRoom,
+  PhoneThread,
+  RoomInfo,
+  RoomSettings,
+  PhoneSearch,
+  PhoneSettings,
+  ProtectDevice,
+  NewMessage,
+  CreateRoom,
+  JoinCreateSpace,
+  SpaceLobby,
+  AgentsTab,
+  AgentDetail,
+  ManageAgents,
+  AgentEditor,
+  Activity,
+];
+
+/** Downloads every lazy phone screen; failures are left for the screen's own render. */
+export const preloadPhoneScreens = (): void => {
+  screens.forEach((screen) => {
+    screen.preload().catch(() => undefined);
+  });
+};

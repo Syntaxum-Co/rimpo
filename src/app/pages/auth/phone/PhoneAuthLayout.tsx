@@ -6,6 +6,7 @@ import { authTheme, rimpoSidebar } from '../../../../colors.css';
 import { AuthBackground, AuthBackgroundHandle } from '../../../components/auth-background';
 import { setSystemBars } from '../../../plugins/android/ui';
 import { resolveColor } from '../../../utils/resolveColor';
+import { dropHoverStylesOnTouch } from '../../../utils/touchHover';
 import { StepTransition } from '../StepTransition';
 import { AuthStep } from '../steps';
 import * as css from './phoneAuth.css';
@@ -70,6 +71,7 @@ export function PhoneAuthLayout({
   // Outside PhoneShell: take the phone insets and tell the activity about the bars.
   useEffect(() => {
     document.body.classList.add('phone-ui');
+    dropHoverStylesOnTouch();
     return () => document.body.classList.remove('phone-ui');
   }, []);
   useEffect(() => {

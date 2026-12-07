@@ -30,6 +30,8 @@ import { useVerifyPrompt } from './hooks/useThisDeviceVerification';
 import { JoinPreviewSlot } from '../../../features/join-before-navigate';
 import { ShellFab, ShellFabProvider } from './shellFab';
 import { JoinPreview } from './create/JoinPreview';
+import { preloadPhoneScreens } from './lazyScreens';
+import { dropHoverStylesOnTouch } from '../../../utils/touchHover';
 
 // Labels are translation keys.
 const TABS: Array<BottomNavItem & { key: PhoneTab }> = [
@@ -93,7 +95,18 @@ export function PhoneShell({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     document.body.classList.add('phone-ui');
+    dropHoverStylesOnTouch();
     return () => document.body.classList.remove('phone-ui');
+  }, []);
+
+  // Other screens are split out of the first load; fetch them once the list has had its turn.
+  useEffect(() => {
+    if (typeof window.requestIdleCallback === 'function') {
+      const idle = window.requestIdleCallback(preloadPhoneScreens, { timeout: 3000 });
+      return () => window.cancelIdleCallback(idle);
+    }
+    const timer = window.setTimeout(preloadPhoneScreens, 1500);
+    return () => window.clearTimeout(timer);
   }, []);
 
   // Every screen announces its bars: the Android activity sends insets after the first message.

@@ -107,7 +107,7 @@ export const info = style({
   flexGrow: 1,
   minHeight: 0,
   overflowY: 'auto',
-  overscrollBehavior: 'contain',
+  overscrollBehavior: 'none',
   paddingBottom: 'var(--phone-bottom)',
 });
 

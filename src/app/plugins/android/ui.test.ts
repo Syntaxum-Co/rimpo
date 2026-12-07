@@ -80,3 +80,19 @@ describe('haptic', () => {
     expect(() => ui.haptic('tick')).not.toThrow();
   });
 });
+
+describe('appReady', () => {
+  it('posts ready once, so the native splash can hide', () => {
+    const postMessage = installBridge();
+
+    ui.appReady();
+    ui.appReady();
+
+    expect(postMessage.mock.calls).toEqual([['{"type":"ready"}']]);
+  });
+
+  it('is a no-op without the bridge', () => {
+    globals.window = {};
+    expect(() => ui.appReady()).not.toThrow();
+  });
+});

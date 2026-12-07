@@ -162,8 +162,24 @@ html:has(> body.phone-ui),
 .phone-ui {
   overscroll-behavior: none;
 }
+/* No web tells on phone: screens are not selectable text, except what people type and the
+   text of messages (a long-press opens the message actions instead of selecting). */
+.phone-ui {
+  -webkit-user-select: none;
+  user-select: none;
+}
 .phone-ui [data-chrome] {
   -webkit-user-select: none;
   user-select: none;
   -webkit-touch-callout: none;
+}
+.phone-ui :is(input, textarea, [contenteditable='true'], [data-message-body]),
+.phone-ui [data-message-body] * {
+  -webkit-user-select: text;
+  user-select: text;
+}
+/* Focus rings are for keyboards: a tap never draws one. Hover styles are dropped by
+   src/app/utils/touchHover.ts where the pointer cannot hover. */
+.phone-ui :focus:not(:focus-visible) {
+  outline: none;
 }

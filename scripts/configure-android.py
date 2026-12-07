@@ -1,7 +1,16 @@
-"""Install Rimpo's Android resources after running Tauri android init."""
+"""Install Rimpo's Android resources after running Tauri android init.
+
+Every edit is idempotent and stops the build if the generated project no longer has the line
+it anchors on. scripts/test_configure_android.py checks the edits against Tauri's templates.
+"""
 import re
 from pathlib import Path
 from shutil import copy2, copytree
+
+# The splash screen and the WebView before its first paint use the petrol of the launcher icon.
+SPLASH_COLOR = "#182C38"
+SPLASH_THEME = "Theme.Rimpo.Starting"
+SPLASH_DEPENDENCY = 'implementation("androidx.core:core-splashscreen:1.0.1")'
 
 
 def with_adjust_resize(manifest_text: str) -> str:
@@ -25,40 +34,124 @@ def with_adjust_resize(manifest_text: str) -> str:
     return patched
 
 
-root = Path(__file__).resolve().parents[1] / "src-tauri"
-main = root / "gen/android/app/src/main"
-overlay = root / "android-overlay"
-activity = main / "java/com/rimpo/workspace/MainActivity.kt"
-if not activity.is_file():
-    raise SystemExit("Generate the Android project with npm run tauri -- android init --ci first.")
-copy2(overlay / "MainActivity.kt", activity)
-for drawable in overlay.glob("*.xml"):
-    copy2(drawable, main / "res/drawable")
-copytree(root / "icons/android", main / "res", dirs_exist_ok=True)
+def app_theme(manifest_text: str) -> str:
+    """The application theme that Tauri generated, e.g. Theme.rimpo."""
+    match = re.search(r'<application\b[^>]*android:theme="@style/([^"]+)"', manifest_text)
+    if not match:
+        raise SystemExit("Could not locate the Android manifest's application theme.")
+    return match.group(1)
 
-adaptive = main / "res/mipmap-anydpi-v26"
-for icon in ("ic_launcher", "ic_launcher_round"):
-    (adaptive / f"{icon}.xml").write_text(
-        '<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">\n'
-        '    <background android:drawable="@color/ic_launcher_background" />\n'
-        '    <foreground android:drawable="@drawable/ic_launcher_rimpo" />\n'
-        '    <monochrome android:drawable="@drawable/rimpo_notification" />\n'
-        '</adaptive-icon>\n'
+
+def with_splash_theme(manifest_text: str) -> str:
+    """Start the main activity on the splash theme; it switches to the app theme itself."""
+    theme = f'android:theme="@style/{SPLASH_THEME}"'
+    found = False
+
+    def patch(match: re.Match) -> str:
+        nonlocal found
+        tag = match.group(0)
+        if 'android:name=".MainActivity"' not in tag:
+            return tag
+        found = True
+        if theme in tag:
+            return tag
+        if "android:theme=" in tag:
+            raise SystemExit("The main activity already has a theme; merge it with the splash theme.")
+        return tag.replace("<activity", f"<activity\n            {theme}", 1)
+
+    patched = re.sub(r"<activity\b[^>]*>", patch, manifest_text)
+    if not found:
+        raise SystemExit("Could not locate the Android manifest's main activity.")
+    return patched
+
+
+def splash_values(post_theme: str) -> str:
+    return (
+        '<resources>\n'
+        f'    <style name="{SPLASH_THEME}" parent="Theme.SplashScreen">\n'
+        f'        <item name="windowSplashScreenBackground">{SPLASH_COLOR}</item>\n'
+        '        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_launcher_rimpo</item>\n'
+        f'        <item name="postSplashScreenTheme">@style/{post_theme}</item>\n'
+        '    </style>\n'
+        '</resources>\n'
     )
-(main / "res/values/ic_launcher_background.xml").write_text(
-    '<resources><color name="ic_launcher_background">#182C38</color></resources>\n'
-)
 
-manifest = main / "AndroidManifest.xml"
-text = manifest.read_text()
-internet = '<uses-permission android:name="android.permission.INTERNET" />'
-notifications = '<uses-permission android:name="android.permission.POST_NOTIFICATIONS" />'
-if notifications not in text:
-    if internet not in text:
-        raise SystemExit("Could not locate the Android manifest's Internet permission.")
-    text = text.replace(internet, f"{internet}\n    {notifications}", 1)
-if 'android:roundIcon=' not in text:
-    text = text.replace('android:icon="@mipmap/ic_launcher"',
-                        'android:icon="@mipmap/ic_launcher"\n        android:roundIcon="@mipmap/ic_launcher_round"')
-text = with_adjust_resize(text)
-manifest.write_text(text)
+
+def with_release_shrinking(gradle_text: str) -> str:
+    """Add the splash screen library, and resource shrinking next to Tauri's R8 minify.
+
+    Tauri's template already minifies release builds with every *.pro file under app/, so
+    proguard-rimpo.pro is picked up there. Signing is left to CI.
+    """
+    text = gradle_text
+    if SPLASH_DEPENDENCY not in text:
+        webkit = re.search(r'^([ \t]*)implementation\("androidx\.webkit:webkit:[^"]+"\)$', text, re.M)
+        if not webkit:
+            raise SystemExit("Could not locate the androidx.webkit dependency in app/build.gradle.kts.")
+        text = text[:webkit.end()] + f"\n{webkit.group(1)}{SPLASH_DEPENDENCY}" + text[webkit.end():]
+
+    release = re.search(r'getByName\("release"\)\s*\{(?P<body>[^{}]*(?:\{[^{}]*\}[^{}]*)*)\}', text)
+    if not release:
+        raise SystemExit("Could not locate the release build type in app/build.gradle.kts.")
+    body = release.group("body")
+    if "isMinifyEnabled = true" not in body:
+        raise SystemExit("The release build type no longer enables R8 (isMinifyEnabled = true).")
+    if 'include("**/*.pro")' not in body:
+        raise SystemExit("The release build type no longer reads every *.pro file under app/.")
+    if "isShrinkResources" not in body:
+        minify = re.search(r"^([ \t]*)isMinifyEnabled = true$", body, re.M)
+        if not minify:
+            raise SystemExit("Could not locate isMinifyEnabled in the release build type.")
+        body = body[:minify.end()] + f"\n{minify.group(1)}isShrinkResources = true" + body[minify.end():]
+        text = text[:release.start("body")] + body + text[release.end("body"):]
+    return text
+
+
+def configure(root: Path) -> None:
+    android = root / "gen/android/app"
+    main = android / "src/main"
+    overlay = root / "android-overlay"
+    activity = main / "java/com/rimpo/workspace/MainActivity.kt"
+    if not activity.is_file():
+        raise SystemExit("Generate the Android project with npm run tauri -- android init --ci first.")
+    copy2(overlay / "MainActivity.kt", activity)
+    for drawable in overlay.glob("*.xml"):
+        copy2(drawable, main / "res/drawable")
+    copy2(overlay / "proguard-rimpo.pro", android / "proguard-rimpo.pro")
+    copytree(root / "icons/android", main / "res", dirs_exist_ok=True)
+
+    adaptive = main / "res/mipmap-anydpi-v26"
+    for icon in ("ic_launcher", "ic_launcher_round"):
+        (adaptive / f"{icon}.xml").write_text(
+            '<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">\n'
+            '    <background android:drawable="@color/ic_launcher_background" />\n'
+            '    <foreground android:drawable="@drawable/ic_launcher_rimpo" />\n'
+            '    <monochrome android:drawable="@drawable/rimpo_notification" />\n'
+            '</adaptive-icon>\n'
+        )
+    (main / "res/values/ic_launcher_background.xml").write_text(
+        f'<resources><color name="ic_launcher_background">{SPLASH_COLOR}</color></resources>\n'
+    )
+
+    manifest = main / "AndroidManifest.xml"
+    text = manifest.read_text()
+    internet = '<uses-permission android:name="android.permission.INTERNET" />'
+    notifications = '<uses-permission android:name="android.permission.POST_NOTIFICATIONS" />'
+    if notifications not in text:
+        if internet not in text:
+            raise SystemExit("Could not locate the Android manifest's Internet permission.")
+        text = text.replace(internet, f"{internet}\n    {notifications}", 1)
+    if 'android:roundIcon=' not in text:
+        text = text.replace('android:icon="@mipmap/ic_launcher"',
+                            'android:icon="@mipmap/ic_launcher"\n        android:roundIcon="@mipmap/ic_launcher_round"')
+    text = with_adjust_resize(text)
+    (main / "res/values/rimpo_splash.xml").write_text(splash_values(app_theme(text)))
+    text = with_splash_theme(text)
+    manifest.write_text(text)
+
+    gradle = android / "build.gradle.kts"
+    gradle.write_text(with_release_shrinking(gradle.read_text()))
+
+
+if __name__ == "__main__":
+    configure(Path(__file__).resolve().parents[1] / "src-tauri")

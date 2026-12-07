@@ -1,8 +1,11 @@
 import React from 'react';
 import { useCallEmbed } from '../hooks/useCallEmbed';
-import { CallStatus } from '../features/call-status';
 import { useSelectedRoom } from '../hooks/router/useSelectedRoom';
 import { ScreenSize, useScreenSizeContext } from '../hooks/useScreenSize';
+import { lazyNamed } from '../utils/lazyNamed';
+
+// The call bar loads only once there is a call.
+const CallStatus = lazyNamed(() => import('../features/call-status/CallStatus'), 'CallStatus');
 
 export function CallStatusRenderer() {
   const callEmbed = useCallEmbed();

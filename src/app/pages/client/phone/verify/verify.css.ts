@@ -29,7 +29,7 @@ export const body = style({
   flexGrow: 1,
   minHeight: 0,
   overflowY: 'auto',
-  overscrollBehavior: 'contain',
+  overscrollBehavior: 'none',
   display: 'flex',
   flexDirection: 'column',
   gap: toRem(16),

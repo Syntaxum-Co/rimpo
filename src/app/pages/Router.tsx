@@ -52,17 +52,11 @@ import {
   getSpaceLobbyPath,
 } from './pathUtils';
 import { ClientBindAtoms, ClientLayout, ClientRoot } from './client';
-import { Home, HomeRouteRoomProvider, HomeSearch } from './client/home';
-import { Direct, DirectCreate, DirectRouteRoomProvider } from './client/direct';
-import { RouteSpaceProvider, Space, SpaceRouteRoomProvider, SpaceSearch } from './client/space';
-import { Explore, FeaturedRooms, PublicRooms } from './client/explore';
-import { Notifications, Inbox, Invites } from './client/inbox';
+import { HomeRouteRoomProvider } from './client/home/RoomProvider';
+import { DirectRouteRoomProvider } from './client/direct/RoomProvider';
+import { RouteSpaceProvider } from './client/space/SpaceProvider';
+import { SpaceRouteRoomProvider } from './client/space/RoomProvider';
 import { setAfterLoginRedirectPath } from './afterLoginRedirectPath';
-import { Room } from '../features/room';
-import { Lobby } from '../features/lobby';
-import { WelcomePage } from './client/WelcomePage';
-import { Spaces } from './client/space/Spaces';
-import { SidebarNav } from './client/SidebarNav';
 import { PageRoot } from '../components/page';
 import { ScreenSize } from '../hooks/useScreenSize';
 import { MobileFriendlyPageNav, MobileFriendlyClientNav } from './MobileFriendly';
@@ -71,41 +65,66 @@ import { ClientNonUIFeatures } from './client/ClientNonUIFeatures';
 import { AuthRouteThemeManager, UnAuthRouteThemeManager } from './ThemeManager';
 import { ReceiveSelfDeviceVerification } from '../components/DeviceVerification';
 import { AutoRestoreBackupOnVerification } from '../components/BackupRestore';
-import { RoomSettingsRenderer } from '../features/room-settings';
 import { ClientRoomsNotificationPreferences } from './client/ClientRoomsNotificationPreferences';
-import { SpaceSettingsRenderer } from '../features/space-settings';
-import { UserRoomProfileRenderer } from '../components/UserRoomProfileRenderer';
-import { CreateRoomModalRenderer } from '../features/create-room';
-import { HomeCreateRoom } from './client/home/CreateRoom';
-import { Create } from './client/create';
-import { CreateSpaceModalRenderer } from '../features/create-space';
-import { SearchModalRenderer } from '../features/search';
 import { getFallbackSession } from '../state/sessions';
 import { CallStatusRenderer } from './CallStatusRenderer';
 import { CallEmbedProvider } from '../components/CallEmbedProvider';
-import { AgentsTab } from './client/phone/agents/AgentsTab';
-import { AgentDetail } from './client/phone/agents/AgentDetail';
-import { ManageAgents } from './client/phone/agents/manage/ManageAgents';
-import { AgentEditor } from './client/phone/agents/manage/AgentEditor';
 import { Conversations } from './client/phone/conversations/Conversations';
-import { PhoneSettings } from './client/phone/settings/PhoneSettings';
-import { ProtectDevice } from './client/phone/verify/ProtectDevice';
-import { PhoneRoom } from './client/phone/room/PhoneRoom';
-import { RoomInfo } from './client/phone/room/RoomInfo';
-import { PhoneThread } from './client/phone/room/PhoneThread';
-import { Activity, ActivityRedirect } from './client/phone/activity/Activity';
-import { PhoneSearch } from './client/phone/search/PhoneSearch';
-import { NewMessage } from './client/phone/create/NewMessage';
-import { CreateRoom } from './client/phone/create/CreateRoom';
-import { JoinCreateSpace } from './client/phone/spaces/JoinCreateSpace';
-import { SpaceLobby } from './client/phone/spaces/SpaceLobby';
-import { RoomSettings } from './client/phone/room/RoomSettings';
+import {
+  Activity,
+  ActivityRedirect,
+  AgentDetail,
+  AgentEditor,
+  AgentsTab,
+  CreateRoom,
+  JoinCreateSpace,
+  ManageAgents,
+  NewMessage,
+  PhoneRoom,
+  PhoneSearch,
+  PhoneSettings,
+  PhoneThread,
+  ProtectDevice,
+  RoomInfo,
+  RoomSettings,
+  SpaceLobby,
+} from './client/phone/lazyScreens';
+import {
+  Create,
+  CreateRoomModalRenderer,
+  CreateSpaceModalRenderer,
+  Direct,
+  DirectCreate,
+  Explore,
+  FeaturedRooms,
+  Home,
+  HomeCreateRoom,
+  HomeSearch,
+  Inbox,
+  Invites,
+  Lobby,
+  Notifications,
+  preloadDesktopScreens,
+  PublicRooms,
+  Room,
+  RoomSettingsRenderer,
+  SearchModalRenderer,
+  SidebarNav,
+  Space,
+  SpaceSearch,
+  Spaces,
+  SpaceSettingsRenderer,
+  UserRoomProfileRenderer,
+  WelcomePage,
+} from './client/desktopScreens';
 import { PhoneUserProfileRenderer } from './client/phone/profile/UserProfileSheet';
 import { IncomingVerificationSheet } from './client/phone/verify/IncomingVerificationSheet';
 
 export const createRouter = (clientConfig: ClientConfig, screenSize: ScreenSize) => {
   const { hashRouter } = clientConfig;
   const mobile = screenSize === ScreenSize.Mobile;
+  // Desktop pages are split out of the entry chunk for phones; fetch them alongside it.
+  if (!mobile) preloadDesktopScreens();
 
   const routes = createRoutesFromElements(
     <Route>

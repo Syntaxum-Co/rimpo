@@ -38,7 +38,7 @@ export const body = style({
   flexGrow: 1,
   minHeight: 0,
   overflowY: 'auto',
-  overscrollBehavior: 'contain',
+  overscrollBehavior: 'none',
   paddingBottom: `calc(${toRem(24)} + var(--phone-bottom))`,
 });
 

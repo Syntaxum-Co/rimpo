@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { Provider as JotaiProvider } from 'jotai';
 import { OverlayContainerProvider, PopOutContainerProvider, TooltipContainerProvider } from 'folds';
 import { RouterProvider } from 'react-router-dom';
@@ -12,12 +12,18 @@ import { FeatureCheck } from './FeatureCheck';
 import { createRouter } from './Router';
 import { ScreenSizeProvider, useScreenSize } from '../hooks/useScreenSize';
 import { useCompositionEndTracking } from '../hooks/useComposingCheck';
+import { appReady } from '../plugins/android/ui';
 
 const queryClient = new QueryClient();
 
 function App() {
   const screenSize = useScreenSize();
   useCompositionEndTracking();
+  // The Android splash holds until the first frame is on screen.
+  useEffect(() => {
+    const frame = window.requestAnimationFrame(() => appReady());
+    return () => window.cancelAnimationFrame(frame);
+  }, []);
 
   const portalContainer = document.getElementById('portalContainer') ?? undefined;
 

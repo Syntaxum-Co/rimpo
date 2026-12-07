@@ -24,6 +24,10 @@ jobs:
       - run: npm run typecheck
       - run: npm run check:eslint
       - run: npm test
+      - name: Check what a phone loads for /home/
+        run: |
+          npm run build
+          node scripts/check-phone-bundle.mjs
       - name: Build the Web/PWA image
         run: docker build --platform linux/amd64 -t rimpo-web:ci .
       - uses: actions/setup-python@v6
@@ -148,6 +152,7 @@ jobs:
           rustup target add aarch64-linux-android armv7-linux-androideabi i686-linux-android x86_64-linux-android
       - run: npm ci
       - run: npm run tauri -- android init --ci
+      - run: python3 -m unittest discover -s scripts -p 'test_*.py'
       - run: python3 scripts/configure-android.py
       # Maven Central rate-limits shared runner IPs (HTTP 429), so reuse the
       # Gradle dependency cache and retry builds that fail while resolving.

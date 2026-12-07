@@ -30,3 +30,13 @@ export const setSystemBars = (bars: SystemBars): void => {
 export const haptic = (kind: HapticKind): void => {
   bridge()?.postMessage(JSON.stringify({ type: 'haptic', kind }));
 };
+
+let readySent = false;
+
+/** Tells the activity the app has drawn its first frame, so the native splash can go. */
+export const appReady = (): void => {
+  const target = bridge();
+  if (!target || readySent) return;
+  readySent = true;
+  target.postMessage(JSON.stringify({ type: 'ready' }));
+};

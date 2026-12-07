@@ -169,7 +169,7 @@ export const detail = style({
   flexGrow: 1,
   minHeight: 0,
   overflowY: 'auto',
-  overscrollBehavior: 'contain',
+  overscrollBehavior: 'none',
   paddingBottom: `calc(${toRem(16)} + var(--phone-bottom))`,
 });
 

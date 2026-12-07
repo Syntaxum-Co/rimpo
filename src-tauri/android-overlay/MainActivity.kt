@@ -10,6 +10,8 @@ import android.content.pm.PackageManager
 import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.view.Gravity
 import android.view.HapticFeedbackConstants
 import android.view.View
@@ -20,6 +22,7 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.app.NotificationCompat
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -38,6 +41,10 @@ class MainActivity : TauriActivity() {
     private var statusBarBackground: View? = null
     private var permissionReply: JavaScriptReplyProxy? = null
     private var insetsScript: String? = null
+    // The splash stays up until the page draws its first frame (it posts "ready"), or this long.
+    private val splashTimeoutMs = 4000L
+    private val splashColor = Color.rgb(24, 44, 56)
+    private var pageReady = false
     private val notificationPermission = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) {
@@ -47,6 +54,9 @@ class MainActivity : TauriActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        // Before super.onCreate: it shows the splash theme, then switches to the app theme.
+        installSplashScreen().setKeepOnScreenCondition { !pageReady }
+        Handler(Looper.getMainLooper()).postDelayed({ pageReady = true }, splashTimeoutMs)
         super.onCreate(savedInstanceState)
         enableEdgeToEdge(statusBarStyle = SystemBarStyle.dark(statusColor))
         applyStatusBar()
@@ -59,6 +69,8 @@ class MainActivity : TauriActivity() {
 
     override fun onWebViewCreate(webView: WebView) {
         super.onWebViewCreate(webView)
+        // No white flash between the splash and the page's first paint.
+        webView.setBackgroundColor(splashColor)
         // Wry installs its content view after this callback. Wait for the WebView to attach.
         webView.post {
             if (Build.VERSION.SDK_INT >= 35 && statusBarBackground == null) {
@@ -138,6 +150,7 @@ class MainActivity : TauriActivity() {
                 // The page sends its bars once it has loaded; give it the current insets too.
                 insetsScript?.let { webView.evaluateJavascript(it, null) }
             }
+            "ready" -> { pageReady = true }
             "haptic" -> when (json.optString("kind")) {
                 "tick" -> performHaptic(webView, HapticFeedbackConstants.CLOCK_TICK)
                 "confirm" -> performHaptic(

@@ -303,7 +303,7 @@ export const phoneTabRootList = style({
   flexGrow: 1,
   minHeight: 0,
   overflowY: 'auto',
-  overscrollBehavior: 'contain',
+  overscrollBehavior: 'none',
   paddingBottom: NAV_DOCK_SPACE,
 });
 
@@ -490,7 +490,7 @@ export const sheetBody = style({
   flexGrow: 1,
   minHeight: 0,
   overflowY: 'auto',
-  overscrollBehavior: 'contain',
+  overscrollBehavior: 'none',
   paddingBottom: toRem(8),
 });
 
@@ -602,14 +602,28 @@ export const listRowTrailing = style({
 
 /* Screen transitions */
 
+// A pushed screen slides in from the right while the one under it shifts 30% left (parallax).
+// Back does the reverse: the leaving screen slides off to the right over the one returning.
+const PARALLAX = '-30%';
+
 const slideInFromRight = keyframes({
   from: { transform: 'translateX(100%)' },
   to: { transform: 'translateX(0)' },
 });
 
-const slideInFromLeft = keyframes({
-  from: { transform: 'translateX(-25%)', opacity: 0.6 },
-  to: { transform: 'translateX(0)', opacity: 1 },
+const slideInFromParallax = keyframes({
+  from: { transform: `translateX(${PARALLAX})` },
+  to: { transform: 'translateX(0)' },
+});
+
+const slideOutToParallax = keyframes({
+  from: { transform: 'translateX(0)' },
+  to: { transform: `translateX(${PARALLAX})` },
+});
+
+const slideOutToRight = keyframes({
+  from: { transform: 'translateX(0)' },
+  to: { transform: 'translateX(100%)' },
 });
 
 const fadeIn = keyframes({
@@ -639,6 +653,8 @@ export const phoneScreenPage = style({
   minHeight: 0,
   display: 'flex',
   flexDirection: 'column',
+  // Opaque, so a screen sliding over the previous one hides it.
+  backgroundColor: 'inherit',
   animationDuration: DURATION,
   animationTimingFunction: EASING,
   animationFillMode: 'both',
@@ -650,9 +666,28 @@ const motion = (name: string) => ({
 });
 
 export const phoneScreenMotion = styleVariants({
-  push: motion(slideInFromRight),
-  pop: motion(slideInFromLeft),
+  push: [motion(slideInFromRight), { boxShadow: `0 0 ${toRem(24)} ${color.Other.Shadow}` }],
+  pop: motion(slideInFromParallax),
   fade: motion(fadeIn),
+});
+
+/** A static copy of the screen being left, animated under (push) or over (pop) the new one. */
+export const phoneScreenGhost = style({
+  position: 'absolute',
+  inset: 0,
+  display: 'flex',
+  flexDirection: 'column',
+  overflow: 'hidden',
+  pointerEvents: 'none',
+  backgroundColor: 'inherit',
+  animationDuration: DURATION,
+  animationTimingFunction: EASING,
+  animationFillMode: 'both',
+});
+
+export const phoneScreenGhostMotion = styleVariants({
+  push: motion(slideOutToParallax),
+  pop: motion(slideOutToRight),
 });
 
 /* Row lists with a trailing action: a list row and a button beside it (lobby, pinned). */

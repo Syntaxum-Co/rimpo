@@ -40,9 +40,18 @@ document.addEventListener('DOMContentLoaded', () => {
 """
 
 
-def new_page(browser, viewport, client_config=None, color_scheme="light", locale="en-US"):
-    # English labels by default: the client follows the device language (pt-BR included).
-    context = browser.new_context(viewport=viewport, color_scheme=color_scheme, locale=locale)
+def new_page(browser, viewport, client_config=None, color_scheme="light", locale="en-US",
+             reduced_motion="reduce", touch=False):
+    """A page in a fresh context.
+
+    English labels by default: the client follows the device language (pt-BR included).
+    Reduced motion by default: during a push the leaving screen stays on screen for 250 ms as
+    an inert copy, so a text lookup could match it twice. Scenarios that check motion opt out.
+    `touch` emulates a phone's touch screen, where the primary pointer cannot hover.
+    """
+    context = browser.new_context(viewport=viewport, color_scheme=color_scheme, locale=locale,
+                                  reduced_motion=reduced_motion, has_touch=touch,
+                                  is_mobile=touch)
 
     def configure(route):
         original = route.fetch()
@@ -387,7 +396,7 @@ def expect_step_slide(page):
 
 def sign_in_screen(browser):
     custom = {"homeserverList": [], "allowCustomHomeservers": True, "allowRegistration": True}
-    page = new_page(browser, PHONE, custom)
+    page = new_page(browser, PHONE, custom, reduced_motion="no-preference")
     page_errors = []
     page.on("pageerror", lambda error: page_errors.append(error))
     offer_registration(page)
@@ -3034,10 +3043,143 @@ def native_screens(browser):
           flush=True)
 
 
+# Records every animation that starts on a phone screen page or on the copy of the screen it
+# replaces, with its duration and its first and last transforms.
+RECORD_SCREEN_MOTION = """
+window.__screenMotion = [];
+document.addEventListener('animationstart', (event) => {
+  const target = event.target;
+  if (!target.matches('[data-phone-screen-page], [data-phone-screen-ghost]')) return;
+  const frames = target.getAnimations()
+    .map((animation) => animation.effect.getKeyframes())
+    .find((keyframes) => keyframes.some((frame) => frame.transform)) || [];
+  window.__screenMotion.push({
+    layer: target.hasAttribute('data-phone-screen-ghost') ? 'ghost' : 'page',
+    duration: getComputedStyle(target).animationDuration,
+    from: (frames[0] || {}).transform || '',
+    to: (frames[frames.length - 1] || {}).transform || '',
+  });
+}, true);
+"""
+
+# Every :hover selector left in the page's style sheets that matches an element right now.
+MATCHING_HOVER_RULES = """() => {
+  const found = [];
+  const visit = (rules) => {
+    for (const rule of rules) {
+      if (rule.selectorText && rule.selectorText.includes(':hover')) {
+        try {
+          if (document.querySelector(rule.selectorText)) found.push(rule.selectorText);
+        } catch (error) { /* a selector this browser does not support */ }
+      }
+      if (rule.cssRules) visit(rule.cssRules);
+    }
+  };
+  for (const sheet of document.styleSheets) {
+    try { visit(sheet.cssRules); } catch (error) { /* cross-origin */ }
+  }
+  return found;
+}"""
+
+
+def translate_x(value, amount):
+    """Whether a keyframe transform moves along x by `amount` ("100%", "-30%"). The production
+    CSS minifier may write translateX(n) as translate(n)."""
+    return re.fullmatch(r"translate(X)?\(\s*" + re.escape(amount) + r"\s*\)", value) is not None
+
+
+def screen_motion(page, count):
+    page.wait_for_function("(n) => window.__screenMotion.length >= n", arg=count, timeout=10000)
+    page.wait_for_timeout(100)
+    return page.evaluate("window.__screenMotion.splice(0)")
+
+
+def app_feel(browser):
+    """No web tells on a touch phone, and the push transition with its parallax."""
+    user, password = users[0]
+    alice = api_login(user, password)
+    room_id = room_by_alias(alice, "phone-smoke-feel", {"name": "feel", "preset": "private_chat"})
+    body = f"feel {stamp}"
+    api(f"/rooms/{quote(room_id, safe='')}/send/m.room.message/{uuid.uuid4().hex}",
+        alice["access_token"], {"msgtype": "m.text", "body": body}, method="PUT")
+
+    page = new_page(browser, PHONE, reduced_motion="no-preference", touch=True)
+    page.add_init_script(RECORD_SCREEN_MOTION)
+    login(page, user, password)
+    assert page.evaluate("matchMedia('(hover: none)').matches"), "touch emulation"
+
+    # Taps do not flash a highlight.
+    highlight = page.evaluate("getComputedStyle(document.body).webkitTapHighlightColor")
+    assert css_rgba(highlight)[3] == 0, highlight
+
+    row = find_room_row(page, "feel")
+    # Chrome and rows are not selectable text; the list does not bounce or glow at its ends.
+    header = page.locator("header[data-chrome]").first
+    for name, locator in (("header", header), ("row", row)):
+        selectable = locator.evaluate("(el) => getComputedStyle(el).userSelect")
+        assert selectable == "none", (name, selectable)
+    scroller = row.evaluate("""(el) => {
+      for (let node = el.parentElement; node; node = node.parentElement) {
+        if (['auto', 'scroll'].includes(getComputedStyle(node).overflowY)) {
+          return getComputedStyle(node).overscrollBehaviorY;
+        }
+      }
+      return null;
+    }""")
+    assert scroller == "none", scroller
+
+    # Push: the room slides in from the right over 250 ms, the list shifts 30% left under it.
+    page.evaluate("window.__screenMotion = []")
+    row.tap()
+    page.wait_for_url(lambda url: "#phone-smoke-feel:" in unquote(url))
+    motion = {entry["layer"]: entry for entry in screen_motion(page, 2)}
+    assert set(motion) == {"page", "ghost"}, motion
+    assert motion["page"]["duration"] == "0.25s", motion
+    assert translate_x(motion["page"]["from"], "100%"), motion
+    assert motion["ghost"]["duration"] == "0.25s", motion
+    assert translate_x(motion["ghost"]["to"], "-30%"), motion
+    expect(page.locator("[data-phone-screen-ghost]")).to_have_count(0)
+
+    # Message text stays selectable; a tap leaves no hover style behind.
+    message = page.locator("[data-message-id]").filter(has_text=body).last
+    expect(message).to_be_visible(timeout=30000)
+    text = message.get_by_text(body, exact=True)
+    assert text.evaluate("(el) => getComputedStyle(el).userSelect") == "text"
+    before = message.evaluate("(el) => getComputedStyle(el).backgroundColor")
+    text.tap()
+    page.wait_for_timeout(300)
+    assert message.evaluate("(el) => getComputedStyle(el).backgroundColor") == before
+    assert page.evaluate(MATCHING_HOVER_RULES) == [], page.evaluate(MATCHING_HOVER_RULES)
+
+    # Back: the room slides off to the right over the list, which returns from 30% left.
+    page.evaluate("window.__screenMotion = []")
+    page.go_back()
+    page.wait_for_url("**/home/")
+    motion = {entry["layer"]: entry for entry in screen_motion(page, 2)}
+    assert translate_x(motion["page"]["from"], "-30%"), motion
+    assert translate_x(motion["ghost"]["to"], "100%"), motion
+
+    # Reduced motion: no slide and no copy of the list.
+    page.emulate_media(reduced_motion="reduce")
+    page.evaluate("window.__screenMotion = []")
+    find_room_row(page, "feel").tap()
+    page.wait_for_url(lambda url: "#phone-smoke-feel:" in unquote(url))
+    page.wait_for_timeout(400)
+    assert page.evaluate("window.__screenMotion") == [], page.evaluate("window.__screenMotion")
+    expect(page.locator("[data-phone-screen-ghost]")).to_have_count(0)
+    animation = page.locator("[data-phone-screen-page]").evaluate(
+        "(el) => getComputedStyle(el).animationName")
+    assert animation == "none", animation
+    page.context.close()
+    print("App feel: no tap highlight, chrome and rows unselectable, message text selectable, "
+          "no sticky hover, no overscroll, 250 ms push with parallax and "
+          "back, and no motion under reduced motion.", flush=True)
+
+
 SCENARIOS = [
     shell_tabs, conversations_and_switcher, sign_in_screen, verify_prompt, room_flow,
     thread_flow, visual_v2, agents_tab, agents_manage, activity_tab, settings_flow,
-    search_flow, native_screens,
+    search_flow, native_screens, app_feel,
 ]
 
 with sync_playwright() as p:
