@@ -178,6 +178,12 @@ html:has(> body.phone-ui),
   -webkit-user-select: text;
   user-select: text;
 }
+/* Navigation is not a web link: no underline, hovered, visited or pressed. It beats the global
+   a:hover underline above; colors come from the components (which set color, never a link's). */
+.phone-ui [data-chrome] a,
+.phone-ui [data-chrome] a:is(:hover, :visited, :active, :focus) {
+  text-decoration: none;
+}
 /* Focus rings are for keyboards: a tap never draws one. Hover styles are dropped by
    src/app/utils/touchHover.ts where the pointer cannot hover. */
 .phone-ui :focus:not(:focus-visible) {

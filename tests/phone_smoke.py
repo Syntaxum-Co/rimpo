@@ -3094,6 +3094,33 @@ def screen_motion(page, count):
     return page.evaluate("window.__screenMotion.splice(0)")
 
 
+# Every link in the phone's navigation chrome, with the text decoration of the link and of each
+# of its descendants (the tab labels).
+NAV_LINK_DECORATIONS = """() => {
+  // The color a plain web link gets on this page.
+  const probe = document.body.appendChild(document.createElement('a'));
+  probe.href = '#';
+  const linkColor = getComputedStyle(probe).color;
+  probe.remove();
+  return [...document.querySelectorAll('[data-chrome] a')].flatMap((link) =>
+    [link, ...link.querySelectorAll('*')].map((el) => ({
+      text: link.textContent.trim(),
+      current: link.getAttribute('aria-current'),
+      line: getComputedStyle(el).textDecorationLine,
+      linkColored: getComputedStyle(el).color === linkColor,
+    })));
+}"""
+
+
+def assert_nav_not_link_styled(page, where):
+    """No phone navigation looks like a web link, active or not, hovered, tapped or visited."""
+    decorations = page.evaluate(NAV_LINK_DECORATIONS)
+    assert any(d["current"] == "page" for d in decorations), (where, decorations)
+    assert any(d["current"] != "page" for d in decorations), (where, decorations)
+    styled = [d for d in decorations if d["line"] != "none" or d["linkColored"]]
+    assert not styled, (where, styled)
+
+
 def app_feel(browser):
     """No web tells on a touch phone, and the push transition with its parallax."""
     user, password = users[0]
@@ -3111,6 +3138,17 @@ def app_feel(browser):
     # Taps do not flash a highlight.
     highlight = page.evaluate("getComputedStyle(document.body).webkitTapHighlightColor")
     assert css_rgba(highlight)[3] == 0, highlight
+
+    # Tab labels are not link-styled after a tap, on the tab just left or the one now active.
+    nav = page.get_by_role("navigation", name="Primary")
+    expect(nav).to_be_visible(timeout=60000)
+    assert_nav_not_link_styled(page, "chats")
+    nav.get_by_role("link", name=re.compile("^Agents")).tap()
+    page.wait_for_url("**/agents/")
+    assert_nav_not_link_styled(page, "after tapping Agents")
+    nav.get_by_role("link", name=re.compile("^Chats")).tap()
+    page.wait_for_url("**/home/")
+    assert_nav_not_link_styled(page, "after tapping Chats")
 
     row = find_room_row(page, "feel")
     # Chrome and rows are not selectable text; the list does not bounce or glow at its ends.
@@ -3171,7 +3209,17 @@ def app_feel(browser):
         "(el) => getComputedStyle(el).animationName")
     assert animation == "none", animation
     page.context.close()
-    print("App feel: no tap highlight, chrome and rows unselectable, message text selectable, "
+
+    # A pointer that can hover (a mouse or a stylus) does not underline the tabs either.
+    pointer = new_page(browser, PHONE)
+    login(pointer, user, password)
+    links = pointer.get_by_role("navigation", name="Primary").get_by_role("link")
+    expect(links).to_have_count(3, timeout=60000)
+    for index in range(3):
+        links.nth(index).hover()
+        assert_nav_not_link_styled(pointer, f"hovering tab {index}")
+    pointer.context.close()
+    print("App feel: no link-styled navigation, no tap highlight, chrome and rows unselectable, message text selectable, "
           "no sticky hover, no overscroll, 250 ms push with parallax and "
           "back, and no motion under reduced motion.", flush=True)
 
