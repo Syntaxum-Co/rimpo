@@ -85,7 +85,7 @@ docker load --input rimpo-web-docker-amd64.tar.gz
 docker run --rm -p 3000:80 rimpo-web:ci
 ```
 
-These are test builds. Windows SmartScreen and macOS Gatekeeper may warn because the desktop installers are unsigned. Use the ARM64 APK on most Android phones. [32-bit ARM](https://github.com/Syntaxum-Co/rimpo/releases/latest/download/rimpo-android-armv7.apk), [x86](https://github.com/Syntaxum-Co/rimpo/releases/latest/download/rimpo-android-x86.apk), and [x86_64](https://github.com/Syntaxum-Co/rimpo/releases/latest/download/rimpo-android-x86_64.apk) APKs are also available. Android installs them from outside the Play Store, and upgrading an APK requires the same signing key. Each CI build uses a temporary test key.
+These are test builds. Windows SmartScreen and macOS Gatekeeper may warn because the desktop installers are unsigned. Use the ARM64 APK on most Android phones. [32-bit ARM](https://github.com/Syntaxum-Co/rimpo/releases/latest/download/rimpo-android-armv7.apk), [x86](https://github.com/Syntaxum-Co/rimpo/releases/latest/download/rimpo-android-x86.apk), and [x86_64](https://github.com/Syntaxum-Co/rimpo/releases/latest/download/rimpo-android-x86_64.apk) APKs are also available. Android installs them from outside the Play Store, and each build installs over the previous one because they share a test signing key.
 
 ## Development
 
