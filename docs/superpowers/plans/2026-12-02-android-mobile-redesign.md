@@ -343,7 +343,7 @@ The spec's `GET /v1/workspace/agents` collides with the existing workspace-admin
 
 Spec: "Visual v2 and app feel" in the design spec. Mockup: `docs/design/mockups/android-v2.html`.
 
-**Execution order from here:** 17 → 18 → 19 → 12 → 13 → 14 → 15 → 20 → 21 → 16.
+**Execution order from here:** 17 → 18 → 19 → 12 → 13 → 14 → 15 → 20 → 21 → 22 → 16.
 
 **Constraints added for Tasks 12–21:**
 
@@ -483,6 +483,39 @@ Spec: "Visual v2 and app feel" in the design spec. Mockup: `docs/design/mockups/
     - the push animation is about 250 ms and disabled under reduced motion.
   - Script `scripts/check-phone-bundle.mjs`: after `npm run build`, the entry chunk plus the chunks loaded for `/home/` on phone stay under a budget recorded in the script. The first run records the current size; the target is at least 20% smaller than before this task.
 - [ ] **Step 2–4:** fail → implement → pass. CI verifies the release APK build. **Step 5: Commit** `feat: native splash, app feel and optimized Android release`.
+
+### Task 22: Fixes from the first device test
+
+The user installed the preview APK and reported four problems. Task 21 fixed the underlined pill-nav label; this task fixes the other three.
+
+**Files:**
+
+- Modify: phone chrome (`PhoneShell.tsx`, `LargeHeader.tsx`, `TopAppBar.tsx`) and the shared avatar pieces (`chrome/PhoneAvatar.tsx`, `chrome/RoomRowAvatar.tsx`, and the workspace tile).
+- Modify the unread data under `conversations/` and `data/`, after the root cause is found.
+- Modify `MainActivity.kt` only if the status bar color has to change.
+
+**What to fix:**
+
+1. **The top of the app looks pasted on.**
+   - Cinny's full-width green "Connecting..." strip renders under the status bar.
+   - On phone, replace it with a native indicator: the LargeHeader or TopAppBar subtitle reads "Connecting…" or "Waiting for network…" in muted text with a small spinner, as WhatsApp does, and returns to the workspace name once synced.
+   - The status bar color must match the header's top color in both themes, so there is no band.
+   - Desktop keeps its strip.
+2. **Broken images.**
+   - The workspace tile in the header shows a broken image.
+   - Find out why the space avatar doesn't load in the Android WebView. Authenticated media, mxc conversion and missing headers are the likely causes. Fix that cause.
+   - Every phone avatar (workspace tile, room rows, people, the header avatar) falls back to tinted initials or a glyph when the image fails or is missing. A broken-image icon must never show.
+3. **No unread dots after opening the app.**
+   - Rooms with new messages show no unread dot or count on open.
+   - Find the root cause first. Check whether the counts are missing before the first sync completes and are never recomputed. Also check the 2026-12-04 change to `roomToUnread` ("preserve unread counts on partial receipts").
+   - Fix it so unread counts and mention badges appear as soon as the client has them, and update live.
+
+- [ ] **Step 1: Scenario** `device_feedback`. It checks the following:
+  - while sync is "Connecting" (block or delay `/sync`), no full-width strip exists on phone, and the header subtitle shows the connecting text;
+  - a space avatar whose media request fails renders initials, not an `<img>` with a broken source;
+  - after a fresh login with unread messages waiting, the rows show the unread count and the mention badge without any interaction.
+- [ ] **Step 2–4:** fail → implement → pass. Existing scenarios still pass.
+- [ ] **Step 5: Commit** `fix: phone status, avatars and unread counts from the device test`.
 
 ### Task 16 additions
 
