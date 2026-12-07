@@ -25,6 +25,7 @@ export function useLongPress<T extends Element>(onLongPress?: () => void): LongP
   const timer = useRef<number>();
   const start = useRef<{ x: number; y: number }>();
   const fired = useRef(false);
+  const touchTarget = useRef<T>();
   const callback = useRef(onLongPress);
   callback.current = onLongPress;
 
@@ -34,13 +35,31 @@ export function useLongPress<T extends Element>(onLongPress?: () => void): LongP
     start.current = undefined;
   }, []);
 
-  useEffect(() => cancel, [cancel]);
+  const onTouchEnd = useCallback((event: Event) => {
+    // The browser can retarget the resulting click to the sheet that just opened.
+    if (fired.current) event.preventDefault();
+  }, []);
+
+  const reset = useCallback(() => {
+    cancel();
+    touchTarget.current?.removeEventListener('touchend', onTouchEnd);
+    touchTarget.current = undefined;
+  }, [cancel, onTouchEnd]);
+
+  useEffect(() => reset, [reset]);
 
   const onPointerDown = useCallback(
     (event: PointerEvent<T>) => {
       fired.current = false;
-      cancel();
+      reset();
       if (!callback.current || event.button !== 0) return;
+      if (event.pointerType === 'touch') {
+        touchTarget.current = event.currentTarget;
+        event.currentTarget.addEventListener('touchend', onTouchEnd, {
+          once: true,
+          passive: false,
+        });
+      }
       start.current = { x: event.clientX, y: event.clientY };
       timer.current = window.setTimeout(() => {
         timer.current = undefined;
@@ -48,7 +67,7 @@ export function useLongPress<T extends Element>(onLongPress?: () => void): LongP
         callback.current?.();
       }, LONG_PRESS_MS);
     },
-    [cancel]
+    [onTouchEnd, reset]
   );
 
   const onPointerMove = useCallback(
@@ -83,7 +102,7 @@ export function useLongPress<T extends Element>(onLongPress?: () => void): LongP
     onPointerDown,
     onPointerMove,
     onPointerUp: cancel,
-    onPointerCancel: cancel,
+    onPointerCancel: reset,
     onPointerLeave: cancel,
     onContextMenu,
     onClickCapture,

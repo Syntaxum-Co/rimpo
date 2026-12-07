@@ -58,7 +58,7 @@ export function TokenLogin({ token }: TokenLoginProps) {
       type: 'm.login.token',
       token,
       initial_device_display_name: 'rimpo',
-    });
+    }).catch(() => undefined);
   }, [baseUrl, token, startLogin]);
 
   useLoginComplete(loginState.status === AsyncStatus.Success ? loginState.data : undefined);

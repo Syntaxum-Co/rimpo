@@ -5,7 +5,12 @@ declare global {
   }
 }
 
-export type SystemBars = { navColor: string; navLightIcons: boolean };
+export type SystemBars = {
+  navColor: string;
+  navLightIcons: boolean;
+  statusColor: string;
+  statusLightIcons: boolean;
+};
 export type HapticKind = 'tick' | 'confirm';
 
 // Read at call time: the bridge is injected by the WebView and replaced by fakes in tests.
@@ -13,10 +18,10 @@ const bridge = () => (typeof window === 'undefined' ? undefined : window.rimpoAn
 
 let lastBars: string | undefined;
 
-export const setSystemBars = ({ navColor, navLightIcons }: SystemBars): void => {
+export const setSystemBars = (bars: SystemBars): void => {
   const target = bridge();
   if (!target) return;
-  const message = JSON.stringify({ type: 'bars', navColor, navLightIcons });
+  const message = JSON.stringify({ type: 'bars', ...bars });
   if (message === lastBars) return;
   lastBars = message;
   target.postMessage(message);

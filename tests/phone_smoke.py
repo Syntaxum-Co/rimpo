@@ -149,7 +149,8 @@ def shell_tabs(browser):
     # On tab roots the system navigation bar takes the content's background, under the pill.
     content = page.get_by_test_id("phone-screen")
     nav_color = css_hex(content.evaluate("(el) => getComputedStyle(el).backgroundColor"))
-    expected_bars = {"type": "bars", "navColor": nav_color, "navLightIcons": False}
+    expected_bars = {"type": "bars", "navColor": nav_color, "navLightIcons": False,
+                     "statusColor": nav_color, "statusLightIcons": False}
     for fresh_load in (False, True):
         if fresh_load:
             page.reload()
@@ -162,7 +163,8 @@ def shell_tabs(browser):
     )
     dark_color = css_hex(content.evaluate("(el) => getComputedStyle(el).backgroundColor"))
     assert dark_color != nav_color
-    assert last_bars(page) == {"type": "bars", "navColor": dark_color, "navLightIcons": True}
+    assert last_bars(page) == {"type": "bars", "navColor": dark_color, "navLightIcons": True,
+                              "statusColor": "#182C38", "statusLightIcons": True}
     page.emulate_media(color_scheme="light")
 
     home_index = history_index(page)
@@ -351,28 +353,43 @@ def offer_registration(page):
 
 
 def record_step_slides(page):
-    """Keeps the transforms of every animation that starts in the sign-in sheet."""
+    """Records incoming horizontal slides in the sign-in sheet."""
     page.evaluate("""() => {
-      window.__stepSlides = [];
-      document.addEventListener('animationstart', (event) => {
-        if (!event.target.closest('[data-testid=phone-auth-sheet]')) return;
-        event.target.getAnimations().forEach((animation) => {
-          window.__stepSlides.push(animation.effect.getKeyframes().map((k) => k.transform || ''));
-        });
-      }, true);
+      const sheet = document.querySelector('[data-testid=phone-auth-sheet]');
+      window.__stepSlides = 0;
+      // Read the animation when its class is attached, even if a busy frame misses its start.
+      const observer = new MutationObserver((mutations) => {
+        for (const mutation of mutations) {
+          const elements = mutation.type === 'attributes' ? [mutation.target] : mutation.addedNodes;
+          for (const element of elements) {
+            if (!(element instanceof HTMLElement)) continue;
+            for (const animation of element.getAnimations()) {
+              if (!(animation instanceof CSSAnimation)) continue;
+              // The production CSS can use translate() in place of translateX().
+              const frames = animation.effect.getKeyframes();
+              const from = new DOMMatrixReadOnly(frames[0].transform);
+              const to = new DOMMatrixReadOnly(frames.at(-1).transform);
+              if (from.m41 > 0 && to.m41 === 0 && from.m42 === 0 && to.m42 === 0) {
+                window.__stepSlides += 1;
+              }
+            }
+          }
+        }
+      });
+      observer.observe(sheet, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] });
     }""")
 
 
 def expect_step_slide(page):
-    # The production CSS minifier writes translateX(-32px) as translate(-32px).
-    page.wait_for_function("""window.__stepSlides.some((t) => t.some((v) =>
-        v.includes('translateX') || /translate\\(\\s*-?[1-9]/.test(v)))""")
-    page.evaluate("window.__stepSlides = []")
+    page.wait_for_function("window.__stepSlides > 0")
+    page.evaluate("window.__stepSlides = 0")
 
 
 def sign_in_screen(browser):
     custom = {"homeserverList": [], "allowCustomHomeservers": True, "allowRegistration": True}
     page = new_page(browser, PHONE, custom)
+    page_errors = []
+    page.on("pageerror", lambda error: page_errors.append(error))
     offer_registration(page)
     page.goto(web + "/login/")
     expect(page.locator("body")).to_have_class(re.compile(r"\bphone-ui\b"), timeout=30000)
@@ -406,7 +423,8 @@ def sign_in_screen(browser):
         assert target.bounding_box()["height"] >= 48, target
     expect(page.locator("input[name=usernameInput]")).to_have_count(0)
     page.wait_for_function("window.__rimpoUiMessages.some((m) => m.type === 'bars')")
-    assert last_bars(page) == {"type": "bars", "navColor": "#121f27", "navLightIcons": True}
+    assert last_bars(page) == {"type": "bars", "navColor": "#121f27", "navLightIcons": True,
+                              "statusColor": "#182C38", "statusLightIcons": True}
     shot(page, "task-18-server.png")
     # The keyboard pushes the sheet up: it stays on top of it.
     page.evaluate("document.documentElement.style.setProperty('--rimpo-inset-ime', '300px')")
@@ -484,6 +502,7 @@ def sign_in_screen(browser):
         return text.left >= innerWidth || text.bottom <= sheet.top; }""")
     expect(page.get_by_role("heading", name="Your team's workspace")).to_be_in_viewport()
     shot(page, "task-18-register.png")
+    assert not page_errors, page_errors
     page.context.close()
 
     # The dark app theme gets the same dark screen.
@@ -946,6 +965,7 @@ def room_flow(browser):
     print(f"Server echo reached the pressed row {echoed_in:.2f}s into the press.", flush=True)
     page.go_back()
     expect(sheet).to_have_count(0)
+    assert page.url == room_url, page.url
 
     # Long-press opens the actions sheet; back closes it and stays in the room.
     press_hello()
@@ -2284,7 +2304,7 @@ def settings_flow(browser):
     page.wait_for_url("**/settings/devices/")
     expect(page.get_by_text("Not verified", exact=True)).to_be_visible(timeout=30000)
     verify = page.get_by_role("button", name="Verify", exact=True)
-    expect(verify).to_be_visible()
+    verify.click(trial=True)  # wait for the screen to finish sliding before measuring
     assert verify.bounding_box()["height"] >= 40, verify.bounding_box()
     # The 40 dp pill answers taps across a 48 dp band: probe 23.5 px above and below its center,
     # once the push slide has stopped.

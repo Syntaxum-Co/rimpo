@@ -2,7 +2,7 @@ import React, { ReactNode, Ref, useEffect, useState } from 'react';
 import classNames from 'classnames';
 import { useTranslation } from 'react-i18next';
 import rimpoIcon from '../../../../../public/rimpo-icon.svg';
-import { authTheme } from '../../../../colors.css';
+import { authTheme, rimpoSidebar } from '../../../../colors.css';
 import { AuthBackground, AuthBackgroundHandle } from '../../../components/auth-background';
 import { setSystemBars } from '../../../plugins/android/ui';
 import { resolveColor } from '../../../utils/resolveColor';
@@ -75,7 +75,13 @@ export function PhoneAuthLayout({
   useEffect(() => {
     // The status bar shows the dark screen; the navigation bar sits under the sheet.
     const navColor = resolveColor(css.sheetColor);
-    if (navColor) setSystemBars({ navColor, navLightIcons: true });
+    if (navColor)
+      setSystemBars({
+        navColor,
+        navLightIcons: true,
+        statusColor: rimpoSidebar,
+        statusLightIcons: true,
+      });
   }, []);
 
   return (

@@ -15,6 +15,7 @@ import {
 import {
   combinedMode,
   isSettingsSection,
+  ownProfileName,
   keywordError,
   keywordRules,
   passwordSession,
@@ -257,5 +258,17 @@ describe('recoveryRow', () => {
 describe('THEME_LABELS', () => {
   it('labels every theme choice', () => {
     expect(Object.keys(THEME_LABELS).sort()).toEqual(['dark', 'light', 'system']);
+  });
+});
+
+describe('ownProfileName', () => {
+  it('keeps a name the account has set', () => {
+    expect(ownProfileName('@bob:example.org', 'Bob')).toBe('Bob');
+  });
+
+  it('treats the Matrix ID placeholder of a profile not yet loaded as no name', () => {
+    expect(ownProfileName('@bob:example.org', '@bob:example.org')).toBeUndefined();
+    expect(ownProfileName('@bob:example.org', undefined)).toBeUndefined();
+    expect(ownProfileName('@bob:example.org', '')).toBeUndefined();
   });
 });

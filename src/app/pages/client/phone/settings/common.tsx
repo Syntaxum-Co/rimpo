@@ -12,6 +12,7 @@ import { getMxIdLocalPart, mxcUrlToHttp } from '../../../../utils/matrix';
 import { nameInitials } from '../../../../utils/common';
 import { UserAvatar } from '../../../../components/user-avatar';
 import { ListRow } from '../chrome';
+import { ownProfileName } from '../data/settings';
 import { PhoneAvatar } from '../chrome/PhoneAvatar';
 import * as css from './settings.css';
 
@@ -29,10 +30,11 @@ export const useOwnProfile = (): OwnProfile => {
   const authenticated = useMediaAuthentication();
   const userId = mx.getSafeUserId();
   const profile = useUserProfile(userId);
+  const savedName = ownProfileName(userId, profile.displayName);
   return {
     userId,
-    displayName: profile.displayName || getMxIdLocalPart(userId) || userId,
-    savedName: profile.displayName,
+    displayName: savedName || getMxIdLocalPart(userId) || userId,
+    savedName,
     avatarMxc: profile.avatarUrl,
     avatarSrc: profile.avatarUrl
       ? mxcUrlToHttp(mx, profile.avatarUrl, authenticated, 192, 192, 'crop') ?? undefined

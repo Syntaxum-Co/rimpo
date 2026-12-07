@@ -75,7 +75,7 @@ The newest build of `main` is always on the [latest release](https://github.com/
 | macOS (Apple Silicon) | [rimpo-macos-apple-silicon.dmg](https://github.com/Syntaxum-Co/rimpo/releases/latest/download/rimpo-macos-apple-silicon.dmg)                                                                                        |
 | macOS (Intel)         | [rimpo-macos-intel.dmg](https://github.com/Syntaxum-Co/rimpo/releases/latest/download/rimpo-macos-intel.dmg)                                                                                                        |
 | Linux (x86-64)        | [AppImage](https://github.com/Syntaxum-Co/rimpo/releases/latest/download/rimpo-linux-x86_64.AppImage) · [Debian/Ubuntu (.deb)](https://github.com/Syntaxum-Co/rimpo/releases/latest/download/rimpo-linux-amd64.deb) |
-| Android               | [APK](https://github.com/Syntaxum-Co/rimpo/releases/latest/download/rimpo-android-debug.apk) · [AAB for store signing](https://github.com/Syntaxum-Co/rimpo/releases/latest/download/rimpo-android.aab)             |
+| Android               | [ARM64 APK](https://github.com/Syntaxum-Co/rimpo/releases/latest/download/rimpo-android-arm64.apk) · [AAB for store signing](https://github.com/Syntaxum-Co/rimpo/releases/latest/download/rimpo-android.aab)       |
 | Web/PWA               | [Docker image (.tar.gz)](https://github.com/Syntaxum-Co/rimpo/releases/latest/download/rimpo-web-docker-amd64.tar.gz)                                                                                               |
 
 To run the web build from the release:
@@ -85,7 +85,7 @@ docker load --input rimpo-web-docker-amd64.tar.gz
 docker run --rm -p 3000:80 rimpo-web:ci
 ```
 
-These are test builds. They aren't code-signed or notarized yet, so Windows SmartScreen and macOS Gatekeeper will warn before opening them, and the Android APK has to be installed from outside the Play Store.
+These are test builds. Windows SmartScreen and macOS Gatekeeper may warn because the desktop installers are unsigned. Use the ARM64 APK on most Android phones. [32-bit ARM](https://github.com/Syntaxum-Co/rimpo/releases/latest/download/rimpo-android-armv7.apk), [x86](https://github.com/Syntaxum-Co/rimpo/releases/latest/download/rimpo-android-x86.apk), and [x86_64](https://github.com/Syntaxum-Co/rimpo/releases/latest/download/rimpo-android-x86_64.apk) APKs are also available. Android installs them from outside the Play Store, and upgrading an APK requires the same signing key. Each CI build uses a temporary test key.
 
 ## Development
 

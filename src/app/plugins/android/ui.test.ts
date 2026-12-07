@@ -4,6 +4,12 @@ type UiModule = typeof import('./ui');
 
 const globals = globalThis as { window?: unknown };
 let ui: UiModule;
+const bars = {
+  navColor: '#123456',
+  navLightIcons: false,
+  statusColor: '#182c38',
+  statusLightIcons: true,
+};
 
 const installBridge = () => {
   const postMessage = vi.fn<(message: string) => void>();
@@ -24,35 +30,35 @@ describe('setSystemBars', () => {
   it('posts identical consecutive bars once and again after a change', () => {
     const postMessage = installBridge();
 
-    ui.setSystemBars({ navColor: '#123456', navLightIcons: false });
-    ui.setSystemBars({ navColor: '#123456', navLightIcons: false });
-    ui.setSystemBars({ navColor: '#ABCDEF', navLightIcons: false });
+    ui.setSystemBars(bars);
+    ui.setSystemBars(bars);
+    ui.setSystemBars({ ...bars, navColor: '#ABCDEF' });
 
     expect(postMessage.mock.calls).toEqual([
-      ['{"type":"bars","navColor":"#123456","navLightIcons":false}'],
-      ['{"type":"bars","navColor":"#ABCDEF","navLightIcons":false}'],
+      [JSON.stringify({ type: 'bars', ...bars })],
+      [JSON.stringify({ type: 'bars', ...bars, navColor: '#ABCDEF' })],
     ]);
   });
 
   it('posts again when only the icon appearance changes', () => {
     const postMessage = installBridge();
 
-    ui.setSystemBars({ navColor: '#123456', navLightIcons: false });
-    ui.setSystemBars({ navColor: '#123456', navLightIcons: true });
+    ui.setSystemBars(bars);
+    ui.setSystemBars({ ...bars, statusLightIcons: false });
 
     expect(postMessage).toHaveBeenCalledTimes(2);
     expect(postMessage).toHaveBeenLastCalledWith(
-      '{"type":"bars","navColor":"#123456","navLightIcons":true}'
+      JSON.stringify({ type: 'bars', ...bars, statusLightIcons: false })
     );
   });
 
   it('is a no-op without the bridge', () => {
     globals.window = {};
-    expect(() => ui.setSystemBars({ navColor: '#123456', navLightIcons: true })).not.toThrow();
+    expect(() => ui.setSystemBars(bars)).not.toThrow();
   });
 
   it('is a no-op without a window', () => {
-    expect(() => ui.setSystemBars({ navColor: '#123456', navLightIcons: true })).not.toThrow();
+    expect(() => ui.setSystemBars(bars)).not.toThrow();
   });
 });
 
