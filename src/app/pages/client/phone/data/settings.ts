@@ -36,6 +36,15 @@ export type SettingsSection = typeof SETTINGS_SECTIONS[number];
 export const isSettingsSection = (value: string | undefined): value is SettingsSection =>
   (SETTINGS_SECTIONS as readonly string[]).includes(value ?? '');
 
+/* Profile */
+
+/**
+ * The account's own display name, if it has set one. Until the profile loads, the SDK's User
+ * holds the Matrix ID as its display name: that is a placeholder, not a name.
+ */
+export const ownProfileName = (userId: string, name: string | undefined): string | undefined =>
+  name && name !== userId ? name : undefined;
+
 /* Theme: the phone offers the system's, light or dark */
 
 export type ThemeChoice = 'system' | 'light' | 'dark';
