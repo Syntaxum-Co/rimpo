@@ -2109,7 +2109,13 @@ export function RoomTimeline({
           </Chip>
         </TimelineFloat>
       )}
-      <Scroll ref={scrollRef} visibility="Hover">
+      <Scroll
+        ref={scrollRef}
+        visibility="Hover"
+        // Phones: no bounce or glow at the ends of the timeline (the app, not a web page).
+        style={phone ? { overscrollBehavior: 'none' } : undefined}
+        data-timeline-scroll=""
+      >
         <Box
           direction="Column"
           justifyContent="End"

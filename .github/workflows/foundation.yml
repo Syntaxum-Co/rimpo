@@ -26,7 +26,7 @@ jobs:
       - run: npm test
       - name: Check what a phone loads for /home/
         run: |
-          npm run build
+          RIMPO_BUNDLE_MANIFEST=1 npm run build
           node scripts/check-phone-bundle.mjs
       - name: Build the Web/PWA image
         run: docker build --platform linux/amd64 -t rimpo-web:ci .

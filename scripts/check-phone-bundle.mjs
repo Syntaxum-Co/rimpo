@@ -1,7 +1,8 @@
 // Checks how much JavaScript and CSS a phone downloads and parses to open /home/.
 //
-// Run it after `npm run build`: `node scripts/check-phone-bundle.mjs`. It reads Vite's
-// manifest (dist/.vite/manifest.json) and adds up the entry chunk, everything the entry imports
+// Run it after a build that writes Vite's manifest, which shipped builds leave out:
+//   RIMPO_BUNDLE_MANIFEST=1 npm run build && node scripts/check-phone-bundle.mjs
+// It reads dist/.vite/manifest.json and adds up the entry chunk, everything the entry imports
 // statically, its CSS, and the lazy chunks the phone /home/ screen loads (PHONE_HOME_LAZY).
 // Fonts, the crypto WebAssembly and other assets are not counted.
 //
@@ -26,7 +27,9 @@ const readManifest = () => {
   try {
     return JSON.parse(readFileSync(new URL('.vite/manifest.json', dist), 'utf8'));
   } catch (error) {
-    throw new Error(`Run npm run build first: could not read dist/.vite/manifest.json (${error})`);
+    throw new Error(
+      `Build with RIMPO_BUNDLE_MANIFEST=1 first: could not read dist/.vite/manifest.json (${error})`
+    );
   }
 };
 

@@ -19,10 +19,15 @@ const queryClient = new QueryClient();
 function App() {
   const screenSize = useScreenSize();
   useCompositionEndTracking();
-  // The Android splash holds until the first frame is on screen.
+  // The Android splash holds until the app has committed its first render. The splash can
+  // keep frames from drawing, so a timer races the animation frame; appReady sends once.
   useEffect(() => {
-    const frame = window.requestAnimationFrame(() => appReady());
-    return () => window.cancelAnimationFrame(frame);
+    const frame = window.requestAnimationFrame(appReady);
+    const timer = window.setTimeout(appReady, 0);
+    return () => {
+      window.cancelAnimationFrame(frame);
+      window.clearTimeout(timer);
+    };
   }, []);
 
   const portalContainer = document.getElementById('portalContainer') ?? undefined;

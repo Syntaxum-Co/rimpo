@@ -122,7 +122,7 @@ export const sheet = style({
   minHeight: 0,
   marginBottom: IME,
   overflowY: 'auto',
-  overscrollBehavior: 'contain',
+  overscrollBehavior: 'none',
   boxSizing: 'border-box',
   padding: `${toRem(24)} ${toRem(24)} calc(${toRem(24)} + max(0px, ${BOTTOM} - ${IME}))`,
   backgroundColor: sheetColor,

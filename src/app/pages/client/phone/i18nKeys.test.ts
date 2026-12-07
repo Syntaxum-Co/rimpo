@@ -4,10 +4,12 @@ import { describe, expect, it } from 'vitest';
 
 const ROOT = resolve(__dirname, '../../../../..');
 const PHONE_DIRS = ['src/app/pages/client/phone', 'src/app/pages/auth/phone'];
-/** Phone copy kept next to shared code: the password forms' words, the thread summary. */
+/** Phone copy kept next to shared code: the password forms' words, the thread summary, the
+ * reload prompt of a screen that failed to load. */
 const PHONE_FILES = [
   'src/app/pages/auth/authFormCopy.ts',
   'src/app/features/room/thread/ThreadSummary.tsx',
+  'src/app/utils/lazyNamed.tsx',
 ];
 const LOCALES = ['en', 'pt-BR'];
 

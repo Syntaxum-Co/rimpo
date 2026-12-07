@@ -2,6 +2,10 @@
   "Organisms": {
     "RoomCommon": {
       "changed_room_name": " mudou o nome da sala"
+    },
+    "LazyScreen": {
+      "failed": "Não foi possível carregar esta tela. Pode haver uma versão mais nova do Rimpo.",
+      "reload": "Recarregar"
     }
   },
   "Auth": {

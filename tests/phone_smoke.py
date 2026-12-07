@@ -40,13 +40,30 @@ document.addEventListener('DOMContentLoaded', () => {
 """
 
 
+# Matches outside the inert copy of the screen a push or back is leaving.
+NOT_GHOST = ":not([data-phone-screen-ghost], [data-phone-screen-ghost] *)"
+
+
+def skip_screen_copies(page):
+    """Makes the page's CSS and text lookups ignore the copy of the screen being left, which
+    repeats that screen's text for 250 ms. Role lookups already skip it (it is aria-hidden)."""
+    locate = page.locator
+    for name in ("locator", "get_by_text", "get_by_label", "get_by_placeholder",
+                 "get_by_title", "get_by_alt_text"):
+        def scoped(*args, _lookup=getattr(page, name), **kwargs):
+            return _lookup(*args, **kwargs).and_(locate(NOT_GHOST))
+        setattr(page, name, scoped)
+    return page
+
+
 def new_page(browser, viewport, client_config=None, color_scheme="light", locale="en-US",
-             reduced_motion="reduce", touch=False):
+             reduced_motion="no-preference", touch=False):
     """A page in a fresh context.
 
     English labels by default: the client follows the device language (pt-BR included).
-    Reduced motion by default: during a push the leaving screen stays on screen for 250 ms as
-    an inert copy, so a text lookup could match it twice. Scenarios that check motion opt out.
+    Motion is on, as on a phone. During a push the leaving screen stays on screen for 250 ms as
+    an inert, aria-hidden copy (`[data-phone-screen-ghost]`). Role lookups skip it by
+    themselves; `skip_screen_copies` makes the page's other lookups skip it too.
     `touch` emulates a phone's touch screen, where the primary pointer cannot hover.
     """
     context = browser.new_context(viewport=viewport, color_scheme=color_scheme, locale=locale,
@@ -64,7 +81,7 @@ def new_page(browser, viewport, client_config=None, color_scheme="light", locale
     context.route(web + "/config.json", configure)
     context.add_init_script(FAKE_ANDROID_BRIDGE)
     context.add_init_script(HIDE_DEV_TOOLS)
-    page = context.new_page()
+    page = skip_screen_copies(context.new_page())
     page.on("pageerror", lambda error: print("page error:", error, flush=True))
     return page
 
@@ -396,7 +413,7 @@ def expect_step_slide(page):
 
 def sign_in_screen(browser):
     custom = {"homeserverList": [], "allowCustomHomeservers": True, "allowRegistration": True}
-    page = new_page(browser, PHONE, custom, reduced_motion="no-preference")
+    page = new_page(browser, PHONE, custom)
     page_errors = []
     page.on("pageerror", lambda error: page_errors.append(error))
     offer_registration(page)
@@ -1575,7 +1592,7 @@ def visual_v2(browser):
     context.route(web + "/config.json", configure)
     context.add_init_script(FAKE_ANDROID_BRIDGE)
     context.add_init_script(HIDE_DEV_TOOLS)
-    pt = context.new_page()
+    pt = skip_screen_copies(context.new_page())
     login(pt, user, password, locale="pt-BR")
     pt_nav = pt.get_by_role("navigation", name=PT_BR["Phone"]["nav"]["label"])
     tabs = PT_BR["Phone"]["tabs"]
@@ -3130,7 +3147,7 @@ def app_feel(browser):
     api(f"/rooms/{quote(room_id, safe='')}/send/m.room.message/{uuid.uuid4().hex}",
         alice["access_token"], {"msgtype": "m.text", "body": body}, method="PUT")
 
-    page = new_page(browser, PHONE, reduced_motion="no-preference", touch=True)
+    page = new_page(browser, PHONE, touch=True)
     page.add_init_script(RECORD_SCREEN_MOTION)
     login(page, user, password)
     assert page.evaluate("matchMedia('(hover: none)').matches"), "touch emulation"
@@ -3176,7 +3193,11 @@ def app_feel(browser):
     assert translate_x(motion["page"]["from"], "100%"), motion
     assert motion["ghost"]["duration"] == "0.25s", motion
     assert translate_x(motion["ghost"]["to"], "-30%"), motion
-    expect(page.locator("[data-phone-screen-ghost]")).to_have_count(0)
+    page.wait_for_function("!document.querySelector('[data-phone-screen-ghost]')")
+
+    # The timeline does not bounce or glow at its ends either.
+    timeline = page.locator("[data-phone-screen-page] [data-timeline-scroll]")
+    assert timeline.evaluate("(el) => getComputedStyle(el).overscrollBehaviorY") == "none"
 
     # Message text stays selectable; a tap leaves no hover style behind.
     message = page.locator("[data-message-id]").filter(has_text=body).last
@@ -3204,7 +3225,7 @@ def app_feel(browser):
     page.wait_for_url(lambda url: "#phone-smoke-feel:" in unquote(url))
     page.wait_for_timeout(400)
     assert page.evaluate("window.__screenMotion") == [], page.evaluate("window.__screenMotion")
-    expect(page.locator("[data-phone-screen-ghost]")).to_have_count(0)
+    page.wait_for_function("!document.querySelector('[data-phone-screen-ghost]')")
     animation = page.locator("[data-phone-screen-page]").evaluate(
         "(el) => getComputedStyle(el).animationName")
     assert animation == "none", animation

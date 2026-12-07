@@ -7,11 +7,12 @@ export type ScreenGhost = {
 
 // Attributes that name or address one element: a copy must not answer for the original.
 const IDENTIFYING = ['id', 'name', 'for', 'data-testid', 'aria-controls', 'aria-labelledby'];
+const LIVE_CONTENT = 'iframe, video, audio, object, embed';
 
 /**
- * A static picture of a screen for its exit animation: a deep copy of its DOM, hidden from
- * assistive technology and unreachable by touch, focus or find-in-page. Scroll offsets are
- * copied too, so the list under a pushed screen does not jump back to its top.
+ * A static picture of a screen for its exit animation: a deep copy of its DOM without media or
+ * embedded documents, hidden from assistive technology and unreachable by touch or focus.
+ * Scroll offsets are copied too, so the list under a pushed screen does not jump to its top.
  */
 export const captureScreenGhost = (screen: HTMLElement): ScreenGhost => {
   const element = screen.cloneNode(true) as HTMLElement;
@@ -29,6 +30,8 @@ export const captureScreenGhost = (screen: HTMLElement): ScreenGhost => {
       scrolled.push({ index, top: original.scrollTop, left: original.scrollLeft });
     }
   });
+  // Media and embedded documents would load or play again in the copy: leave them out.
+  element.querySelectorAll(LIVE_CONTENT).forEach((node) => node.remove());
   const restoreScroll = () => {
     scrolled.forEach(({ index, top, left }) => {
       const copy = copies[index];

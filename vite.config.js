@@ -127,8 +127,9 @@ export default defineConfig({
   build: {
     outDir: 'dist',
     sourcemap: true,
-    // scripts/check-phone-bundle.mjs reads the manifest to size what a phone loads.
-    manifest: true,
+    // scripts/check-phone-bundle.mjs reads the manifest to size what a phone loads. It is only
+    // written on request, so shipped builds (web, desktop, Android) do not carry it.
+    manifest: process.env.RIMPO_BUNDLE_MANIFEST === '1',
     copyPublicDir: false,
     rollupOptions: {
       plugins: [inject({ Buffer: ['buffer', 'Buffer'] })],

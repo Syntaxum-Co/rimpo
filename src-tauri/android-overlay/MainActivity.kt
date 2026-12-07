@@ -12,6 +12,7 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.util.Log
 import android.view.Gravity
 import android.view.HapticFeedbackConstants
 import android.view.View
@@ -56,7 +57,7 @@ class MainActivity : TauriActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         // Before super.onCreate: it shows the splash theme, then switches to the app theme.
         installSplashScreen().setKeepOnScreenCondition { !pageReady }
-        Handler(Looper.getMainLooper()).postDelayed({ pageReady = true }, splashTimeoutMs)
+        Handler(Looper.getMainLooper()).postDelayed({ dismissSplash("timeout") }, splashTimeoutMs)
         super.onCreate(savedInstanceState)
         enableEdgeToEdge(statusBarStyle = SystemBarStyle.dark(statusColor))
         applyStatusBar()
@@ -132,6 +133,13 @@ class MainActivity : TauriActivity() {
         ViewCompat.requestApplyInsets(background)
     }
 
+    private fun dismissSplash(reason: String) {
+        if (pageReady) return
+        pageReady = true
+        // A device run reads this to confirm the page, not the fallback, ended the splash.
+        Log.i("rimpo", "Splash dismissed: $reason")
+    }
+
     private fun handleUiMessage(webView: WebView, data: String?) {
         val json = try {
             JSONObject(data ?: return)
@@ -150,7 +158,7 @@ class MainActivity : TauriActivity() {
                 // The page sends its bars once it has loaded; give it the current insets too.
                 insetsScript?.let { webView.evaluateJavascript(it, null) }
             }
-            "ready" -> { pageReady = true }
+            "ready" -> dismissSplash("page ready")
             "haptic" -> when (json.optString("kind")) {
                 "tick" -> performHaptic(webView, HapticFeedbackConstants.CLOCK_TICK)
                 "confirm" -> performHaptic(

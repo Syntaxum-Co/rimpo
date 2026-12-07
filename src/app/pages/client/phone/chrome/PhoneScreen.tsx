@@ -22,10 +22,39 @@ const GHOST_TIMEOUT_MS = 400;
 type Current = { path: string; motion?: Motion; ghost?: ScreenGhost };
 
 /**
+ * One screen of the column. When it is replaced, its layout cleanup runs while its DOM is still
+ * in the document (React removes the nodes after the cleanups), so `onLeave` can copy it.
+ */
+function ScreenPage({
+  className,
+  onLeave,
+  children,
+}: {
+  className?: string;
+  onLeave: (page: HTMLElement) => void;
+  children: ReactNode;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  const leave = useRef(onLeave);
+  leave.current = onLeave;
+  useLayoutEffect(() => {
+    const page = ref.current;
+    return () => {
+      if (page) leave.current(page);
+    };
+  }, []);
+  return (
+    <div ref={ref} data-phone-screen-page="" className={className}>
+      {children}
+    </div>
+  );
+}
+
+/**
  * Full-height screen column. A new path slides in from the right on push while the previous
  * screen shifts left under it; back slides the leaving screen off to the right over the one
  * returning; replaces (tab switches) crossfade. The previous screen is a static, inert copy of
- * its DOM: the real one unmounts at once, as before. Reduced motion drops every transition.
+ * its DOM, taken in the commit that removes it. Reduced motion drops every transition.
  */
 export function PhoneScreen({
   children,
@@ -43,23 +72,28 @@ export function PhoneScreen({
 }) {
   const { pathname } = useLocation();
   const navigationType = useNavigationType();
-  const pageRef = useRef<HTMLDivElement>(null);
+  const frameRef = useRef<HTMLDivElement>(null);
   // The motion is picked once per path: re-renders and same-path updates (search params,
   // a closed sheet's back entry) must not restart it, and the first screen does not animate.
   const current = useRef<Current>({ path: pathname });
   if (current.current.path !== pathname) {
-    const motion = fade ? 'fade' : motionFor(navigationType);
-    // The leaving screen is still mounted while the new one renders: copy it now.
-    const leaving = pageRef.current;
-    const ghost =
-      motion !== 'fade' && leaving && !reducedMotion() ? captureScreenGhost(leaving) : undefined;
-    current.current = { path: pathname, motion, ghost };
+    current.current = { path: pathname, motion: fade ? 'fade' : motionFor(navigationType) };
   }
   const { motion } = current.current;
 
+  // Called by the leaving screen with the path it was rendered for. The frame unmounting as a
+  // whole leaves the path unchanged, and nothing is copied.
+  const copyLeavingScreen = (page: HTMLElement) => {
+    const next = current.current;
+    if (next.path === pathname) return;
+    if ((next.motion === 'push' || next.motion === 'pop') && !reducedMotion()) {
+      next.ghost = captureScreenGhost(page);
+    }
+  };
+
   useLayoutEffect(() => {
     const { ghost, motion: ghostMotion } = current.current;
-    const page = pageRef.current;
+    const page = frameRef.current?.querySelector<HTMLElement>(':scope > [data-phone-screen-page]');
     if (!ghost || !page || (ghostMotion !== 'push' && ghostMotion !== 'pop')) return undefined;
     current.current.ghost = undefined;
     ghost.element.className = classNames(
@@ -81,17 +115,17 @@ export function PhoneScreen({
 
   return (
     <div
+      ref={frameRef}
       data-testid="phone-screen"
       className={classNames(css.phoneScreenFrame, root && css.phoneScreenFrameRoot)}
     >
-      <div
+      <ScreenPage
         key={pathname}
-        ref={pageRef}
-        data-phone-screen-page=""
+        onLeave={copyLeavingScreen}
         className={classNames(css.phoneScreenPage, motion && css.phoneScreenMotion[motion])}
       >
         {children}
-      </div>
+      </ScreenPage>
       {overlay}
     </div>
   );
