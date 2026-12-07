@@ -10,6 +10,8 @@ from playwright.sync_api import expect, sync_playwright
 
 hs = os.environ["MATRIX_TEST_HOMESERVER"].rstrip("/")
 web = os.environ.get("MATRIX_TEST_CLIENT", "http://127.0.0.1:3000").rstrip("/")
+# The sign-in screens show the server without its scheme.
+SERVER_LABEL = hs.split("://", 1)[-1]
 test_users = [
     (os.environ["MATRIX_TEST_USER_1"], os.environ["MATRIX_TEST_PASSWORD_1"], {"width": 1280, "height": 800}),
     (os.environ["MATRIX_TEST_USER_2"], os.environ["MATRIX_TEST_PASSWORD_2"], {"width": 390, "height": 844}),
@@ -105,9 +107,10 @@ def exercise_agent_request(page, room, user, agent):
     expect(page.get_by_text(f"{provider_name} · test/spoof", exact=True)).to_have_count(0)
     expect(page.get_by_text(answer, exact=True)).to_be_visible()
     # The loaded answer carries the AI badge and provider line, so the report card is hidden.
+    expect(page.get_by_text("AI", exact=True)).to_be_visible()
     expect(page.get_by_text(answer, exact=True)).to_have_count(1)
     expect(page.get_by_role("button", name="View answer")).to_have_count(0)
-    print("Agent request, trusted report and fallback verified", flush=True)
+    print("Agent request, trusted report and answer label verified", flush=True)
 
 
 def exercise_registration_policy(browser, requires_captcha):
@@ -204,7 +207,7 @@ with sync_playwright() as p:
         phone = viewport["width"] <= 750
         # Every width shows the server's sign-in choices first, without a server field.
         # The server block names the server, then its base URL (here the same address).
-        expect(page.get_by_text(re.sub(r"^https?://", "", hs), exact=True).first).to_be_visible()
+        expect(page.get_by_text(SERVER_LABEL, exact=True).first).to_be_visible()
         expect(page.get_by_label("Server address", exact=True)).to_have_count(0)
         expect(page.get_by_label("Company server", exact=True)).to_have_count(0)
         expect(page.get_by_role("button", name="Create account", exact=True)).to_have_count(0)

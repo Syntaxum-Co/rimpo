@@ -26,7 +26,10 @@ A box is checked once the behavior has been exercised, not just when the code la
 
 ## 3. Orchestration
 
-- Permissions, MCP, server-checked approvals, audit log, memory and delegation.
+- [x] Exercise agent-authored Python tools, regression-tested revisions, rollback and approved reuse across SDK sessions.
+- [ ] Exercise autonomous tool approval and reuse across real Matrix sessions and live providers.
+- [ ] Expose approved tools through MCP with per-invocation authorization for external capabilities.
+- Permissions, server-checked approvals, audit log, memory and delegation.
 - Test retries, concurrency, expiry, budget limits and approval attempts without permission.
 
 ## 4. Distribution

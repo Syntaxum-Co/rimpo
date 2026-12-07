@@ -1,4 +1,7 @@
 *
 !requirements.txt
+!requirements-sdk.txt
 !rimpo_gateway/
 !rimpo_gateway/*.py
+!rimpo_gateway/autonomous_tools/
+!rimpo_gateway/autonomous_tools/*.py

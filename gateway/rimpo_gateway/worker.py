@@ -6,8 +6,10 @@ from pathlib import Path
 import httpx
 from pydantic import ValidationError
 
+from .autonomous_tools import AutonomousToolEngine, Principal
+from .autonomous_tools.loop import TurnResult, run_with_tools
 from .integrations import REPORT_EVENT, Matrix, Provider, read_secret
-from .models import MAX_QUEUE_AGE, PROVIDER_NAMES, Agent, Invocation, Report
+from .models import MAX_QUEUE_AGE, PROVIDER_NAMES, Agent, Completion, Invocation, Report
 from .storage import Store
 
 log = logging.getLogger(__name__)
@@ -57,9 +59,12 @@ def invocation_from_event(
         if isinstance(relation, dict) and relation.get("rel_type") == "m.thread"
         else None
     )
+    event_id = event.get("event_id")
+    if not isinstance(event_id, str):
+        return None
     try:
         return Invocation(
-            event_id=event.get("event_id"),
+            event_id=event_id,
             room_id=room_id,
             sender=sender,
             prompt=body.removeprefix(acknowledgment).strip(),
@@ -94,6 +99,7 @@ class Worker:
         secret_dir: Path,
         providers: dict[str, Provider],
         redis_prefix: str = "rimpo",
+        tool_workspace: str = "default",
     ):
         self.store = store
         self.redis = redis
@@ -102,6 +108,7 @@ class Worker:
         self.secret_dir = secret_dir
         self.providers = providers
         self.redis_prefix = redis_prefix
+        self.tool_workspace = tool_workspace
         self.queue_signal = f"{redis_prefix}:executions:available"
 
     def matrix(self, agent_id: str) -> Matrix:
@@ -187,18 +194,69 @@ class Worker:
         if not provider:
             await self.store.finish(execution_id, "provider_unavailable")
             return
-        if not await self.reserve(agent):
+        options = agent.autonomous_tools
+
+        async def reserve():
+            return await self.reserve(agent)
+
+        async def authorized():
+            current = await self.store.get_agent(agent.id)
+            return bool(current == agent and await self.authorized(agent, matrix, job))
+
+        async def complete(instructions: str, prompt: str) -> Completion:
+            configured = agent.model_copy(
+                update={
+                    "system_prompt": f"{agent.system_prompt}\n\n{instructions}",
+                }
+            )
+            return await provider.complete(configured, prompt)
+
+        async def observe(result: TurnResult):
+            await self.store.record_usage(
+                execution_id,
+                agent.provider,
+                agent.model,
+                result.model_dump(exclude={"text"}),
+            )
+
+        async def audit(action: str, identifier: str | None, success: bool):
+            await self.store.record_tool_call(execution_id, action, identifier, success)
+
+        if not await reserve():
             await self.store.finish(execution_id, "rate_limited")
             return
-        completion = await provider.complete(agent, job["prompt"])
-        await self.store.record_usage(
-            execution_id,
-            agent.provider,
-            agent.model,
-            completion.model_dump(exclude={"text"}),
-        )
+        if options is not False and options.enabled:
+            first_turn = True
+
+            async def reserve_turn():
+                nonlocal first_turn
+                if first_turn:
+                    first_turn = False
+                    return True
+                return await reserve()
+
+            completion = await run_with_tools(
+                AutonomousToolEngine(self.store.tool_registry),
+                Principal(
+                    workspace=self.tool_workspace,
+                    team=job["room_id"],
+                    user=job["sender"],
+                    agent=agent.matrix_user_id,
+                ),
+                options,
+                job["prompt"],
+                complete,
+                authorized,
+                reserve_turn,
+                observe,
+                audit,
+            )
+        else:
+            response = await provider.complete(agent, job["prompt"])
+            completion = TurnResult.model_validate(response.model_dump())
+            await observe(completion)
         current = await self.store.get_agent(agent.id)
-        if not current or not await self.authorized(current, matrix, job):
+        if current != agent or not await self.authorized(agent, matrix, job):
             await self.store.finish(execution_id, "delivery_denied")
             return
         fallback_id = await matrix.send(

@@ -715,6 +715,8 @@ async def test_store_lists_an_agent_stored_under_a_reserved_id(agent):
         agents=SimpleNamespace(find=lambda *_: Cursor()),
         sync_cursors=SimpleNamespace(),
         executions=SimpleNamespace(),
+        autonomous_tools=SimpleNamespace(),
+        autonomous_tool_metrics=SimpleNamespace(),
     )
     assert [stored.id for stored in await Store(database).list_agents()] == ["manage"]
 
@@ -758,6 +760,8 @@ async def test_store_delete_agent_removes_the_agent_and_its_cursor():
         ),
         sync_cursors=SimpleNamespace(delete_one=AsyncMock()),
         executions=SimpleNamespace(),
+        autonomous_tools=SimpleNamespace(),
+        autonomous_tool_metrics=SimpleNamespace(),
     )
     store = Store(database)
     assert await store.delete_agent("helper") is True

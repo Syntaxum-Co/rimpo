@@ -1,6 +1,7 @@
 """Run against disposable Matrix, MongoDB and Redis services. The LLM HTTP is mocked."""
 
 import asyncio
+import json
 import os
 from contextlib import suppress
 from datetime import UTC, datetime
@@ -40,13 +41,15 @@ async def test_gateway_processes_only_authorized_plaintext(tmp_path):
     run_id = uuid4().hex
     base_url = os.environ["GATEWAY_TEST_MATRIX"]
     model_calls = []
+    script = None
 
     def complete(request):
         model_calls.append(request)
+        content = "Integration response" if script is None else script(request)
         return httpx.Response(
             200,
             json={
-                "choices": [{"message": {"content": "Integration response"}}],
+                "choices": [{"message": {"content": content}}],
                 "usage": {"prompt_tokens": 8, "completion_tokens": 4},
             },
         )
@@ -186,6 +189,70 @@ async def test_gateway_processes_only_authorized_plaintext(tmp_path):
             assert report["sender"] == fallback["sender"] == bob["user_id"]
             assert report["content"]["m.relates_to"]["event_id"] == fallback["event_id"]
             assert fallback["content"]["body"].startswith("Integration response")
+
+            # Use the real queue and Matrix authorization for a multi-turn tool run.
+            def create_and_execute(request):
+                prompt = json.loads(request.content)["messages"][-1]["content"]
+                if prompt == "Double five":
+                    return json.dumps(
+                        {
+                            "tool": "create_tool",
+                            "draft": {
+                                "name": "double_integer",
+                                "description": "Double an integer",
+                                "source": 'arguments["value"] * 2',
+                                "cases": [{"arguments": {"value": 5}, "expected": 10}],
+                            },
+                        }
+                    )
+                last = json.loads(prompt)["tool_history"][-1]
+                if last["tool"] == "create_tool":
+                    return json.dumps(
+                        {
+                            "tool": "execute_tool",
+                            "id": last["result"]["id"],
+                            "arguments": {"value": 5},
+                        }
+                    )
+                assert last["result"] == {"output": 10}
+                return "Tool result: 10"
+
+            script = create_and_execute
+            agent = agent.model_copy(update={"daily_request_limit": 10})
+            await store.save_agent(agent)
+            await redis.delete(rate_key)
+            await sender.send(
+                rooms[0],
+                "m.room.message",
+                f"{run_id}-tool",
+                {"msgtype": "m.text", "body": "!agent helper --openrouter Double five"},
+            )
+            async with asyncio.timeout(15):
+                while True:
+                    await worker.sync_agent(agent, {bob["user_id"]})
+                    job = await store.claim()
+                    if job is not None:
+                        break
+                    await asyncio.sleep(0.1)
+            await worker.execute(job)
+            result = (await store.history(agent.id))[0]
+            assert result["status"] == "completed"
+            assert result["usage"]["completion_tokens"] == 12
+            assert [call["action"] for call in result["tool_calls"]] == [
+                "create_tool",
+                "execute_tool",
+            ]
+            tool_id = result["tool_calls"][0]["tool_id"]
+            assert (await store.tool_registry.metrics(tool_id, 1))["success"] == 1
+            delivery = await sender.request(
+                "GET",
+                f"/rooms/{rooms[0]}/event/{result['result_event_id']}",
+            )
+            assert (
+                delivery.raise_for_status()
+                .json()["content"]["body"]
+                .startswith("Tool result: 10")
+            )
         finally:
             if task:
                 task.cancel()

@@ -18,6 +18,18 @@ config["listeners"] = [
         "resources": [{"names": ["client"]}],
     },
 ]
+# The smoke tests log in, send and join far faster than people do. This server is
+# thrown away after the run, so lift the rate limits as the local dev server does.
+unlimited = {"per_second": 1000, "burst_count": 1000}
+config["rc_message"] = unlimited
+config["rc_registration"] = unlimited
+config["rc_login"] = {
+    "address": unlimited,
+    "account": unlimited,
+    "failed_attempts": unlimited,
+}
+config["rc_joins"] = {"local": unlimited, "remote": unlimited}
+config["rc_invites"] = {"per_room": unlimited, "per_user": unlimited}
 path.write_text(yaml.safe_dump(config))
 PYTHON
 exec python -m synapse.app.homeserver --config-path homeserver.yaml
