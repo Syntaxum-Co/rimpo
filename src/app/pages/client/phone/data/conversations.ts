@@ -28,14 +28,20 @@ export const filterConversations = (
     return true;
   });
 
-/** Unread messages in a room (mentions count even when the total lags). 0 when read or muted. */
+/**
+ * Unread messages in a room that the server counts (mentions count even when the total lags).
+ * 0 when read or muted, and also for messages the server does not count, such as notices.
+ */
 export const unreadCountOf = (unread: RoomToUnread, roomId: string): number => {
   const info = unread.get(roomId);
   return info ? Math.max(info.total, info.highlight) : 0;
 };
 
-export const isRoomUnread = (unread: RoomToUnread, roomId: string): boolean =>
-  unreadCountOf(unread, roomId) > 0;
+/**
+ * The room has unread messages. The client lists a room once it has any, counted or not, and
+ * drops it when it is read or muted; a room with no count shows a dot, as on desktop.
+ */
+export const isRoomUnread = (unread: RoomToUnread, roomId: string): boolean => unread.has(roomId);
 
 /** The room has unread messages that mention you (or match a keyword). */
 export const isRoomMentioned = (unread: RoomToUnread, roomId: string): boolean =>

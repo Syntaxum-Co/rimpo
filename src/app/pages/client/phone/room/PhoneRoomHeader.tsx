@@ -14,7 +14,6 @@ import { Presence, useUserPresence } from '../../../../hooks/useUserPresence';
 import { roomToParentsAtom } from '../../../../state/room/roomToParents';
 import { getCanonicalAliasOrRoomId } from '../../../../utils/matrix';
 import { getDirectRoomAvatarUrl, getRoomAvatarUrl } from '../../../../utils/room';
-import { RoomAvatar } from '../../../../components/room-avatar';
 import { useRoomAgentDirectory } from '../../../../features/agents/RoomAgentDirectory';
 import { useCallableRoomAgents } from '../../../../features/agents/RoomAgentControl';
 import { getHomeSearchPath, getSpaceSearchPath, withSearchParam } from '../../../pathUtils';
@@ -27,7 +26,9 @@ import { pendingAskFor } from '../data/agents';
 import { RoomNotificationsSheet } from './RoomNotificationsSheet';
 import { AskAgentSheet } from './AskAgentSheet';
 import { PinnedSheet } from './PinnedSheet';
+import { useConnectionLabel } from '../hooks/useConnectionStatus';
 import * as css from './room.css';
+import { PhoneRoomAvatar } from '../chrome/MediaAvatar';
 
 type Sheet = 'menu' | 'pinned' | 'notifications' | 'agents';
 
@@ -68,6 +69,7 @@ export function PhoneRoomHeader({
   const name = useRoomName(room);
   const space = useSpaceOptionally();
   const subtitle = useSubtitle();
+  const connection = useConnectionLabel();
   const agents = useCallableRoomAgents(room, useRoomAgentDirectory());
   const [sheet, setSheet] = useState<Sheet>();
   // The agent "Ask in a room" chose is preselected only for the sheet it opened.
@@ -128,7 +130,7 @@ export function PhoneRoomHeader({
         onBack={onBack}
         leading={
           <PhoneAvatar size={36} shape={direct ? 'circle' : 'square'}>
-            <RoomAvatar
+            <PhoneRoomAvatar
               roomId={room.roomId}
               src={avatarSrc}
               renderFallback={() => <TintedInitials id={room.roomId} name={name} />}
@@ -146,6 +148,7 @@ export function PhoneRoomHeader({
           </>
         }
         subtitle={subtitle}
+        status={connection}
         actions={
           <>
             {agents.length > 0 && (

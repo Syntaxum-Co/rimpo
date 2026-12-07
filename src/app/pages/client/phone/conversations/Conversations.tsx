@@ -61,6 +61,7 @@ import { NewConversationAction, NewConversationSheet } from './NewConversationSh
 import { RoomActionsSheet } from './RoomActionsSheet';
 import { JoinRoomSheet } from './JoinRoomSheet';
 import { VerifyBanner } from '../verify/VerifyBanner';
+import { useConnectionLabel } from '../hooks/useConnectionStatus';
 import * as css from './conversations.css';
 
 const ROW_HEIGHT = 72;
@@ -204,6 +205,7 @@ function ConversationList({
                     ? new Date(preview.timestamp).toISOString()
                     : undefined
                 }
+                unread={isRoomUnread(unread, roomId)}
                 unreadCount={unreadCountOf(unread, roomId)}
                 mention={isRoomMentioned(unread, roomId)}
                 muted={getRoomNotificationMode(preferences, roomId) === RoomNotificationMode.Mute}
@@ -224,6 +226,7 @@ export function Conversations() {
   const mx = useMatrixClient();
   const navigate = useNavigate();
   const { t } = useTranslation();
+  const connection = useConnectionLabel();
   const { agents } = useClientConfig();
   const [entry, setEntry] = usePhoneEntry();
   const { roomsFor } = useSpaceEntries();
@@ -311,6 +314,7 @@ export function Conversations() {
       <LargeHeader
         title={t('Phone.conversations.title')}
         subtitle={entryName}
+        status={connection}
         subtitleLabel={t('Phone.conversations.switch_space', { name: entryName })}
         onSubtitle={() => setSheet('switcher')}
         leading={<WorkspaceMark entry={entry} />}

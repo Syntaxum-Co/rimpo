@@ -8,7 +8,6 @@ import { useMediaAuthentication } from '../../../../hooks/useMediaAuthentication
 import { useRoomNavigate } from '../../../../hooks/useRoomNavigate';
 import { mxcUrlToHttp } from '../../../../utils/matrix';
 import { nameInitials } from '../../../../utils/common';
-import { UserAvatar } from '../../../../components/user-avatar';
 import { PROVIDER_NAMES } from '../../../../features/agents/providers';
 import { useCanManageAgents } from '../../welcome/useCanManageAgents';
 import {
@@ -29,7 +28,9 @@ import { useRecentAgentActivity } from './useRecentAgentActivity';
 import { RoomRowAvatar } from '../chrome/RoomRowAvatar';
 import { useRoomLabel } from '../hooks/useRoomLabel';
 import { useMinuteNow } from '../hooks/useMinuteNow';
+import { useConnectionLabel } from '../hooks/useConnectionStatus';
 import * as css from './agents.css';
+import { PhoneUserAvatar } from '../chrome/MediaAvatar';
 
 /** What `AgentAvatar` needs: the directory's agents and the manager's both fit. */
 export type AvatarAgent = Pick<PhoneAgent, 'name' | 'matrixUserId' | 'roomIdsHere'>;
@@ -44,7 +45,7 @@ export function AgentAvatar({ agent, size }: { agent: AvatarAgent; size: 48 | 64
   const src = mxc ? mxcUrlToHttp(mx, mxc, authenticated, 96, 96, 'crop') ?? undefined : undefined;
   return (
     <PhoneAvatar size={size} shape="circle">
-      <UserAvatar
+      <PhoneUserAvatar
         userId={agent.matrixUserId}
         src={src}
         renderFallback={() => (
@@ -131,6 +132,7 @@ function ActivityRow({ activity, now, roomLabel, onOpen }: ActivityRowProps) {
  */
 export function AgentsTab() {
   const { t } = useTranslation();
+  const connection = useConnectionLabel();
   const navigate = useNavigate();
   const { navigateRoom } = useRoomNavigate();
   const [entry, setEntry] = usePhoneEntry();
@@ -158,6 +160,7 @@ export function AgentsTab() {
       <LargeHeader
         title={t('Phone.tabs.agents')}
         subtitle={entryName}
+        status={connection}
         subtitleLabel={t('Phone.conversations.switch_space', { name: entryName })}
         onSubtitle={() => setSwitcher(true)}
         leading={<WorkspaceMark entry={entry} />}

@@ -243,6 +243,14 @@ export const largeHeaderSubtitleText = style({
   minWidth: 0,
 });
 
+/** The connection in the subtitle's place: a small spinner and muted text. */
+export const headerStatus = style({
+  display: 'flex',
+  alignItems: 'center',
+  gap: toRem(6),
+  minWidth: 0,
+});
+
 export const largeHeaderSlot = style({
   display: 'flex',
   alignItems: 'center',

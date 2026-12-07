@@ -26,7 +26,6 @@ import {
   ResultItem,
   useMessageSearch,
 } from '../../../../features/message-search/useMessageSearch';
-import { UserAvatar } from '../../../../components/user-avatar';
 import {
   getMemberAvatarMxc,
   getMemberDisplayName,
@@ -53,6 +52,7 @@ import { useMinuteNow } from '../hooks/useMinuteNow';
 import { usePhoneBack } from '../hooks/usePhoneBack';
 import { searchScrollAtom, useRecentSearches } from '../state';
 import * as css from './search.css';
+import { PhoneUserAvatar } from '../chrome/MediaAvatar';
 
 // Scrolled this close to the end, the next page of results loads.
 const LOAD_MORE_PX = 600;
@@ -107,7 +107,7 @@ function ResultRowView({ room, item, terms, now, onOpen }: ResultRowProps) {
       onClick={() => onOpen(room.roomId, target)}
     >
       <PhoneAvatar size={36} shape="circle">
-        <UserAvatar
+        <PhoneUserAvatar
           userId={event.sender}
           src={avatarSrc}
           alt=""

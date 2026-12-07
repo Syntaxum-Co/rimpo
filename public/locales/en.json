@@ -105,6 +105,10 @@
       "tab_unread": "{{label}}, {{unread}} unread",
       "tab_new": "{{label}}, new activity"
     },
+    "connection": {
+      "connecting": "Connecting…",
+      "offline": "Waiting for network…"
+    },
     "common": {
       "back": "Back",
       "cancel": "Cancel",
@@ -140,7 +144,8 @@
       "unread_one": "{{count}} unread",
       "unread_other": "{{count}} unread",
       "unread_mention_one": "{{count}} unread, mentions you",
-      "unread_mention_other": "{{count}} unread, mentions you"
+      "unread_mention_other": "{{count}} unread, mentions you",
+      "unread_dot": "Unread"
     },
     "preview": {
       "encrypted": "Encrypted message",

@@ -105,6 +105,10 @@
       "tab_unread": "{{label}}, {{unread}} não lidas",
       "tab_new": "{{label}}, nova atividade"
     },
+    "connection": {
+      "connecting": "Conectando…",
+      "offline": "Aguardando rede…"
+    },
     "common": {
       "back": "Voltar",
       "cancel": "Cancelar",
@@ -140,7 +144,8 @@
       "unread_one": "{{count}} não lida",
       "unread_other": "{{count}} não lidas",
       "unread_mention_one": "{{count}} não lida, menciona você",
-      "unread_mention_other": "{{count}} não lidas, mencionam você"
+      "unread_mention_other": "{{count}} não lidas, mencionam você",
+      "unread_dot": "Não lida"
     },
     "preview": {
       "encrypted": "Mensagem criptografada",

@@ -4,10 +4,10 @@ import { Icon } from 'folds';
 import { useTranslation } from 'react-i18next';
 import { Icons } from '../../../../icons';
 import { Presence, useUserPresence } from '../../../../hooks/useUserPresence';
-import { RoomAvatar } from '../../../../components/room-avatar';
 import { ListRow } from '../chrome';
 import { PhoneAvatar, TintedInitials } from '../chrome/PhoneAvatar';
 import * as css from './conversations.css';
+import { PhoneRoomAvatar } from '../chrome/MediaAvatar';
 
 type ConversationRowProps = {
   roomId: string;
@@ -23,7 +23,9 @@ type ConversationRowProps = {
   /** Formatted time of the last message, if any. */
   time?: string;
   dateTime?: string;
-  /** Unread messages (0 when read or muted). */
+  /** The room has unread messages, counted or not (false when read or muted). */
+  unread: boolean;
+  /** Unread messages the server counts; 0 with `unread` shows a dot. */
   unreadCount: number;
   /** Some unread messages mention you. */
   mention: boolean;
@@ -56,6 +58,7 @@ export const ConversationRow = memo(
     preview,
     time,
     dateTime,
+    unread,
     unreadCount,
     mention,
     muted,
@@ -64,14 +67,14 @@ export const ConversationRow = memo(
     onLongPress,
   }: ConversationRowProps) => {
     const { t } = useTranslation();
-    const unread = unreadCount > 0;
+    const counted = unreadCount > 0;
     const count = unreadCount > 99 ? '99+' : String(unreadCount);
     return (
       <ListRow
         leading={
           <span className={css.rowAvatar}>
             <PhoneAvatar size={48} shape={isDirect ? 'circle' : 'square'}>
-              <RoomAvatar
+              <PhoneRoomAvatar
                 roomId={roomId}
                 src={avatarSrc}
                 renderFallback={() => <TintedInitials id={roomId} name={name} />}
@@ -118,7 +121,14 @@ export const ConversationRow = memo(
                     <Icon src={Icons.BellOff} size="100" />
                   </span>
                 )}
-                {unread && (
+                {unread && !counted && (
+                  <span
+                    role="img"
+                    className={css.unreadDot}
+                    aria-label={t('Phone.conversations.unread_dot')}
+                  />
+                )}
+                {counted && (
                   <span
                     className={classNames(css.badge, mention && css.badgeMention)}
                     aria-label={t(

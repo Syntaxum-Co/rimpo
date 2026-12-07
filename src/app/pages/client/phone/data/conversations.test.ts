@@ -73,8 +73,8 @@ describe('unreadChipBadge', () => {
   const unreadMap = new Map([
     ['!plain', { total: 2, highlight: 0, from: null }],
     ['!mention', { total: 1, highlight: 1, from: null }],
-    ['!read', { total: 0, highlight: 0, from: null }],
   ]);
+  // '!read' is not in the map: the client drops a room once it is read.
 
   it('counts unread rooms and stays mint without mentions', () => {
     expect(unreadChipBadge(['!plain', '!read'], unreadMap)).toEqual({ count: 1, mention: false });
@@ -93,26 +93,35 @@ describe('unreadChipBadge', () => {
 });
 
 describe('unreadCountOf', () => {
+  // The client lists a room as soon as it has unread messages. Messages the server does not
+  // count (an agent's notices, say) leave it listed with no count.
   const unreadMap = new Map([
     ['!busy', { total: 3, highlight: 1, from: null }],
     ['!mention', { total: 0, highlight: 1, from: null }],
-    ['!read', { total: 0, highlight: 0, from: null }],
+    ['!quiet', { total: 0, highlight: 0, from: null }],
   ]);
 
   it.each([
     ['!busy', 3, true],
     ['!mention', 1, true],
-    ['!read', 0, false],
+    ['!quiet', 0, true],
     ['!unknown', 0, false],
   ])('%s has %d unread', (id, count, isUnread) => {
     expect(unreadCountOf(unreadMap, id)).toBe(count);
     expect(isRoomUnread(unreadMap, id)).toBe(isUnread);
   });
 
+  it('counts a room with only uncounted messages on the Unread chip', () => {
+    expect(unreadChipBadge(['!quiet', '!unknown'], unreadMap)).toEqual({
+      count: 1,
+      mention: false,
+    });
+  });
+
   it.each([
     ['!busy', true],
     ['!mention', true],
-    ['!read', false],
+    ['!quiet', false],
     ['!unknown', false],
   ])('%s mentions you: %s', (id, mentioned) => {
     expect(isRoomMentioned(unreadMap, id)).toBe(mentioned);

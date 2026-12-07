@@ -57,7 +57,7 @@ def skip_screen_copies(page):
 
 
 def new_page(browser, viewport, client_config=None, color_scheme="light", locale="en-US",
-             reduced_motion="no-preference", touch=False):
+             reduced_motion="no-preference", touch=False, service_workers="allow"):
     """A page in a fresh context.
 
     English labels by default: the client follows the device language (pt-BR included).
@@ -65,10 +65,11 @@ def new_page(browser, viewport, client_config=None, color_scheme="light", locale
     an inert, aria-hidden copy (`[data-phone-screen-ghost]`). Role lookups skip it by
     themselves; `skip_screen_copies` makes the page's other lookups skip it too.
     `touch` emulates a phone's touch screen, where the primary pointer cannot hover.
+    `service_workers="block"` stands in for the Android WebView, where none runs.
     """
     context = browser.new_context(viewport=viewport, color_scheme=color_scheme, locale=locale,
                                   reduced_motion=reduced_motion, has_touch=touch,
-                                  is_mobile=touch)
+                                  is_mobile=touch, service_workers=service_workers)
 
     def configure(route):
         original = route.fetch()
@@ -3244,11 +3245,163 @@ def app_feel(browser):
           "no sticky hover, no overscroll, 250 ms push with parallax and "
           "back, and no motion under reduced motion.", flush=True)
 
+SYNC_URL = re.compile(r"/_matrix/client/v3/sync(\?|$)")
+# The client's own connection strip (desktop), found by its copy.
+CINNY_STRIP = re.compile(r"^(Connecting\.\.\.|Connection Lost!.*)$")
+
+
+def release(held):
+    """Lets held requests through (the page may have given up on some already)."""
+    for route in held:
+        try:
+            route.continue_()
+        except Exception:  # pylint: disable=broad-except
+            pass
+
+
+def device_feedback(browser):
+    """The first device test: the connection shows in the header, avatars never break, and
+    unread counts wait for no one. The page runs without a service worker, as the Android
+    WebView does, so authenticated media cannot lean on one."""
+    user, password = users[0]
+    alice = api_login(user, password)
+    bob = api_login(*users[1])
+    avatar = upload_png(alice["access_token"], STICKER_PNG)
+    broken = upload_png(alice["access_token"], STICKER_PNG)
+    names = {"ok": f"tile-{stamp}", "broken": f"wreck-{stamp}"}
+    spaces = {}
+    for key, mxc in (("ok", avatar), ("broken", broken)):
+        spaces[key] = api("/createRoom", alice["access_token"], {
+            "name": names[key], "preset": "private_chat", "creation_content": {"type": "m.space"},
+            "initial_state": [{"type": "m.room.avatar", "state_key": "", "content": {"url": mxc}}],
+        })["room_id"]
+    rooms = {}
+    for kind in ("count", "mention", "quiet"):
+        room_id = api("/createRoom", alice["access_token"], {
+            "name": f"{kind}-{stamp}", "preset": "private_chat", "invite": [bob["user_id"]],
+        })["room_id"]
+        api("/join/" + quote(room_id, safe=""), bob["access_token"], {})
+        api(f"/rooms/{quote(spaces['ok'], safe='')}/state/m.space.child/{quote(room_id, safe='')}",
+            alice["access_token"], {"via": [alice["user_id"].split(":", 1)[1]]}, method="PUT")
+        rooms[kind] = room_id
+    # Alice is signed out while Bob writes.
+    api("/logout", alice["access_token"], {}, method="POST")
+
+    def send(kind, content):
+        api(f"/rooms/{quote(rooms[kind], safe='')}/send/m.room.message/{uuid.uuid4().hex}",
+            bob["access_token"], content, method="PUT")
+
+    for index in range(3):
+        send("count", {"msgtype": "m.text", "body": f"waiting {index}"})
+    send("mention", {"msgtype": "m.text", "body": f"{user}: are you there?",
+                     "m.mentions": {"user_ids": [alice["user_id"]]}})
+    # An agent's report is a notice, which the server does not count: the room is still unread.
+    send("quiet", {"msgtype": "m.notice", "body": "daily summary"})
+
+    page = new_page(browser, PHONE, service_workers="block")
+    broken_id = broken.rsplit("/", 1)[1]
+    page.context.route(re.compile(r"/_matrix/client/v1/media/[^?]*/" + re.escape(broken_id)),
+                       lambda route: route.fulfill(status=404, json={"errcode": "M_NOT_FOUND"}))
+    login(page, user, password)
+    assert page.evaluate("navigator.serviceWorker.controller") is None, "no service worker"
+    bar = page.get_by_role("banner")
+    bar.get_by_role("button", name=re.compile("switch space", re.I)).click(timeout=60000)
+    switcher = page.get_by_role("dialog", name="Your spaces")
+    switcher.get_by_role("button", name=re.compile("^" + names["ok"])).click()
+    expect(switcher).to_have_count(0)
+
+    # Unread counts and the mention badge are there without opening anything.
+    def badge(kind):
+        row = page.get_by_role("button", name=re.compile(f"^{kind}-{stamp}"))
+        expect(row).to_be_visible(timeout=30000)
+        return row.get_by_label(re.compile("unread", re.I))
+
+    expect(badge("count")).to_have_attribute("aria-label", "3 unread", timeout=30000)
+    expect(badge("count")).to_have_text("3")
+    expect(badge("mention")).to_have_attribute("aria-label", "1 unread, mentions you")
+    expect(badge("quiet")).to_have_attribute("aria-label", "Unread")
+    expect(badge("quiet")).to_have_text("")
+    nav = page.get_by_role("navigation", name="Primary")
+    expect(nav.get_by_role("link", name=re.compile(r"^Chats, \d+ unread"))).to_be_visible()
+    shot(page, "task-22-unread.png")
+
+    # The space picture loads with the access token; a picture that fails leaves the initial.
+    mark = bar.locator("[data-workspace-mark]")
+    expect(mark.locator("img")).to_have_count(1, timeout=30000)
+    page.wait_for_function(
+        "(el) => el.complete && el.naturalWidth > 0",
+        arg=mark.locator("img").element_handle(), timeout=30000)
+    bar.get_by_role("button", name=re.compile("switch space", re.I)).click()
+    switcher.get_by_role("button", name=re.compile("^" + names["broken"])).click()
+    expect(switcher).to_have_count(0)
+    expect(mark).to_have_text(re.compile("^w$", re.I), timeout=30000)
+    expect(mark.locator("img")).to_have_count(0)
+    page.wait_for_timeout(1000)
+    broken_images = page.evaluate(
+        "[...document.images].filter((img) => img.complete && img.naturalWidth === 0)"
+        ".map((img) => img.src)")
+    assert broken_images == [], broken_images
+
+    # The status bar takes the header's top color in both themes.
+    for scheme in ("light", "dark"):
+        page.emulate_media(color_scheme=scheme)
+        page.wait_for_function(
+            "(dark) => { const m = [...window.__rimpoUiMessages].reverse()"
+            ".find((m) => m.type === 'bars'); return m && m.statusLightIcons === dark; }",
+            arg=scheme == "dark")
+        top = page.locator("header[data-chrome]").first.evaluate(r"""(el) => {
+          const style = getComputedStyle(el);
+          const stop = style.backgroundImage.match(/rgba?\([^)]*\)/);
+          return stop ? stop[0] : style.backgroundColor;
+        }""")
+        assert css_hex(top).upper() == last_bars(page)["statusColor"].upper(), (scheme, top)
+    page.emulate_media(color_scheme="light")
+
+    # While /sync is held the header says so, in place of the workspace; no strip on top.
+    switch_name = re.compile("switch space", re.I)
+    held = []
+    page.context.route(SYNC_URL, lambda route: held.append(route))
+    page.reload()
+    status = bar.get_by_role("status")
+    expect(status).to_have_text("Connecting…", timeout=60000)
+    expect(page.get_by_text(CINNY_STRIP)).to_have_count(0)
+    expect(bar.get_by_role("button", name=switch_name)).to_be_visible()
+    shot(page, "task-22-connecting.png")
+    page.context.unroute(SYNC_URL)
+    release(held)
+    expect(status).to_have_count(0, timeout=60000)
+    expect(bar.get_by_text(names["broken"], exact=True)).to_be_visible()
+
+    # Without a network, it waits for one, then returns to the workspace name.
+    page.context.route(SYNC_URL, lambda route: route.abort())
+    expect(status).to_have_text("Waiting for network…", timeout=90000)
+    expect(page.get_by_text(CINNY_STRIP)).to_have_count(0)
+    page.context.unroute(SYNC_URL)
+    expect(status).to_have_count(0, timeout=90000)
+    expect(bar.get_by_text(names["broken"], exact=True)).to_be_visible()
+    page.context.close()
+
+    # Desktop keeps the client's strip.
+    desktop = new_page(browser, DESKTOP)
+    login(desktop, user, password)
+    expect(desktop.get_by_role("navigation", name="Workspace navigation")).to_be_visible(
+        timeout=60000)
+    held = []
+    desktop.context.route(SYNC_URL, lambda route: held.append(route))
+    desktop.reload()
+    expect(desktop.get_by_text("Connecting...", exact=True)).to_be_visible(timeout=60000)
+    desktop.context.unroute(SYNC_URL)
+    release(held)
+    desktop.context.close()
+    print("Device feedback: connection in the header (phone) and strip (desktop), space "
+          "picture with the token and initials when it fails, unread counts, mention and "
+          "notice dot on a fresh login.", flush=True)
+
 
 SCENARIOS = [
     shell_tabs, conversations_and_switcher, sign_in_screen, verify_prompt, room_flow,
     thread_flow, visual_v2, agents_tab, agents_manage, activity_tab, settings_flow,
-    search_flow, native_screens, app_feel,
+    search_flow, native_screens, app_feel, device_feedback,
 ]
 
 with sync_playwright() as p:

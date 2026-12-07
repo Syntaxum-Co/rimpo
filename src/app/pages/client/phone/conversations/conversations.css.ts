@@ -328,6 +328,14 @@ export const badge = style({
   fontVariantNumeric: 'tabular-nums',
 });
 
+/** Unread messages the server does not count (notices): a mint dot, as on desktop. */
+export const unreadDot = style({
+  width: toRem(10),
+  height: toRem(10),
+  borderRadius: '50%',
+  backgroundColor: color.Primary.Main,
+});
+
 /** Coral, for a room whose unread messages mention you. */
 export const badgeMention = style({
   backgroundColor: rimpoAccent.Main,

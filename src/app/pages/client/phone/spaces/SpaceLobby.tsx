@@ -12,7 +12,6 @@ import { allRoomsAtom } from '../../../../state/room-list/roomList';
 import { MSpaceChildContent, StateEvent } from '../../../../../types/matrix/room';
 import { getCanonicalAliasOrRoomId, getMxIdServer, mxcUrlToHttp } from '../../../../utils/matrix';
 import { getRoomAvatarUrl, getStateEvent } from '../../../../utils/room';
-import { RoomAvatar } from '../../../../components/room-avatar';
 import { getSpaceLobbyPath, getSpaceRoomPath } from '../../../pathUtils';
 import { EmptyState, FormScreen, ListRow, Notice, Section, SkeletonRows } from '../chrome';
 import { PhoneAvatar, TintedInitials } from '../chrome/PhoneAvatar';
@@ -21,6 +20,7 @@ import { failureKey, LobbyRow, lobbyRows } from '../data/native';
 import { tonalButton } from '../settings/settings.css';
 import { actionList, actionListItem, actionListRow } from '../chrome/chrome.css';
 import * as css from './spaces.css';
+import { PhoneRoomAvatar } from '../chrome/MediaAvatar';
 
 type ChildProps = {
   row: LobbyRow;
@@ -60,7 +60,7 @@ function LobbyChild({ row, avatarUrl, via, onOpen, onError }: ChildProps) {
           height={72}
           leading={
             <PhoneAvatar size={48} shape="square">
-              <RoomAvatar
+              <PhoneRoomAvatar
                 roomId={row.roomId}
                 src={src}
                 renderFallback={() => <TintedInitials id={row.roomId} name={row.name} />}
@@ -137,7 +137,7 @@ export function SpaceLobby() {
     <FormScreen title={name} onBack={back}>
       <div className={css.lobbyHeader}>
         <PhoneAvatar size={64} shape="square">
-          <RoomAvatar
+          <PhoneRoomAvatar
             roomId={space.roomId}
             src={getRoomAvatarUrl(mx, space, 96, authenticated)}
             alt={name}

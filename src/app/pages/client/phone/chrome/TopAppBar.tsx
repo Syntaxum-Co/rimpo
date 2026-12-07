@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Icon, IconSrc } from 'folds';
 import { Icons } from '../../../../icons';
 import { useRipple } from './ripple';
+import { HeaderStatus } from './HeaderStatus';
 import * as css from './chrome.css';
 
 type TopAppBarActionProps = {
@@ -33,6 +34,8 @@ export function TopAppBarAction({ icon, label, onClick }: TopAppBarActionProps) 
 type TopAppBarProps = {
   title: ReactNode;
   subtitle?: ReactNode;
+  /** The connection while it is not synced; it takes the subtitle's place. */
+  status?: string;
   /** Shown before the title, after the back button (e.g. the space avatar). */
   leading?: ReactNode;
   /** Usually `TopAppBarAction`s. */
@@ -54,6 +57,7 @@ type TopAppBarProps = {
 export function TopAppBar({
   title,
   subtitle,
+  status,
   leading,
   actions,
   onBack,
@@ -76,7 +80,11 @@ export function TopAppBar({
         ) : (
           <div className={css.topAppBarHeading}>
             <h1 className={css.topAppBarTitle}>{title}</h1>
-            {subtitle && <div className={css.topAppBarSubtitle}>{subtitle}</div>}
+            {(status || subtitle) && (
+              <div className={css.topAppBarSubtitle}>
+                {status ? <HeaderStatus text={status} /> : subtitle}
+              </div>
+            )}
           </div>
         )}
         {actions && <div className={css.topAppBarSlot}>{actions}</div>}

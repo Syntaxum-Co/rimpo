@@ -4,12 +4,18 @@ import { Icon } from 'folds';
 import { Icons } from '../../../../icons';
 import { useRipple } from './ripple';
 import { SearchPill, SearchPillProps } from './SearchPill';
+import { HeaderStatus } from './HeaderStatus';
 import * as css from './chrome.css';
 
 type LargeHeaderProps = {
   title: string;
   /** Under the title, with a chevron when `onSubtitle` is set (e.g. the workspace). */
   subtitle?: string;
+  /**
+   * The connection, while it is not synced ("Connecting…"). It takes the subtitle's place with
+   * a small spinner, as messaging apps do, and the subtitle returns once synced.
+   */
+  status?: string;
   /** Tapping the leading mark, the title or the subtitle calls it. */
   onSubtitle?: () => void;
   /** Accessible name of that tap target; defaults to the subtitle. */
@@ -27,6 +33,7 @@ type LargeHeaderProps = {
 export function LargeHeader({
   title,
   subtitle,
+  status,
   onSubtitle,
   subtitleLabel,
   leading,
@@ -53,9 +60,13 @@ export function LargeHeader({
           {leading && <div className={css.largeHeaderSlot}>{leading}</div>}
           <div className={css.largeHeaderText}>
             <h1 className={css.largeHeaderTitle}>{title}</h1>
-            {subtitle && (
+            {(status || subtitle) && (
               <div className={css.largeHeaderSubtitle}>
-                <span className={css.largeHeaderSubtitleText}>{subtitle}</span>
+                {status ? (
+                  <HeaderStatus text={status} />
+                ) : (
+                  <span className={css.largeHeaderSubtitleText}>{subtitle}</span>
+                )}
                 {onSubtitle && <Icon src={Icons.ChevronDown} size="100" />}
               </div>
             )}

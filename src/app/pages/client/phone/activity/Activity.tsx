@@ -43,6 +43,7 @@ import { InviteAction, InviteRow, useInviterName } from './InviteRow';
 import { markRoomsRead } from './markRoomsRead';
 import { MentionRow } from './MentionRow';
 import { useActivityMentions } from './useActivityMentions';
+import { useConnectionLabel } from '../hooks/useConnectionStatus';
 import * as css from './activity.css';
 
 // Scrolled this close to the end, the next page of mentions loads.
@@ -241,6 +242,7 @@ type Joined = { roomId: string; name: string; space: boolean };
  */
 export function Activity() {
   const { t } = useTranslation();
+  const connection = useConnectionLabel();
   const navigate = useNavigate();
   const { navigateRoom, navigateSpace, getRoomNavigatePath } = useRoomNavigate();
   const [filter, setFilter] = useAtom(activityFilterAtom);
@@ -351,6 +353,7 @@ export function Activity() {
       <LargeHeader
         title={t('Phone.activity.title')}
         subtitle={t('Phone.activity.everywhere')}
+        status={connection}
         trailing={<OwnAvatar />}
         search={{
           placeholder: t('Phone.conversations.search'),
