@@ -172,15 +172,30 @@ jobs:
           done
           exit 1
       - name: Sign and verify the Android packages
+        env:
+          # A fixed test key lets testers install a newer build over an older one. Pull
+          # requests from forks get no secrets and fall back to a throwaway key.
+          KEYSTORE_BASE64: ${{ secrets.RIMPO_ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.RIMPO_ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.RIMPO_ANDROID_KEY_ALIAS }}
         run: |
           outputs=src-tauri/gen/android/app/build/outputs
           build_tools="$ANDROID_HOME/build-tools/36.0.0"
           work=$(mktemp -d)
           trap 'rm -rf -- "$work"' EXIT
           mkdir -p android-packages
-          keytool -genkeypair -noprompt -keystore "$work/test.keystore" -storepass android \
-            -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 \
-            -dname 'CN=Android Debug,O=Android,C=US'
+          keystore="$work/test.keystore"
+          if [[ -n "$KEYSTORE_BASE64" && -n "$KEYSTORE_PASSWORD" && -n "$KEY_ALIAS" ]]; then
+            base64 --decode <<< "$KEYSTORE_BASE64" > "$keystore"
+          else
+            echo "::notice::No stored Android test key, so the APKs get a throwaway one"
+            KEYSTORE_PASSWORD=android
+            KEY_ALIAS=androiddebugkey
+            keytool -genkeypair -noprompt -keystore "$keystore" -storepass "$KEYSTORE_PASSWORD" \
+              -alias "$KEY_ALIAS" -keypass "$KEYSTORE_PASSWORD" -keyalg RSA -keysize 2048 \
+              -validity 10000 -dname 'CN=Android Debug,O=Android,C=US'
+          fi
+          export KEYSTORE_PASSWORD
 
           for arch in arm64 arm x86 x86_64; do
             case "$arch" in
@@ -203,8 +218,9 @@ jobs:
               exit 1
             fi
             "$build_tools/zipalign" -P 16 -f 4 "$source" "$work/aligned.apk"
-            "$build_tools/apksigner" sign --ks "$work/test.keystore" --ks-key-alias androiddebugkey \
-              --ks-pass pass:android --key-pass pass:android --out "$target" "$work/aligned.apk"
+            "$build_tools/apksigner" sign --ks "$keystore" --ks-key-alias "$KEY_ALIAS" \
+              --ks-pass env:KEYSTORE_PASSWORD --key-pass env:KEYSTORE_PASSWORD \
+              --out "$target" "$work/aligned.apk"
             "$build_tools/apksigner" verify "$target"
           done
 
@@ -283,7 +299,7 @@ jobs:
           title="Rimpo latest build"
           notes="Built from $GITHUB_SHA on $(date -u '+%Y-%m-%d'). [Build and test logs]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID).
 
-          These are test builds. Desktop installers are unsigned. For most Android phones, download rimpo-android-arm64.apk. Each APK uses a temporary test signing key. The AAB is for store signing."
+          These are test builds. Desktop installers are unsigned. For most Android phones, download rimpo-android-arm64.apk. The APKs share a test signing key, so a newer build installs over an older one. The AAB is for store signing."
           notes=$(sed 's/^ *//' <<< "$notes")
 
           if gh release view "$tag" >/dev/null 2>&1; then
