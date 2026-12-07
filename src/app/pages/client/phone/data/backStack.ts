@@ -15,8 +15,9 @@ export type BackStack = {
   /**
    * Drops the dead layers at the top of history and returns how many entries to go back over
    * them (`history.go(-n)`). `currentId` is the layer of the current history entry; when it
-   * is not the top of the stack (something navigated on top), nothing is dropped and the dead
-   * entries are skipped later by `handlePop`.
+   * is not the top of the stack (something navigated on top, or replaced its entry), nothing
+   * is dropped: the layers in the stack then sit under that navigation, so later flushes stop
+   * at them, and their dead entries (if still in history) are skipped later by `handlePop`.
    */
   flush(currentId: string | undefined): number;
   /**
@@ -27,14 +28,20 @@ export type BackStack = {
   handlePop(stateId: string | undefined): number;
 };
 
-type Layer = { id: string; close: () => void; dead: boolean };
+// `buried`: a navigation happened on top of the layer's entry (or replaced it), so the entry
+// is no longer at the top of history and a flush must not count it.
+type Layer = { id: string; close: () => void; dead: boolean; buried: boolean };
 
 export const createBackStack = (): BackStack => {
   const layers: Layer[] = [];
 
-  const dropDeadTop = (): number => {
+  const dropDeadTop = (stopAtBuried = false): number => {
     let count = 0;
-    while (layers.length > 0 && layers[layers.length - 1].dead) {
+    while (
+      layers.length > 0 &&
+      layers[layers.length - 1].dead &&
+      !(stopAtBuried && layers[layers.length - 1].buried)
+    ) {
       layers.pop();
       count += 1;
     }
@@ -44,7 +51,7 @@ export const createBackStack = (): BackStack => {
   return {
     push(id, close) {
       if (layers.some((layer) => layer.id === id)) return;
-      layers.push({ id, close, dead: false });
+      layers.push({ id, close, dead: false, buried: false });
     },
 
     pop(id) {
@@ -56,8 +63,17 @@ export const createBackStack = (): BackStack => {
 
     flush(currentId) {
       const top = layers[layers.length - 1];
-      if (!top || top.id !== currentId) return 0;
-      return dropDeadTop();
+      if (!top) return 0;
+      if (top.id !== currentId) {
+        layers.forEach((layer) => {
+          // eslint-disable-next-line no-param-reassign
+          layer.buried = true;
+        });
+        return 0;
+      }
+      // History is back on the top layer's own entry: that entry is on top again.
+      top.buried = false;
+      return dropDeadTop(true);
     },
 
     handlePop(stateId) {

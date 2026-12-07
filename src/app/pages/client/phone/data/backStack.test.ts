@@ -157,4 +157,44 @@ describe('createBackStack', () => {
     expect(stack.flush('sheet')).toBe(1);
     expect(stack.flush('screen')).toBe(0);
   });
+
+  it('goes back over only the layers closed since the last navigation', () => {
+    const stack = createBackStack();
+    // The room's menu sheet opens Room info in its place: its entry is replaced.
+    stack.push('menu', vi.fn());
+    stack.pop('menu');
+    expect(stack.flush(undefined)).toBe(0);
+
+    // A sheet on a screen pushed later goes back over its own entry only.
+    stack.push('topic', vi.fn());
+    stack.pop('topic');
+    expect(stack.flush('topic')).toBe(1);
+    // Back from that screen lands on a route entry and closes nothing.
+    expect(stack.handlePop(undefined)).toBe(0);
+  });
+
+  it('skips a handed-over sheet entry under a replaced one', () => {
+    const stack = createBackStack();
+    stack.push('new', vi.fn());
+    stack.push('join', vi.fn());
+    // The New sheet hands over to Join: Join still owns the top entry.
+    stack.pop('new');
+    expect(stack.flush('join')).toBe(0);
+    // Join opens the room in place of its entry.
+    stack.pop('join');
+    expect(stack.flush(undefined)).toBe(0);
+
+    // Back from the room lands on the New sheet's dead entry: go back once more.
+    expect(stack.handlePop('new')).toBe(1);
+    expect(stack.handlePop(undefined)).toBe(0);
+  });
+
+  it('goes back over a layer whose entry is current again after a navigation on top', () => {
+    const stack = createBackStack();
+    stack.push('sheet', vi.fn());
+    // A route was pushed over the open sheet, then back returned to the sheet's entry.
+    expect(stack.flush(undefined)).toBe(0);
+    stack.pop('sheet');
+    expect(stack.flush('sheet')).toBe(1);
+  });
 });

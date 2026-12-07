@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { Room } from 'matrix-js-sdk';
 import { useAtomValue } from 'jotai';
 import { useTranslation } from 'react-i18next';
@@ -13,21 +13,26 @@ import { useRoomNavigate } from '../../../../hooks/useRoomNavigate';
 import { getMxIdLocalPart, mxcUrlToHttp } from '../../../../utils/matrix';
 import { mDirectAtom } from '../../../../state/mDirectList';
 import { RoomAvatar } from '../../../../components/room-avatar';
-import { InviteUserPrompt } from '../../../../components/invite-user-prompt';
+import { usePowerLevels } from '../../../../hooks/usePowerLevels';
+import { useRoomCreators } from '../../../../hooks/useRoomCreators';
+import { useRoomPermissions } from '../../../../hooks/useRoomPermissions';
 import { PhoneAvatar, TintedInitials } from '../chrome/PhoneAvatar';
 import * as css from './room.css';
 
 /**
  * The start of a room on phones: its avatar, name and topic, who created it and when, and an
- * "Invite people" button. Invites still go through Cinny's prompt for now.
+ * "Invite people" button, for those allowed to invite, that opens the room's invite sheet.
  */
-export function PhoneRoomIntro({ room }: { room: Room }) {
+export function PhoneRoomIntro({ room, onInvite }: { room: Room; onInvite?: () => void }) {
   const { t, i18n } = useTranslation();
   const mx = useMatrixClient();
   const authenticated = useMediaAuthentication();
   const { navigateRoom } = useRoomNavigate();
   const direct = useAtomValue(mDirectAtom).has(room.roomId);
-  const [invite, setInvite] = useState(false);
+  const powerLevels = usePowerLevels(room);
+  const creators = useRoomCreators(room);
+  const permissions = useRoomPermissions(creators, powerLevels);
+  const canInvite = !!onInvite && permissions.action('invite', mx.getSafeUserId());
   const name = useRoomName(room);
   const topic = useRoomTopic(room);
   const avatarMxc = useRoomAvatar(room, direct);
@@ -65,10 +70,12 @@ export function PhoneRoomIntro({ room }: { room: Room }) {
       {creator && date && (
         <p className={css.introMeta}>{t('Phone.intro.created', { name: creator, date })}</p>
       )}
-      <button type="button" className={css.introButton} onClick={() => setInvite(true)}>
-        <Icon size="200" src={Icons.UserPlus} />
-        {t('Phone.intro.invite')}
-      </button>
+      {canInvite && (
+        <button type="button" className={css.introButton} onClick={onInvite}>
+          <Icon size="200" src={Icons.UserPlus} />
+          {t('Phone.intro.invite')}
+        </button>
+      )}
       {prevJoined && (
         <button
           type="button"
@@ -78,7 +85,6 @@ export function PhoneRoomIntro({ room }: { room: Room }) {
           {t('Phone.intro.old_room')}
         </button>
       )}
-      {invite && <InviteUserPrompt room={room} requestClose={() => setInvite(false)} />}
     </section>
   );
 }

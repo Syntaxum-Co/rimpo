@@ -19,6 +19,7 @@ import { AttachSheet } from './AttachSheet';
 import { EmojiSheet } from './EmojiSheet';
 import { ReactionSheet } from './ReactionSheet';
 import { PhoneRoomIntro } from './PhoneRoomIntro';
+import { InviteSheet } from './InviteSheet';
 import {
   threadComposerFocusAtom,
   useThreadParams,
@@ -30,10 +31,12 @@ const renderMessageActions = (props: PhoneMessageActionsProps) => (
   <MessageActionsSheet {...props} />
 );
 
-const renderIntro = (room: Room) => <PhoneRoomIntro room={room} />;
-
-/** The phone timeline: the long-press sheet and the translated day and reply words. */
-export const usePhoneTimeline = (): RoomTimelinePhone => {
+/**
+ * The phone timeline: the long-press sheet and the translated day and reply words. `onInvite`
+ * opens the invite sheet from the room intro; the sheet lives with the screen, since the
+ * timeline mounts the intro only while the start of the room is in range.
+ */
+export const usePhoneTimeline = (onInvite?: () => void): RoomTimelinePhone => {
   const { t } = useTranslation();
   return useMemo(
     () => ({
@@ -48,10 +51,10 @@ export const usePhoneTimeline = (): RoomTimelinePhone => {
         jumpToLatest: t('Phone.room.jump_latest'),
         agentCompleted: (agent: string) => t('Phone.agent.completed', { agent }),
       },
-      renderIntro,
+      renderIntro: (room: Room) => <PhoneRoomIntro room={room} onInvite={onInvite} />,
       ReactionSheet,
     }),
-    [t]
+    [t, onInvite]
   );
 };
 
@@ -98,7 +101,10 @@ export function PhoneRoom() {
   const { composer, attachSheet } = usePhoneComposer(
     direct ? t('Phone.room.placeholder_direct', { name }) : t('Phone.room.placeholder', { name })
   );
-  const timeline = usePhoneTimeline();
+  const [inviteOpen, setInviteOpen] = useState(false);
+  const openInvite = useCallback(() => setInviteOpen(true), []);
+  const closeInvite = useCallback(() => setInviteOpen(false), []);
+  const timeline = usePhoneTimeline(openInvite);
 
   const openRoomInfo = useCallback(
     () => navigate(roomInfoPath(pathname, eventId), { replace: true }),
@@ -135,6 +141,7 @@ export function PhoneRoom() {
         <RoomView eventId={eventId} phone={phone} />
       </div>
       {attachSheet}
+      <InviteSheet room={room} open={inviteOpen} onClose={closeInvite} />
     </PowerLevelsContextProvider>
   );
 }

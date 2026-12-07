@@ -698,7 +698,11 @@ export const RoomInput = forwardRef<HTMLDivElement, RoomInputProps>(
                   aria-label={phone.labels.emoji}
                   aria-pressed={phoneEmoji}
                   className={css.PhoneComposerIcon}
-                  onClick={() => setPhoneEmoji(true)}
+                  onClick={() => {
+                    // Each opening starts on the emoji tab.
+                    setPhoneEmojiTab(EmojiBoardTab.Emoji);
+                    setPhoneEmoji(true);
+                  }}
                   variant="SurfaceVariant"
                   size="300"
                   radii="300"

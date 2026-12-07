@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Icons } from '../../../../icons';
 import { useMatrixClient } from '../../../../hooks/useMatrixClient';
+import { useAlive } from '../../../../hooks/useAlive';
 import { useMediaAuthentication } from '../../../../hooks/useMediaAuthentication';
 import { usePowerLevels } from '../../../../hooks/usePowerLevels';
 import { useRoomCreators } from '../../../../hooks/useRoomCreators';
@@ -24,7 +25,7 @@ import { copyToClipboard } from '../../../../utils/dom';
 import { UserAvatar } from '../../../../components/user-avatar';
 import { getDirectCreatePath, withSearchParam } from '../../../pathUtils';
 import { DirectCreateSearchParams } from '../../../paths';
-import { BottomSheet } from '../chrome';
+import { afterLayersClose, BottomSheet, TextField } from '../chrome';
 import { PhoneAvatar } from '../chrome/PhoneAvatar';
 import { ActionRow } from '../conversations/RoomActionsSheet';
 import { failureKey } from '../data/native';
@@ -58,6 +59,8 @@ const CONFIRM: Record<Moderation, { title: string; text: string; action: string 
 };
 
 const COPIED_MS = 2000;
+// A ban reason is a short note shown to the person and the room's moderators.
+const MAX_REASON = 300;
 
 /** The sheet's rows for one person in one room: Cinny's profile actions and moderation. */
 function ProfileBody({
@@ -84,6 +87,8 @@ function ProfileBody({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
   const [copied, setCopied] = useState(false);
+  const [banReason, setBanReason] = useState('');
+  const alive = useAlive();
 
   useEffect(() => {
     if (!copied) return undefined;
@@ -112,17 +117,19 @@ function ProfileBody({
     setError(undefined);
     const calls: Record<Moderation, () => Promise<unknown>> = {
       kick: () => mx.kick(room.roomId, userId),
-      ban: () => mx.ban(room.roomId, userId),
+      ban: () => mx.ban(room.roomId, userId, banReason.trim() || undefined),
       unban: () => mx.unban(room.roomId, userId),
       invite: () => mx.invite(room.roomId, userId),
     };
     calls[action]().then(
       () => {
+        if (!alive()) return;
         setBusy(false);
         setConfirm(undefined);
         onClose();
       },
       (failure) => {
+        if (!alive()) return;
         setBusy(false);
         setError(t(failureKey(failure)));
       }
@@ -135,6 +142,15 @@ function ProfileBody({
       <div className={formCss.confirm}>
         <strong>{t(copy.title, { name })}</strong>
         <span>{t(copy.text, { name, room: room.name })}</span>
+        {confirm === 'ban' && (
+          <TextField
+            label={t('Phone.profile.ban_reason')}
+            helper={t('Phone.profile.ban_reason_helper')}
+            value={banReason}
+            maxLength={MAX_REASON}
+            onChange={setBanReason}
+          />
+        )}
         {error && (
           <span role="alert" className={formCss.critical}>
             {error}
@@ -144,7 +160,11 @@ function ProfileBody({
           <button
             type="button"
             className={sheetActionButton}
-            onClick={() => !busy && setConfirm(undefined)}
+            onClick={() => {
+              if (busy) return;
+              setConfirm(undefined);
+              setBanReason('');
+            }}
           >
             {t('Phone.common.cancel')}
           </button>
@@ -247,6 +267,13 @@ export function PhoneUserProfileRenderer() {
     if (state) setShown(state);
   }, [state]);
 
+  // A profile asked for in a room the account is not in has nothing to show: clear it, so
+  // the next request for the same person still opens.
+  const joined = !!state && !!getRoom(state.roomId);
+  useEffect(() => {
+    if (state && !joined) close();
+  }, [state, joined, close]);
+
   const current = state ?? shown;
   const room = current ? getRoom(current.roomId) : undefined;
   if (!current || !room) return null;
@@ -257,16 +284,13 @@ export function PhoneUserProfileRenderer() {
   const message = () => {
     close();
     const params: DirectCreateSearchParams = { userId };
-    navigate(withSearchParam(getDirectCreatePath(), params), { replace: true });
+    afterLayersClose(() =>
+      navigate(withSearchParam(getDirectCreatePath(), params), { replace: true })
+    );
   };
 
   return (
-    <BottomSheet
-      open={!!state && !!getRoom(state.roomId)}
-      onClose={close}
-      title={name}
-      label={t('Phone.profile.title')}
-    >
+    <BottomSheet open={joined} onClose={close} title={name} label={t('Phone.profile.title')}>
       <ProfileBody
         key={`${room.roomId}/${userId}`}
         room={room}

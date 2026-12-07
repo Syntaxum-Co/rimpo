@@ -222,7 +222,17 @@
       "failed_title": "Couldn’t send the request",
       "failed_text": "Check your connection and try again.",
       "stopped_title": "Verification stopped",
-      "stopped_text": "This device wasn’t verified. If the emoji didn’t match, try again or use your recovery key."
+      "stopped_text": "This device wasn’t verified. If the emoji didn’t match, try again or use your recovery key.",
+      "incoming_label": "Verify your other session",
+      "incoming_title": "Verify your other session?",
+      "incoming_text": "Another session of your account asked to verify with this device. Accept only if you started it.",
+      "accept": "Accept",
+      "accepting": "Accepting…",
+      "decline": "Decline",
+      "incoming_done_title": "Session verified",
+      "incoming_done_text": "Both sessions trust each other now and can read your encrypted messages.",
+      "incoming_stopped_text": "Nothing changed. You can start verification again from your other session.",
+      "close": "Close"
     },
     "room": {
       "placeholder": "Message #{{name}}",
@@ -755,7 +765,9 @@
       "unban_title": "Unban {{name}}?",
       "unban_text": "{{name}} will be able to join {{room}} again.",
       "invite_title": "Invite {{name}} back?",
-      "invite_text": "{{name}} gets an invite to {{room}}."
+      "invite_text": "{{name}} gets an invite to {{room}}.",
+      "ban_reason": "Reason (optional)",
+      "ban_reason_helper": "They and the room’s moderators can see it."
     },
     "roomSettings": {
       "title": "Room settings",
@@ -774,7 +786,9 @@
       "encrypt_text": "Once it’s on, it can’t be turned off.",
       "encrypt": "Turn on",
       "save": "Save",
-      "saving": "Saving…"
+      "saving": "Saving…",
+      "access_knock_space": "Space members, or ask to join",
+      "access_knock_space_text": "Members of its space can join. Others ask, and members let them in."
     },
     "invite": {
       "people": "Invite people",

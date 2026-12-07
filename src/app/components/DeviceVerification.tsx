@@ -4,7 +4,7 @@ import {
   VerificationRequest,
   Verifier,
 } from 'matrix-js-sdk/lib/crypto-api';
-import React, { CSSProperties, useCallback, useEffect, useState } from 'react';
+import React, { ComponentType, CSSProperties, useCallback, useEffect, useState } from 'react';
 import { VerificationMethod } from 'matrix-js-sdk/lib/types';
 import {
   Box,
@@ -227,7 +227,7 @@ function VerificationCanceled({ onClose }: VerificationCanceledProps) {
   );
 }
 
-type DeviceVerificationProps = {
+export type DeviceVerificationProps = {
   request: VerificationRequest;
   onExit: () => void;
 };
@@ -299,7 +299,14 @@ export function DeviceVerification({ request, onExit }: DeviceVerificationProps)
   );
 }
 
-export function ReceiveSelfDeviceVerification() {
+type ReceiveSelfDeviceVerificationProps = {
+  /** Presents the request; phones pass a bottom sheet in place of the dialog. */
+  Presenter?: ComponentType<DeviceVerificationProps>;
+};
+
+export function ReceiveSelfDeviceVerification({
+  Presenter = DeviceVerification,
+}: ReceiveSelfDeviceVerificationProps) {
   const [request, setRequest] = useState<VerificationRequest>();
 
   useVerificationRequestReceived(setRequest);
@@ -314,5 +321,5 @@ export function ReceiveSelfDeviceVerification() {
     return null;
   }
 
-  return <DeviceVerification request={request} onExit={handleExit} />;
+  return <Presenter request={request} onExit={handleExit} />;
 }

@@ -654,3 +654,22 @@ export const phoneScreenMotion = styleVariants({
   pop: motion(slideInFromLeft),
   fade: motion(fadeIn),
 });
+
+/* Row lists with a trailing action: a list row and a button beside it (lobby, pinned). */
+
+export const actionList = style({
+  listStyle: 'none',
+  margin: 0,
+  padding: 0,
+});
+
+export const actionListItem = style({
+  display: 'flex',
+  alignItems: 'center',
+  paddingRight: toRem(12),
+});
+
+export const actionListRow = style({
+  flexGrow: 1,
+  minWidth: 0,
+});

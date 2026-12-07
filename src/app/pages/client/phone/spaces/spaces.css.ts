@@ -25,21 +25,3 @@ export const lobbyTopic = style({
   overflowWrap: 'anywhere',
   whiteSpace: 'pre-wrap',
 });
-
-export const lobbyList = style({
-  listStyle: 'none',
-  margin: 0,
-  padding: 0,
-});
-
-/** A child of the space: its row, and Join or Open beside it. */
-export const lobbyItem = style({
-  display: 'flex',
-  alignItems: 'center',
-  paddingRight: toRem(12),
-});
-
-export const lobbyRow = style({
-  flexGrow: 1,
-  minWidth: 0,
-});

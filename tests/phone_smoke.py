@@ -650,6 +650,53 @@ def verify_prompt(browser):
     page.wait_for_url("**/home/", timeout=30000)
     expect(banner).to_have_count(0, timeout=30000)
     page.context.close()
+
+    # The first session asks a new phone session to verify: the request arrives on the phone as
+    # a bottom sheet, not Cinny's centered dialog, and goes through to the emoji.
+    asked = new_page(browser, PHONE)
+    login(asked, user, password)
+    asked.wait_for_url("**/verify/", timeout=60000)
+    asked.get_by_role("button", name="Skip for now", exact=True).click()
+    asked.get_by_role("dialog", name="Skip verification?").get_by_role(
+        "button", name="Skip", exact=True).click()
+    asked.wait_for_url("**/home/")
+    asked_device = asked.evaluate("localStorage.getItem('cinny_device_id')")
+    asked_name = f"Smoke phone {stamp}"
+    api(f"/devices/{quote(asked_device, safe='')}", bob["access_token"],
+        {"display_name": asked_name}, method="PUT")
+    # The session's card: its name, then its Verify button. The desktop shows the button once it
+    # has the new session's keys, and does not refresh an open list: reopen it until it's there.
+    asked_verify = first.get_by_text(asked_name, exact=True).locator(
+        "xpath=following::button[normalize-space()='Verify'][1]")
+    for attempt in range(4):
+        first.goto(web + "/home/")
+        first.get_by_role("button", name="User Settings", exact=True).click(timeout=60000)
+        first.get_by_role("button", name="Devices", exact=True).click()
+        try:
+            expect(asked_verify).to_be_visible(timeout=15000)
+            break
+        except AssertionError:
+            if attempt == 3:
+                raise
+    asked_verify.click()
+    incoming = asked.get_by_role("dialog", name="Verify your other session")
+    expect(incoming).to_be_visible(timeout=30000)
+    assert_no_desktop_chrome(asked)
+    accept = incoming.get_by_role("button", name="Accept", exact=True)
+    wait_settled(accept)
+    assert_touch_target(asked, accept)
+    shot(asked, "task-20-incoming-verification.png")
+    accept.click()
+    expect(incoming.get_by_role("list", name="Emoji to compare").get_by_role(
+        "listitem")).to_have_count(7, timeout=30000)
+    assert_no_desktop_chrome(asked)
+    shot(asked, "task-20-incoming-emoji.png")
+    incoming.get_by_role("button", name="They match", exact=True).click()
+    first.get_by_role("button", name="They Match", exact=True).click()
+    expect(incoming.get_by_role("heading", name="Session verified")).to_be_visible(timeout=30000)
+    incoming.get_by_role("button", name="Done", exact=True).click()
+    expect(incoming).to_have_count(0)
+    asked.context.close()
     first.context.close()
 
     # Another new session uses the recovery key instead.
@@ -675,7 +722,8 @@ def verify_prompt(browser):
     expect(plain.get_by_role("button", name="Set up secure messaging", exact=True)).to_be_visible(
         timeout=60000)
     plain.context.close()
-    print("Verification prompt, skip, banner, previews, emoji and recovery key verified.", flush=True)
+    print("Verification prompt, skip, banner, previews, emoji, incoming request sheet and "
+          "recovery key verified.", flush=True)
 
 
 def release_room(alice, bob):
@@ -1304,7 +1352,7 @@ def thread_flow(browser):
     expect(intro).to_contain_text("Created by")
     expect(page.get_by_text("Invite Member", exact=True)).to_have_count(0)
     invite = intro.get_by_role("button", name="Invite people", exact=True)
-    page.wait_for_timeout(400)  # the push slide settles before measuring
+    wait_settled(invite)  # the push slide settles before measuring
     invite_box = invite.bounding_box()
     intro_box = intro.bounding_box()
     assert invite_box["height"] >= 48, invite_box
@@ -1316,12 +1364,12 @@ def thread_flow(browser):
         shot(page, f"task-19-intro-{scheme}.png")
     page.emulate_media(color_scheme="light")
     invite.click()
-    # Cinny's invite prompt (it has no dialog role, so look for its user field). Escape does not
-    # close it while the field has focus (Cinny's rule), so use its close button.
-    invite_field = page.get_by_placeholder("@username:server")
-    expect(invite_field).to_be_visible()
-    invite_field.locator("xpath=ancestor::*[.//header][1]").locator("header button").click()
-    expect(invite_field).to_have_count(0)
+    # The native invite sheet; back closes it and stays in the room.
+    invite_sheet = page.get_by_role("dialog", name="Invite to start")
+    expect(invite_sheet.get_by_role("textbox", name="User ID", exact=True)).to_be_visible()
+    assert_no_desktop_chrome(page)
+    page.go_back()
+    expect(invite_sheet).to_have_count(0)
     page.context.close()
     print("Thread summary, thread screen, thread reply, day chips, mentions, agent card and "
           "back stack verified.", flush=True)
@@ -2236,7 +2284,9 @@ def settings_flow(browser):
     verify = page.get_by_role("button", name="Verify", exact=True)
     expect(verify).to_be_visible()
     assert verify.bounding_box()["height"] >= 40, verify.bounding_box()
-    # The 40 dp pill answers taps across a 48 dp band: probe 23.5 px above and below its center.
+    # The 40 dp pill answers taps across a 48 dp band: probe 23.5 px above and below its center,
+    # once the push slide has stopped.
+    wait_settled(verify)
     hits = verify.evaluate("""(button) => {
       const r = button.getBoundingClientRect();
       const x = r.left + r.width / 2, y = r.top + r.height / 2;
@@ -2601,40 +2651,79 @@ def upload_png(token, data):
         return json.load(response)["content_uri"]
 
 
+SETTLED_JS = """(el) => new Promise((resolve) => {
+  // Resolves once the element's box has held still for 5 frames (transitions included).
+  let last = '';
+  let same = 0;
+  const tick = () => {
+    const r = el.getBoundingClientRect();
+    const key = [r.x, r.y, r.width, r.height].join();
+    same = key === last ? same + 1 : 0;
+    last = key;
+    if (same >= 5) resolve(true);
+    else requestAnimationFrame(tick);
+  };
+  tick();
+})"""
+
+
+def wait_settled(locator):
+    """Waits until a slide or push transition has stopped moving the element."""
+    locator.evaluate(SETTLED_JS)
+
+
+def room_by_alias(owner, alias_name, payload):
+    """The room with this alias on the test server, created by `owner` if it doesn't exist."""
+    server = owner["user_id"].split(":", 1)[1]
+    alias = f"#{alias_name}:{server}"
+    try:
+        return api("/directory/room/" + quote(alias, safe=""))["room_id"]
+    except urllib.error.HTTPError as error:
+        if error.code != 404:
+            raise
+        return api("/createRoom", owner["access_token"],
+                   {**payload, "room_alias_name": alias_name})["room_id"]
+
+
+def leave_and_forget(user, room_id):
+    if room_id in api("/joined_rooms", user["access_token"])["joined_rooms"]:
+        api(f"/rooms/{quote(room_id, safe='')}/leave", user["access_token"], {}, method="POST")
+    try:
+        api(f"/rooms/{quote(room_id, safe='')}/forget", user["access_token"], {}, method="POST")
+    except urllib.error.HTTPError:
+        pass  # never joined
+
+
+def poll_api(check, what, timeout=30):
+    """Polls `check` (an API read) until it returns true."""
+    deadline = time.time() + timeout
+    while not check():
+        assert time.time() < deadline, what
+        time.sleep(0.5)
+
+
 def lobby_space(alice, bob):
     """Alice's space "Smoke space" with one child, Bob's public room "lobby-room", that Alice
     has not joined (she leaves and forgets it if a past run joined it)."""
     server = alice["user_id"].split(":", 1)[1]
-
-    def by_alias(owner, alias_name, payload):
-        alias = f"#{alias_name}:{server}"
-        try:
-            return api("/directory/room/" + quote(alias, safe=""))["room_id"]
-        except urllib.error.HTTPError as error:
-            if error.code != 404:
-                raise
-            return api("/createRoom", owner["access_token"],
-                       {**payload, "room_alias_name": alias_name})["room_id"]
-
-    space_id = by_alias(alice, "phone-smoke-space", {
+    space_id = room_by_alias(alice, "phone-smoke-space", {
         "name": "Smoke space", "preset": "private_chat",
         "creation_content": {"type": "m.space"},
     })
-    room_id = by_alias(bob, "phone-smoke-lobby-room", {
+    room_id = room_by_alias(bob, "phone-smoke-lobby-room", {
         "name": "lobby-room", "preset": "public_chat",
     })
     api(f"/rooms/{quote(space_id, safe='')}/state/m.space.child/{quote(room_id, safe='')}",
         alice["access_token"], {"via": [server]}, method="PUT")
-    if room_id in api("/joined_rooms", alice["access_token"])["joined_rooms"]:
-        api(f"/rooms/{quote(room_id, safe='')}/leave", alice["access_token"], {}, method="POST")
-        api(f"/rooms/{quote(room_id, safe='')}/forget", alice["access_token"], {}, method="POST")
+    leave_and_forget(alice, room_id)
     return space_id, room_id
 
 
 def native_screens(browser):
     """Every screen the phone reaches is native: the New sheet's screens, the join preview, the
     spaces screen and lobby, a member's profile, room settings, invite, pinned messages and
-    stickers. Each has no desktop chrome, and back returns where it came from."""
+    stickers. Each has no desktop chrome, and back returns where it came from. The writes go through to the server: a room is created, renamed and
+    given a topic, Bob is invited, a room is joined from its preview, and a sticker is sent."""
     (user, password), (other, other_password) = users
     alice = api_login(user, password)
     bob = api_login(other, other_password)
@@ -2642,6 +2731,11 @@ def native_screens(browser):
     room = quote(room_id, safe="")
     server = alice["user_id"].split(":", 1)[1]
     space_id, lobby_room_id = lobby_space(alice, bob)
+    join_room_id = room_by_alias(bob, "phone-smoke-join-room", {
+        "name": "join-room", "preset": "public_chat",
+    })
+    leave_and_forget(alice, join_room_id)
+    room_name = f"Smoke room {stamp}"
     # A sticker pack in the room, so the emoji sheet has a Stickers tab with something in it.
     mxc = upload_png(alice["access_token"], STICKER_PNG)
     api(f"/rooms/{room}/state/im.ponies.room_emotes/smoke", alice["access_token"], {
@@ -2664,8 +2758,9 @@ def native_screens(browser):
             assert history_index(page) == index, (history_index(page), index)
 
     def screen(title):
-        expect(bar.get_by_role("heading", name=title, exact=True)).to_be_visible(timeout=30000)
-        page.wait_for_timeout(400)  # the push transition settles before anything is measured
+        heading = bar.get_by_role("heading", name=title, exact=True)
+        expect(heading).to_be_visible(timeout=30000)
+        wait_settled(heading)  # the push transition settles before anything is measured
         assert_no_desktop_chrome(page)
 
     def new_sheet(action):
@@ -2699,20 +2794,91 @@ def native_screens(browser):
     assert_no_desktop_chrome(page)
     page.go_back()
     expect(access).to_have_count(0)
-    assert_touch_target(page, page.get_by_role("button", name="Create room", exact=True))
+    create = page.get_by_role("button", name="Create room", exact=True)
+    assert_touch_target(page, create)
     shot(page, "task-20-new-room.png")
-    back_to(r"/home/$", home_index)
+    page.get_by_role("textbox", name="Name", exact=True).fill(room_name)
+    create.click()
+    # The new room opens in the form's place.
+    page.wait_for_url(lambda url: re.search(r"/home/![^/]+/?$", unquote(url)) is not None,
+                      timeout=60000)
+    new_room_id = re.search(r"/home/(![^/]+)/?$", unquote(page.url)).group(1)
+    new_room = quote(new_room_id, safe="")
+    assert api(f"/rooms/{new_room}/state/m.room.name/", alice["access_token"])["name"] == \
+        room_name
+    expect(bar.get_by_role("heading", name=room_name, exact=True)).to_be_visible(timeout=30000)
+    new_room_url = page.url
+
+    # The room intro's Invite opens the native invite sheet; Bob is invited for real.
+    intro = page.locator("[data-phone-intro]")
+    intro.get_by_role("button", name="Invite people", exact=True).click()
+    invite = page.get_by_role("dialog", name=f"Invite to {room_name}")
+    expect(invite).to_be_visible()
+    assert_no_desktop_chrome(page)
+    invite.get_by_role("textbox", name="User ID", exact=True).fill(bob["user_id"])
+    invite.get_by_role("button", name="Invite", exact=True).click()
+    expect(invite.get_by_role("status")).to_have_text(f"Invited {bob['user_id']}.",
+                                                      timeout=30000)
+    poll_api(lambda: api(f"/rooms/{new_room}/state/m.room.member/{quote(bob['user_id'])}",
+                         alice["access_token"])["membership"] == "invite",
+             "Bob was not invited")
+    invite.get_by_role("button", name="Done", exact=True).click()
+    expect(invite).to_have_count(0)
+    assert page.url == new_room_url, page.url
+
+    # Room settings: the name and topic are saved to the room's state.
+    bar.get_by_role("button", name="More options", exact=True).click()
+    page.get_by_role("dialog", name=room_name).get_by_role(
+        "button", name="Room info", exact=True).click()
+    page.wait_for_url("**/info/")
+    screen("Room info")
+    page.get_by_role("button", name=re.compile("^Room settings")).click()
+    page.wait_for_url("**/settings/")
+    screen("Room settings")
+    page.get_by_role("button", name=re.compile("^Topic")).click()
+    topic_sheet = page.get_by_role("dialog", name="Topic")
+    topic_sheet.get_by_role("textbox").fill(f"Smoke topic {stamp}")
+    topic_sheet.get_by_role("button", name="Save", exact=True).click()
+    expect(topic_sheet).to_have_count(0, timeout=30000)
+    expect(page.get_by_text(f"Smoke topic {stamp}", exact=True)).to_be_visible()
+    poll_api(lambda: api(f"/rooms/{new_room}/state/m.room.topic/", alice["access_token"])
+             .get("topic") == f"Smoke topic {stamp}", "the topic was not saved")
+    renamed = f"{room_name} renamed"
+    page.get_by_role("button", name=re.compile("^Name")).click()
+    name_sheet = page.get_by_role("dialog", name="Name")
+    name_sheet.get_by_role("textbox").fill(renamed)
+    name_sheet.get_by_role("button", name="Save", exact=True).click()
+    expect(name_sheet).to_have_count(0, timeout=30000)
+    poll_api(lambda: api(f"/rooms/{new_room}/state/m.room.name/", alice["access_token"])
+             .get("name") == renamed, "the name was not saved")
+    page.go_back()
+    page.wait_for_url("**/info/")
+    page.go_back()
+    page.wait_for_url(new_room_url)
+    page.go_back()
+    page.wait_for_url(re.compile(r"/home/$"))
+    page.wait_for_function("!(window.history.state && window.history.state.rimpoLayer)")
+    assert history_index(page) == home_index, (history_index(page), home_index)
 
     # Join a room by address: a room the account hasn't joined opens a native preview.
     new_sheet("Join a room")
     join = page.get_by_role("dialog", name="Join a room")
-    join.get_by_role("textbox").fill(f"#phone-smoke-lobby-room:{server}")
+    join.get_by_role("textbox").fill(f"#phone-smoke-join-room:{server}")
     join.get_by_role("button", name="Join", exact=True).click()
     expect(join).to_have_count(0)
-    screen("lobby-room")
-    expect(page.get_by_role("button", name="Join room", exact=True)).to_be_visible()
+    screen("join-room")
+    join_button = page.get_by_role("button", name="Join room", exact=True)
+    expect(join_button).to_be_visible()
     shot(page, "task-20-join-preview.png")
-    back_to(r"/home/$", home_index)
+    join_button.click()
+    # Joined, the room opens in the preview's place.
+    expect(page.locator("[contenteditable=true]")).to_be_visible(timeout=30000)
+    poll_api(lambda: join_room_id in api("/joined_rooms", alice["access_token"])["joined_rooms"],
+             "the preview did not join the room")
+    page.go_back()
+    page.wait_for_url(re.compile(r"/home/$"))
+    page.wait_for_function("!(window.history.state && window.history.state.rimpoLayer)")
+    assert history_index(page) == home_index, (history_index(page), home_index)
 
     # Join or create a space: the spaces screen, a new space form, and the space's lobby.
     new_sheet("Join or create a space")
@@ -2767,7 +2933,7 @@ def native_screens(browser):
     emoji_sheet = page.get_by_role("dialog", name="Emoji")
     stickers_tab = emoji_sheet.get_by_role("tab", name="Stickers", exact=True)
     expect(stickers_tab).to_be_visible()
-    page.wait_for_timeout(400)  # the slide-up settles
+    wait_settled(stickers_tab)  # the slide-up settles
     assert_touch_target(page, stickers_tab)
     stickers_tab.click()
     expect(stickers_tab).to_have_attribute("aria-selected", "true")
@@ -2836,8 +3002,14 @@ def native_screens(browser):
     page.context.close()
     api(f"/rooms/{room}/state/im.ponies.room_emotes/smoke", alice["access_token"], {},
         method="PUT")
-    print("Native screens: new message, new room, join preview, spaces, new space, lobby with "
-          "join, profile sheet, stickers, room settings, invite and pinned verified.", flush=True)
+    # Bob declines the invite; Alice leaves the room she made.
+    api(f"/rooms/{new_room}/leave", bob["access_token"], {}, method="POST")
+    leave_and_forget(alice, new_room_id)
+    leave_and_forget(alice, join_room_id)
+    print("Native screens: new message, new room created, intro "
+          "invite sent, name and topic saved, join preview joined, spaces, new space, lobby "
+          "with join, profile sheet, sticker sent, room settings, invite and pinned verified.",
+          flush=True)
 
 
 SCENARIOS = [

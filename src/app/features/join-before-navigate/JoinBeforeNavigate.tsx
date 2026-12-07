@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { ComponentType, createContext, useContext } from 'react';
 import { Box, Scroll, Text, toRem } from 'folds';
 import { useAtomValue } from 'jotai';
 import { RoomCard } from '../../components/room-card';
@@ -8,10 +8,20 @@ import { RoomSummaryLoader } from '../../components/RoomSummaryLoader';
 import { useRoomNavigate } from '../../hooks/useRoomNavigate';
 import { useMatrixClient } from '../../hooks/useMatrixClient';
 import { allRoomsAtom } from '../../state/room-list/roomList';
-import { ScreenSize, useScreenSizeContext } from '../../hooks/useScreenSize';
-import { JoinPreview } from '../../pages/client/phone/create/JoinPreview';
 
-type JoinBeforeNavigateProps = { roomIdOrAlias: string; eventId?: string; viaServers?: string[] };
+export type JoinBeforeNavigateProps = {
+  roomIdOrAlias: string;
+  eventId?: string;
+  viaServers?: string[];
+};
+
+/**
+ * A platform's own join screen, shown in place of the desktop room card. The phone shell
+ * provides its native join preview here.
+ */
+export const JoinPreviewSlot = createContext<ComponentType<JoinBeforeNavigateProps> | undefined>(
+  undefined
+);
 export function JoinBeforeNavigate({
   roomIdOrAlias,
   eventId,
@@ -20,7 +30,7 @@ export function JoinBeforeNavigate({
   const mx = useMatrixClient();
   const allRooms = useAtomValue(allRoomsAtom);
   const { navigateRoom, navigateSpace } = useRoomNavigate();
-  const screenSize = useScreenSizeContext();
+  const PlatformPreview = useContext(JoinPreviewSlot);
 
   const handleView = (roomId: string) => {
     if (mx.getRoom(roomId)?.isSpaceRoom()) {
@@ -30,9 +40,10 @@ export function JoinBeforeNavigate({
     navigateRoom(roomId, eventId);
   };
 
-  // Phones: the native join preview instead of the desktop room card.
-  if (screenSize === ScreenSize.Mobile) {
-    return <JoinPreview roomIdOrAlias={roomIdOrAlias} eventId={eventId} viaServers={viaServers} />;
+  if (PlatformPreview) {
+    return (
+      <PlatformPreview roomIdOrAlias={roomIdOrAlias} eventId={eventId} viaServers={viaServers} />
+    );
   }
 
   return (

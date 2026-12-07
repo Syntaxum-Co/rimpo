@@ -1,7 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { Icon } from 'folds';
-import { EventType, Room } from 'matrix-js-sdk';
-import { RoomPinnedEventsEventContent } from 'matrix-js-sdk/lib/types';
+import { Room } from 'matrix-js-sdk';
 import { useTranslation } from 'react-i18next';
 import { Icons } from '../../../../icons';
 import { useMatrixClient } from '../../../../hooks/useMatrixClient';
@@ -14,18 +13,18 @@ import { useRoomPermissions } from '../../../../hooks/useRoomPermissions';
 import { useIsDirectRoom } from '../../../../hooks/useRoom';
 import { StateEvent } from '../../../../../types/matrix/room';
 import { getMxIdLocalPart, mxcUrlToHttp } from '../../../../utils/matrix';
-import { getMemberAvatarMxc, getMemberDisplayName, getStateEvent } from '../../../../utils/room';
+import { getMemberAvatarMxc, getMemberDisplayName } from '../../../../utils/room';
+import { unpinEvent } from '../../../../features/room/room-pin-menu';
 import { nameInitials } from '../../../../utils/common';
 import { timeDayMonthYear } from '../../../../utils/time';
 import { UserAvatar } from '../../../../components/user-avatar';
 import { BottomSheet, EmptyState, ListRow, Notice, SkeletonRows } from '../chrome';
 import { PhoneAvatar } from '../chrome/PhoneAvatar';
-import { iconButton } from '../chrome/chrome.css';
+import { actionList, actionListItem, actionListRow, iconButton } from '../chrome/chrome.css';
 import { previewParts } from '../data/preview';
 import { failureKey } from '../data/native';
 import { previewInputFor } from '../hooks/usePreview';
 import { usePreviewLabels } from '../hooks/usePreviewLabels';
-import * as css from '../spaces/spaces.css';
 
 type PinnedRowProps = {
   room: Room;
@@ -49,14 +48,7 @@ function PinnedRow({ room, eventId, canUnpin, onOpen, onError }: PinnedRowProps)
   const unpin = () => {
     if (unpinning) return;
     setUnpinning(true);
-    const content = getStateEvent(
-      room,
-      StateEvent.RoomPinnedEvents
-    )?.getContent<RoomPinnedEventsEventContent>() ?? { pinned: [] };
-    const next: RoomPinnedEventsEventContent = {
-      pinned: content.pinned.filter((id) => id !== eventId),
-    };
-    mx.sendStateEvent(room.roomId, EventType.RoomPinnedEvents, next).catch((failure) => {
+    unpinEvent(mx, room, eventId).catch((failure) => {
       setUnpinning(false);
       onError(t(failureKey(failure)));
     });
@@ -75,8 +67,8 @@ function PinnedRow({ room, eventId, canUnpin, onOpen, onError }: PinnedRowProps)
   const mxc = event ? getMemberAvatarMxc(room, senderId) : undefined;
 
   return (
-    <li className={css.lobbyItem}>
-      <div className={css.lobbyRow}>
+    <li className={actionListItem}>
+      <div className={actionListRow}>
         <ListRow
           height={72}
           leading={
@@ -143,7 +135,7 @@ function PinnedList({
   return (
     <>
       {error && <Notice>{error}</Notice>}
-      <ul className={css.lobbyList}>
+      <ul className={actionList}>
         {ids.map((eventId) => (
           <PinnedRow
             key={eventId}

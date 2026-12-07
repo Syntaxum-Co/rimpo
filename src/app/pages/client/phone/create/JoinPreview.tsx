@@ -11,19 +11,18 @@ import { RoomSummaryLoader } from '../../../../components/RoomSummaryLoader';
 import { RoomAvatar } from '../../../../components/room-avatar';
 import { RoomType } from '../../../../../types/matrix/room';
 import { getMxIdLocalPart, mxcUrlToHttp } from '../../../../utils/matrix';
+import type { JoinBeforeNavigateProps } from '../../../../features/join-before-navigate';
 import { FormScreen } from '../chrome';
 import { PhoneAvatar, TintedInitials } from '../chrome/PhoneAvatar';
 import { usePhoneBack } from '../hooks/usePhoneBack';
 import { failureKey } from '../data/native';
 import * as css from './create.css';
 
-type JoinPreviewProps = { roomIdOrAlias: string; eventId?: string; viaServers?: string[] };
-
 /**
  * A room or space the account has not joined, opened by address, link or lobby: its face from
  * the server's summary and one action, Cinny's join. Once joined it opens in this screen's place.
  */
-export function JoinPreview({ roomIdOrAlias, eventId, viaServers }: JoinPreviewProps) {
+export function JoinPreview({ roomIdOrAlias, eventId, viaServers }: JoinBeforeNavigateProps) {
   const { t } = useTranslation();
   const mx = useMatrixClient();
   const alive = useAlive();
@@ -37,7 +36,7 @@ export function JoinPreview({ roomIdOrAlias, eventId, viaServers }: JoinPreviewP
 
   const open = useCallback(
     (roomId: string) => {
-      if (mx.getRoom(roomId)?.isSpaceRoom()) navigateSpace(roomId);
+      if (mx.getRoom(roomId)?.isSpaceRoom()) navigateSpace(roomId, { replace: true });
       else navigateRoom(roomId, eventId, { replace: true });
     },
     [mx, navigateRoom, navigateSpace, eventId]

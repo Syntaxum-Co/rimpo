@@ -222,7 +222,17 @@
       "failed_title": "Não foi possível enviar o pedido",
       "failed_text": "Confira sua conexão e tente de novo.",
       "stopped_title": "Verificação interrompida",
-      "stopped_text": "Este aparelho não foi verificado. Se os emojis não eram iguais, tente de novo ou use sua chave de recuperação."
+      "stopped_text": "Este aparelho não foi verificado. Se os emojis não eram iguais, tente de novo ou use sua chave de recuperação.",
+      "incoming_label": "Verificar sua outra sessão",
+      "incoming_title": "Verificar sua outra sessão?",
+      "incoming_text": "Outra sessão da sua conta pediu para se verificar com este dispositivo. Aceite só se foi você que iniciou.",
+      "accept": "Aceitar",
+      "accepting": "Aceitando…",
+      "decline": "Recusar",
+      "incoming_done_title": "Sessão verificada",
+      "incoming_done_text": "As duas sessões agora confiam uma na outra e conseguem ler suas mensagens criptografadas.",
+      "incoming_stopped_text": "Nada mudou. Você pode iniciar a verificação de novo pela outra sessão.",
+      "close": "Fechar"
     },
     "room": {
       "placeholder": "Mensagem para #{{name}}",
@@ -755,7 +765,9 @@
       "unban_title": "Desbanir {{name}}?",
       "unban_text": "{{name}} poderá entrar em {{room}} de novo.",
       "invite_title": "Convidar {{name}} de novo?",
-      "invite_text": "{{name}} recebe um convite para {{room}}."
+      "invite_text": "{{name}} recebe um convite para {{room}}.",
+      "ban_reason": "Motivo (opcional)",
+      "ban_reason_helper": "A pessoa e os moderadores da sala podem ver."
     },
     "roomSettings": {
       "title": "Configurações da sala",
@@ -774,7 +786,9 @@
       "encrypt_text": "Depois de ligada, não pode ser desligada.",
       "encrypt": "Ligar",
       "save": "Salvar",
-      "saving": "Salvando…"
+      "saving": "Salvando…",
+      "access_knock_space": "Membros do espaço, ou pedir para entrar",
+      "access_knock_space_text": "Membros do espaço podem entrar. Os outros pedem e os membros os deixam entrar."
     },
     "invite": {
       "people": "Convidar pessoas",

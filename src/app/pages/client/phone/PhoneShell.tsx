@@ -26,7 +26,9 @@ import { countUnreadRooms, isRoomUnread } from './data/conversations';
 import { hasNewActivity } from './data/activity';
 import { useSpaceGraph } from './hooks/useSpaceGraph';
 import { useVerifyPrompt } from './hooks/useThisDeviceVerification';
+import { JoinPreviewSlot } from '../../../features/join-before-navigate';
 import { ShellFab, ShellFabProvider } from './shellFab';
+import { JoinPreview } from './create/JoinPreview';
 
 // Labels are translation keys.
 const TABS: Array<BottomNavItem & { key: PhoneTab }> = [
@@ -134,11 +136,13 @@ export function PhoneShell({ children }: { children: ReactNode }) {
 
   return (
     <ShellFabProvider value={setFab}>
-      <Box grow="Yes" direction="Column">
-        <PhoneScreen fade={fade} root={root} overlay={dock}>
-          {children}
-        </PhoneScreen>
-      </Box>
+      <JoinPreviewSlot.Provider value={JoinPreview}>
+        <Box grow="Yes" direction="Column">
+          <PhoneScreen fade={fade} root={root} overlay={dock}>
+            {children}
+          </PhoneScreen>
+        </Box>
+      </JoinPreviewSlot.Provider>
     </ShellFabProvider>
   );
 }

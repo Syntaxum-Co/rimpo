@@ -3,7 +3,8 @@ import { CreateRoomAccess } from '../../../../components/create-room/types';
 
 /*
  * Pure choices behind the native create, join, lobby and room settings screens. The Matrix
- * calls stay Cinny's; these decide what the phone offers and sends.
+ * calls stay Cinny's; these decide what the phone offers and sends. Join rules come from
+ * Cinny's `joinRuleOptions`.
  */
 
 /** "Who can join" when creating: invited people, members of the parent space, or anyone. */
@@ -43,25 +44,6 @@ export const createRequest = (form: CreateForm): CreateRequest | undefined => {
     encryption: !publicRoom && form.encryption,
     aliasLocalPart: publicRoom && address ? address : undefined,
   };
-};
-
-export type JoinRuleChoice = 'invite' | 'knock' | 'restricted' | 'public';
-
-/** The join rules a room's version and place allow, as Cinny's room settings offer them. */
-export const joinRuleChoices = ({
-  knock,
-  restricted,
-  inSpace,
-}: {
-  knock: boolean;
-  restricted: boolean;
-  inSpace: boolean;
-}): JoinRuleChoice[] => {
-  const choices: JoinRuleChoice[] = ['invite'];
-  if (knock) choices.push('knock');
-  if (restricted && inSpace) choices.push('restricted');
-  choices.push('public');
-  return choices;
 };
 
 export type FailureKey =

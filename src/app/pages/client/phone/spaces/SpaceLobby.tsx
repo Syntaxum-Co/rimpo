@@ -19,6 +19,7 @@ import { PhoneAvatar, TintedInitials } from '../chrome/PhoneAvatar';
 import { usePhoneBack } from '../hooks/usePhoneBack';
 import { failureKey, LobbyRow, lobbyRows } from '../data/native';
 import { tonalButton } from '../settings/settings.css';
+import { actionList, actionListItem, actionListRow } from '../chrome/chrome.css';
 import * as css from './spaces.css';
 
 type ChildProps = {
@@ -53,8 +54,8 @@ function LobbyChild({ row, avatarUrl, via, onOpen, onError }: ChildProps) {
   if (row.space) subtitle = `${t('Phone.spaces.space')} · ${subtitle}`;
 
   return (
-    <li className={css.lobbyItem}>
-      <div className={css.lobbyRow}>
+    <li className={actionListItem}>
+      <div className={actionListRow}>
         <ListRow
           height={72}
           leading={
@@ -160,7 +161,7 @@ export function SpaceLobby() {
           />
         )}
         {rows.length > 0 && (
-          <ul className={css.lobbyList} aria-label={t('Phone.lobby.rooms')}>
+          <ul className={actionList} aria-label={t('Phone.lobby.rooms')}>
             {rows.map((row) => (
               <LobbyChild
                 key={row.roomId}

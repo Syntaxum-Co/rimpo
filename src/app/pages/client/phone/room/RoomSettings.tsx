@@ -12,27 +12,52 @@ import { usePowerLevels } from '../../../../hooks/usePowerLevels';
 import { useRoomCreators } from '../../../../hooks/useRoomCreators';
 import { useRoomPermissions } from '../../../../hooks/useRoomPermissions';
 import { StateEvent } from '../../../../../types/matrix/room';
-import { knockSupported, restrictedSupported } from '../../../../utils/matrix';
-import { useSetRoomJoinRule } from '../../../../features/common-settings/general';
+import {
+  knockRestrictedSupported,
+  knockSupported,
+  restrictedSupported,
+} from '../../../../utils/matrix';
+import type { ExtendedJoinRules } from '../../../../components/JoinRulesSwitcher';
+import {
+  joinRuleOptions,
+  ROOM_ENC_ALGO,
+  useSetRoomJoinRule,
+} from '../../../../features/common-settings/general';
 import { ConfirmSheet, FormScreen, PickerSheet, Section, TextEditSheet, ValueRow } from '../chrome';
 import { usePhoneBack } from '../hooks/usePhoneBack';
 import { roomInfoPathOfSettings } from '../data/roomInfo';
-import { failureKey, JoinRuleChoice, joinRuleChoices } from '../data/native';
+import { failureKey } from '../data/native';
 import { RowIcon } from '../settings/common';
 
-// Cinny's encryption algorithm for rooms.
-const ROOM_ENC_ALGO = 'm.megolm.v1.aes-sha2';
 // Matrix room names are short labels; the server enforces its own limit too.
 const MAX_NAME = 255;
 
-const JOIN_RULE_LABELS: Record<JoinRuleChoice, { label: string; description: string }> = {
-  invite: { label: 'Phone.create.access_private', description: 'Phone.create.access_private_text' },
-  knock: {
+const JOIN_RULE_LABELS: Record<ExtendedJoinRules, { label: string; description: string }> = {
+  [JoinRule.Invite]: {
+    label: 'Phone.create.access_private',
+    description: 'Phone.create.access_private_text',
+  },
+  [JoinRule.Knock]: {
     label: 'Phone.roomSettings.access_knock',
     description: 'Phone.roomSettings.access_knock_text',
   },
-  restricted: { label: 'Phone.create.access_space', description: 'Phone.create.access_space_text' },
-  public: { label: 'Phone.create.access_public', description: 'Phone.create.access_public_text' },
+  [JoinRule.Restricted]: {
+    label: 'Phone.create.access_space',
+    description: 'Phone.create.access_space_text',
+  },
+  knock_restricted: {
+    label: 'Phone.roomSettings.access_knock_space',
+    description: 'Phone.roomSettings.access_knock_space_text',
+  },
+  [JoinRule.Public]: {
+    label: 'Phone.create.access_public',
+    description: 'Phone.create.access_public_text',
+  },
+  // Not offered; a room that uses it shows as invite-only.
+  [JoinRule.Private]: {
+    label: 'Phone.create.access_private',
+    description: 'Phone.create.access_private_text',
+  },
 };
 
 const HISTORY_CHOICES = [
@@ -50,14 +75,6 @@ const HISTORY_LABELS: Record<HistoryVisibility, string> = {
 };
 
 type Sheet = 'name' | 'topic' | 'access' | 'history' | 'encryption';
-
-/** A join rule as the phone names it; Cinny's knock-for-space-members reads as space members. */
-const choiceOf = (rule: string | undefined): JoinRuleChoice => {
-  if (rule === JoinRule.Public) return 'public';
-  if (rule === JoinRule.Knock) return 'knock';
-  if (rule === JoinRule.Restricted || rule === 'knock_restricted') return 'restricted';
-  return 'invite';
-};
 
 /**
  * Room settings, pushed from Room info: name, topic, who can join, message history and
@@ -77,7 +94,8 @@ export function RoomSettings() {
   const creators = useRoomCreators(room);
   const permissions = useRoomPermissions(creators, powerLevels);
   const setJoinRule = useSetRoomJoinRule();
-  const joinRule = useStateEvent(room, StateEvent.RoomJoinRules)?.getContent().join_rule;
+  const access: ExtendedJoinRules =
+    useStateEvent(room, StateEvent.RoomJoinRules)?.getContent().join_rule ?? JoinRule.Invite;
   const history: HistoryVisibility =
     useStateEvent(room, StateEvent.RoomHistoryVisibility)?.getContent().history_visibility ??
     HistoryVisibility.Shared;
@@ -91,10 +109,11 @@ export function RoomSettings() {
   const myUserId = mx.getSafeUserId();
   const can = (event: StateEvent) => permissions.stateEvent(event, myUserId);
   const version = room.getVersion();
-  const access = choiceOf(joinRule);
-  const accessChoices = joinRuleChoices({
+  // Cinny's choices for the room; the current rule stays listed even where it is not offered.
+  const accessChoices = joinRuleOptions({
     knock: knockSupported(version),
     restricted: restrictedSupported(version),
+    knockRestricted: knockRestrictedSupported(version),
     inSpace: !!space,
   });
   if (!accessChoices.includes(access)) accessChoices.push(access);
@@ -153,7 +172,7 @@ export function RoomSettings() {
         <ValueRow
           leading={<RowIcon src={Icons.User} />}
           title={t('Phone.create.access')}
-          value={t(JOIN_RULE_LABELS[access].label)}
+          value={t((JOIN_RULE_LABELS[access] ?? JOIN_RULE_LABELS[JoinRule.Invite]).label)}
           error={rowError('access')}
           onClick={can(StateEvent.RoomJoinRules) ? () => open('access') : undefined}
         />
@@ -227,13 +246,7 @@ export function RoomSettings() {
             setSheet(undefined);
             return;
           }
-          const rules: Record<JoinRuleChoice, JoinRule> = {
-            invite: JoinRule.Invite,
-            knock: JoinRule.Knock,
-            restricted: JoinRule.Restricted,
-            public: JoinRule.Public,
-          };
-          save('access', () => setJoinRule(rules[value]), false);
+          save('access', () => setJoinRule(value), false);
         }}
         onClose={closeSheet}
       />

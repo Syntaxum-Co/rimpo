@@ -58,6 +58,14 @@ export const actions = style({
   marginTop: toRem(8),
 });
 
+/** The incoming verification sheet's content: the screen's column, without its scrolling. */
+export const sheetBody = style({
+  display: 'flex',
+  flexDirection: 'column',
+  gap: toRem(16),
+  padding: `${toRem(8)} ${toRem(16)} ${toRem(16)}`,
+});
+
 /** Pushes what follows (the skip action) to the bottom of the screen. */
 export const spacer = style({
   flexGrow: 1,

@@ -870,6 +870,7 @@ export const Message = as<'div', MessageProps>(
             mEvent={mEvent}
             imagePackRooms={imagePackRooms}
             onCancel={() => onEditId()}
+            emojiPicker={!phone}
           />
         )}
         {!(edit && onEditId) &&

@@ -29,7 +29,7 @@ import { useStateEvent } from '../../../hooks/useStateEvent';
 import { stopPropagation } from '../../../utils/keyboard';
 import { RoomPermissionsAPI } from '../../../hooks/useRoomPermissions';
 
-const ROOM_ENC_ALGO = 'm.megolm.v1.aes-sha2';
+export const ROOM_ENC_ALGO = 'm.megolm.v1.aes-sha2';
 
 type RoomEncryptionProps = {
   permissions: RoomPermissionsAPI;

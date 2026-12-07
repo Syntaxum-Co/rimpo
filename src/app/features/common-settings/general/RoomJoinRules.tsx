@@ -31,6 +31,7 @@ import {
   restrictedSupported,
 } from '../../../utils/matrix';
 import { RoomPermissionsAPI } from '../../../hooks/useRoomPermissions';
+import { joinRuleOptions } from './joinRuleOptions';
 
 type RestrictedRoomAllowContent = {
   room_id: string;
@@ -107,21 +108,16 @@ export function RoomJoinRules({ permissions }: RoomJoinRulesProps) {
   const content = joinRuleEvent?.getContent<RoomJoinRulesEventContent>();
   const rule: JoinRule = content?.join_rule ?? JoinRule.Invite;
 
-  const joinRules: Array<ExtendedJoinRules> = useMemo(() => {
-    const r: ExtendedJoinRules[] = [JoinRule.Invite];
-    if (allowKnock) {
-      r.push(JoinRule.Knock);
-    }
-    if (allowRestricted && space) {
-      r.push(JoinRule.Restricted);
-    }
-    if (allowKnockRestricted && space) {
-      r.push('knock_restricted');
-    }
-    r.push(JoinRule.Public);
-
-    return r;
-  }, [allowKnockRestricted, allowRestricted, allowKnock, space]);
+  const joinRules: Array<ExtendedJoinRules> = useMemo(
+    () =>
+      joinRuleOptions({
+        knock: allowKnock,
+        restricted: allowRestricted,
+        knockRestricted: allowKnockRestricted,
+        inSpace: !!space,
+      }),
+    [allowKnockRestricted, allowRestricted, allowKnock, space]
+  );
 
   const icons = useJoinRuleIcons(room.getType());
   const labels = useRoomJoinRuleLabel();

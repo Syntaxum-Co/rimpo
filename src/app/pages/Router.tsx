@@ -101,6 +101,7 @@ import { JoinCreateSpace } from './client/phone/spaces/JoinCreateSpace';
 import { SpaceLobby } from './client/phone/spaces/SpaceLobby';
 import { RoomSettings } from './client/phone/room/RoomSettings';
 import { PhoneUserProfileRenderer } from './client/phone/profile/UserProfileSheet';
+import { IncomingVerificationSheet } from './client/phone/verify/IncomingVerificationSheet';
 
 export const createRouter = (clientConfig: ClientConfig, screenSize: ScreenSize) => {
   const { hashRouter } = clientConfig;
@@ -187,7 +188,9 @@ export const createRouter = (clientConfig: ClientConfig, screenSize: ScreenSize)
                           <SpaceSettingsRenderer />
                         </>
                       )}
-                      <ReceiveSelfDeviceVerification />
+                      <ReceiveSelfDeviceVerification
+                        Presenter={mobile ? IncomingVerificationSheet : undefined}
+                      />
                       <AutoRestoreBackupOnVerification />
                     </ClientNonUIFeatures>
                   </ClientBindAtoms>

@@ -62,9 +62,11 @@ type MessageEditorProps = {
   mEvent: MatrixEvent;
   imagePackRooms?: Room[];
   onCancel: () => void;
+  /** The emoji board button; phones leave it out, since its board is a desktop pop-out. */
+  emojiPicker?: boolean;
 };
 export const MessageEditor = as<'div', MessageEditorProps>(
-  ({ room, roomId, mEvent, imagePackRooms, onCancel, ...props }, ref) => {
+  ({ room, roomId, mEvent, imagePackRooms, onCancel, emojiPicker = true, ...props }, ref) => {
     const mx = useMatrixClient();
     const editor = useEditor();
     const [enterForNewline] = useSetting(settingsAtom, 'enterForNewline');
@@ -297,48 +299,50 @@ export const MessageEditor = as<'div', MessageEditorProps>(
                   >
                     <Icon size="400" src={toolbar ? Icons.AlphabetUnderline : Icons.Alphabet} />
                   </IconButton>
-                  <UseStateProvider initial={undefined}>
-                    {(anchor: RectCords | undefined, setAnchor) => (
-                      <PopOut
-                        anchor={anchor}
-                        alignOffset={-8}
-                        position="Top"
-                        align="End"
-                        content={
-                          <EmojiBoard
-                            imagePackRooms={imagePackRooms ?? []}
-                            returnFocusOnDeactivate={false}
-                            onEmojiSelect={handleEmoticonSelect}
-                            onCustomEmojiSelect={handleEmoticonSelect}
-                            requestClose={() => {
-                              setAnchor((v) => {
-                                if (v) {
-                                  if (!mobileOrTablet()) ReactEditor.focus(editor);
-                                  return undefined;
-                                }
-                                return v;
-                              });
-                            }}
-                          />
-                        }
-                      >
-                        <IconButton
-                          aria-pressed={anchor !== undefined}
-                          onClick={
-                            ((evt) =>
-                              setAnchor(
-                                evt.currentTarget.getBoundingClientRect()
-                              )) as MouseEventHandler<HTMLButtonElement>
+                  {emojiPicker && (
+                    <UseStateProvider initial={undefined}>
+                      {(anchor: RectCords | undefined, setAnchor) => (
+                        <PopOut
+                          anchor={anchor}
+                          alignOffset={-8}
+                          position="Top"
+                          align="End"
+                          content={
+                            <EmojiBoard
+                              imagePackRooms={imagePackRooms ?? []}
+                              returnFocusOnDeactivate={false}
+                              onEmojiSelect={handleEmoticonSelect}
+                              onCustomEmojiSelect={handleEmoticonSelect}
+                              requestClose={() => {
+                                setAnchor((v) => {
+                                  if (v) {
+                                    if (!mobileOrTablet()) ReactEditor.focus(editor);
+                                    return undefined;
+                                  }
+                                  return v;
+                                });
+                              }}
+                            />
                           }
-                          variant="SurfaceVariant"
-                          size="300"
-                          radii="300"
                         >
-                          <Icon size="400" src={Icons.Smile} filled={anchor !== undefined} />
-                        </IconButton>
-                      </PopOut>
-                    )}
-                  </UseStateProvider>
+                          <IconButton
+                            aria-pressed={anchor !== undefined}
+                            onClick={
+                              ((evt) =>
+                                setAnchor(
+                                  evt.currentTarget.getBoundingClientRect()
+                                )) as MouseEventHandler<HTMLButtonElement>
+                            }
+                            variant="SurfaceVariant"
+                            size="300"
+                            radii="300"
+                          >
+                            <Icon size="400" src={Icons.Smile} filled={anchor !== undefined} />
+                          </IconButton>
+                        </PopOut>
+                      )}
+                    </UseStateProvider>
+                  )}
                 </Box>
               </Box>
               {toolbar && (

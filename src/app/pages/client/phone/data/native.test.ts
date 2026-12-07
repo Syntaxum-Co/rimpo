@@ -6,7 +6,6 @@ import {
   createRequest,
   failureKey,
   inviteSuggestions,
-  joinRuleChoices,
   lobbyRows,
 } from './native';
 
@@ -52,26 +51,6 @@ describe('createRequest', () => {
     expect(createRequest({ ...form, access: CreateRoomAccess.Public, address: ' ' })).toMatchObject(
       { aliasLocalPart: undefined }
     );
-  });
-});
-
-describe('joinRuleChoices', () => {
-  it('offers knock and space members only where the room allows them', () => {
-    expect(joinRuleChoices({ knock: false, restricted: false, inSpace: true })).toEqual([
-      'invite',
-      'public',
-    ]);
-    expect(joinRuleChoices({ knock: true, restricted: true, inSpace: false })).toEqual([
-      'invite',
-      'knock',
-      'public',
-    ]);
-    expect(joinRuleChoices({ knock: true, restricted: true, inSpace: true })).toEqual([
-      'invite',
-      'knock',
-      'restricted',
-      'public',
-    ]);
   });
 });
 
