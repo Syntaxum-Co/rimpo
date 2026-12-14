@@ -1,12 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { cameFromConversations, phoneLocation, tabSwitch } from './tabs';
+import { cameFromConversations, openedFrom, phoneLocation, tabSwitch } from './tabs';
 
 describe('phoneLocation', () => {
   it.each([
     ['/home/', 'conversations'],
-    ['/direct/', 'conversations'],
     ['/!space:server/', 'conversations'],
-    ['/agents/', 'agents'],
+    ['/direct/', 'direct'],
     ['/inbox/', 'activity'],
   ])('treats %s as the %s root', (pathname, tab) => {
     expect(phoneLocation(pathname)).toEqual({ tab, root: true });
@@ -15,7 +14,6 @@ describe('phoneLocation', () => {
   it.each([
     ['/home/!room:server/', 'conversations'],
     ['/home/search/', 'conversations'],
-    ['/direct/!room:server/', 'conversations'],
     ['/!space:server/!room:server/', 'conversations'],
     ['/spaces/', 'conversations'],
     ['/explore/', 'conversations'],
@@ -23,35 +21,64 @@ describe('phoneLocation', () => {
     ['/settings/', 'conversations'],
     ['/settings/devices/', 'conversations'],
     ['/verify/', 'conversations'],
-    ['/agents/@notes:server/', 'agents'],
-    ['/agents-manage/', 'agents'],
-    ['/agents-manage/new/', 'agents'],
-    ['/agents-manage/notes/', 'agents'],
+    ['/direct/!room:server/', 'direct'],
+    ['/direct/create/', 'direct'],
     ['/inbox/notifications/', 'activity'],
     ['/inbox/invites/', 'activity'],
   ])('treats %s as a pushed screen of %s', (pathname, tab) => {
     expect(phoneLocation(pathname)).toEqual({ tab, root: false });
   });
+
+  it.each(['/agents/', '/agents/@notes:server/', '/agents-manage/', '/agents-manage/new/'])(
+    'treats %s as a pushed screen of the tab that opened it',
+    (pathname) => {
+      expect(phoneLocation(pathname, { phoneOpenedFrom: 'direct' })).toEqual({
+        tab: 'direct',
+        root: false,
+      });
+      expect(phoneLocation(pathname, { phoneOpenedFrom: 'activity' })).toEqual({
+        tab: 'activity',
+        root: false,
+      });
+    }
+  );
+
+  it('puts a cold link to Agents under Chats', () => {
+    expect(phoneLocation('/agents/')).toEqual({ tab: 'conversations', root: false });
+    expect(phoneLocation('/agents/', { phoneOpenedFrom: 'agents' })).toEqual({
+      tab: 'conversations',
+      root: false,
+    });
+  });
+});
+
+describe('openedFrom', () => {
+  it('reads the opening tab from router state', () => {
+    expect(openedFrom({ phoneOpenedFrom: 'direct' })).toBe('direct');
+    expect(openedFrom({ phoneOpenedFrom: 'elsewhere' })).toBeUndefined();
+    expect(openedFrom(null)).toBeUndefined();
+  });
 });
 
 describe('tabSwitch', () => {
   it('does nothing for the current tab', () => {
-    expect(tabSwitch('agents', 'agents', true)).toBe('none');
+    expect(tabSwitch('direct', 'direct', true)).toBe('none');
   });
 
   it('pushes when leaving Conversations', () => {
-    expect(tabSwitch('conversations', 'agents', false)).toBe('push');
+    expect(tabSwitch('conversations', 'direct', false)).toBe('push');
     expect(tabSwitch('conversations', 'activity', false)).toBe('push');
   });
 
   it('replaces between the other tabs', () => {
-    expect(tabSwitch('agents', 'activity', true)).toBe('replace');
-    expect(tabSwitch('activity', 'agents', false)).toBe('replace');
+    expect(tabSwitch('direct', 'activity', true)).toBe('replace');
+    expect(tabSwitch('activity', 'direct', false)).toBe('replace');
   });
 
   it('goes back to Conversations when it is the entry below, else replaces', () => {
+    expect(tabSwitch('direct', 'conversations', true)).toBe('back');
     expect(tabSwitch('activity', 'conversations', true)).toBe('back');
-    expect(tabSwitch('activity', 'conversations', false)).toBe('replace');
+    expect(tabSwitch('direct', 'conversations', false)).toBe('replace');
   });
 });
 

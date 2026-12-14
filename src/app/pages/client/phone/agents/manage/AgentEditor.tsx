@@ -33,6 +33,7 @@ import {
   afterLayersClose,
   BackLayer,
   ConfirmSheet,
+  EmptyState,
   FormScreen,
   ListRow,
   MultilineField,
@@ -454,12 +455,20 @@ function AgentForm({ saved, isNew, managed, back }: FormProps) {
             : t('Phone.manage.rooms_none')}
         </p>
         {!draft.matrix_user_id && candidates.length === 0 && (
-          <p className={css.sectionNote}>{t('Phone.manage.rooms_need_account')}</p>
+          <EmptyState
+            compact
+            icon={Icons.User}
+            title={t('Phone.manage.rooms_need_account_title')}
+            text={t('Phone.manage.rooms_need_account')}
+          />
         )}
         {draft.matrix_user_id && candidates.length === 0 && (
-          <p className={css.sectionNote}>
-            {t('Phone.manage.rooms_empty', { account: draft.matrix_user_id })}
-          </p>
+          <EmptyState
+            compact
+            icon={Icons.Hash}
+            title={t('Phone.manage.rooms_empty_title')}
+            text={t('Phone.manage.rooms_empty', { account: draft.matrix_user_id })}
+          />
         )}
         {roomLimit && (
           <p role="alert" className={classNames(css.sectionNote, css.critical)}>

@@ -6,7 +6,9 @@ import {
   formatConversationTime,
   isRoomMentioned,
   isRoomUnread,
+  roomListReady,
   sectionConversations,
+  tabBadges,
   unreadChipBadge,
   unreadCountOf,
 } from './conversations';
@@ -153,5 +155,42 @@ describe('formatConversationTime', () => {
 
   it('treats a timestamp from the future (clock skew) as today', () => {
     expect(formatConversationTime(at(2026, 11, 2, 16, 0), now, 'en-US')).toBe('4:00 PM');
+  });
+});
+
+describe('roomListReady', () => {
+  it('waits while the client has joined rooms the list does not hold yet', () => {
+    expect(roomListReady(0, 27)).toBe(false);
+  });
+
+  it('is ready once the list holds rooms, or when there are none to hold', () => {
+    expect(roomListReady(27, 27)).toBe(true);
+    expect(roomListReady(26, 27)).toBe(true);
+    expect(roomListReady(0, 0)).toBe(true);
+  });
+});
+
+describe('tabBadges', () => {
+  // 27 unread rooms, all outside the selected entry, as on the device: the Chats badge must
+  // agree with the list, which shows only the selected entry.
+  const others = Array.from({ length: 27 }, (_, i) => `!other${i}`);
+  const unreadMap = new Map(
+    [...others, '!dm'].map((roomId) => [roomId, { total: 1, highlight: 0, from: null }])
+  );
+
+  it('counts only the rooms the Chats list can show for the selected entry', () => {
+    expect(tabBadges({ entryRooms: [], directRooms: ['!dm'], unread: unreadMap })).toEqual({
+      chats: 0,
+      direct: 1,
+    });
+    expect(
+      tabBadges({ entryRooms: others.slice(0, 3), directRooms: [], unread: unreadMap })
+    ).toEqual({ chats: 3, direct: 0 });
+  });
+
+  it('counts nothing while the list is not ready', () => {
+    expect(
+      tabBadges({ entryRooms: others, directRooms: ['!dm'], unread: unreadMap, ready: false })
+    ).toEqual({ chats: 0, direct: 0 });
   });
 });

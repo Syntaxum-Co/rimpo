@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import classNames from 'classnames';
 import { Icon } from 'folds';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Icons } from '../../../../icons';
 import { workspaceNavTheme } from '../../../../../colors.css';
@@ -13,8 +13,9 @@ import { mxcUrlToHttp } from '../../../../utils/matrix';
 import { getRoomAvatarUrl } from '../../../../utils/room';
 import { nameInitials } from '../../../../utils/common';
 import { UserAvatar } from '../../../../components/user-avatar';
-import { getSettingsPath } from '../../../pathUtils';
-import { useRipple } from '../chrome';
+import { getAgentsPath, getSettingsPath } from '../../../pathUtils';
+import { TopAppBarAction, useRipple } from '../chrome';
+import { phoneLocation, PhoneTabState } from '../tabs';
 import { SpaceEntry } from '../data/spaces';
 import { useEntryName } from './SpaceSwitcherSheet';
 import { PhoneAvatar } from '../chrome/PhoneAvatar';
@@ -49,6 +50,31 @@ export function OwnAvatar() {
         />
       </PhoneAvatar>
     </button>
+  );
+}
+
+/**
+ * The tab-root header's Agents button: Agents is pushed over the tab that opened it, so back
+ * returns there.
+ */
+export function AgentsShortcut() {
+  const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const { t } = useTranslation();
+  const open = () => {
+    const state: PhoneTabState = { phoneOpenedFrom: phoneLocation(pathname).tab };
+    navigate(getAgentsPath(), { state });
+  };
+  return <TopAppBarAction icon={Icons.Bot} label={t('Phone.agents.open')} onClick={open} />;
+}
+
+/** The right side of every tab-root header: Agents, then the account. */
+export function TabHeaderActions() {
+  return (
+    <>
+      <AgentsShortcut />
+      <OwnAvatar />
+    </>
   );
 }
 

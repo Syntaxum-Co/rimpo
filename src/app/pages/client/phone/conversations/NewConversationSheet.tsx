@@ -7,8 +7,15 @@ import * as css from './conversations.css';
 
 export type NewConversationAction = 'message' | 'room' | 'join' | 'space';
 
-const ACTIONS: ReadonlyArray<{ key: NewConversationAction; label: string; icon: IconSrc }> = [
-  { key: 'message', label: 'Phone.new.message', icon: Icons.Message },
+type Action = { key: NewConversationAction; label: string; icon: IconSrc; hint?: string };
+
+const ACTIONS: ReadonlyArray<Action> = [
+  {
+    key: 'message',
+    label: 'Phone.new.message',
+    icon: Icons.Message,
+    hint: 'Phone.new.message_hint',
+  },
   { key: 'room', label: 'Phone.new.room', icon: Icons.Hash },
   { key: 'join', label: 'Phone.new.join', icon: Icons.LogIn },
   { key: 'space', label: 'Phone.spaces.join_or_create', icon: Icons.Space },
@@ -25,16 +32,17 @@ export function NewConversationSheet({ open, onClose, onChoose }: NewConversatio
   const { t } = useTranslation();
   return (
     <BottomSheet open={open} onClose={onClose} title={t('Phone.new.title')}>
-      {ACTIONS.map(({ key, label, icon }) => (
+      {ACTIONS.map(({ key, label, icon, hint }) => (
         <ListRow
           key={key}
-          height={56}
+          height={hint ? 72 : 56}
           leading={
             <span className={css.sheetIcon}>
               <Icon src={icon} size="200" />
             </span>
           }
           title={t(label)}
+          subtitle={hint && t(hint)}
           onClick={() => onChoose(key)}
         />
       ))}

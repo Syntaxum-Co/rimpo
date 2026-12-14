@@ -1,13 +1,7 @@
 import { globalStyle, style } from '@vanilla-extract/css';
 import { color, toRem } from 'folds';
 import { rimpoSidebar } from '../../../../../colors.css';
-import {
-  listRow,
-  listRowContent,
-  phoneMuted,
-  phoneRaised,
-  phoneTabRootList,
-} from '../chrome/chrome.css';
+import { listRow, listRowContent, phoneMuted, phoneRaised } from '../chrome/chrome.css';
 
 const ellipsis = {
   overflow: 'hidden',
@@ -22,7 +16,15 @@ const focusRing = {
 
 /* Agents tab */
 
-export const list = style([phoneTabRootList, { paddingTop: toRem(4) }]);
+/** The pushed Agents screen's scrolling list, clear of the system navigation bar. */
+export const list = style({
+  flexGrow: 1,
+  minHeight: 0,
+  overflowY: 'auto',
+  overscrollBehavior: 'none',
+  paddingTop: toRem(4),
+  paddingBottom: `calc(${toRem(16)} + var(--phone-bottom))`,
+});
 
 /** Agent and activity rows: no dividers, like Chats; the 72 dp rhythm separates them. */
 export const rows = style({});
@@ -36,13 +38,6 @@ export const sectionLabel = style({
   lineHeight: toRem(16),
   fontWeight: 600,
   letterSpacing: '0.02em',
-  color: phoneMuted,
-});
-
-export const empty = style({
-  padding: `${toRem(20)} ${toRem(20)} ${toRem(8)}`,
-  fontSize: toRem(14),
-  lineHeight: toRem(20),
   color: phoneMuted,
 });
 

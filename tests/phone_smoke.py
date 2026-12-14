@@ -168,7 +168,7 @@ def shell_tabs(browser):
     login(page, user, password)
     expect(page.locator("body")).to_have_class(re.compile(r"\bphone-ui\b"))
     nav = page.get_by_role("navigation", name="Primary")
-    for label in ("Chats", "Agents", "Activity"):
+    for label in ("Chats", "Direct", "Activity"):
         # A tab with unread rooms is named "<label>, <n> unread".
         expect(nav.get_by_role("link", name=re.compile("^" + label))).to_be_visible()
         expect(nav.get_by_text(label, exact=True)).to_be_visible()
@@ -194,14 +194,15 @@ def shell_tabs(browser):
                               "statusColor": "#182C38", "statusLightIcons": True}
     page.emulate_media(color_scheme="light")
 
+    expect(nav.get_by_role("link", name=re.compile("^Agents"))).to_have_count(0)
     home_index = history_index(page)
-    nav.get_by_role("link", name=re.compile("^Agents")).click()
-    page.wait_for_url("**/agents/")
-    expect(page.get_by_role("heading", name="Agents", exact=True)).to_be_visible()
-    assert history_index(page) == home_index + 1, "Chats -> Agents pushes"
+    nav.get_by_role("link", name=re.compile("^Direct")).click()
+    page.wait_for_url("**/direct/")
+    expect(page.get_by_role("heading", name="Direct", exact=True)).to_be_visible()
+    assert history_index(page) == home_index + 1, "Chats -> Direct pushes"
     nav.get_by_role("link", name=re.compile("^Activity")).click()
     page.wait_for_url("**/inbox/")
-    assert history_index(page) == home_index + 1, "Agents -> Activity replaces"
+    assert history_index(page) == home_index + 1, "Direct -> Activity replaces"
     page.go_back()
     page.wait_for_url("**/home/")
     expect(nav).to_be_visible()
@@ -321,7 +322,8 @@ def conversations_and_switcher(browser):
     page.get_by_role("button", name="New conversation", exact=True).click()
     new = page.get_by_role("dialog", name="New conversation")
     for action in ("New message", "New room", "Join a room"):
-        expect(new.get_by_role("button", name=action, exact=True)).to_be_visible()
+        # "New message" carries a hint after its label.
+        expect(new.get_by_role("button", name=re.compile("^" + action + "(?! a)"))).to_be_visible()
     home_index = history_index(page)
     new.get_by_role("button", name="Join a room", exact=True).click()
     expect(new).to_have_count(0)
@@ -1597,7 +1599,7 @@ def visual_v2(browser):
     login(pt, user, password, locale="pt-BR")
     pt_nav = pt.get_by_role("navigation", name=PT_BR["Phone"]["nav"]["label"])
     tabs = PT_BR["Phone"]["tabs"]
-    for key in ("chats", "agents", "activity"):
+    for key in ("chats", "direct", "activity"):
         expect(pt_nav.get_by_text(tabs[key], exact=True)).to_be_visible(timeout=60000)
     expect(pt.get_by_role("banner").get_by_role("heading", name=tabs["chats"], exact=True)
            ).to_be_visible()
@@ -1607,12 +1609,13 @@ def visual_v2(browser):
 
 
 def open_agents_tab(page):
-    page.get_by_role("navigation", name="Primary").get_by_role(
-        "link", name=re.compile("^Agents")).click()
+    """From Chats, picks "Other rooms" (where the agents' rooms live) and opens Agents from the
+    header's Bot button."""
+    switch_to_other_rooms(page)
+    page.get_by_role("banner").get_by_role("button", name="Agents", exact=True).click()
     page.wait_for_url("**/agents/")
     expect(page.get_by_role("banner").get_by_role("heading", name="Agents", exact=True)
            ).to_be_visible()
-    switch_to_other_rooms(page)
 
 
 def shots_light_and_dark(page, name):
@@ -1691,6 +1694,10 @@ def agents_tab(browser):
     expect(page.locator(f'[data-message-id="{answer_id}"]')).to_be_visible(timeout=30000)
     page.go_back()
     page.wait_for_url("**/agents/")
+    # Agents is pushed over Chats: its back returns there.
+    page.get_by_role("banner").get_by_role("button", name="Back", exact=True).click()
+    page.wait_for_url("**/home/")
+    expect(page.get_by_role("navigation", name="Primary")).to_be_visible()
     page.context.close()
 
     # 2. A Gateway is configured but unreachable: the static agents with an inline note, one
@@ -2670,10 +2677,10 @@ def search_flow(browser):
 
     # Back from search returns to the tab it was opened from.
     page.get_by_role("navigation", name="Primary").get_by_role(
-        "link", name=re.compile("^Agents")).click()
-    page.wait_for_url("**/agents/")
+        "link", name=re.compile("^Direct")).click()
+    page.wait_for_url("**/direct/")
     open_search()
-    back_to(r"/agents/$")
+    back_to(r"/direct/$")
 
     # A cold link to Search has nothing below it: back goes to Chats.
     page.goto(web + "/home/search/")
@@ -2817,18 +2824,19 @@ def native_screens(browser):
         sheet = page.get_by_role("dialog", name="New conversation")
         expect(sheet).to_be_visible()
         assert_no_desktop_chrome(page)
+        def option(name):
+            # "New message" carries a hint after its label.
+            return sheet.get_by_role("button", name=re.compile("^" + re.escape(name) + "($| Find)"))
         for name in ("New message", "New room", "Join a room", "Join or create a space"):
-            expect(sheet.get_by_role("button", name=name, exact=True)).to_be_visible()
-        sheet.get_by_role("button", name=action, exact=True).click()
+            expect(option(name)).to_be_visible()
+        option(action).click()
         expect(sheet).to_have_count(0)
 
-    # New message: a native form; back returns to Chats with no entry left behind.
+    # New message: a people search; back returns to Chats with no entry left behind.
     new_sheet("New message")
     page.wait_for_url("**/direct/create/")
-    screen("New message")
-    expect(page.get_by_role("textbox", name="User ID", exact=True)).to_be_visible()
-    expect(page.get_by_role("switch", name=re.compile("^End-to-end encryption"))).to_be_visible()
-    assert_touch_target(page, page.get_by_role("button", name="Start chat", exact=True))
+    expect(page.get_by_role("searchbox", name="Name or Matrix ID")).to_be_focused(timeout=30000)
+    assert_no_desktop_chrome(page)
     shot(page, "task-20-new-message.png")
     back_to(r"/home/$", home_index)
 
@@ -3161,9 +3169,9 @@ def app_feel(browser):
     nav = page.get_by_role("navigation", name="Primary")
     expect(nav).to_be_visible(timeout=60000)
     assert_nav_not_link_styled(page, "chats")
-    nav.get_by_role("link", name=re.compile("^Agents")).tap()
-    page.wait_for_url("**/agents/")
-    assert_nav_not_link_styled(page, "after tapping Agents")
+    nav.get_by_role("link", name=re.compile("^Direct")).tap()
+    page.wait_for_url("**/direct/")
+    assert_nav_not_link_styled(page, "after tapping Direct")
     nav.get_by_role("link", name=re.compile("^Chats")).tap()
     page.wait_for_url("**/home/")
     assert_nav_not_link_styled(page, "after tapping Chats")
@@ -3436,10 +3444,149 @@ def device_feedback(browser):
           "URLs kept as they are with one.", flush=True)
 
 
+def direct_and_people(browser):
+    """The Direct tab, the header's Agents button, the people search of New message, and a
+    designed empty state on an empty Chats filter."""
+    (user, password), (other, other_password) = users
+    alice = api_login(user, password)
+    bob = api_login(other, other_password)
+    token = alice["access_token"]
+    server_name = alice["user_id"].split(":", 1)[1]
+    bob_name = f"Bob Builder {stamp}"
+    api(f"/profile/{quote(bob['user_id'], safe='')}/displayname", bob["access_token"],
+        {"displayname": bob_name}, method="PUT")
+
+    # A space with one room, and a direct message with Bob that is in no space.
+    space_name = f"Harbor {stamp}"
+    space_id = api("/createRoom", token, {
+        "name": space_name, "preset": "private_chat", "creation_content": {"type": "m.space"},
+    })["room_id"]
+    dock_name = f"dock-{stamp}"
+    dock_id = api("/createRoom", token, {"name": dock_name, "preset": "private_chat"})["room_id"]
+    api(f"/rooms/{quote(space_id, safe='')}/state/m.space.child/{quote(dock_id, safe='')}",
+        token, {"via": [server_name]}, method="PUT")
+    dm_id = api("/createRoom", bob["access_token"], {
+        "preset": "trusted_private_chat", "is_direct": True, "invite": [alice["user_id"]],
+    })["room_id"]
+    api("/join/" + quote(dm_id, safe=""), token, {})
+    try:
+        direct = api(f"/user/{quote(alice['user_id'], safe='')}/account_data/m.direct", token)
+    except urllib.error.HTTPError:
+        direct = {}
+    direct.setdefault(bob["user_id"], []).append(dm_id)
+    api(f"/user/{quote(alice['user_id'], safe='')}/account_data/m.direct", token, direct,
+        method="PUT")
+    api(f"/rooms/{quote(dm_id, safe='')}/send/m.room.message/{stamp}-direct",
+        bob["access_token"], {"msgtype": "m.text", "body": f"Lunch at noon? {stamp}"}, method="PUT")
+
+    page = new_page(browser, PHONE)
+    login(page, user, password)
+    nav = page.get_by_role("navigation", name="Primary")
+    bar = page.get_by_role("banner")
+    expect(nav).to_be_visible(timeout=60000)
+    expect(nav.get_by_role("link")).to_have_count(3)
+    for index, label in enumerate(("Chats", "Direct", "Activity")):
+        expect(nav.get_by_role("link").nth(index).get_by_text(label, exact=True)).to_be_visible()
+
+    # Chats shows the space; its badge counts only that entry's rooms, none of them unread.
+    switcher = bar.get_by_role("button", name=re.compile(r"switch space", re.I))
+    switcher.click()
+    spaces = page.get_by_role("dialog", name="Your spaces")
+    spaces.get_by_role("button", name=re.compile("^" + re.escape(space_name))).click()
+    expect(spaces).to_have_count(0)
+    expect(page.get_by_role("button", name=re.compile("^" + re.escape(dock_name)))).to_be_visible(
+        timeout=30000)
+    expect(page.get_by_role("button", name=re.compile("^" + re.escape(bob_name)))).to_have_count(0)
+    expect(nav.get_by_role("link", name="Chats", exact=True)).to_be_visible()
+
+    # An empty filter: a designed empty state (icon tile, title, action), not bare text.
+    page.get_by_role("group", name="Filter conversations").get_by_role(
+        "button", name="People", exact=True).click()
+    empty = page.locator("[data-empty-state]")
+    expect(empty).to_be_visible()
+    expect(empty.locator("[data-empty-icon]")).to_be_visible()
+    expect(empty.get_by_role("heading", name="No direct messages here", exact=True)).to_be_visible()
+    expect(empty.get_by_role("button", name="New message", exact=True)).to_be_visible()
+    tile = empty.locator("[data-empty-icon]").bounding_box()
+    assert tile["width"] >= 56 and tile["height"] >= 56, tile
+    shots_light_and_dark(page, "task-23-empty-people")
+    page.get_by_role("group", name="Filter conversations").get_by_role(
+        "button", name="All", exact=True).click()
+
+    # Direct lists the DM outside the selected space, with its unread count on the tab.
+    direct_tab = nav.get_by_role("link", name=re.compile("^Direct"))
+    expect(direct_tab).to_have_attribute("aria-label", re.compile(r"^Direct, \d+ unread$"),
+                                         timeout=30000)
+    direct_tab.click()
+    page.wait_for_url("**/direct/")
+    expect(bar.get_by_role("heading", name="Direct", exact=True)).to_be_visible()
+    dm_row = page.get_by_role("button", name=re.compile("^" + re.escape(bob_name))).filter(
+        has_text=f"Lunch at noon? {stamp}")
+    expect(dm_row).to_be_visible(timeout=30000)
+    expect(dm_row.get_by_label("1 unread")).to_be_visible()
+    expect(page.get_by_role("button", name=re.compile("^" + re.escape(dock_name)))).to_have_count(0)
+    shots_light_and_dark(page, "task-23-direct")
+
+    # The header's Bot button pushes Agents; back returns to the tab that opened it.
+    direct_index = history_index(page)
+    bar.get_by_role("button", name="Agents", exact=True).click()
+    page.wait_for_url("**/agents/")
+    expect(bar.get_by_role("heading", name="Agents", exact=True)).to_be_visible()
+    expect(nav).to_have_count(0)
+    assert history_index(page) == direct_index + 1, "Agents pushes"
+    page.go_back()
+    page.wait_for_url("**/direct/")
+    expect(nav).to_be_visible()
+    nav.get_by_role("link", name=re.compile("^Activity")).click()
+    page.wait_for_url("**/inbox/")
+    bar.get_by_role("button", name="Agents", exact=True).click()
+    page.wait_for_url("**/agents/")
+    bar.get_by_role("button", name="Back", exact=True).click()
+    page.wait_for_url("**/inbox/")
+    nav.get_by_role("link", name=re.compile("^Direct")).click()
+    page.wait_for_url("**/direct/")
+
+    # The FAB opens New message with the field focused and a suggestion before typing.
+    page.get_by_role("button", name="New message", exact=True).click()
+    page.wait_for_url("**/direct/create/")
+    field = page.get_by_role("searchbox", name="Name or Matrix ID")
+    expect(field).to_be_focused(timeout=30000)
+    suggested = page.get_by_role("region", name="Suggested")
+    expect(suggested.get_by_role("button", name=re.compile("^" + re.escape(bob_name)))
+           ).to_have_count(1, timeout=30000)
+    shots_light_and_dark(page, "task-23-new-message")
+
+    # Part of a name finds the person; nobody found shows its own state.
+    field.fill(f"builder {stamp}")
+    results = page.get_by_role("region", name="People")
+    expect(results.get_by_role("button", name=re.compile("^" + re.escape(bob_name)))
+           ).to_have_count(1)
+    field.fill(f"nobody-{stamp}")
+    expect(page.get_by_role("heading", name="No one found", exact=True)).to_be_visible(
+        timeout=30000)
+    shots_light_and_dark(page, "task-23-no-one-found")
+
+    # A full Matrix ID gets a "Message" row on top; it opens the chat that already exists.
+    field.fill(bob["user_id"])
+    message = results.get_by_role("button", name=re.compile(
+        "^" + re.escape(f"Message {bob['user_id']}"))).first
+    expect(message).to_be_visible()
+    message.click()
+    page.wait_for_url(lambda url: "/direct/" + dm_id in unquote(url), timeout=30000)
+    expect(page.locator("[contenteditable=true]")).to_be_visible(timeout=30000)
+    # The chat replaced New message: back returns to Direct.
+    page.go_back()
+    page.wait_for_url("**/direct/")
+    page.context.close()
+    print("Direct tab (DM outside the space, unread count), Agents from the header with back "
+          "to the opening tab, New message (focus, suggestion, name, no results, Matrix ID) and "
+          "the designed empty state verified.", flush=True)
+
+
 SCENARIOS = [
     shell_tabs, conversations_and_switcher, sign_in_screen, verify_prompt, room_flow,
     thread_flow, visual_v2, agents_tab, agents_manage, activity_tab, settings_flow,
-    search_flow, native_screens, app_feel, device_feedback,
+    search_flow, native_screens, app_feel, device_feedback, direct_and_people,
 ]
 
 with sync_playwright() as p:

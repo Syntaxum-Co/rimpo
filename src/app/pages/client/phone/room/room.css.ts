@@ -150,13 +150,6 @@ export const groupTitle = style({
   color: color.Primary.Main,
 });
 
-export const groupNote = style({
-  padding: `${toRem(4)} ${toRem(16)} ${toRem(16)}`,
-  fontSize: toRem(14),
-  lineHeight: toRem(20),
-  opacity: 0.72,
-});
-
 export const moreButton = style([sheetActionButton, { margin: `0 0 ${toRem(8)} ${toRem(4)}` }]);
 
 export const submit = style({

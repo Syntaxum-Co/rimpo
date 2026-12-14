@@ -87,10 +87,14 @@ describe('resolveEntry', () => {
     ).toEqual(b);
   });
 
-  it('falls back to direct when there are no spaces', () => {
+  it('falls back to other rooms when there are no spaces, as direct messages have a tab', () => {
     expect(resolveEntry(undefined, [{ kind: 'direct' }, { kind: 'other' }], activity)).toEqual({
-      kind: 'direct',
+      kind: 'other',
     });
+  });
+
+  it('falls back to direct when there are neither spaces nor other rooms', () => {
+    expect(resolveEntry(undefined, [{ kind: 'direct' }], activity)).toEqual({ kind: 'direct' });
   });
 });
 

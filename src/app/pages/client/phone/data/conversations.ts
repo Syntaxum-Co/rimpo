@@ -128,3 +128,35 @@ export const formatConversationTime = (
     year: sameYear ? undefined : 'numeric',
   }).format(date);
 };
+
+/**
+ * The room list holds the client's rooms. The lists are bound to the client by effects that run
+ * after the first render, so for a moment the client has joined rooms the list does not hold;
+ * screens show skeleton rows then, not their empty state.
+ */
+export const roomListReady = (listed: number, joined: number): boolean =>
+  listed > 0 || joined === 0;
+
+/**
+ * The bottom bar's counts: unread rooms among those the Chats list shows for the selected entry,
+ * and among direct messages. Each tab's count agrees with its list; nothing counts until the
+ * room list is ready.
+ */
+export const tabBadges = ({
+  entryRooms,
+  directRooms,
+  unread,
+  ready = true,
+}: {
+  entryRooms: Iterable<string>;
+  directRooms: Iterable<string>;
+  unread: RoomToUnread;
+  ready?: boolean;
+}): { chats: number; direct: number } => {
+  if (!ready) return { chats: 0, direct: 0 };
+  const isUnread = (roomId: string) => isRoomUnread(unread, roomId);
+  return {
+    chats: countUnreadRooms(entryRooms, isUnread),
+    direct: countUnreadRooms(directRooms, isUnread),
+  };
+};

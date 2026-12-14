@@ -31,7 +31,7 @@ import { RoomAvatar } from '../../../../components/room-avatar';
 import { UserAvatar } from '../../../../components/user-avatar';
 import { haptic } from '../../../../plugins/android/ui';
 import { getHomePath } from '../../../pathUtils';
-import { afterLayersClose, BottomSheet, ListRow, TopAppBar } from '../chrome';
+import { afterLayersClose, BottomSheet, EmptyState, ListRow, TopAppBar } from '../chrome';
 import { PhoneAvatar, TintedInitials } from '../chrome/PhoneAvatar';
 import * as listCss from '../conversations/conversations.css';
 import { RoomNotificationMode } from '../../../../hooks/useRoomsNotificationPreferences';
@@ -240,7 +240,12 @@ export function RoomInfo() {
 
         <Group title={t('Phone.roomInfo.files')}>
           {files.length === 0 ? (
-            <div className={css.groupNote}>{t('Phone.roomInfo.no_files')}</div>
+            <EmptyState
+              compact
+              icon={Icons.File}
+              title={t('Phone.roomInfo.no_files_title')}
+              text={t('Phone.roomInfo.no_files')}
+            />
           ) : (
             files.map((file) => (
               <ListRow

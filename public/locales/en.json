@@ -98,7 +98,8 @@
     "tabs": {
       "chats": "Chats",
       "agents": "Agents",
-      "activity": "Activity"
+      "activity": "Activity",
+      "direct": "Direct"
     },
     "nav": {
       "label": "Primary",
@@ -132,10 +133,10 @@
       "filter_unread": "Unread",
       "filter_people": "People",
       "filter_rooms": "Rooms",
-      "empty_all": "No conversations here yet.",
-      "empty_unread": "You’re all caught up.",
-      "empty_people": "No direct messages here.",
-      "empty_rooms": "No rooms here.",
+      "empty_all": "No conversations yet",
+      "empty_unread": "You’re all caught up",
+      "empty_people": "No direct messages here",
+      "empty_rooms": "No rooms here",
       "section_pinned": "Pinned",
       "section_recent": "Recent",
       "yesterday": "Yesterday",
@@ -145,7 +146,13 @@
       "unread_other": "{{count}} unread",
       "unread_mention_one": "{{count}} unread, mentions you",
       "unread_mention_other": "{{count}} unread, mentions you",
-      "unread_dot": "Unread"
+      "unread_dot": "Unread",
+      "empty_all_text": "Start a chat or join a room, and it shows up here.",
+      "empty_unread_text": "New messages show up here as they arrive.",
+      "empty_people_text": "Message someone by name or Matrix ID.",
+      "empty_rooms_text": "Create a room, or join one by its address.",
+      "start_chat": "Start a chat",
+      "show_all": "Show all chats"
     },
     "preview": {
       "encrypted": "Encrypted message",
@@ -176,7 +183,8 @@
       "title": "New conversation",
       "message": "New message",
       "room": "New room",
-      "join": "Join a room"
+      "join": "Join a room",
+      "message_hint": "Find someone by name or Matrix ID"
     },
     "join": {
       "label": "Room address or link",
@@ -326,7 +334,7 @@
       "show_all_one": "Show all {{count}} members",
       "show_all_other": "Show all {{count}} members",
       "files": "Files",
-      "no_files": "No files in recent messages.",
+      "no_files": "Photos and files shared in recent messages show up here.",
       "encryption": "Encryption",
       "encrypted": "Encrypted",
       "not_encrypted": "Not encrypted",
@@ -337,7 +345,8 @@
       "leave_text": "You will stop getting its messages.",
       "settings_text": "Name, topic, who can join",
       "pinned_count_one": "{{count}} pinned message",
-      "pinned_count_other": "{{count}} pinned messages"
+      "pinned_count_other": "{{count}} pinned messages",
+      "no_files_title": "No files yet"
     },
     "agent": {
       "request": "Request",
@@ -356,7 +365,6 @@
       "replied_in": "{{agent}} replied in {{room}}",
       "unavailable": "Agent directory unavailable",
       "unavailable_hint": "Showing the agents set up in this app, without descriptions or models.",
-      "empty": "No agents in this space yet.",
       "manage": "Manage agents",
       "manage_hint": "Add agents and choose their rooms",
       "manage_unavailable": "Agent management isn’t available on this server.",
@@ -367,13 +375,15 @@
       "available_in": "Available in",
       "details": "Details",
       "provider": "Provider",
-      "model": "Model"
+      "model": "Model",
+      "open": "Agents",
+      "empty_title": "No agents here yet",
+      "empty_text": "Agents added to this space’s rooms show up here."
     },
     "manage": {
       "new": "New agent",
       "off": "Off",
       "loading": "Loading agents…",
-      "empty": "No agents yet. Tap + to add the first one.",
       "load_failed": "Couldn’t load the agents. Check your connection and try again.",
       "load_forbidden": "Only workspace administrators can manage agents.",
       "not_found": "This agent doesn’t exist anymore.",
@@ -416,7 +426,7 @@
       "rooms_shared": "Requests made in these rooms are sent to {{provider}}.",
       "rooms_none": "Turn on the rooms where people can call this agent.",
       "rooms_need_account": "Add the Matrix account first; its rooms show up here.",
-      "rooms_empty": "No rooms to pick yet. Invite {{account}} to an unencrypted room you’re in.",
+      "rooms_empty": "Invite {{account}} to an unencrypted room you’re in.",
       "rooms_limit": "An agent can answer in up to {{count}} rooms. Turn one off to add another.",
       "room_senders_one": "{{count}} person can call it",
       "room_senders_other": "{{count}} people can call it",
@@ -441,7 +451,11 @@
       "error_id_reserved": "This ID is reserved. Pick another one.",
       "error_id_taken": "Another agent already uses this ID.",
       "error_matrix_id": "Use a full Matrix ID, like @agent:example.org.",
-      "error_range": "Use a number from {{min}} to {{max}}."
+      "error_range": "Use a number from {{min}} to {{max}}.",
+      "empty_title": "No agents yet",
+      "empty_text": "Add an agent so people can call it in your rooms.",
+      "rooms_need_account_title": "No account yet",
+      "rooms_empty_title": "No rooms to pick yet"
     },
     "settings": {
       "title": "Settings",
@@ -591,7 +605,8 @@
       "error_network": "Couldn’t reach the server. Check your connection and try again.",
       "error_generic": "Something went wrong. Try again.",
       "error_too_large": "This photo is too big. Your server accepts files up to {{size}}.",
-      "error_auth_unsupported": "Your server needs a sign-in step rimpo can’t do here. Sign out that session from the app it’s in."
+      "error_auth_unsupported": "Your server needs a sign-in step rimpo can’t do here. Sign out that session from the app it’s in.",
+      "no_other_sessions_title": "No other sessions"
     },
     "auth": {
       "headline": "Your team's workspace",
@@ -695,7 +710,7 @@
       "clear_recent": "Clear",
       "clear_recent_label": "Clear recent searches",
       "start_title": "Search your messages",
-      "start_text": "Find messages in your rooms by a word or phrase. Messages in encrypted rooms can’t be searched here.",
+      "start_text": "Find messages in your rooms by a word or phrase.",
       "empty_title": "No messages match “{{term}}”",
       "empty_text": "Try other words. Messages in encrypted rooms can’t be searched here.",
       "error": "Couldn’t search right now. Check your connection.",
@@ -814,6 +829,23 @@
       "unavailable": "Unavailable",
       "unavailable_text": "This message couldn’t be loaded.",
       "no_text": "Message"
+    },
+    "direct": {
+      "empty_title": "No direct messages yet",
+      "empty_text": "Message someone by name or Matrix ID, and the chat shows up here."
+    },
+    "people": {
+      "field": "Name or Matrix ID",
+      "searching": "Searching the directory",
+      "suggested": "Suggested",
+      "results": "People",
+      "message_to": "Message {{user}}",
+      "address_hint": "Start a chat with this Matrix ID",
+      "directory_error": "Couldn’t search the directory. Showing people you know.",
+      "start_title": "Find someone to message",
+      "start_text": "Type a name, or a full Matrix ID like @name:server.",
+      "none_title": "No one found",
+      "none_text": "Check the spelling, or type their full Matrix ID, like @name:server."
     }
   }
 }

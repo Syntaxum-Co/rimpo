@@ -70,6 +70,7 @@ import { getFallbackSession } from '../state/sessions';
 import { CallStatusRenderer } from './CallStatusRenderer';
 import { CallEmbedProvider } from '../components/CallEmbedProvider';
 import { Conversations } from './client/phone/conversations/Conversations';
+import { PhoneDirect } from './client/phone/direct/Direct';
 import {
   Activity,
   ActivityRedirect,
@@ -283,7 +284,7 @@ export const createRouter = (clientConfig: ClientConfig, screenSize: ScreenSize)
             <PageRoot
               nav={
                 <MobileFriendlyPageNav path={DIRECT_PATH}>
-                  {mobile ? <Conversations /> : <Direct />}
+                  {mobile ? <PhoneDirect /> : <Direct />}
                 </MobileFriendlyPageNav>
               }
             >

@@ -178,28 +178,6 @@ export const sectionLabel = style({
   color: phoneMuted,
 });
 
-export const empty = style({
-  display: 'flex',
-  flexDirection: 'column',
-  alignItems: 'flex-start',
-  gap: toRem(16),
-  padding: `${toRem(24)} ${toRem(20)}`,
-  fontSize: toRem(14),
-  lineHeight: toRem(20),
-  color: phoneMuted,
-});
-
-export const textButton = style({
-  ...resetButton,
-  height: toRem(40),
-  padding: `0 ${toRem(18)}`,
-  borderRadius: toRem(20),
-  backgroundColor: color.Primary.Main,
-  color: color.Primary.OnMain,
-  fontSize: toRem(14),
-  fontWeight: 600,
-});
-
 /* Conversation row: name and time, then preview and count */
 
 export const rowAvatar = style({

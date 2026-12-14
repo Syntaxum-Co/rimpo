@@ -17,15 +17,18 @@ import { ThemeKind, useTheme } from '../../../hooks/useTheme';
 import { resolveColor } from '../../../utils/resolveColor';
 import { setSystemBars } from '../../../plugins/android/ui';
 import { allRoomsAtom } from '../../../state/room-list/roomList';
+import { mDirectAtom } from '../../../state/mDirectList';
 import { allInvitesAtom } from '../../../state/room-list/inviteList';
 import { roomToUnreadAtom } from '../../../state/room/roomToUnread';
-import { getAgentsPath, getHomePath, getInboxPath } from '../../pathUtils';
+import { getDirectPath, getHomePath, getInboxPath } from '../../pathUtils';
 import { BottomNav, BottomNavItem, Fab, PhoneScreen } from './chrome';
 import { navDock } from './chrome/chrome.css';
 import { cameFromConversations, PhoneTab, PhoneTabState, phoneLocation, tabSwitch } from './tabs';
-import { countUnreadRooms, isRoomUnread } from './data/conversations';
+import { tabBadges } from './data/conversations';
 import { hasNewActivity } from './data/activity';
-import { useSpaceGraph } from './hooks/useSpaceGraph';
+import { useSpaceEntries, useSpaceGraph } from './hooks/useSpaceGraph';
+import { useRoomListReady } from './hooks/useRoomListReady';
+import { usePhoneEntry } from './state';
 import { useVerifyPrompt } from './hooks/useThisDeviceVerification';
 import { JoinPreviewSlot } from '../../../features/join-before-navigate';
 import { ShellFab, ShellFabProvider } from './shellFab';
@@ -36,29 +39,39 @@ import { dropHoverStylesOnTouch } from '../../../utils/touchHover';
 // Labels are translation keys.
 const TABS: Array<BottomNavItem & { key: PhoneTab }> = [
   { key: 'conversations', label: 'Phone.tabs.chats', icon: Icons.MessageCircle, to: getHomePath() },
-  { key: 'agents', label: 'Phone.tabs.agents', icon: Icons.Bot, to: getAgentsPath() },
+  { key: 'direct', label: 'Phone.tabs.direct', icon: Icons.User, to: getDirectPath() },
   { key: 'activity', label: 'Phone.tabs.activity', icon: Icons.Bell, to: getInboxPath() },
 ];
 
 const isTab = (key: string): key is PhoneTab => TABS.some((tab) => tab.key === key);
 
 /**
- * Rooms with unread messages across every switcher entry (spaces themselves excluded), and
- * whether there is new activity: an unread mention or a pending invite, which the Activity
- * screen lists across every entry too.
+ * The bottom bar's counts. Chats counts the unread rooms its list shows for the selected entry
+ * and Direct its unread direct messages, so each count agrees with its list. Activity gets a
+ * dot for new activity: an unread mention or a pending invite, across every entry as the
+ * Activity screen lists them.
  */
-const useUnreadSummary = (): { unreadRooms: number; activity: boolean } => {
+const useUnreadSummary = (): { chats: number; direct: number; activity: boolean } => {
   const graph = useSpaceGraph();
+  const [entry] = usePhoneEntry();
+  const { roomsFor } = useSpaceEntries();
   const rooms = useAtomValue(allRoomsAtom);
+  const directs = useAtomValue(mDirectAtom);
   const invites = useAtomValue(allInvitesAtom);
   const unread = useAtomValue(roomToUnreadAtom);
+  const ready = useRoomListReady();
   return useMemo(() => {
     const ids = rooms.filter((id) => !graph.isSpace(id));
     return {
-      unreadRooms: countUnreadRooms(ids, (id) => isRoomUnread(unread, id)),
+      ...tabBadges({
+        entryRooms: roomsFor(entry),
+        directRooms: rooms.filter((id) => directs.has(id)),
+        unread,
+        ready,
+      }),
       activity: hasNewActivity(ids, invites.length, unread),
     };
-  }, [graph, rooms, invites, unread]);
+  }, [graph, entry, roomsFor, rooms, directs, invites, unread, ready]);
 };
 
 /**
@@ -71,20 +84,19 @@ export function PhoneShell({ children }: { children: ReactNode }) {
   const theme = useTheme();
   const { pathname } = location;
   const { t } = useTranslation();
-  const { tab, root } = phoneLocation(pathname);
-  const { unreadRooms, activity } = useUnreadSummary();
+  const { tab, root } = phoneLocation(pathname, location.state);
+  const { chats, direct, activity } = useUnreadSummary();
   const [fab, setFab] = useState<ShellFab>();
   useVerifyPrompt();
-  const tabs = useMemo(
-    () =>
-      TABS.map((item) => ({
-        ...item,
-        label: t(item.label),
-        badge: item.key === 'conversations' ? unreadRooms : undefined,
-        dot: item.key === 'activity' && activity,
-      })),
-    [t, unreadRooms, activity]
-  );
+  const tabs = useMemo(() => {
+    const badges: Partial<Record<PhoneTab, number>> = { conversations: chats, direct };
+    return TABS.map((item) => ({
+      ...item,
+      label: t(item.label),
+      badge: badges[item.key],
+      dot: item.key === 'activity' && activity,
+    }));
+  }, [t, chats, direct, activity]);
 
   // Tab switches crossfade; the previous path is still in the ref while the new one renders.
   const previousPath = useRef(pathname);

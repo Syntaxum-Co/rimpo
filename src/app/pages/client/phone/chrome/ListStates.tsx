@@ -1,20 +1,52 @@
 import React, { ReactNode } from 'react';
+import classNames from 'classnames';
 import { Icon, IconSrc } from 'folds';
 import * as css from './states.css';
 
 export { textButton } from './states.css';
 
-type EmptyStateProps = { icon: IconSrc; title: string; text: string };
+/** An empty state's action: a label and what a tap does. */
+export type EmptyAction = { label: string; onClick: () => void };
 
-/** A list with nothing to show: a mint glyph on the raised surface, a title and a hint. */
-export function EmptyState({ icon, title, text }: EmptyStateProps) {
+type EmptyStateProps = {
+  icon: IconSrc;
+  title: string;
+  /** One short line. */
+  text: string;
+  /** The main way forward, as a mint pill. */
+  action?: EmptyAction;
+  /** Another way forward, as a text button under the pill. */
+  secondary?: EmptyAction;
+  /** Inside a section or sheet, rather than filling a list. */
+  compact?: boolean;
+};
+
+/**
+ * A list with nothing to show: a mint glyph on a soft tile, a title, one line of text and up
+ * to two actions, centered in the free space.
+ */
+export function EmptyState({ icon, title, text, action, secondary, compact }: EmptyStateProps) {
   return (
-    <div className={css.empty}>
-      <span className={css.emptyIcon}>
-        <Icon src={icon} size="400" />
+    <div className={classNames(css.empty, compact && css.emptyCompact)} data-empty-state>
+      <span className={css.emptyIcon} data-empty-icon aria-hidden>
+        <Icon src={icon} size={compact ? '400' : '500'} />
       </span>
       <h2 className={css.emptyTitle}>{title}</h2>
-      <span className={css.emptyText}>{text}</span>
+      <p className={css.emptyText}>{text}</p>
+      {(action || secondary) && (
+        <div className={css.emptyActions}>
+          {action && (
+            <button type="button" className={css.emptyPrimary} onClick={action.onClick}>
+              {action.label}
+            </button>
+          )}
+          {secondary && (
+            <button type="button" className={css.textButton} onClick={secondary.onClick}>
+              {secondary.label}
+            </button>
+          )}
+        </div>
+      )}
     </div>
   );
 }

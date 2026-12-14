@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback } from 'react';
 import { Icon } from 'folds';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
@@ -11,18 +11,13 @@ import { nameInitials } from '../../../../utils/common';
 import { UserAvatar } from '../../../../components/user-avatar';
 import { PROVIDER_NAMES } from '../../../../features/agents/providers';
 import { useCanManageAgents } from '../../welcome/useCanManageAgents';
-import {
-  getAgentPath,
-  getAgentsManagePath,
-  getHomeSearchPath,
-  getSpacesPath,
-} from '../../../pathUtils';
-import { LargeHeader, ListRow } from '../chrome';
+import { getAgentPath, getAgentsManagePath } from '../../../pathUtils';
+import { EmptyState, ListRow, TopAppBar } from '../chrome';
 import { usePhoneEntry } from '../state';
 import { AgentActivity, formatAgentTime, PhoneAgent } from '../data/agents';
-import { SpaceSwitcherSheet, useEntryName } from '../conversations/SpaceSwitcherSheet';
+import { useEntryName } from '../conversations/SpaceSwitcherSheet';
 import { PhoneAvatar } from '../chrome/PhoneAvatar';
-import { OwnAvatar, WorkspaceMark } from '../conversations/TabHeaderMarks';
+import { usePhoneBack } from '../hooks/usePhoneBack';
 import * as listCss from '../conversations/conversations.css';
 import { useAgentDirectory } from './useAgentDirectory';
 import { useRecentAgentActivity } from './useRecentAgentActivity';
@@ -126,16 +121,17 @@ function ActivityRow({ activity, now, roomLabel, onOpen }: ActivityRowProps) {
 }
 
 /**
- * The Agents tab: the agents you can call in the current space, from the Gateway's directory
- * or the static config, then the latest agent replies in their rooms. Workspace administrators
- * also get "Manage agents". No FAB: the tab has no main action of its own.
+ * Agents, pushed from the Bot button of a tab root's header: the agents you can call in the
+ * space Chats shows, from the Gateway's directory or the static config, then the latest agent
+ * replies in their rooms. Workspace administrators also get "Manage agents".
  */
 export function AgentsTab() {
   const { t } = useTranslation();
   const connection = useConnectionLabel();
   const navigate = useNavigate();
+  const back = usePhoneBack();
   const { navigateRoom } = useRoomNavigate();
-  const [entry, setEntry] = usePhoneEntry();
+  const [entry] = usePhoneEntry();
   const entryName = useEntryName(entry);
   const roomLabel = useRoomLabel();
   const { agents, source, unavailable, loading } = useAgentDirectory();
@@ -143,8 +139,6 @@ export function AgentsTab() {
   const now = useMinuteNow();
   // The Gateway decides who administers; the row waits for its directory to answer, too.
   const canManage = useCanManageAgents() && source === 'gateway' && !unavailable && !loading;
-  const [switcher, setSwitcher] = useState(false);
-  const closeSwitcher = useCallback(() => setSwitcher(false), []);
 
   const openAgent = useCallback(
     (agent: PhoneAgent) => navigate(getAgentPath(agent.id)),
@@ -157,18 +151,11 @@ export function AgentsTab() {
 
   return (
     <div className={listCss.screen}>
-      <LargeHeader
+      <TopAppBar
         title={t('Phone.tabs.agents')}
         subtitle={entryName}
         status={connection}
-        subtitleLabel={t('Phone.conversations.switch_space', { name: entryName })}
-        onSubtitle={() => setSwitcher(true)}
-        leading={<WorkspaceMark entry={entry} />}
-        trailing={<OwnAvatar />}
-        search={{
-          placeholder: t('Phone.conversations.search'),
-          onOpen: () => navigate(getHomeSearchPath()),
-        }}
+        onBack={back}
       />
       <div className={css.list} aria-busy={loading}>
         {unavailable && (
@@ -182,7 +169,13 @@ export function AgentsTab() {
             </span>
           </div>
         )}
-        {!loading && agents.length === 0 && <p className={css.empty}>{t('Phone.agents.empty')}</p>}
+        {!loading && agents.length === 0 && (
+          <EmptyState
+            icon={Icons.Bot}
+            title={t('Phone.agents.empty_title')}
+            text={t('Phone.agents.empty_text')}
+          />
+        )}
         <div className={css.rows}>
           {agents.map((agent) => (
             <AgentRow key={agent.id} agent={agent} onOpen={openAgent} />
@@ -219,20 +212,6 @@ export function AgentsTab() {
           </section>
         )}
       </div>
-      <SpaceSwitcherSheet
-        open={switcher}
-        onClose={closeSwitcher}
-        current={entry}
-        onSelect={(next) => {
-          setEntry(next);
-          setSwitcher(false);
-        }}
-        onJoinOrCreate={() => {
-          // Screens opened from a sheet replace the sheet's back entry, so back skips it.
-          setSwitcher(false);
-          navigate(getSpacesPath(), { replace: true });
-        }}
-      />
     </div>
   );
 }

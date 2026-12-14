@@ -89,5 +89,7 @@ export const resolveEntry = (
       bestScore = score;
     }
   });
-  return best ?? { kind: 'direct' };
+  if (best) return best;
+  // Without spaces, Chats shows the other rooms: direct messages have a tab of their own.
+  return entries.find((e) => e.kind === 'other') ?? { kind: 'direct' };
 };

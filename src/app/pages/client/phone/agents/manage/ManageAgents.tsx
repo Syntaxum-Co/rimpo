@@ -15,7 +15,7 @@ import {
   getAgentsManageNewPath,
   getAgentsPath,
 } from '../../../../pathUtils';
-import { FormScreen, ListRow, TopAppBarAction } from '../../chrome';
+import { EmptyState, FormScreen, ListRow, TopAppBarAction } from '../../chrome';
 import * as formCss from '../../chrome/forms.css';
 import { usePhoneBack } from '../../hooks/usePhoneBack';
 import { AgentAvatar, AiTag, SubtitleWithCount } from '../AgentsTab';
@@ -79,7 +79,14 @@ function AgentList({ gateway }: { gateway: AgentManagerConfig }) {
       </p>
     );
   } else if (agents.length === 0) {
-    content = <p className={formCss.state}>{t('Phone.manage.empty')}</p>;
+    content = (
+      <EmptyState
+        icon={Icons.Bot}
+        title={t('Phone.manage.empty_title')}
+        text={t('Phone.manage.empty_text')}
+        action={{ label: t('Phone.manage.new'), onClick: () => navigate(getAgentsManageNewPath()) }}
+      />
+    );
   } else {
     content = (
       <div className={agentsCss.rows}>

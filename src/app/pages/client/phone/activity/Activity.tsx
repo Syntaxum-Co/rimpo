@@ -35,7 +35,7 @@ import { roomThreadPath } from '../data/roomInfo';
 import { useSpaceGraph } from '../hooks/useSpaceGraph';
 import { useRoomListRevision } from '../hooks/usePreview';
 import { usePreviewLabels } from '../hooks/usePreviewLabels';
-import { OwnAvatar } from '../conversations/TabHeaderMarks';
+import { TabHeaderActions } from '../conversations/TabHeaderMarks';
 import { useRoomLabel } from '../hooks/useRoomLabel';
 import { useMinuteNow } from '../hooks/useMinuteNow';
 import * as listCss from '../conversations/conversations.css';
@@ -354,7 +354,7 @@ export function Activity() {
         title={t('Phone.activity.title')}
         subtitle={t('Phone.activity.everywhere')}
         status={connection}
-        trailing={<OwnAvatar />}
+        trailing={<TabHeaderActions />}
         search={{
           placeholder: t('Phone.conversations.search'),
           onOpen: () => navigate(getHomeSearchPath()),

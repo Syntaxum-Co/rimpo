@@ -26,6 +26,7 @@ import {
   afterLayersClose,
   BottomSheet,
   ConfirmSheet,
+  EmptyState,
   FormScreen,
   ListRow,
   Section,
@@ -413,7 +414,12 @@ export function DevicesSecurity() {
           </p>
         )}
         {devices && others.length === 0 && (
-          <p className={formCss.sectionNote}>{t('Phone.settings.no_other_sessions')}</p>
+          <EmptyState
+            compact
+            icon={Icons.Smartphone}
+            title={t('Phone.settings.no_other_sessions_title')}
+            text={t('Phone.settings.no_other_sessions')}
+          />
         )}
         {others.map((device) => (
           <SessionRow

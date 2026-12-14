@@ -3,7 +3,7 @@ import { color, toRem } from 'folds';
 import { phoneMuted, phoneRaised } from '../../../../styles/phoneTokens.css';
 
 /*
- * Empty, failed and loading states shared by the phone lists (Activity, Search), and the
+ * Empty, failed and loading states shared by the phone lists and sheets, and the
  * flat mint text action they use.
  */
 
@@ -31,41 +31,91 @@ export const textButton = style({
   },
 });
 
+/**
+ * A designed empty state: centered in the free space of its list (the floating bar's padding
+ * excluded), or `emptyCompact` inside a section or sheet.
+ */
 export const empty = style({
+  boxSizing: 'border-box',
+  flexGrow: 1,
+  minHeight: '100%',
   display: 'flex',
   flexDirection: 'column',
   alignItems: 'center',
+  justifyContent: 'center',
   gap: toRem(6),
-  padding: `${toRem(56)} ${toRem(32)} ${toRem(24)}`,
+  padding: `${toRem(32)} ${toRem(32)} ${toRem(48)}`,
   textAlign: 'center',
 });
 
+export const emptyCompact = style({
+  minHeight: 0,
+  padding: `${toRem(24)} ${toRem(24)} ${toRem(20)}`,
+});
+
+/** A soft mint tile with a fainter halo around it, in both themes. */
 export const emptyIcon = style({
   display: 'flex',
   alignItems: 'center',
   justifyContent: 'center',
-  width: toRem(56),
-  height: toRem(56),
-  marginBottom: toRem(10),
-  borderRadius: toRem(16),
-  backgroundColor: phoneRaised,
+  width: toRem(72),
+  height: toRem(72),
+  marginBottom: toRem(14),
+  borderRadius: toRem(24),
+  backgroundColor: `color-mix(in srgb, ${color.Primary.Main} 15%, transparent)`,
+  boxShadow: `0 0 0 ${toRem(8)} color-mix(in srgb, ${color.Primary.Main} 6%, transparent)`,
   color: color.Primary.Main,
+  selectors: {
+    [`${emptyCompact} &`]: {
+      width: toRem(56),
+      height: toRem(56),
+      marginBottom: toRem(10),
+      borderRadius: toRem(18),
+      boxShadow: 'none',
+    },
+  },
 });
 
 export const emptyTitle = style({
   margin: 0,
   maxWidth: '100%',
-  fontSize: toRem(16),
-  lineHeight: toRem(22),
+  fontSize: toRem(18),
+  lineHeight: toRem(24),
   fontWeight: 600,
   overflowWrap: 'anywhere',
+  selectors: { [`${emptyCompact} &`]: { fontSize: toRem(16), lineHeight: toRem(22) } },
 });
 
 export const emptyText = style({
+  margin: 0,
   maxWidth: toRem(280),
   fontSize: toRem(14),
   lineHeight: toRem(20),
   color: phoneMuted,
+});
+
+export const emptyActions = style({
+  display: 'flex',
+  flexDirection: 'column',
+  alignItems: 'center',
+  gap: toRem(4),
+  marginTop: toRem(18),
+});
+
+/** The empty state's main action: a 48 dp mint pill. */
+export const emptyPrimary = style({
+  minWidth: toRem(48),
+  minHeight: toRem(48),
+  padding: `0 ${toRem(24)}`,
+  border: 'none',
+  borderRadius: toRem(24),
+  backgroundColor: color.Primary.Main,
+  color: color.Primary.OnMain,
+  font: 'inherit',
+  fontSize: toRem(15),
+  fontWeight: 600,
+  cursor: 'default',
+  selectors: { '&:focus-visible': { ...focusRing, outlineOffset: toRem(2) } },
 });
 
 /** An inline note on the raised surface, with an optional action at its end. */

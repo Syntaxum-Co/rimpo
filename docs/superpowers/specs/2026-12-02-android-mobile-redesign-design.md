@@ -57,7 +57,7 @@ The user chose A, with B possibly later, and asked for it to be "as native as po
 
 ## Design decisions (made with the user)
 
-1. **Home layout: workspace switcher (Slack style).** The top app bar shows the current space; tapping it opens a bottom sheet to switch. Bottom navigation has three destinations: Conversations, Agents, Activity.
+1. **Home layout: workspace switcher (Slack style).** The top app bar shows the current space; tapping it opens a bottom sheet to switch. Bottom navigation has three destinations: Conversations, Agents, Activity. (Changed after the first device test: the destinations are Chats, Direct and Activity, and Agents opens from a Bot button in each tab root's header.)
 2. **Timeline: rows, not bubbles.** Every message is left-aligned with avatar, name and time, Slack style.
 3. **Login, device verification, space switcher and Agents tab** as shown in the approved mockups.
 

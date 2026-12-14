@@ -13,10 +13,19 @@ import {
   VERIFY_DEVICE_PATH,
 } from '../../paths';
 
-export type PhoneTab = 'conversations' | 'agents' | 'activity';
+export type PhoneTab = 'conversations' | 'direct' | 'activity';
+
+const TABS: readonly PhoneTab[] = ['conversations', 'direct', 'activity'];
 
 /** Where a path sits in the phone UI: its tab, and whether it is that tab's root screen. */
 export type PhoneLocation = { tab: PhoneTab; root: boolean };
+
+/**
+ * Router state of history entries. `phoneTabFromConversations` marks entries pushed by leaving
+ * the Conversations root for another tab; `phoneOpenedFrom` is the tab whose header opened a
+ * screen that belongs to no tab of its own (Agents).
+ */
+export type PhoneTabState = { phoneTabFromConversations?: boolean; phoneOpenedFrom?: PhoneTab };
 
 const is = (path: string, pathname: string, end = true): boolean =>
   matchPath({ path, caseSensitive: true, end }, pathname) !== null;
@@ -24,22 +33,27 @@ const is = (path: string, pathname: string, end = true): boolean =>
 // Top-level pages that `SPACE_PATH` would otherwise take for a space.
 const NOT_A_SPACE = [SPACES_PATH, EXPLORE_PATH, CREATE_PATH, SETTINGS_PATH, VERIFY_DEVICE_PATH];
 
-export const phoneLocation = (pathname: string): PhoneLocation => {
-  if (is(AGENTS_PATH, pathname, false)) return { tab: 'agents', root: is(AGENTS_PATH, pathname) };
-  // The Agent Manager's screens are pushed from the Agents tab (and are not a space).
-  if (is(AGENTS_MANAGE_PATH, pathname, false)) return { tab: 'agents', root: false };
+/** The tab that opened this entry's screen, from its router state. */
+export const openedFrom = (state: unknown): PhoneTab | undefined => {
+  if (typeof state !== 'object' || state === null) return undefined;
+  const tab = (state as PhoneTabState).phoneOpenedFrom;
+  return TABS.find((known) => known === tab);
+};
+
+export const phoneLocation = (pathname: string, state?: unknown): PhoneLocation => {
+  // Agents and the Agent Manager are pushed from a tab root's header; a cold link sits under
+  // Chats. (The manager's paths are not a space either.)
+  if (is(AGENTS_PATH, pathname, false) || is(AGENTS_MANAGE_PATH, pathname, false)) {
+    return { tab: openedFrom(state) ?? 'conversations', root: false };
+  }
   if (is(INBOX_PATH, pathname, false)) return { tab: 'activity', root: is(INBOX_PATH, pathname) };
-  // Room lists (home, direct messages, a space) are the Conversations root until the phone
-  // conversations screen replaces them; everything else is a pushed screen.
+  if (is(DIRECT_PATH, pathname, false)) return { tab: 'direct', root: is(DIRECT_PATH, pathname) };
+  // Room lists (home, a space) are the Conversations root; everything else is a pushed screen.
   const root =
     is(HOME_PATH, pathname) ||
-    is(DIRECT_PATH, pathname) ||
     (is(SPACE_PATH, pathname) && !NOT_A_SPACE.some((path) => is(path, pathname)));
   return { tab: 'conversations', root };
 };
-
-/** Marks history entries pushed by leaving the Conversations root for another tab. */
-export type PhoneTabState = { phoneTabFromConversations?: boolean };
 
 export const cameFromConversations = (state: unknown): boolean =>
   typeof state === 'object' &&
