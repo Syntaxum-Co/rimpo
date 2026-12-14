@@ -48,7 +48,7 @@ def skip_phone_verification(page):
     page.wait_for_url("**/home/")
 
 def choose_phone_entry(page, entry):
-    """Picks a space (or Direct messages / Other rooms) in the phone space switcher."""
+    """Picks a space (or Other rooms) in the phone space switcher."""
     page.get_by_role("banner").get_by_role("button", name=re.compile("switch space")).click(timeout=60000)
     sheet = page.get_by_role("dialog", name="Your spaces")
     sheet.get_by_role("button", name=re.compile("^" + re.escape(entry))).click()
@@ -311,7 +311,6 @@ with sync_playwright() as p:
         else:
             bob.goto(web + "/home/")
             choose_phone_entry(bob, "Other rooms")
-            bob.get_by_role("button", name="Rooms", exact=True).click()
             bob.get_by_role("button", name=name, exact=False).click()
             room_path = "/rooms/" + quote(room, safe="")
             api(
