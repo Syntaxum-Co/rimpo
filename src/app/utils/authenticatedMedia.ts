@@ -1,4 +1,4 @@
-import { getFallbackSession } from '../state/sessions';
+import { getFallbackSession, getFallbackSessionVersion } from '../state/sessions';
 
 /** Authenticated media (Matrix 1.11): the server wants the access token on every request. */
 const AUTH_MEDIA_PATH = '/_matrix/client/v1/media/';
@@ -19,10 +19,33 @@ export const needsTokenFetch = (src: string, baseUrl: string, serviceWorker: boo
 const serviceWorkerControls = (): boolean =>
   typeof navigator !== 'undefined' && !!navigator.serviceWorker?.controller;
 
+type MediaSession = { baseUrl: string; accessToken: string };
+
+// The stored session, read once and again only after it changes (this tab signs in or out, or
+// another tab changes storage), not on every render of every avatar.
+let remembered: { version: number; session?: MediaSession } | undefined;
+if (typeof window !== 'undefined') {
+  window.addEventListener('storage', () => {
+    remembered = undefined;
+  });
+}
+
+const mediaSession = (): MediaSession | undefined => {
+  const version = getFallbackSessionVersion();
+  if (remembered?.version !== version) {
+    const session = getFallbackSession();
+    remembered = {
+      version,
+      session: session && { baseUrl: session.baseUrl, accessToken: session.accessToken },
+    };
+  }
+  return remembered.session;
+};
+
 /** The access token this request needs from the page, if any (same session as the worker's). */
 const pageToken = (src: string): string | undefined => {
   if (serviceWorkerControls()) return undefined;
-  const session = getFallbackSession();
+  const session = mediaSession();
   if (!session || !needsTokenFetch(src, session.baseUrl, false)) return undefined;
   return session.accessToken;
 };
@@ -32,24 +55,40 @@ export const mediaNeedsToken = (src: string): boolean => pageToken(src) !== unde
 
 /**
  * `fetch` for media URLs: adds the access token as a header when no service worker does.
- * Elsewhere it is a plain `fetch`, as before.
+ * Elsewhere it is a plain `fetch`, as before. With the token, redirects are not followed: the
+ * header must only ever reach the homeserver, so a redirect is treated as a failure.
  */
-export const fetchMedia = (src: string, init: RequestInit = {}): Promise<Response> => {
+export const fetchMedia = async (src: string, init: RequestInit = {}): Promise<Response> => {
   const token = pageToken(src);
   if (!token) return fetch(src, init);
   const headers = new Headers(init.headers);
   headers.set('Authorization', `Bearer ${token}`);
-  return fetch(src, { ...init, headers });
+  const response = await fetch(src, { ...init, headers, redirect: 'manual' });
+  if (response.type === 'opaqueredirect') throw new Error('Media request was redirected');
+  return response;
 };
 
-/** A small least-recently-used map, so scrolling back does not fetch a picture again. */
+/**
+ * A least-recently-used map of pictures within a byte budget, so scrolling back does not fetch
+ * a picture again. A picture above `maxEntryBytes` is not kept: it is shown, then let go.
+ */
 export class MediaBlobCache {
   private entries = new Map<string, Blob>();
 
-  private readonly limit: number;
+  private total = 0;
 
-  constructor(limit: number) {
-    this.limit = limit;
+  private readonly maxBytes: number;
+
+  private readonly maxEntryBytes: number;
+
+  constructor(maxBytes: number, maxEntryBytes: number) {
+    this.maxBytes = maxBytes;
+    this.maxEntryBytes = maxEntryBytes;
+  }
+
+  /** Bytes held now. */
+  get bytes(): number {
+    return this.total;
   }
 
   get(key: string): Blob | undefined {
@@ -61,19 +100,31 @@ export class MediaBlobCache {
     return blob;
   }
 
-  set(key: string, blob: Blob): void {
-    this.entries.delete(key);
+  /** Keeps the picture unless it is too large on its own; returns whether it was kept. */
+  set(key: string, blob: Blob): boolean {
+    this.delete(key);
+    if (blob.size > this.maxEntryBytes) return false;
     this.entries.set(key, blob);
-    while (this.entries.size > this.limit) {
+    this.total += blob.size;
+    while (this.total > this.maxBytes) {
       const oldest = this.entries.keys().next().value;
       if (oldest === undefined) break;
-      this.entries.delete(oldest);
+      this.delete(oldest);
     }
+    return true;
+  }
+
+  private delete(key: string): void {
+    const blob = this.entries.get(key);
+    if (!blob) return;
+    this.entries.delete(key);
+    this.total -= blob.size;
   }
 }
 
-// Keyed by the media URL, which carries the mxc and the thumbnail size.
-const blobs = new MediaBlobCache(300);
+// Keyed by the media URL, which carries the mxc and the thumbnail size. Full-size images and
+// covers go through here too, hence a byte budget rather than a count.
+const blobs = new MediaBlobCache(50 * 1024 * 1024, 8 * 1024 * 1024);
 const pending = new Map<string, Promise<Blob>>();
 
 /** The picture behind a media URL, fetched once (with the token) and kept for the session. */

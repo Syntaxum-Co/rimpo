@@ -29,6 +29,10 @@ export type SessionStoreName = {
 //   crypto: 'crypto-store',
 // } as const;
 
+// Bumped whenever this tab stores or removes the session, so readers can cache it.
+let fallbackSessionVersion = 0;
+export const getFallbackSessionVersion = (): number => fallbackSessionVersion;
+
 export function setFallbackSession(
   accessToken: string,
   deviceId: string,
@@ -39,12 +43,14 @@ export function setFallbackSession(
   localStorage.setItem('cinny_device_id', deviceId);
   localStorage.setItem('cinny_user_id', userId);
   localStorage.setItem('cinny_hs_base_url', baseUrl);
+  fallbackSessionVersion += 1;
 }
 export const removeFallbackSession = () => {
   localStorage.removeItem('cinny_hs_base_url');
   localStorage.removeItem('cinny_user_id');
   localStorage.removeItem('cinny_device_id');
   localStorage.removeItem('cinny_access_token');
+  fallbackSessionVersion += 1;
 };
 export const getFallbackSession = (): Session | undefined => {
   const baseUrl = localStorage.getItem('cinny_hs_base_url');

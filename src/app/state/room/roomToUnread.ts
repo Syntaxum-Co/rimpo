@@ -182,6 +182,31 @@ export const unreadAfterOwnReceipt = (
   return { type: 'DELETE', roomId: unreadInfo.roomId };
 };
 
+/** Listens for receipts: on one of the user's own, updates the room's unread state. */
+export const ownReceiptHandler =
+  (mx: MatrixClient, setUnreadAtom: (action: RoomToUnreadAction) => void) =>
+  (mEvent: MatrixEvent, room: Room): void => {
+    const myUserId = mx.getUserId();
+    if (!myUserId) return;
+    if (room.isSpaceRoom()) return;
+    const content = mEvent.getContent<ReceiptContent>();
+
+    const isMyReceipt = Object.keys(content).find((eventId) =>
+      (Object.keys(content[eventId]) as ReceiptType[]).find(
+        (receiptType) => content[eventId][receiptType][myUserId]
+      )
+    );
+    if (!isMyReceipt) return;
+
+    setUnreadAtom(
+      unreadAfterOwnReceipt(
+        getUnreadInfo(room),
+        getNotificationType(mx, room.roomId) === NotificationType.Mute,
+        roomHaveUnread(mx, room)
+      )
+    );
+  };
+
 export const useBindRoomToUnreadAtom = (mx: MatrixClient, unreadAtom: typeof roomToUnreadAtom) => {
   const setUnreadAtom = useSetAtom(unreadAtom);
   const roomsNotificationPreferences = useRoomsNotificationPreferencesContext();
@@ -238,27 +263,7 @@ export const useBindRoomToUnreadAtom = (mx: MatrixClient, unreadAtom: typeof roo
   }, [mx, setUnreadAtom]);
 
   useEffect(() => {
-    const handleReceipt = (mEvent: MatrixEvent, room: Room) => {
-      const myUserId = mx.getUserId();
-      if (!myUserId) return;
-      if (room.isSpaceRoom()) return;
-      const content = mEvent.getContent<ReceiptContent>();
-
-      const isMyReceipt = Object.keys(content).find((eventId) =>
-        (Object.keys(content[eventId]) as ReceiptType[]).find(
-          (receiptType) => content[eventId][receiptType][myUserId]
-        )
-      );
-      if (!isMyReceipt) return;
-
-      setUnreadAtom(
-        unreadAfterOwnReceipt(
-          getUnreadInfo(room),
-          getNotificationType(mx, room.roomId) === NotificationType.Mute,
-          roomHaveUnread(mx, room)
-        )
-      );
-    };
+    const handleReceipt = ownReceiptHandler(mx, setUnreadAtom);
     mx.on(RoomEvent.Receipt, handleReceipt);
     return () => {
       mx.removeListener(RoomEvent.Receipt, handleReceipt);

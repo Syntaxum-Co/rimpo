@@ -3398,6 +3398,26 @@ def device_feedback(browser):
     expect(bar.get_by_text(names["broken"], exact=True)).to_be_visible()
     page.context.close()
 
+    # With a service worker in control (the web), pictures keep their media URLs: no blob fetch.
+    web_page = new_page(browser, PHONE)
+    login(web_page, user, password)
+    web_page.reload()  # the worker claims the page on the first visit; after a reload it controls it
+    web_page.wait_for_function("!!navigator.serviceWorker.controller", timeout=60000)
+    web_bar = web_page.get_by_role("banner")
+    web_bar.get_by_role("button", name=re.compile("switch space", re.I)).click(timeout=60000)
+    web_switcher = web_page.get_by_role("dialog", name="Your spaces")
+    web_switcher.get_by_role("button", name=re.compile("^" + names["ok"])).click()
+    expect(web_switcher).to_have_count(0)
+    tile = web_bar.locator("[data-workspace-mark] img")
+    expect(tile).to_have_count(1, timeout=30000)
+    assert re.match(r"https?://", tile.get_attribute("src")), tile.get_attribute("src")
+    web_page.get_by_role("button", name=re.compile(f"^count-{stamp}")).click()
+    web_image = web_page.locator("[data-message-id] img[alt='pixel-%s.png']" % stamp).last
+    web_page.wait_for_function("(el) => el.complete && el.naturalWidth > 0",
+                               arg=web_image.element_handle(timeout=30000), timeout=30000)
+    assert re.match(r"https?://", web_image.get_attribute("src")), web_image.get_attribute("src")
+    web_page.context.close()
+
     # Desktop keeps the client's strip.
     desktop = new_page(browser, DESKTOP)
     login(desktop, user, password)
@@ -3412,7 +3432,8 @@ def device_feedback(browser):
     desktop.context.close()
     print("Device feedback: connection in the header (phone) and strip (desktop), space "
           "picture with the token and initials when it fails, unread counts, mention and "
-          "notice dot on a fresh login, and a timeline image without a service worker.", flush=True)
+          "notice dot on a fresh login, a timeline image without a service worker, and media "
+          "URLs kept as they are with one.", flush=True)
 
 
 SCENARIOS = [

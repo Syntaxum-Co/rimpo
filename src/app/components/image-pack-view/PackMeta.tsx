@@ -1,16 +1,5 @@
 import React, { FormEventHandler, useCallback, useMemo, useState } from 'react';
-import {
-  Box,
-  Text,
-  Avatar,
-  AvatarImage,
-  AvatarFallback,
-  Button,
-  Icon,
-  Input,
-  TextArea,
-  Chip,
-} from 'folds';
+import { Box, Text, Avatar, AvatarFallback, Button, Icon, Input, TextArea, Chip } from 'folds';
 import Linkify from 'linkify-react';
 import { Icons } from '../../icons';
 import { mxcUrlToHttp } from '../../utils/matrix';
@@ -25,6 +14,7 @@ import { createUploadAtom, UploadSuccess } from '../../state/upload';
 import { CompactUploadCardRenderer } from '../upload-card';
 import { useMediaAuthentication } from '../../hooks/useMediaAuthentication';
 import { PackMetaReader } from '../../plugins/custom-emoji';
+import { MediaAvatarImage } from '../media/MediaAvatarImage';
 
 type ImagePackAvatarProps = {
   url?: string;
@@ -34,7 +24,7 @@ function ImagePackAvatar({ url, name }: ImagePackAvatarProps) {
   return (
     <Avatar size="500" className={ContainerColor({ variant: 'Secondary' })}>
       {url ? (
-        <AvatarImage src={url} alt={name ?? 'Unknown'} />
+        <MediaAvatarImage src={url} alt={name ?? 'Unknown'} />
       ) : (
         <AvatarFallback>
           <Text size="H2">{nameInitials(name ?? 'Unknown')}</Text>
