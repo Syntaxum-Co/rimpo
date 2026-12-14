@@ -75,7 +75,6 @@ const useRouteEntry = (setEntry: (entry: SpaceEntry) => void) => {
 
 type EmptyActions = {
   startChat: EmptyAction;
-  createRoom: EmptyAction;
   joinRoom: EmptyAction;
   showAll: EmptyAction;
 };
@@ -96,17 +95,6 @@ function ConversationsEmpty({
         title={t('Phone.conversations.empty_unread')}
         text={t('Phone.conversations.empty_unread_text')}
         secondary={actions.showAll}
-      />
-    );
-  }
-  if (filter === 'rooms') {
-    return (
-      <EmptyState
-        icon={Icons.Hash}
-        title={t('Phone.conversations.empty_rooms')}
-        text={t('Phone.conversations.empty_rooms_text')}
-        action={actions.createRoom}
-        secondary={actions.joinRoom}
       />
     );
   }
@@ -147,10 +135,7 @@ export function Conversations() {
 
   // Sorted on every render: the list revision re-renders it when activity changes.
   const entryRooms = roomsFor(entry).sort(factoryRoomIdByActivity(mx));
-  const roomIds = filterConversations(entryRooms, filter, {
-    isDirect: (id) => directs.has(id),
-    isUnread: (id) => isRoomUnread(unread, id),
-  });
+  const roomIds = filterConversations(entryRooms, filter, (id) => isRoomUnread(unread, id));
   const items = sectionConversations(
     roomIds,
     (id) => mx.getRoom(id)?.tags[FAVORITE_TAG] !== undefined
@@ -188,7 +173,6 @@ export function Conversations() {
 
   const emptyActions: EmptyActions = {
     startChat: { label: t('Phone.conversations.start_chat'), onClick: () => setSheet('new') },
-    createRoom: { label: t('Phone.new.room'), onClick: () => navigate(getHomeCreatePath()) },
     joinRoom: { label: t('Phone.new.join'), onClick: () => setSheet('join') },
     showAll: { label: t('Phone.conversations.show_all'), onClick: () => setFilter('all') },
   };

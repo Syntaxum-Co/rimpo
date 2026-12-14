@@ -13,31 +13,26 @@ import {
   unreadCountOf,
 } from './conversations';
 
-const directs = new Set(['!dm1', '!dm2']);
 const unread = new Set(['!dm2', '!room1']);
-const facts = {
-  isDirect: (id: string) => directs.has(id),
-  isUnread: (id: string) => unread.has(id),
-};
+const isUnread = (id: string) => unread.has(id);
 const rooms = ['!room1', '!dm1', '!room2', '!dm2'];
 
 describe('filterConversations', () => {
   it.each<[ConversationFilter, string[]]>([
     ['all', ['!room1', '!dm1', '!room2', '!dm2']],
     ['unread', ['!room1', '!dm2']],
-    ['rooms', ['!room1', '!room2']],
   ])('%s keeps %o in order', (filter, expected) => {
-    expect(filterConversations(rooms, filter, facts)).toEqual(expected);
+    expect(filterConversations(rooms, filter, isUnread)).toEqual(expected);
   });
 });
 
 describe('countUnreadRooms', () => {
   it('counts unread rooms once each', () => {
-    expect(countUnreadRooms(['!room1', '!room1', '!dm2', '!dm1'], facts.isUnread)).toBe(2);
+    expect(countUnreadRooms(['!room1', '!room1', '!dm2', '!dm1'], isUnread)).toBe(2);
   });
 
   it('is zero for no rooms', () => {
-    expect(countUnreadRooms([], facts.isUnread)).toBe(0);
+    expect(countUnreadRooms([], isUnread)).toBe(0);
   });
 });
 
@@ -107,9 +102,9 @@ describe('unreadCountOf', () => {
     ['!mention', 1, true],
     ['!quiet', 0, true],
     ['!unknown', 0, false],
-  ])('%s has %d unread', (id, count, isUnread) => {
+  ])('%s has %d unread', (id, count, unreadRoom) => {
     expect(unreadCountOf(unreadMap, id)).toBe(count);
-    expect(isRoomUnread(unreadMap, id)).toBe(isUnread);
+    expect(isRoomUnread(unreadMap, id)).toBe(unreadRoom);
   });
 
   it('counts a room with only uncounted messages on the Unread chip', () => {

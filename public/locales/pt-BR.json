@@ -131,10 +131,8 @@
       "filters": "Filtrar conversas",
       "filter_all": "Todas",
       "filter_unread": "Não lidas",
-      "filter_rooms": "Salas",
       "empty_all": "Ainda não há conversas",
       "empty_unread": "Você está em dia",
-      "empty_rooms": "Nenhuma sala aqui",
       "section_pinned": "Fixadas",
       "section_recent": "Recentes",
       "yesterday": "Ontem",
@@ -147,7 +145,6 @@
       "unread_dot": "Não lida",
       "empty_all_text": "Comece uma conversa ou entre em uma sala, e ela aparece aqui.",
       "empty_unread_text": "As mensagens novas aparecem aqui assim que chegam.",
-      "empty_rooms_text": "Crie uma sala ou entre em uma pelo endereço.",
       "start_chat": "Começar uma conversa",
       "show_all": "Mostrar todas as conversas"
     },

@@ -3,6 +3,7 @@ import { MatrixEvent } from 'matrix-js-sdk';
 import type { AgentDirectoryEntry } from '../../../../features/agents/agentManagerApi';
 import type { RoomAgent } from '../../../../features/agents/agentEvents';
 import {
+  agentMatrixIds,
   agentsForRooms,
   formatAgentTime,
   pendingAskFor,
@@ -38,6 +39,30 @@ const scribe: RoomAgent = {
   roomIds: ['!a', '!b'],
   provider: 'anthropic',
 };
+
+describe('agentMatrixIds', () => {
+  const config = [{ name: 'Helper', matrixUserId: '@helper:localhost', roomIds: [] }];
+
+  it('is the config alone while the Gateway loads or after it failed', () => {
+    expect(agentMatrixIds(config, undefined)).toEqual(['@helper:localhost']);
+    expect(agentMatrixIds(config, { ok: false })).toEqual(['@helper:localhost']);
+  });
+
+  it('adds Gateway agents, in no room too, once each', () => {
+    const result = {
+      ok: true as const,
+      agents: [agent('helper', ['!a']), agent('scout', [])],
+    };
+    expect(agentMatrixIds(config, result)).toEqual(['@helper:localhost', '@scout:localhost']);
+  });
+
+  it('ignores a missing config and entries without a Matrix ID', () => {
+    expect(agentMatrixIds(undefined, undefined)).toEqual([]);
+    expect(agentMatrixIds([null, { name: 'x' }, { matrixUserId: '' }], undefined)).toEqual([]);
+    const odd = { ok: true, agents: [null, {}] } as unknown as Parameters<typeof agentMatrixIds>[1];
+    expect(agentMatrixIds(config, odd)).toEqual(['@helper:localhost']);
+  });
+});
 
 describe('staticDirectory', () => {
   it('maps valid config agents to entries without description or model', () => {

@@ -77,6 +77,30 @@ export const resolveDirectory = (
   };
 };
 
+const matrixUserIdOf = (agent: unknown): string | undefined => {
+  const id = (agent as { matrixUserId?: unknown } | null | undefined)?.matrixUserId;
+  return typeof id === 'string' && id.length > 0 ? id : undefined;
+};
+
+/**
+ * Every Matrix ID known to belong to an agent: the static config's `agents[].matrixUserId`
+ * plus, once the Gateway answered, its directory's, in no room filter. While the directory
+ * loads or after it failed, the config alone stands. Used to keep agent DMs unencrypted.
+ */
+export const agentMatrixIds = (
+  staticAgents: unknown,
+  result: DirectoryResult | undefined
+): string[] => {
+  const ids = new Set<string>();
+  const add = (agent: unknown) => {
+    const id = matrixUserIdOf(agent);
+    if (id) ids.add(id);
+  };
+  if (Array.isArray(staticAgents)) staticAgents.forEach(add);
+  if (result?.ok && Array.isArray(result.agents)) result.agents.forEach(add);
+  return [...ids];
+};
+
 export type AgentActivity = {
   roomId: string;
   /** The report event. */

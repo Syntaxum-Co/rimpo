@@ -131,10 +131,8 @@
       "filters": "Filter conversations",
       "filter_all": "All",
       "filter_unread": "Unread",
-      "filter_rooms": "Rooms",
       "empty_all": "No conversations yet",
       "empty_unread": "You’re all caught up",
-      "empty_rooms": "No rooms here",
       "section_pinned": "Pinned",
       "section_recent": "Recent",
       "yesterday": "Yesterday",
@@ -147,7 +145,6 @@
       "unread_dot": "Unread",
       "empty_all_text": "Start a chat or join a room, and it shows up here.",
       "empty_unread_text": "New messages show up here as they arrive.",
-      "empty_rooms_text": "Create a room, or join one by its address.",
       "start_chat": "Start a chat",
       "show_all": "Show all chats"
     },

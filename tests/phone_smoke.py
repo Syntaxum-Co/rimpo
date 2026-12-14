@@ -3503,7 +3503,10 @@ def direct_and_people(browser):
 
     # An empty filter: a designed empty state (icon tile, title, action), not bare text.
     filters = page.get_by_role("group", name="Filter conversations")
-    expect(filters.get_by_role("button", name="People", exact=True)).to_have_count(0)
+    # Chats never lists DMs, so only All and Unread remain (no People or Rooms chip).
+    expect(filters.get_by_role("button")).to_have_count(2)
+    expect(filters.get_by_role("button", name="All", exact=True)).to_be_visible()
+    expect(filters.get_by_role("button", name=re.compile("^Unread"))).to_be_visible()
     filters.get_by_role("button", name="Unread", exact=True).click()
     empty = page.locator("[data-empty-state]:not([data-phone-screen-ghost] *)")
     expect(empty).to_be_visible()

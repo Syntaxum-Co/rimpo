@@ -19,7 +19,7 @@ import { EmptyState, ListRow, Notice, SwitchRow, TopAppBar } from '../chrome';
 import { PhoneAvatar } from '../chrome/PhoneAvatar';
 import { usePhoneBack } from '../hooks/usePhoneBack';
 import { useKnownPeople, useUserDirectory } from '../hooks/usePeople';
-import { useAgentIds } from '../hooks/useAgentIds';
+import { useAgentDirectory } from '../agents/useAgentDirectory';
 import { failureKey } from '../data/native';
 import {
   directChatEncrypted,
@@ -103,7 +103,8 @@ export function NewMessage() {
   const [query, setQuery] = useState(givenUserId ?? '');
   const [encryption, setEncryption] = useState(true);
   const [creating, setCreating] = useState<string>();
-  const agentIds = useAgentIds();
+  // Config agents at once, plus the Gateway's when it answers: agent DMs are not encrypted.
+  const agentIds = useAgentDirectory().matrixUserIds;
   const [error, setError] = useState<string>();
   const inputRef = useRef<HTMLInputElement>(null);
   const known = useKnownPeople();

@@ -8,7 +8,13 @@ import {
   agentManagerAvailable,
   fetchAgentDirectory,
 } from '../../../../features/agents/agentManagerApi';
-import { DirectoryResult, PhoneAgent, ResolvedDirectory, resolveDirectory } from '../data/agents';
+import {
+  agentMatrixIds,
+  DirectoryResult,
+  PhoneAgent,
+  ResolvedDirectory,
+  resolveDirectory,
+} from '../data/agents';
 import { usePhoneEntry } from '../state';
 import { useSpaceEntries } from '../hooks/useSpaceGraph';
 
@@ -33,6 +39,8 @@ export type AgentDirectory = ResolvedDirectory & {
   loading: boolean;
   /** The same directory across every joined room, for an agent outside the current space. */
   everywhere: PhoneAgent[];
+  /** Every agent's Matrix ID, in any room or none: the config's, plus the Gateway's. */
+  matrixUserIds: string[];
 };
 
 /**
@@ -99,15 +107,28 @@ export const useAgentDirectory = (): AgentDirectory => {
   const entryRooms = useMemo(() => new Set(roomsFor(entry)), [roomsFor, entry]);
   const joinedRooms = useMemo(() => new Set(joined), [joined]);
 
+  const answered = gateway ? result : undefined;
+  const matrixUserIds = useMemo(
+    () => agentMatrixIds(staticAgents, answered),
+    [staticAgents, answered]
+  );
+
   return useMemo(() => {
     if (loading) {
-      return { agents: [], everywhere: [], source: 'gateway', unavailable: false, loading };
+      return {
+        agents: [],
+        everywhere: [],
+        source: 'gateway',
+        unavailable: false,
+        loading,
+        matrixUserIds,
+      };
     }
-    const answered = gateway ? result : undefined;
     return {
       ...resolveDirectory(answered, staticAgents, entryRooms),
       everywhere: resolveDirectory(answered, staticAgents, joinedRooms).agents,
       loading,
+      matrixUserIds,
     };
-  }, [loading, gateway, result, staticAgents, entryRooms, joinedRooms]);
+  }, [loading, answered, staticAgents, entryRooms, joinedRooms, matrixUserIds]);
 };
