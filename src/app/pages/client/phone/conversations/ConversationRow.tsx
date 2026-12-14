@@ -7,7 +7,7 @@ import { Presence, useUserPresence } from '../../../../hooks/useUserPresence';
 import { ListRow } from '../chrome';
 import { PhoneAvatar, TintedInitials } from '../chrome/PhoneAvatar';
 import * as css from './conversations.css';
-import { PhoneRoomAvatar } from '../chrome/MediaAvatar';
+import { RoomAvatar } from '../../../../components/room-avatar';
 
 type ConversationRowProps = {
   roomId: string;
@@ -74,7 +74,7 @@ export const ConversationRow = memo(
         leading={
           <span className={css.rowAvatar}>
             <PhoneAvatar size={48} shape={isDirect ? 'circle' : 'square'}>
-              <PhoneRoomAvatar
+              <RoomAvatar
                 roomId={roomId}
                 src={avatarSrc}
                 renderFallback={() => <TintedInitials id={roomId} name={name} />}

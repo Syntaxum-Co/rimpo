@@ -6,6 +6,7 @@ import * as css from './Reaction.css';
 import { getHexcodeForEmoji, getShortcodeFor } from '../../plugins/emoji';
 import { getMemberDisplayName } from '../../utils/room';
 import { eventWithShortcode, getMxIdLocalPart, mxcUrlToHttp } from '../../utils/matrix';
+import { MediaImg } from '../media/MediaImg';
 
 export const Reaction = as<
   'button',
@@ -27,7 +28,7 @@ export const Reaction = as<
   >
     <Text className={css.ReactionText} as="span" size="T400">
       {reaction.startsWith('mxc://') ? (
-        <img
+        <MediaImg
           className={css.ReactionImg}
           src={mxcUrlToHttp(mx, reaction, useAuthentication) ?? reaction}
           alt={reaction}

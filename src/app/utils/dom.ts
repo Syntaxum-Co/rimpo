@@ -1,3 +1,5 @@
+import { fetchMedia } from './authenticatedMedia';
+
 export const targetFromEvent = (evt: Event, selector: string): Element | undefined => {
   const targets = evt.composedPath() as Element[];
   return targets.find((target) => target.matches?.(selector));
@@ -93,7 +95,7 @@ export const renameFile = (file: File, name: string): File =>
   new File([file], name, { type: file.type });
 
 export const getImageUrlBlob = async (url: string) => {
-  const res = await fetch(url);
+  const res = await fetchMedia(url);
   const blob = await res.blob();
   return blob;
 };

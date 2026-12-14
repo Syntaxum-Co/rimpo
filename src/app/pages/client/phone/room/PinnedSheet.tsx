@@ -17,6 +17,7 @@ import { getMemberAvatarMxc, getMemberDisplayName } from '../../../../utils/room
 import { unpinEvent } from '../../../../features/room/room-pin-menu';
 import { nameInitials } from '../../../../utils/common';
 import { timeDayMonthYear } from '../../../../utils/time';
+import { UserAvatar } from '../../../../components/user-avatar';
 import { BottomSheet, EmptyState, ListRow, Notice, SkeletonRows } from '../chrome';
 import { PhoneAvatar } from '../chrome/PhoneAvatar';
 import { actionList, actionListItem, actionListRow, iconButton } from '../chrome/chrome.css';
@@ -24,7 +25,6 @@ import { previewParts } from '../data/preview';
 import { failureKey } from '../data/native';
 import { previewInputFor } from '../hooks/usePreview';
 import { usePreviewLabels } from '../hooks/usePreviewLabels';
-import { PhoneUserAvatar } from '../chrome/MediaAvatar';
 
 type PinnedRowProps = {
   room: Room;
@@ -73,7 +73,7 @@ function PinnedRow({ room, eventId, canUnpin, onOpen, onError }: PinnedRowProps)
           height={72}
           leading={
             <PhoneAvatar size={36} shape="circle">
-              <PhoneUserAvatar
+              <UserAvatar
                 userId={senderId || eventId}
                 src={
                   mxc

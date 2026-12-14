@@ -3,6 +3,7 @@ import { Icon } from 'folds';
 import { useTranslation } from 'react-i18next';
 import { Icons } from '../../../../icons';
 import { useMatrixClient } from '../../../../hooks/useMatrixClient';
+import { RoomAvatar } from '../../../../components/room-avatar';
 import { haptic } from '../../../../plugins/android/ui';
 import { acceptInvite, InviteData, InviteTrust } from '../../inbox/inviteData';
 import { inviteFailureKey } from '../data/activity';
@@ -10,7 +11,6 @@ import { formatConversationTime } from '../data/conversations';
 import { PhoneAvatar, TintedInitials } from '../chrome/PhoneAvatar';
 import * as listCss from '../conversations/conversations.css';
 import * as css from './activity.css';
-import { PhoneRoomAvatar } from '../chrome/MediaAvatar';
 
 const NOTE_KEYS: Record<Exclude<InviteTrust, 'known'>, string> = {
   unknown: 'Phone.activity.invite_stranger',
@@ -78,7 +78,7 @@ export function InviteRow({ invite, trust, now, onConfirm, onAccepted }: InviteR
   return (
     <article className={css.invite} aria-labelledby={titleId}>
       <PhoneAvatar size={48} shape={invite.isDirect ? 'circle' : 'square'}>
-        <PhoneRoomAvatar
+        <RoomAvatar
           roomId={invite.roomId}
           src={invite.roomAvatar}
           renderFallback={() => <TintedInitials id={invite.roomId} name={invite.roomName} />}

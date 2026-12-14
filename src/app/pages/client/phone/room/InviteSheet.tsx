@@ -7,12 +7,12 @@ import { useAlive } from '../../../../hooks/useAlive';
 import { Membership } from '../../../../../types/matrix/room';
 import { getMxIdLocalPart, isUserId } from '../../../../utils/matrix';
 import { nameInitials } from '../../../../utils/common';
+import { UserAvatar } from '../../../../components/user-avatar';
 import { BottomSheet, ListRow, TextField } from '../chrome';
 import { PhoneAvatar } from '../chrome/PhoneAvatar';
 import { sheetActionButton } from '../chrome/chrome.css';
 import { failureKey, inviteSuggestions } from '../data/native';
 import * as formCss from '../chrome/forms.css';
-import { PhoneUserAvatar } from '../chrome/MediaAvatar';
 
 type InviteSheetProps = { room: Room; open: boolean; onClose: () => void };
 
@@ -105,7 +105,7 @@ export function InviteSheet({ room, open, onClose }: InviteSheetProps) {
                   height={56}
                   leading={
                     <PhoneAvatar size={32} shape="circle">
-                      <PhoneUserAvatar userId={userId} renderFallback={() => nameInitials(name)} />
+                      <UserAvatar userId={userId} renderFallback={() => nameInitials(name)} />
                     </PhoneAvatar>
                   }
                   title={name}

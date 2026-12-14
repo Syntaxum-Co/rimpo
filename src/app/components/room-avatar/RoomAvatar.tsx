@@ -4,6 +4,7 @@ import React, { ComponentProps, ReactEventHandler, ReactNode, forwardRef, useSta
 import { Icons } from '../../icons';
 import * as css from './RoomAvatar.css';
 import { getRoomIconSrc } from '../../utils/room';
+import { useAuthenticatedMediaUrl } from '../../hooks/useAuthenticatedMediaUrl';
 
 type RoomAvatarProps = {
   // Kept so call sites stay unchanged; the fallback no longer derives its color from it.
@@ -16,13 +17,15 @@ type RoomAvatarProps = {
   neutral?: boolean;
 };
 export function RoomAvatar({ src, alt, renderFallback, neutral }: RoomAvatarProps) {
-  const [error, setError] = useState(false);
+  // Carries the access token where no service worker adds it; an error is per picture.
+  const url = useAuthenticatedMediaUrl(src);
+  const [failed, setFailed] = useState<string>();
 
   const handleLoad: ReactEventHandler<HTMLImageElement> = (evt) => {
     evt.currentTarget.setAttribute('data-image-loaded', 'true');
   };
 
-  if (!src || error) {
+  if (!url || failed === url) {
     return (
       <AvatarFallback
         style={
@@ -43,9 +46,9 @@ export function RoomAvatar({ src, alt, renderFallback, neutral }: RoomAvatarProp
   return (
     <AvatarImage
       className={css.RoomAvatar}
-      src={src}
+      src={url}
       alt={alt}
-      onError={() => setError(true)}
+      onError={() => setFailed(url)}
       onLoad={handleLoad}
       draggable={false}
     />

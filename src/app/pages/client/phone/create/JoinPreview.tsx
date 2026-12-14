@@ -8,6 +8,7 @@ import { useJoinedRoomId } from '../../../../hooks/useJoinedRoomId';
 import { useRoomNavigate } from '../../../../hooks/useRoomNavigate';
 import { allRoomsAtom } from '../../../../state/room-list/roomList';
 import { RoomSummaryLoader } from '../../../../components/RoomSummaryLoader';
+import { RoomAvatar } from '../../../../components/room-avatar';
 import { RoomType } from '../../../../../types/matrix/room';
 import { getMxIdLocalPart, mxcUrlToHttp } from '../../../../utils/matrix';
 import type { JoinBeforeNavigateProps } from '../../../../features/join-before-navigate';
@@ -16,7 +17,6 @@ import { PhoneAvatar, TintedInitials } from '../chrome/PhoneAvatar';
 import { usePhoneBack } from '../hooks/usePhoneBack';
 import { failureKey } from '../data/native';
 import * as css from './create.css';
-import { PhoneRoomAvatar } from '../chrome/MediaAvatar';
 
 /**
  * A room or space the account has not joined, opened by address, link or lobby: its face from
@@ -78,7 +78,7 @@ export function JoinPreview({ roomIdOrAlias, eventId, viaServers }: JoinBeforeNa
           <FormScreen title={name} onBack={back}>
             <div className={css.preview}>
               <PhoneAvatar size={64} shape="square">
-                <PhoneRoomAvatar
+                <RoomAvatar
                   roomId={roomIdOrAlias}
                   src={avatar}
                   alt={name}

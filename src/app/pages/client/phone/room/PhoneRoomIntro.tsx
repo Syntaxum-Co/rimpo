@@ -12,12 +12,12 @@ import { useRoomAvatar, useRoomName, useRoomTopic } from '../../../../hooks/useR
 import { useRoomNavigate } from '../../../../hooks/useRoomNavigate';
 import { getMxIdLocalPart, mxcUrlToHttp } from '../../../../utils/matrix';
 import { mDirectAtom } from '../../../../state/mDirectList';
+import { RoomAvatar } from '../../../../components/room-avatar';
 import { usePowerLevels } from '../../../../hooks/usePowerLevels';
 import { useRoomCreators } from '../../../../hooks/useRoomCreators';
 import { useRoomPermissions } from '../../../../hooks/useRoomPermissions';
 import { PhoneAvatar, TintedInitials } from '../chrome/PhoneAvatar';
 import * as css from './room.css';
-import { PhoneRoomAvatar } from '../chrome/MediaAvatar';
 
 /**
  * The start of a room on phones: its avatar, name and topic, who created it and when, and an
@@ -56,7 +56,7 @@ export function PhoneRoomIntro({ room, onInvite }: { room: Room; onInvite?: () =
   return (
     <section className={css.intro} aria-label={t('Phone.intro.label')} data-phone-intro>
       <PhoneAvatar size={64} shape={direct ? 'circle' : 'square'}>
-        <PhoneRoomAvatar
+        <RoomAvatar
           roomId={room.roomId}
           src={avatarSrc}
           alt={name}

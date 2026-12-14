@@ -524,10 +524,15 @@ export const RoomInput = forwardRef<HTMLDivElement, RoomInputProps>(
       const stickerUrl = mxcUrlToHttp(mx, mxc, useAuthentication);
       if (!stickerUrl) return;
 
-      const info = await getImageInfo(
-        await loadImageElement(stickerUrl),
-        await getImageUrlBlob(stickerUrl)
-      );
+      // Measured from the fetched picture, which carries the token where no service worker does.
+      const blob = await getImageUrlBlob(stickerUrl);
+      const blobUrl = URL.createObjectURL(blob);
+      let info;
+      try {
+        info = getImageInfo(await loadImageElement(blobUrl), blob);
+      } finally {
+        URL.revokeObjectURL(blobUrl);
+      }
 
       const threadRelation = getThreadRelation();
       mx.sendEvent(roomId, EventType.Sticker, {

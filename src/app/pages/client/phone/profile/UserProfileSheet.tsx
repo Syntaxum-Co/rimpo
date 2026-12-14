@@ -22,6 +22,7 @@ import { getMxIdLocalPart, mxcUrlToHttp } from '../../../../utils/matrix';
 import { getMemberAvatarMxc, getMemberDisplayName } from '../../../../utils/room';
 import { nameInitials } from '../../../../utils/common';
 import { copyToClipboard } from '../../../../utils/dom';
+import { UserAvatar } from '../../../../components/user-avatar';
 import { getDirectCreatePath, withSearchParam } from '../../../pathUtils';
 import { DirectCreateSearchParams } from '../../../paths';
 import { afterLayersClose, BottomSheet, TextField } from '../chrome';
@@ -31,7 +32,6 @@ import { failureKey } from '../data/native';
 import * as formCss from '../chrome/forms.css';
 import { sheetActionButton } from '../chrome/chrome.css';
 import * as css from './profile.css';
-import { PhoneUserAvatar } from '../chrome/MediaAvatar';
 
 type Moderation = 'kick' | 'ban' | 'unban' | 'invite';
 
@@ -187,7 +187,7 @@ function ProfileBody({
     <>
       <div className={css.head}>
         <PhoneAvatar size={64} shape="circle">
-          <PhoneUserAvatar userId={userId} src={avatar} renderFallback={() => nameInitials(name)} />
+          <UserAvatar userId={userId} src={avatar} renderFallback={() => nameInitials(name)} />
         </PhoneAvatar>
         <div className={css.headText}>
           <span className={css.userId}>{userId}</span>

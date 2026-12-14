@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { needsTokenFetch } from './media';
+import { MediaBlobCache, needsTokenFetch } from './authenticatedMedia';
 
 const base = 'https://matrix.example.org';
 const thumbnail = `${base}/_matrix/client/v1/media/thumbnail/example.org/abc?width=96&height=96`;
@@ -37,5 +37,21 @@ describe('needsTokenFetch', () => {
   it('leaves local pictures alone', () => {
     expect(needsTokenFetch('blob:https://tauri.localhost/1', base, false)).toBe(false);
     expect(needsTokenFetch('data:image/png;base64,AAAA', base, false)).toBe(false);
+  });
+});
+
+describe('MediaBlobCache', () => {
+  const blob = (text: string) => new Blob([text]);
+
+  it('keeps the most recently used pictures up to its limit', () => {
+    const cache = new MediaBlobCache(2);
+    const a = blob('a');
+    cache.set('a', a);
+    cache.set('b', blob('b'));
+    expect(cache.get('a')).toBe(a); // a is now the most recent
+    cache.set('c', blob('c'));
+    expect(cache.get('b')).toBeUndefined();
+    expect(cache.get('a')).toBe(a);
+    expect(cache.get('c')).toBeDefined();
   });
 });

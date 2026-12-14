@@ -8,6 +8,7 @@ import * as css from './ImageViewer.css';
 import { useZoom } from '../../hooks/useZoom';
 import { usePan } from '../../hooks/usePan';
 import { downloadMedia } from '../../utils/matrix';
+import { MediaImg } from '../media/MediaImg';
 
 export type ImageViewerProps = {
   alt: string;
@@ -81,7 +82,7 @@ export const ImageViewer = as<'div', ImageViewerProps>(
           justifyContent="Center"
           alignItems="Center"
         >
-          <img
+          <MediaImg
             className={css.ImageViewerImg}
             style={{
               cursor,

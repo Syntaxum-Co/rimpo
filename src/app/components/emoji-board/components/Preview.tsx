@@ -5,6 +5,7 @@ import * as css from './styles.css';
 import { useMatrixClient } from '../../../hooks/useMatrixClient';
 import { useMediaAuthentication } from '../../../hooks/useMediaAuthentication';
 import { mxcUrlToHttp } from '../../../utils/matrix';
+import { MediaImg } from '../../media/MediaImg';
 
 export type PreviewData = {
   key: string;
@@ -35,7 +36,7 @@ export function Preview({ previewAtom }: PreviewProps) {
           justifyContent="Center"
         >
           {key.startsWith('mxc://') ? (
-            <img
+            <MediaImg
               className={css.PreviewImg}
               src={mxcUrlToHttp(mx, key, useAuthentication) ?? key}
               alt={shortcode}

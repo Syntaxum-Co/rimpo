@@ -4,8 +4,8 @@ import { useMatrixClient } from '../../../../hooks/useMatrixClient';
 import { useMediaAuthentication } from '../../../../hooks/useMediaAuthentication';
 import { mDirectAtom } from '../../../../state/mDirectList';
 import { getDirectRoomAvatarUrl, getRoomAvatarUrl } from '../../../../utils/room';
+import { RoomAvatar } from '../../../../components/room-avatar';
 import { PhoneAvatar, TintedInitials } from './PhoneAvatar';
-import { PhoneRoomAvatar } from './MediaAvatar';
 
 /** A room's 48 dp avatar as in Chats: a rounded square, or a circle for direct messages. */
 export function RoomRowAvatar({ roomId, size = 48 }: { roomId: string; size?: 32 | 48 }) {
@@ -17,7 +17,7 @@ export function RoomRowAvatar({ roomId, size = 48 }: { roomId: string; size?: 32
   const direct = directs.has(roomId);
   return (
     <PhoneAvatar size={size} shape={direct ? 'circle' : 'square'}>
-      <PhoneRoomAvatar
+      <RoomAvatar
         roomId={roomId}
         src={
           direct

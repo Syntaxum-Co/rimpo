@@ -3325,6 +3325,23 @@ def device_feedback(browser):
     expect(nav.get_by_role("link", name=re.compile(r"^Chats, \d+ unread"))).to_be_visible()
     shot(page, "task-22-unread.png")
 
+    # Timeline media: an image message renders with the token, with no service worker.
+    writer = api_login(user, password)
+    picture = upload_png(writer["access_token"], STICKER_PNG)
+    api(f"/rooms/{quote(rooms['count'], safe='')}/send/m.room.message/{uuid.uuid4().hex}",
+        writer["access_token"], {"msgtype": "m.image", "body": f"pixel-{stamp}.png",
+                                 "url": picture, "info": {"mimetype": "image/png", "w": 1,
+                                                          "h": 1, "size": len(STICKER_PNG)}},
+        method="PUT")
+    page.get_by_role("button", name=re.compile(f"^count-{stamp}")).click()
+    image = page.locator("[data-message-id] img[alt='pixel-%s.png']" % stamp).last
+    expect(image).to_be_attached(timeout=30000)
+    page.wait_for_function("(el) => el.complete && el.naturalWidth > 0",
+                           arg=image.element_handle(), timeout=30000)
+    assert image.get_attribute("src").startswith("blob:"), image.get_attribute("src")
+    page.go_back()
+    page.wait_for_url("**/home/")
+
     # The space picture loads with the access token; a picture that fails leaves the initial.
     mark = bar.locator("[data-workspace-mark]")
     expect(mark.locator("img")).to_have_count(1, timeout=30000)
@@ -3395,7 +3412,7 @@ def device_feedback(browser):
     desktop.context.close()
     print("Device feedback: connection in the header (phone) and strip (desktop), space "
           "picture with the token and initials when it fails, unread counts, mention and "
-          "notice dot on a fresh login.", flush=True)
+          "notice dot on a fresh login, and a timeline image without a service worker.", flush=True)
 
 
 SCENARIOS = [

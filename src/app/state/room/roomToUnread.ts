@@ -24,6 +24,7 @@ import {
   getUnreadInfo,
   getUnreadInfos,
   isNotificationEvent,
+  roomHaveUnread,
 } from '../../utils/room';
 import { roomToParentsAtom } from './roomToParents';
 import { useStateEventCallback } from '../../hooks/useStateEventCallback';
@@ -166,6 +167,21 @@ export const roomToUnreadAtom = atom<RoomToUnread, [RoomToUnreadAction], undefin
   }
 );
 
+/**
+ * What an own read receipt leaves of a room's unread state. A receipt can be for an earlier
+ * event or a single thread, so the remaining counts are kept, and so are unread messages the
+ * server does not count (`hasUnread`, e.g. an agent's notices), as the initial list does. A
+ * muted or fully read room goes.
+ */
+export const unreadAfterOwnReceipt = (
+  unreadInfo: UnreadInfo,
+  muted: boolean,
+  hasUnread: boolean
+): RoomToUnreadAction => {
+  if (!muted && (unreadInfo.total > 0 || hasUnread)) return { type: 'PUT', unreadInfo };
+  return { type: 'DELETE', roomId: unreadInfo.roomId };
+};
+
 export const useBindRoomToUnreadAtom = (mx: MatrixClient, unreadAtom: typeof roomToUnreadAtom) => {
   const setUnreadAtom = useSetAtom(unreadAtom);
   const roomsNotificationPreferences = useRoomsNotificationPreferencesContext();
@@ -235,13 +251,13 @@ export const useBindRoomToUnreadAtom = (mx: MatrixClient, unreadAtom: typeof roo
       );
       if (!isMyReceipt) return;
 
-      // A receipt can be for an earlier event or a single thread. Keep the remaining counts.
-      const unreadInfo = getUnreadInfo(room);
-      if (unreadInfo.total > 0 && getNotificationType(mx, room.roomId) !== NotificationType.Mute) {
-        setUnreadAtom({ type: 'PUT', unreadInfo });
-      } else {
-        setUnreadAtom({ type: 'DELETE', roomId: room.roomId });
-      }
+      setUnreadAtom(
+        unreadAfterOwnReceipt(
+          getUnreadInfo(room),
+          getNotificationType(mx, room.roomId) === NotificationType.Mute,
+          roomHaveUnread(mx, room)
+        )
+      );
     };
     mx.on(RoomEvent.Receipt, handleReceipt);
     return () => {

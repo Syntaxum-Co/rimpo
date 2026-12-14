@@ -27,6 +27,8 @@ import {
 } from '../../../../utils/room';
 import { nameInitials } from '../../../../utils/common';
 import { timeDayMonthYear } from '../../../../utils/time';
+import { RoomAvatar } from '../../../../components/room-avatar';
+import { UserAvatar } from '../../../../components/user-avatar';
 import { haptic } from '../../../../plugins/android/ui';
 import { getHomePath } from '../../../pathUtils';
 import { afterLayersClose, BottomSheet, ListRow, TopAppBar } from '../chrome';
@@ -43,7 +45,6 @@ import { roomSettingsPath } from '../data/roomInfo';
 import { InviteSheet } from './InviteSheet';
 import { PinnedSheet } from './PinnedSheet';
 import * as css from './room.css';
-import { PhoneRoomAvatar, PhoneUserAvatar } from '../chrome/MediaAvatar';
 
 const MEMBERS_SHOWN = 8;
 const FILES_SHOWN = 5;
@@ -157,7 +158,7 @@ export function RoomInfo() {
       <div className={css.info}>
         <div className={css.infoHeader}>
           <PhoneAvatar size={48} shape={direct ? 'circle' : 'square'}>
-            <PhoneRoomAvatar
+            <RoomAvatar
               roomId={room.roomId}
               src={avatarSrc}
               renderFallback={() => <TintedInitials id={room.roomId} name={name} />}
@@ -205,7 +206,7 @@ export function RoomInfo() {
                 height={56}
                 leading={
                   <PhoneAvatar size={32} shape="circle">
-                    <PhoneUserAvatar
+                    <UserAvatar
                       userId={member.userId}
                       src={
                         mxc

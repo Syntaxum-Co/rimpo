@@ -14,6 +14,7 @@ import {
 import classNames from 'classnames';
 import { Icons } from '../../../icons';
 import * as css from './styles.css';
+import { MediaImg } from '../../media/MediaImg';
 
 export function Sidebar({ children }: { children: ReactNode }) {
   return (
@@ -121,7 +122,7 @@ export function ImageGroupIcon<T extends string>({
   return (
     <SidebarBtn active={active} id={id} label={label} onClick={onClick}>
       {url ? (
-        <img className={css.SidebarBtnImg} src={url} alt={label} />
+        <MediaImg className={css.SidebarBtnImg} src={url} alt={label} />
       ) : (
         <Icon src={Icons.Photo} filled={active} />
       )}

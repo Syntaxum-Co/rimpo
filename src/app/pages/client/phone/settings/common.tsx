@@ -10,11 +10,11 @@ import {
 } from '../../../../hooks/useSecretStorage';
 import { getMxIdLocalPart, mxcUrlToHttp } from '../../../../utils/matrix';
 import { nameInitials } from '../../../../utils/common';
+import { UserAvatar } from '../../../../components/user-avatar';
 import { ListRow } from '../chrome';
 import { ownProfileName } from '../data/settings';
 import { PhoneAvatar } from '../chrome/PhoneAvatar';
 import * as css from './settings.css';
-import { PhoneUserAvatar } from '../chrome/MediaAvatar';
 
 export type OwnProfile = {
   userId: string;
@@ -46,7 +46,7 @@ export const useOwnProfile = (): OwnProfile => {
 export function ProfilePicture({ profile, size }: { profile: OwnProfile; size: 64 | 96 }) {
   return (
     <PhoneAvatar size={size} shape="circle">
-      <PhoneUserAvatar
+      <UserAvatar
         userId={profile.userId}
         src={profile.avatarSrc}
         renderFallback={() => nameInitials(profile.displayName)}

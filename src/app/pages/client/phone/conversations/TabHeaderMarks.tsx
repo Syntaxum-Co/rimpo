@@ -7,18 +7,18 @@ import { Icons } from '../../../../icons';
 import { workspaceNavTheme } from '../../../../../colors.css';
 import { useMatrixClient } from '../../../../hooks/useMatrixClient';
 import { useMediaAuthentication } from '../../../../hooks/useMediaAuthentication';
+import { useAuthenticatedMediaUrl } from '../../../../hooks/useAuthenticatedMediaUrl';
 import { useUserProfile } from '../../../../hooks/useUserProfile';
 import { mxcUrlToHttp } from '../../../../utils/matrix';
 import { getRoomAvatarUrl } from '../../../../utils/room';
 import { nameInitials } from '../../../../utils/common';
+import { UserAvatar } from '../../../../components/user-avatar';
 import { getSettingsPath } from '../../../pathUtils';
 import { useRipple } from '../chrome';
 import { SpaceEntry } from '../data/spaces';
 import { useEntryName } from './SpaceSwitcherSheet';
 import { PhoneAvatar } from '../chrome/PhoneAvatar';
-import { useMediaSrc } from '../hooks/useMediaSrc';
 import * as css from './conversations.css';
-import { PhoneUserAvatar } from '../chrome/MediaAvatar';
 
 /** The tab-root header's own avatar (right): opens profile and settings. */
 export function OwnAvatar() {
@@ -42,7 +42,7 @@ export function OwnAvatar() {
       onClick={() => navigate(getSettingsPath())}
     >
       <PhoneAvatar size={32} shape="circle">
-        <PhoneUserAvatar
+        <UserAvatar
           userId={userId}
           src={src}
           renderFallback={() => nameInitials(profile.displayName ?? userId.slice(1))}
@@ -61,7 +61,9 @@ export function WorkspaceMark({ entry }: { entry: SpaceEntry }) {
   const authenticated = useMediaAuthentication();
   const name = useEntryName(entry);
   const room = entry.kind === 'space' ? mx.getRoom(entry.spaceId) : null;
-  const src = useMediaSrc(room ? getRoomAvatarUrl(mx, room, 96, authenticated) : undefined);
+  const src = useAuthenticatedMediaUrl(
+    room ? getRoomAvatarUrl(mx, room, 96, authenticated) : undefined
+  );
   const [failed, setFailed] = useState<string>();
   let mark: React.ReactNode = nameInitials(name).slice(0, 1);
   if (src && failed !== src) {

@@ -28,7 +28,7 @@ import { AskAgentSheet } from './AskAgentSheet';
 import { PinnedSheet } from './PinnedSheet';
 import { useConnectionLabel } from '../hooks/useConnectionStatus';
 import * as css from './room.css';
-import { PhoneRoomAvatar } from '../chrome/MediaAvatar';
+import { RoomAvatar } from '../../../../components/room-avatar';
 
 type Sheet = 'menu' | 'pinned' | 'notifications' | 'agents';
 
@@ -130,7 +130,7 @@ export function PhoneRoomHeader({
         onBack={onBack}
         leading={
           <PhoneAvatar size={36} shape={direct ? 'circle' : 'square'}>
-            <PhoneRoomAvatar
+            <RoomAvatar
               roomId={room.roomId}
               src={avatarSrc}
               renderFallback={() => <TintedInitials id={room.roomId} name={name} />}

@@ -10,6 +10,7 @@ import { SettingTile } from '../setting-tile';
 import { useObjectURL } from '../../hooks/useObjectURL';
 import { createUploadAtom, TUploadAtom } from '../../state/upload';
 import { replaceSpaceWithDash } from '../../utils/common';
+import { MediaImg } from '../media/MediaImg';
 
 type ImageTileProps = {
   defaultShortcode: string;
@@ -37,7 +38,7 @@ export function ImageTile({
   return (
     <SettingTile
       before={
-        <img
+        <MediaImg
           className={css.ImagePackImage}
           src={mxcUrlToHttp(mx, image.url, useAuthentication) ?? ''}
           alt={image.shortcode}
@@ -161,7 +162,7 @@ export function ImageTileEdit({
   return (
     <SettingTile
       before={
-        <img
+        <MediaImg
           className={css.ImagePackImage}
           src={mxcUrlToHttp(mx, image.url, useAuthentication) ?? ''}
           alt={image.shortcode}
