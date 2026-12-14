@@ -33,29 +33,25 @@ describe('roomsInSpace', () => {
 describe('listEntries', () => {
   const g = makeGraph(['!A', '!B'], { '!A': ['!r1'], '!B': ['!r2'] }, ['!A', '!B']);
 
-  it('lists spaces, direct, then other when orphans exist', () => {
+  it('lists spaces, then other when orphans exist; direct messages have their own tab', () => {
     const entries = listEntries(g, ['!r1', '!r2', '!dm', '!orphan'], new Set(['!dm']));
     expect(entries).toEqual([
       { kind: 'space', spaceId: '!A' },
       { kind: 'space', spaceId: '!B' },
-      { kind: 'direct' },
       { kind: 'other' },
     ]);
   });
 
-  it('with no spaces gives direct and other', () => {
+  it('with no spaces always gives other, even with nothing in it', () => {
     const none = makeGraph([], {}, []);
-    expect(listEntries(none, ['!x', '!dm'], new Set(['!dm']))).toEqual([
-      { kind: 'direct' },
-      { kind: 'other' },
-    ]);
+    expect(listEntries(none, ['!x', '!dm'], new Set(['!dm']))).toEqual([{ kind: 'other' }]);
+    expect(listEntries(none, ['!dm'], new Set(['!dm']))).toEqual([{ kind: 'other' }]);
   });
 
   it('omits other when every non-direct room is in a space', () => {
     expect(listEntries(g, ['!r1', '!dm'], new Set(['!dm']))).toEqual([
       { kind: 'space', spaceId: '!A' },
       { kind: 'space', spaceId: '!B' },
-      { kind: 'direct' },
     ]);
   });
 });
@@ -65,9 +61,8 @@ describe('roomsForEntry', () => {
   const rooms = ['!r1', '!dm', '!orphan'];
   const directs = new Set(['!dm']);
 
-  it('returns the rooms for each kind', () => {
+  it('returns the rooms for each kind, never direct messages', () => {
     expect(roomsForEntry({ kind: 'space', spaceId: '!A' }, g, rooms, directs)).toEqual(['!r1']);
-    expect(roomsForEntry({ kind: 'direct' }, g, rooms, directs)).toEqual(['!dm']);
     expect(roomsForEntry({ kind: 'other' }, g, rooms, directs)).toEqual(['!orphan']);
   });
 });
@@ -78,30 +73,22 @@ describe('resolveEntry', () => {
   const activity = (id: string) => (id === '!B' ? 10 : 1);
 
   it('keeps a saved space that still exists', () => {
-    expect(resolveEntry(a, [a, b, { kind: 'direct' }], activity)).toEqual(a);
+    expect(resolveEntry(a, [a, b], activity)).toEqual(a);
   });
 
   it('falls back to the most active space when saved is gone', () => {
-    expect(
-      resolveEntry({ kind: 'space', spaceId: '!gone' }, [a, b, { kind: 'direct' }], activity)
-    ).toEqual(b);
+    expect(resolveEntry({ kind: 'space', spaceId: '!gone' }, [a, b], activity)).toEqual(b);
   });
 
-  it('falls back to other rooms when there are no spaces, as direct messages have a tab', () => {
-    expect(resolveEntry(undefined, [{ kind: 'direct' }, { kind: 'other' }], activity)).toEqual({
-      kind: 'other',
-    });
-  });
-
-  it('falls back to direct when there are neither spaces nor other rooms', () => {
-    expect(resolveEntry(undefined, [{ kind: 'direct' }], activity)).toEqual({ kind: 'direct' });
+  it('falls back to other rooms when there are no spaces', () => {
+    expect(resolveEntry(undefined, [{ kind: 'other' }], activity)).toEqual({ kind: 'other' });
+    expect(resolveEntry(undefined, [], activity)).toEqual({ kind: 'other' });
   });
 });
 
 describe('entryKey', () => {
   it('serialises entries', () => {
     expect(entryKey({ kind: 'space', spaceId: '!A' })).toBe('space:!A');
-    expect(entryKey({ kind: 'direct' })).toBe('direct');
     expect(entryKey({ kind: 'other' })).toBe('other');
   });
 });
@@ -111,24 +98,21 @@ describe('edge cases', () => {
   const b = { kind: 'space', spaceId: '!B' } as const;
 
   it('keeps entries order on an activity tie', () => {
-    expect(resolveEntry(undefined, [a, b, { kind: 'direct' }], () => 5)).toEqual(a);
-    expect(resolveEntry(undefined, [b, a, { kind: 'direct' }], () => 5)).toEqual(b);
+    expect(resolveEntry(undefined, [a, b], () => 5)).toEqual(a);
+    expect(resolveEntry(undefined, [b, a], () => 5)).toEqual(b);
   });
 
-  it('puts a direct room that is also in a space only under direct', () => {
+  it('leaves a direct room that is also in a space out of the space', () => {
     const g = makeGraph(['!A'], { '!A': ['!dm', '!r1'] }, ['!A']);
     const rooms = ['!dm', '!r1'];
     const directs = new Set(['!dm']);
     expect(roomsForEntry(a, g, rooms, directs)).toEqual(['!r1']);
-    expect(roomsForEntry({ kind: 'direct' }, g, rooms, directs)).toEqual(['!dm']);
     expect(roomsForEntry({ kind: 'other' }, g, rooms, directs)).toEqual([]);
-    expect(listEntries(g, rooms, directs)).toEqual([a, { kind: 'direct' }]);
+    expect(listEntries(g, rooms, directs)).toEqual([a]);
   });
 
-  it('keeps a saved direct entry and falls back from a missing other', () => {
-    const entries = [a, b, { kind: 'direct' } as const];
+  it('falls back from a missing other to the most active space', () => {
     const act = (id: string) => (id === '!B' ? 9 : 1);
-    expect(resolveEntry({ kind: 'direct' }, entries, act)).toEqual({ kind: 'direct' });
-    expect(resolveEntry({ kind: 'other' }, entries, act)).toEqual(b);
+    expect(resolveEntry({ kind: 'other' }, [a, b], act)).toEqual(b);
   });
 });

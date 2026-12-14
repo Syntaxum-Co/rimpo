@@ -12,7 +12,7 @@ import { pendingAskAtom } from '../state';
 import { PhoneAgent } from '../data/agents';
 import { usePhoneBack } from '../hooks/usePhoneBack';
 import { useAgentDirectory } from './useAgentDirectory';
-import { AgentAvatar, AiTag } from './AgentsTab';
+import { AgentAvatar, AiTag } from './AgentsScreen';
 import { RoomRowAvatar } from '../chrome/RoomRowAvatar';
 import { useRoomLabel } from '../hooks/useRoomLabel';
 import * as css from './agents.css';

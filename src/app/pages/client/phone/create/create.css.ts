@@ -1,6 +1,7 @@
-import { style } from '@vanilla-extract/css';
+import { globalStyle, style } from '@vanilla-extract/css';
 import { color, toRem } from 'folds';
 import { phoneMuted, phoneRaised } from '../chrome/chrome.css';
+import { switchRow } from '../chrome/forms.css';
 
 /*
  * Native create and join screens: a form, then one full-width primary action under it.
@@ -129,13 +130,13 @@ export const searchInput = style({
   },
 });
 
-/** The directory search in progress, where the clear button sits otherwise. */
+/** The directory search in progress, a small spinner just before the clear button. */
 export const searchSpinner = style({
   flexShrink: 0,
   display: 'flex',
   alignItems: 'center',
   justifyContent: 'center',
-  width: toRem(40),
+  width: toRem(24),
   height: toRem(40),
 });
 
@@ -189,3 +190,17 @@ export const addressIcon = style({
   backgroundColor: `color-mix(in srgb, ${color.Primary.Main} 15%, transparent)`,
   color: color.Primary.Main,
 });
+
+/** The options under the field (encryption): one quiet row, then the people. */
+export const peopleOptions = style({
+  flexShrink: 0,
+  borderBottom: `${toRem(1)} solid color-mix(in srgb, ${
+    color.Background.OnContainer
+  } 10%, transparent)`,
+  color: phoneMuted,
+  fontSize: toRem(14),
+});
+globalStyle(`${peopleOptions} ${switchRow}`, { minHeight: toRem(52), gap: toRem(12) });
+
+/** "Agent · not encrypted" before an agent's Matrix ID. */
+export const agentNote = style({ fontWeight: 600 });

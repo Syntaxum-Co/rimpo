@@ -131,11 +131,9 @@
       "filters": "Filtrar conversas",
       "filter_all": "Todas",
       "filter_unread": "Não lidas",
-      "filter_people": "Pessoas",
       "filter_rooms": "Salas",
       "empty_all": "Ainda não há conversas",
       "empty_unread": "Você está em dia",
-      "empty_people": "Nenhuma mensagem direta aqui",
       "empty_rooms": "Nenhuma sala aqui",
       "section_pinned": "Fixadas",
       "section_recent": "Recentes",
@@ -149,7 +147,6 @@
       "unread_dot": "Não lida",
       "empty_all_text": "Comece uma conversa ou entre em uma sala, e ela aparece aqui.",
       "empty_unread_text": "As mensagens novas aparecem aqui assim que chegam.",
-      "empty_people_text": "Envie uma mensagem para alguém pelo nome ou ID Matrix.",
       "empty_rooms_text": "Crie uma sala ou entre em uma pelo endereço.",
       "start_chat": "Começar uma conversa",
       "show_all": "Mostrar todas as conversas"
@@ -164,7 +161,6 @@
     },
     "spaces": {
       "title": "Seus espaços",
-      "direct": "Mensagens diretas",
       "other": "Outras salas",
       "space": "Espaço",
       "join_or_create": "Entrar ou criar um espaço",
@@ -845,7 +841,8 @@
       "start_title": "Encontre alguém para conversar",
       "start_text": "Digite um nome ou um ID Matrix completo, como @nome:servidor.",
       "none_title": "Ninguém encontrado",
-      "none_text": "Confira a grafia ou digite o ID Matrix completo, como @nome:servidor."
+      "none_text": "Confira a grafia ou digite o ID Matrix completo, como @nome:servidor.",
+      "agent_note": "Agente · sem criptografia"
     }
   }
 }

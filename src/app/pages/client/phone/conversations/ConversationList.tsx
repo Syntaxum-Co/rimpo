@@ -1,10 +1,9 @@
-import React, { ReactNode, useMemo, useRef } from 'react';
+import React, { ReactNode, useRef } from 'react';
 import { useAtomValue } from 'jotai';
 import { useTranslation } from 'react-i18next';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { useMatrixClient } from '../../../../hooks/useMatrixClient';
 import { useMediaAuthentication } from '../../../../hooks/useMediaAuthentication';
-import { useClientConfig } from '../../../../hooks/useClientConfig';
 import {
   getRoomNotificationMode,
   RoomNotificationMode,
@@ -24,6 +23,7 @@ import {
 } from '../data/conversations';
 import { roomPreview } from '../hooks/usePreview';
 import { usePreviewLabels } from '../hooks/usePreviewLabels';
+import { useAgentIds } from '../hooks/useAgentIds';
 import { ConversationRow } from './ConversationRow';
 import * as css from './conversations.css';
 
@@ -33,18 +33,6 @@ const SECTION_HEIGHT = 34;
 const SECTION_LABEL = {
   pinned: 'Phone.conversations.section_pinned',
   recent: 'Phone.conversations.section_recent',
-};
-
-/** The Matrix IDs of the configured agents, to tag the rooms they are in. */
-const useAgentIds = (): string[] => {
-  const { agents } = useClientConfig();
-  return useMemo(
-    () =>
-      (Array.isArray(agents) ? agents : [])
-        .map((agent) => agent?.matrixUserId)
-        .filter((id): id is string => typeof id === 'string'),
-    [agents]
-  );
 };
 
 type ConversationListProps = {

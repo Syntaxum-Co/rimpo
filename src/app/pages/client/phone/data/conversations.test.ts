@@ -25,7 +25,6 @@ describe('filterConversations', () => {
   it.each<[ConversationFilter, string[]]>([
     ['all', ['!room1', '!dm1', '!room2', '!dm2']],
     ['unread', ['!room1', '!dm2']],
-    ['people', ['!dm1', '!dm2']],
     ['rooms', ['!room1', '!room2']],
   ])('%s keeps %o in order', (filter, expected) => {
     expect(filterConversations(rooms, filter, facts)).toEqual(expected);

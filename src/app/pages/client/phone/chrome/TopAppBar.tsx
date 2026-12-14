@@ -43,6 +43,10 @@ type TopAppBarProps = {
   onBack?: () => void;
   /** Set while content is scrolled under the bar. */
   elevated?: boolean;
+  /** Tapping the title or subtitle calls it; the subtitle gets a chevron. */
+  onHeading?: () => void;
+  /** Accessible name of that tap target. */
+  headingLabel?: string;
   /**
    * Takes the title's place (Search's field). The title stays as the screen's heading for
    * assistive technology only.
@@ -63,6 +67,8 @@ export function TopAppBar({
   onBack,
   elevated,
   field,
+  onHeading,
+  headingLabel,
 }: TopAppBarProps) {
   const { t } = useTranslation();
   return (
@@ -78,11 +84,30 @@ export function TopAppBar({
             {field}
           </div>
         ) : (
-          <div className={css.topAppBarHeading}>
+          <div
+            className={classNames(css.topAppBarHeading, onHeading && css.topAppBarHeadingTappable)}
+          >
+            {onHeading && (
+              // Spans the title and subtitle; the heading stays outside it for screen readers.
+              <button
+                type="button"
+                className={css.topAppBarHeadingHit}
+                aria-haspopup="dialog"
+                aria-label={headingLabel}
+                onClick={onHeading}
+              />
+            )}
             <h1 className={css.topAppBarTitle}>{title}</h1>
             {(status || subtitle) && (
               <div className={css.topAppBarSubtitle}>
-                {status ? <HeaderStatus text={status} /> : subtitle}
+                {status ? (
+                  <HeaderStatus text={status} />
+                ) : (
+                  <span className={css.topAppBarSubtitleChevron}>
+                    {subtitle}
+                    {onHeading && <Icon src={Icons.ChevronDown} size="50" />}
+                  </span>
+                )}
               </div>
             )}
           </div>

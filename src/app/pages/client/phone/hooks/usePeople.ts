@@ -6,11 +6,16 @@ import { mDirectAtom } from '../../../../state/mDirectList';
 import { allRoomsAtom } from '../../../../state/room-list/roomList';
 import { getMxIdLocalPart } from '../../../../utils/matrix';
 import { isSpace } from '../../../../utils/room';
+import { factoryRoomIdByActivity } from '../../../../utils/sort';
 import { directRoomIds } from '../data/direct';
 import { Person, recentPartners, sharedRoomPeople } from '../data/people';
 
 const DIRECTORY_DELAY_MS = 300;
 const DIRECTORY_LIMIT = 20;
+const SHARED_ROOMS = 50;
+const MEMBERS_PER_ROOM = 100;
+// Names are resolved for this many; typing searches the directory for the rest.
+const SHARED_PEOPLE = 200;
 
 /** A person as the client knows them: their name and picture in a room you share. */
 const knownPerson = (mx: MatrixClient, userId: string, roomIds: readonly string[]): Person => {
@@ -30,8 +35,9 @@ const knownPerson = (mx: MatrixClient, userId: string, roomIds: readonly string[
 
 /**
  * The people the new-message screen offers before the directory answers: recent
- * direct-message partners (newest first) and people from rooms you share (most shared first).
- * Read once per room list change.
+ * direct-message partners (newest first) and people from rooms you share (most shared first),
+ * from the 50 most recently active rooms and up to 100 members each. Read once per room list
+ * change.
  */
 export const useKnownPeople = (): { recent: Person[]; shared: Person[] } => {
   const mx = useMatrixClient();
@@ -45,20 +51,26 @@ export const useKnownPeople = (): { recent: Person[]; shared: Person[] } => {
       (id) => mx.getRoom(id)?.getLastActiveTimestamp() ?? 0
     );
     const recentIds = recentPartners(directIds, (id) => mx.getRoom(id)?.guessDMUserId(), ownUserId);
-    const groupIds = rooms.filter((id) => !directs.has(id) && !isSpace(mx.getRoom(id)));
+    // The most recently active shared rooms, and the first members of each, bound the work on
+    // large accounts; the directory finds everyone else.
+    const groupIds = rooms
+      .filter((id) => !directs.has(id) && !isSpace(mx.getRoom(id)))
+      .sort(factoryRoomIdByActivity(mx))
+      .slice(0, SHARED_ROOMS);
     const sharedIds = sharedRoomPeople(
       groupIds.map(
         (id) =>
           mx
             .getRoom(id)
             ?.getJoinedMembers()
+            .slice(0, MEMBERS_PER_ROOM)
             .map((m) => m.userId) ?? []
       ),
       ownUserId
     );
     return {
       recent: recentIds.map((userId) => knownPerson(mx, userId, directIds)),
-      shared: sharedIds.map((userId) => knownPerson(mx, userId, groupIds)),
+      shared: sharedIds.slice(0, SHARED_PEOPLE).map((userId) => knownPerson(mx, userId, groupIds)),
     };
   }, [mx, rooms, directs]);
 };

@@ -1,7 +1,8 @@
-export type SpaceEntry =
-  | { kind: 'space'; spaceId: string }
-  | { kind: 'direct' }
-  | { kind: 'other' };
+/**
+ * A Chats switcher entry: a top-level space, or the rooms in no space. Direct messages are not
+ * an entry: they have the Direct tab.
+ */
+export type SpaceEntry = { kind: 'space'; spaceId: string } | { kind: 'other' };
 
 export type SpaceGraph = {
   topLevelSpaces: string[];
@@ -49,8 +50,10 @@ export const listEntries = (
     kind: 'space',
     spaceId,
   }));
-  entries.push({ kind: 'direct' });
-  if (orphanRooms(graph, rooms, directs).length > 0) entries.push({ kind: 'other' });
+  // Without spaces, "Other rooms" is the only entry, even with nothing in it yet.
+  if (entries.length === 0 || orphanRooms(graph, rooms, directs).length > 0) {
+    entries.push({ kind: 'other' });
+  }
   return entries;
 };
 
@@ -60,7 +63,6 @@ export const roomsForEntry = (
   rooms: readonly string[],
   directs: ReadonlySet<string>
 ): string[] => {
-  if (entry.kind === 'direct') return rooms.filter((r) => directs.has(r));
   if (entry.kind === 'other') return orphanRooms(graph, rooms, directs);
   const inSpace = roomsInSpace(entry.spaceId, graph);
   return rooms.filter((r) => inSpace.has(r) && !directs.has(r));
@@ -89,7 +91,5 @@ export const resolveEntry = (
       bestScore = score;
     }
   });
-  if (best) return best;
-  // Without spaces, Chats shows the other rooms: direct messages have a tab of their own.
-  return entries.find((e) => e.kind === 'other') ?? { kind: 'direct' };
+  return best ?? { kind: 'other' };
 };

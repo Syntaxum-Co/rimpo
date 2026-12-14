@@ -75,7 +75,6 @@ const useRouteEntry = (setEntry: (entry: SpaceEntry) => void) => {
 
 type EmptyActions = {
   startChat: EmptyAction;
-  newMessage: EmptyAction;
   createRoom: EmptyAction;
   joinRoom: EmptyAction;
   showAll: EmptyAction;
@@ -97,16 +96,6 @@ function ConversationsEmpty({
         title={t('Phone.conversations.empty_unread')}
         text={t('Phone.conversations.empty_unread_text')}
         secondary={actions.showAll}
-      />
-    );
-  }
-  if (filter === 'people') {
-    return (
-      <EmptyState
-        icon={Icons.User}
-        title={t('Phone.conversations.empty_people')}
-        text={t('Phone.conversations.empty_people_text')}
-        action={actions.newMessage}
       />
     );
   }
@@ -199,10 +188,6 @@ export function Conversations() {
 
   const emptyActions: EmptyActions = {
     startChat: { label: t('Phone.conversations.start_chat'), onClick: () => setSheet('new') },
-    newMessage: {
-      label: t('Phone.new.message'),
-      onClick: () => navigate(getDirectCreatePath()),
-    },
     createRoom: { label: t('Phone.new.room'), onClick: () => navigate(getHomeCreatePath()) },
     joinRoom: { label: t('Phone.new.join'), onClick: () => setSheet('join') },
     showAll: { label: t('Phone.conversations.show_all'), onClick: () => setFilter('all') },

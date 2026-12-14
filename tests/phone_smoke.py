@@ -279,8 +279,10 @@ def conversations_and_switcher(browser):
 
     switcher.click()
     sheet = page.get_by_role("dialog", name="Your spaces")
-    for entry in (space_name, "Direct messages", "Other rooms", "Join or create a space"):
+    for entry in (space_name, "Other rooms", "Join or create a space"):
         expect(sheet.get_by_role("button", name=re.compile("^" + re.escape(entry)))).to_be_visible()
+    # Direct messages live in the Direct tab, never in the Chats switcher.
+    expect(sheet.get_by_role("button", name=re.compile("^Direct messages"))).to_have_count(0)
     page.keyboard.press("Escape")
     expect(sheet).to_have_count(0)
 
@@ -3500,16 +3502,18 @@ def direct_and_people(browser):
     expect(nav.get_by_role("link", name="Chats", exact=True)).to_be_visible()
 
     # An empty filter: a designed empty state (icon tile, title, action), not bare text.
-    page.get_by_role("group", name="Filter conversations").get_by_role(
-        "button", name="People", exact=True).click()
-    empty = page.locator("[data-empty-state]")
+    filters = page.get_by_role("group", name="Filter conversations")
+    expect(filters.get_by_role("button", name="People", exact=True)).to_have_count(0)
+    filters.get_by_role("button", name="Unread", exact=True).click()
+    empty = page.locator("[data-empty-state]:not([data-phone-screen-ghost] *)")
     expect(empty).to_be_visible()
     expect(empty.locator("[data-empty-icon]")).to_be_visible()
-    expect(empty.get_by_role("heading", name="No direct messages here", exact=True)).to_be_visible()
-    expect(empty.get_by_role("button", name="New message", exact=True)).to_be_visible()
+    expect(empty.get_by_role("heading", name="You’re all caught up", exact=True)).to_be_visible()
+    expect(empty.get_by_role("button", name="Show all chats", exact=True)).to_be_visible()
     tile = empty.locator("[data-empty-icon]").bounding_box()
     assert tile["width"] >= 56 and tile["height"] >= 56, tile
-    shots_light_and_dark(page, "task-23-empty-people")
+    shots_light_and_dark(page, "task-23-empty-unread")
+    empty.get_by_role("button", name="Show all chats", exact=True).click()
     page.get_by_role("group", name="Filter conversations").get_by_role(
         "button", name="All", exact=True).click()
 
@@ -3534,6 +3538,13 @@ def direct_and_people(browser):
     expect(bar.get_by_role("heading", name="Agents", exact=True)).to_be_visible()
     expect(nav).to_have_count(0)
     assert history_index(page) == direct_index + 1, "Agents pushes"
+    # Its subtitle opens the same space switcher as Chats.
+    bar.get_by_role("button", name=re.compile(r"switch space", re.I)).click()
+    agent_spaces = page.get_by_role("dialog", name="Your spaces")
+    expect(agent_spaces.get_by_role("button", name=re.compile("^" + re.escape(space_name)))
+           ).to_be_visible()
+    page.keyboard.press("Escape")
+    expect(agent_spaces).to_have_count(0)
     page.go_back()
     page.wait_for_url("**/direct/")
     expect(nav).to_be_visible()
@@ -3551,6 +3562,8 @@ def direct_and_people(browser):
     page.wait_for_url("**/direct/create/")
     field = page.get_by_role("searchbox", name="Name or Matrix ID")
     expect(field).to_be_focused(timeout=30000)
+    encryption = page.get_by_role("switch", name="End-to-end encryption")
+    expect(encryption).to_have_attribute("aria-checked", "true")
     suggested = page.get_by_role("region", name="Suggested")
     expect(suggested.get_by_role("button", name=re.compile("^" + re.escape(bob_name)))
            ).to_have_count(1, timeout=30000)
@@ -3577,10 +3590,41 @@ def direct_and_people(browser):
     # The chat replaced New message: back returns to Direct.
     page.go_back()
     page.wait_for_url("**/direct/")
+
+    # A cold link to a direct chat falls back to the Direct root, not to Chats.
+    page.goto(web + "/direct/" + quote(dm_id, safe="") + "/")
+    expect(page.locator("[contenteditable=true]")).to_be_visible(timeout=60000)
+    bar.get_by_role("button", name="Back", exact=True).click()
+    page.wait_for_url("**/direct/")
+    expect(bar.get_by_role("heading", name="Direct", exact=True)).to_be_visible()
+
+    # A new person gets a new, encrypted chat. CI registers two users, so this needs a third.
+    third = (os.environ.get("MATRIX_TEST_USER_3"), os.environ.get("MATRIX_TEST_PASSWORD_3"))
+    if all(third):
+        carol = api_login(*third)
+        page.get_by_role("button", name="New message", exact=True).click()
+        page.wait_for_url("**/direct/create/")
+        field = page.get_by_role("searchbox", name="Name or Matrix ID")
+        field.fill(carol["user_id"])
+        page.get_by_role("region", name="People").get_by_role("button", name=re.compile(
+            "^" + re.escape(f"Message {carol['user_id']}"))).first.click()
+        page.wait_for_url(re.compile(r"/direct/(!|%21)"), timeout=60000)
+        new_id = unquote(page.url).split("/direct/", 1)[1].strip("/").split("/")[0]
+        assert new_id != dm_id, "a new chat, not Bob's"
+        expect(page.locator("[contenteditable=true]")).to_be_visible(timeout=30000)
+        state = api(f"/rooms/{quote(new_id, safe='')}/state/m.room.encryption", token)
+        assert state.get("algorithm"), state
+        members = api(f"/rooms/{quote(new_id, safe='')}/members", token)["chunk"]
+        assert any(m["state_key"] == carol["user_id"]
+                   and m["content"].get("membership") == "invite" for m in members), members
+        print("New message created an encrypted DM with a third user.", flush=True)
+    else:
+        print("MATRIX_TEST_USER_3 not set: new DM with a third user skipped.", flush=True)
     page.context.close()
     print("Direct tab (DM outside the space, unread count), Agents from the header with back "
-          "to the opening tab, New message (focus, suggestion, name, no results, Matrix ID) and "
-          "the designed empty state verified.", flush=True)
+          "to the opening tab and its space switcher, New message (focus, encryption on, "
+          "suggestion, name, no results, Matrix ID), the cold-link back to Direct and the "
+          "designed empty state verified.", flush=True)
 
 
 SCENARIOS = [

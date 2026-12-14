@@ -40,6 +40,14 @@ export const openedFrom = (state: unknown): PhoneTab | undefined => {
   return TABS.find((known) => known === tab);
 };
 
+/**
+ * State for a screen pushed from an Agents screen, so it keeps the tab that opened Agents.
+ */
+export const keepOpener = (state: unknown): PhoneTabState | undefined => {
+  const tab = openedFrom(state);
+  return tab && { phoneOpenedFrom: tab };
+};
+
 export const phoneLocation = (pathname: string, state?: unknown): PhoneLocation => {
   // Agents and the Agent Manager are pushed from a tab root's header; a cold link sits under
   // Chats. (The manager's paths are not a space either.)
@@ -54,6 +62,19 @@ export const phoneLocation = (pathname: string, state?: unknown): PhoneLocation 
     (is(SPACE_PATH, pathname) && !NOT_A_SPACE.some((path) => is(path, pathname)));
   return { tab: 'conversations', root };
 };
+
+const TAB_ROOTS: Record<PhoneTab, string> = {
+  conversations: HOME_PATH,
+  direct: DIRECT_PATH,
+  activity: INBOX_PATH,
+};
+
+/**
+ * The root of the tab a screen belongs to: where back goes from a cold link with nothing of
+ * the app below it.
+ */
+export const tabRootPath = (pathname: string, state?: unknown): string =>
+  TAB_ROOTS[phoneLocation(pathname, state).tab];
 
 export const cameFromConversations = (state: unknown): boolean =>
   typeof state === 'object' &&

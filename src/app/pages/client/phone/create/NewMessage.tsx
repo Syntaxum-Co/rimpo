@@ -15,21 +15,29 @@ import { UserAvatar } from '../../../../components/user-avatar';
 import { createDirectChat } from '../../../../features/create-chat';
 import { getDirectCreateSearchParams } from '../../../pathSearchParam';
 import { getDirectRoomPath } from '../../../pathUtils';
-import { EmptyState, ListRow, Notice, TopAppBar } from '../chrome';
+import { EmptyState, ListRow, Notice, SwitchRow, TopAppBar } from '../chrome';
 import { PhoneAvatar } from '../chrome/PhoneAvatar';
 import { usePhoneBack } from '../hooks/usePhoneBack';
 import { useKnownPeople, useUserDirectory } from '../hooks/usePeople';
+import { useAgentIds } from '../hooks/useAgentIds';
 import { failureKey } from '../data/native';
-import { findDirectRoom, PersonSuggestion, peopleSuggestions } from '../data/people';
+import {
+  directChatEncrypted,
+  findDirectRoom,
+  PersonSuggestion,
+  peopleSuggestions,
+} from '../data/people';
 import * as css from './create.css';
 
 type PersonRowProps = {
   person: PersonSuggestion;
+  /** An agent account: its chat is never encrypted, which the row says. */
+  agent: boolean;
   creating: boolean;
   onOpen: (person: PersonSuggestion) => void;
 };
 
-function PersonRow({ person, creating, onOpen }: PersonRowProps) {
+function PersonRow({ person, agent, creating, onOpen }: PersonRowProps) {
   const { t } = useTranslation();
   const mx = useMatrixClient();
   const authenticated = useMediaAuthentication();
@@ -57,7 +65,12 @@ function PersonRow({ person, creating, onOpen }: PersonRowProps) {
         )
       }
       title={address ? t('Phone.people.message_to', { user: person.userId }) : person.name}
-      subtitle={address && unknown ? t('Phone.people.address_hint') : person.userId}
+      subtitle={
+        <>
+          {agent && <span className={css.agentNote}>{t('Phone.people.agent_note')} · </span>}
+          {address && unknown && !agent ? t('Phone.people.address_hint') : person.userId}
+        </>
+      }
       trailing={
         creating ? (
           <Spinner variant="Secondary" size="200" aria-label={t('Phone.create.starting')} />
@@ -72,9 +85,11 @@ function PersonRow({ person, creating, onOpen }: PersonRowProps) {
  * New message: one search field, focused on arrival. Before typing it suggests recent
  * direct-message partners, then people from rooms you share; typing filters them at once and
  * asks the user directory, and a full Matrix ID or `matrix.to` link can always be messaged.
- * A tap opens the chat you already have, or starts an encrypted one, as Cinny's "Create Chat"
- * does by default. The chat replaces this screen, so back from it returns to the tab below. A
- * profile's "Message" opens it with the ID filled in, or goes straight to the existing chat.
+ * A tap opens the chat you already have, or starts one: end-to-end encrypted as the switch
+ * under the field says (on by default, as Cinny's "Create Chat"), except with an agent, whose
+ * chat is never encrypted because the Gateway does not read encrypted rooms. The chat replaces
+ * this screen, so back from it returns to the tab below. A profile's "Message" opens it with
+ * the ID filled in, or goes straight to the existing chat.
  */
 export function NewMessage() {
   const { t } = useTranslation();
@@ -86,7 +101,9 @@ export function NewMessage() {
   const { userId: givenUserId } = getDirectCreateSearchParams(searchParams);
   const directEvent = useAccountData(AccountDataEvent.Direct);
   const [query, setQuery] = useState(givenUserId ?? '');
+  const [encryption, setEncryption] = useState(true);
   const [creating, setCreating] = useState<string>();
+  const agentIds = useAgentIds();
   const [error, setError] = useState<string>();
   const inputRef = useRef<HTMLInputElement>(null);
   const known = useKnownPeople();
@@ -131,7 +148,7 @@ export function NewMessage() {
     }
     setCreating(userId);
     setError(undefined);
-    createDirectChat(mx, userId, true).then(
+    createDirectChat(mx, userId, directChatEncrypted(userId, agentIds, encryption)).then(
       (newRoomId) => {
         if (alive()) openChat(newRoomId);
       },
@@ -169,7 +186,7 @@ export function NewMessage() {
           <Spinner variant="Secondary" size="100" />
         </span>
       )}
-      {query && !searching && (
+      {query && (
         <button
           type="button"
           className={css.searchClear}
@@ -188,6 +205,15 @@ export function NewMessage() {
   return (
     <div className={css.screen}>
       <TopAppBar title={t('Phone.new.message')} onBack={back} field={field} />
+      <div className={css.peopleOptions}>
+        <SwitchRow
+          leading={<Icon src={Icons.Lock} size="200" />}
+          title={t('Phone.create.encryption')}
+          checked={encryption}
+          disabled={!!creating}
+          onChange={setEncryption}
+        />
+      </div>
       <div className={css.peopleList}>
         {error && <Notice>{error}</Notice>}
         {typed && directory.failed && (
@@ -200,6 +226,7 @@ export function NewMessage() {
               <PersonRow
                 key={person.userId}
                 person={person}
+                agent={agentIds.includes(person.userId)}
                 creating={creating === person.userId}
                 onOpen={open}
               />

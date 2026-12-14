@@ -1,5 +1,5 @@
 import React, { ReactNode } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Icons } from '../../../../../icons';
 import { useMatrixClient } from '../../../../../hooks/useMatrixClient';
@@ -18,7 +18,8 @@ import {
 import { EmptyState, FormScreen, ListRow, TopAppBarAction } from '../../chrome';
 import * as formCss from '../../chrome/forms.css';
 import { usePhoneBack } from '../../hooks/usePhoneBack';
-import { AgentAvatar, AiTag, SubtitleWithCount } from '../AgentsTab';
+import { keepOpener } from '../../tabs';
+import { AgentAvatar, AiTag, SubtitleWithCount } from '../AgentsScreen';
 import * as agentsCss from '../agents.css';
 import * as listCss from '../../conversations/conversations.css';
 import * as css from './manage.css';
@@ -56,6 +57,8 @@ function ManagedAgentRow({ agent, onOpen }: { agent: ManagedAgent; onOpen: () =>
 function AgentList({ gateway }: { gateway: AgentManagerConfig }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  // The manager's screens keep the tab that opened Agents.
+  const opener = { state: keepOpener(useLocation().state) };
   const back = usePhoneBack(getAgentsPath());
   const { agents, error, reload } = useManagedAgents(gateway);
 
@@ -84,7 +87,10 @@ function AgentList({ gateway }: { gateway: AgentManagerConfig }) {
         icon={Icons.Bot}
         title={t('Phone.manage.empty_title')}
         text={t('Phone.manage.empty_text')}
-        action={{ label: t('Phone.manage.new'), onClick: () => navigate(getAgentsManageNewPath()) }}
+        action={{
+          label: t('Phone.manage.new'),
+          onClick: () => navigate(getAgentsManageNewPath(), opener),
+        }}
       />
     );
   } else {
@@ -94,7 +100,7 @@ function AgentList({ gateway }: { gateway: AgentManagerConfig }) {
           <ManagedAgentRow
             key={agent.id}
             agent={agent}
-            onOpen={() => navigate(getAgentsManageAgentPath(agent.id))}
+            onOpen={() => navigate(getAgentsManageAgentPath(agent.id), opener)}
           />
         ))}
       </div>
@@ -110,7 +116,7 @@ function AgentList({ gateway }: { gateway: AgentManagerConfig }) {
           <TopAppBarAction
             icon={Icons.Plus}
             label={t('Phone.manage.new')}
-            onClick={() => navigate(getAgentsManageNewPath())}
+            onClick={() => navigate(getAgentsManageNewPath(), opener)}
           />
         )
       }

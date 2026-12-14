@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { cameFromConversations, openedFrom, phoneLocation, tabSwitch } from './tabs';
+import {
+  cameFromConversations,
+  keepOpener,
+  openedFrom,
+  phoneLocation,
+  tabRootPath,
+  tabSwitch,
+} from './tabs';
 
 describe('phoneLocation', () => {
   it.each([
@@ -60,6 +67,16 @@ describe('openedFrom', () => {
   });
 });
 
+describe('keepOpener', () => {
+  it('carries the opening tab to the next Agents screen, and nothing else', () => {
+    expect(keepOpener({ phoneOpenedFrom: 'activity', other: 1 })).toEqual({
+      phoneOpenedFrom: 'activity',
+    });
+    expect(keepOpener({ phoneTabFromConversations: true })).toBeUndefined();
+    expect(keepOpener(undefined)).toBeUndefined();
+  });
+});
+
 describe('tabSwitch', () => {
   it('does nothing for the current tab', () => {
     expect(tabSwitch('direct', 'direct', true)).toBe('none');
@@ -88,5 +105,23 @@ describe('cameFromConversations', () => {
     expect(cameFromConversations({ phoneTabFromConversations: 'yes' })).toBe(false);
     expect(cameFromConversations(null)).toBe(false);
     expect(cameFromConversations(undefined)).toBe(false);
+  });
+});
+
+describe('tabRootPath', () => {
+  it.each([
+    ['/direct/!room:server/', '/direct/'],
+    ['/direct/create/', '/direct/'],
+    ['/inbox/notifications/', '/inbox/'],
+    ['/home/!room:server/', '/home/'],
+    ['/!space:server/!room:server/', '/home/'],
+    ['/agents/', '/home/'],
+    ['/settings/', '/home/'],
+  ])('sends a cold link to %s back to %s', (pathname, root) => {
+    expect(tabRootPath(pathname)).toBe(root);
+  });
+
+  it('sends Agents back to the tab that opened it', () => {
+    expect(tabRootPath('/agents/', { phoneOpenedFrom: 'direct' })).toBe('/direct/');
   });
 });

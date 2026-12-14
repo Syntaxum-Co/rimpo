@@ -131,11 +131,9 @@
       "filters": "Filter conversations",
       "filter_all": "All",
       "filter_unread": "Unread",
-      "filter_people": "People",
       "filter_rooms": "Rooms",
       "empty_all": "No conversations yet",
       "empty_unread": "You’re all caught up",
-      "empty_people": "No direct messages here",
       "empty_rooms": "No rooms here",
       "section_pinned": "Pinned",
       "section_recent": "Recent",
@@ -149,7 +147,6 @@
       "unread_dot": "Unread",
       "empty_all_text": "Start a chat or join a room, and it shows up here.",
       "empty_unread_text": "New messages show up here as they arrive.",
-      "empty_people_text": "Message someone by name or Matrix ID.",
       "empty_rooms_text": "Create a room, or join one by its address.",
       "start_chat": "Start a chat",
       "show_all": "Show all chats"
@@ -164,7 +161,6 @@
     },
     "spaces": {
       "title": "Your spaces",
-      "direct": "Direct messages",
       "other": "Other rooms",
       "space": "Space",
       "join_or_create": "Join or create a space",
@@ -845,7 +841,8 @@
       "start_title": "Find someone to message",
       "start_text": "Type a name, or a full Matrix ID like @name:server.",
       "none_title": "No one found",
-      "none_text": "Check the spelling, or type their full Matrix ID, like @name:server."
+      "none_text": "Check the spelling, or type their full Matrix ID, like @name:server.",
+      "agent_note": "Agent · not encrypted"
     }
   }
 }

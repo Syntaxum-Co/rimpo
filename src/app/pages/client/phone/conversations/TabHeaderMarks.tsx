@@ -103,7 +103,7 @@ export function WorkspaceMark({ entry }: { entry: SpaceEntry }) {
       />
     );
   } else if (entry.kind !== 'space') {
-    mark = <Icon src={entry.kind === 'direct' ? Icons.User : Icons.Hash} size="200" />;
+    mark = <Icon src={Icons.Hash} size="200" />;
   }
   return (
     // The workspace navigation's theme: mint on petrol in light and dark alike.

@@ -122,6 +122,29 @@ export const topAppBarHeading = style({
   selectors: { '&:first-child': { paddingLeft: toRem(12) } },
 });
 
+/** Makes the whole title and subtitle one tap target (e.g. Agents' space switcher). */
+export const topAppBarHeadingTappable = style({ position: 'relative' });
+
+export const topAppBarHeadingHit = style({
+  position: 'absolute',
+  inset: `${toRem(4)} 0`,
+  zIndex: 1,
+  padding: 0,
+  border: 'none',
+  borderRadius: toRem(12),
+  background: 'none',
+  color: 'inherit',
+  cursor: 'default',
+  selectors: { '&:focus-visible': focusRing },
+});
+
+export const topAppBarSubtitleChevron = style({
+  display: 'inline-flex',
+  alignItems: 'center',
+  gap: toRem(2),
+  maxWidth: '100%',
+});
+
 export const topAppBarTitle = style({
   ...ellipsis,
   margin: 0,

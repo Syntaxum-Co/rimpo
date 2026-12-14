@@ -32,7 +32,7 @@ export const phoneEntryAtom = atomWithStorage<string | undefined>(
 );
 
 export const parseEntryKey = (key: string | undefined): SpaceEntry | undefined => {
-  if (key === 'direct' || key === 'other') return { kind: key };
+  if (key === 'other') return { kind: key };
   if (key?.startsWith('space:') && key.length > 'space:'.length) {
     return { kind: 'space', spaceId: key.slice('space:'.length) };
   }
@@ -41,7 +41,7 @@ export const parseEntryKey = (key: string | undefined): SpaceEntry | undefined =
 
 /**
  * The space entry Conversations shows: the saved one while it still exists, else the most
- * recently active space, else direct messages. Choosing an entry saves it.
+ * recently active space, else the rooms in no space. Choosing an entry saves it.
  */
 export const usePhoneEntry = (): [SpaceEntry, (entry: SpaceEntry) => void] => {
   const mx = useMatrixClient();

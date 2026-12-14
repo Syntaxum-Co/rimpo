@@ -16,7 +16,7 @@ export const JoinCreateSpace = lazyNamed(
   'JoinCreateSpace'
 );
 export const SpaceLobby = lazyNamed(() => import('./spaces/SpaceLobby'), 'SpaceLobby');
-export const AgentsTab = lazyNamed(() => import('./agents/AgentsTab'), 'AgentsTab');
+export const AgentsScreen = lazyNamed(() => import('./agents/AgentsScreen'), 'AgentsScreen');
 export const AgentDetail = lazyNamed(() => import('./agents/AgentDetail'), 'AgentDetail');
 export const ManageAgents = lazyNamed(() => import('./agents/manage/ManageAgents'), 'ManageAgents');
 export const AgentEditor = lazyNamed(() => import('./agents/manage/AgentEditor'), 'AgentEditor');
@@ -35,7 +35,7 @@ const screens = [
   CreateRoom,
   JoinCreateSpace,
   SpaceLobby,
-  AgentsTab,
+  AgentsScreen,
   AgentDetail,
   ManageAgents,
   AgentEditor,

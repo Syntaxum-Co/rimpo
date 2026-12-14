@@ -4,15 +4,15 @@ import { buildSpaceGraph } from './hooks/useSpaceGraph';
 import { parseEntryKey } from './state';
 
 describe('parseEntryKey', () => {
-  it.each<SpaceEntry>([
-    { kind: 'space', spaceId: '!space:server' },
-    { kind: 'direct' },
-    { kind: 'other' },
-  ])('round-trips %o through entryKey', (entry) => {
-    expect(parseEntryKey(entryKey(entry))).toEqual(entry);
-  });
+  it.each<SpaceEntry>([{ kind: 'space', spaceId: '!space:server' }, { kind: 'other' }])(
+    'round-trips %o through entryKey',
+    (entry) => {
+      expect(parseEntryKey(entryKey(entry))).toEqual(entry);
+    }
+  );
 
-  it.each([undefined, '', 'space:', 'unknown'])('ignores %o', (key) => {
+  // "direct" was an entry before direct messages got their own tab.
+  it.each([undefined, '', 'space:', 'unknown', 'direct'])('ignores %o', (key) => {
     expect(parseEntryKey(key)).toBeUndefined();
   });
 });

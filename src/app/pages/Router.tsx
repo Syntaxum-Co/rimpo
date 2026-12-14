@@ -76,7 +76,7 @@ import {
   ActivityRedirect,
   AgentDetail,
   AgentEditor,
-  AgentsTab,
+  AgentsScreen,
   CreateRoom,
   JoinCreateSpace,
   ManageAgents,
@@ -455,7 +455,7 @@ export const createRouter = (clientConfig: ClientConfig, screenSize: ScreenSize)
             <Route path={_INVITES_PATH} element={<Invites />} />
           </Route>
         )}
-        {mobile && <Route path={AGENTS_PATH} element={<AgentsTab />} />}
+        {mobile && <Route path={AGENTS_PATH} element={<AgentsScreen />} />}
         {mobile && <Route path={AGENTS_MANAGE_PATH} element={<ManageAgents />} />}
         {mobile && <Route path={AGENTS_MANAGE_NEW_PATH} element={<AgentEditor />} />}
         {mobile && <Route path={AGENTS_MANAGE_AGENT_PATH} element={<AgentEditor />} />}

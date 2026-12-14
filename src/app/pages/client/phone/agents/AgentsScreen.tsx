@@ -1,6 +1,6 @@
-import React, { useCallback } from 'react';
+import React, { useCallback, useState } from 'react';
 import { Icon } from 'folds';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Icons } from '../../../../icons';
 import { useMatrixClient } from '../../../../hooks/useMatrixClient';
@@ -11,11 +11,12 @@ import { nameInitials } from '../../../../utils/common';
 import { UserAvatar } from '../../../../components/user-avatar';
 import { PROVIDER_NAMES } from '../../../../features/agents/providers';
 import { useCanManageAgents } from '../../welcome/useCanManageAgents';
-import { getAgentPath, getAgentsManagePath } from '../../../pathUtils';
+import { getAgentPath, getAgentsManagePath, getSpacesPath } from '../../../pathUtils';
 import { EmptyState, ListRow, TopAppBar } from '../chrome';
 import { usePhoneEntry } from '../state';
 import { AgentActivity, formatAgentTime, PhoneAgent } from '../data/agents';
-import { useEntryName } from '../conversations/SpaceSwitcherSheet';
+import { SpaceSwitcherSheet, useEntryName } from '../conversations/SpaceSwitcherSheet';
+import { keepOpener } from '../tabs';
 import { PhoneAvatar } from '../chrome/PhoneAvatar';
 import { usePhoneBack } from '../hooks/usePhoneBack';
 import * as listCss from '../conversations/conversations.css';
@@ -122,16 +123,19 @@ function ActivityRow({ activity, now, roomLabel, onOpen }: ActivityRowProps) {
 
 /**
  * Agents, pushed from the Bot button of a tab root's header: the agents you can call in the
- * space Chats shows, from the Gateway's directory or the static config, then the latest agent
+ * space Chats shows (the title opens the same space switcher), from the Gateway's directory or the static config, then the latest agent
  * replies in their rooms. Workspace administrators also get "Manage agents".
  */
-export function AgentsTab() {
+export function AgentsScreen() {
   const { t } = useTranslation();
   const connection = useConnectionLabel();
   const navigate = useNavigate();
+  const { state } = useLocation();
   const back = usePhoneBack();
   const { navigateRoom } = useRoomNavigate();
-  const [entry] = usePhoneEntry();
+  const [entry, setEntry] = usePhoneEntry();
+  const [switcher, setSwitcher] = useState(false);
+  const closeSwitcher = useCallback(() => setSwitcher(false), []);
   const entryName = useEntryName(entry);
   const roomLabel = useRoomLabel();
   const { agents, source, unavailable, loading } = useAgentDirectory();
@@ -141,8 +145,8 @@ export function AgentsTab() {
   const canManage = useCanManageAgents() && source === 'gateway' && !unavailable && !loading;
 
   const openAgent = useCallback(
-    (agent: PhoneAgent) => navigate(getAgentPath(agent.id)),
-    [navigate]
+    (agent: PhoneAgent) => navigate(getAgentPath(agent.id), { state: keepOpener(state) }),
+    [navigate, state]
   );
   const openActivity = useCallback(
     (item: AgentActivity) => navigateRoom(item.roomId, item.answerId),
@@ -156,6 +160,8 @@ export function AgentsTab() {
         subtitle={entryName}
         status={connection}
         onBack={back}
+        onHeading={() => setSwitcher(true)}
+        headingLabel={t('Phone.conversations.switch_space', { name: entryName })}
       />
       <div className={css.list} aria-busy={loading}>
         {unavailable && (
@@ -189,7 +195,7 @@ export function AgentsTab() {
               }
               title={<span className={css.name}>{t('Phone.agents.manage')}</span>}
               subtitle={<span className={css.subtitle}>{t('Phone.agents.manage_hint')}</span>}
-              onClick={() => navigate(getAgentsManagePath())}
+              onClick={() => navigate(getAgentsManagePath(), { state: keepOpener(state) })}
             />
           )}
         </div>
@@ -212,6 +218,20 @@ export function AgentsTab() {
           </section>
         )}
       </div>
+      <SpaceSwitcherSheet
+        open={switcher}
+        onClose={closeSwitcher}
+        current={entry}
+        onSelect={(next) => {
+          setEntry(next);
+          setSwitcher(false);
+        }}
+        onJoinOrCreate={() => {
+          // Screens opened from a sheet replace the sheet's back entry, so back skips it.
+          setSwitcher(false);
+          navigate(getSpacesPath(), { replace: true });
+        }}
+      />
     </div>
   );
 }

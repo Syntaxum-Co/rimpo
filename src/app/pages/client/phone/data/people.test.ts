@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  directChatEncrypted,
   findDirectRoom,
   matchesPerson,
   parseUserAddress,
@@ -223,5 +224,20 @@ describe('findDirectRoom', () => {
         () => 0
       )
     ).toBeUndefined();
+  });
+});
+
+describe('directChatEncrypted', () => {
+  const agents = ['@notes:s', '@triage:s'];
+
+  it('never encrypts a chat with an agent, which the Gateway would ignore', () => {
+    expect(directChatEncrypted('@notes:s', agents, true)).toBe(false);
+    expect(directChatEncrypted('@triage:s', agents, false)).toBe(false);
+  });
+
+  it('follows the switch for everyone else', () => {
+    expect(directChatEncrypted('@ana:s', agents, true)).toBe(true);
+    expect(directChatEncrypted('@ana:s', agents, false)).toBe(false);
+    expect(directChatEncrypted('@ana:s', [], true)).toBe(true);
   });
 });

@@ -1,12 +1,11 @@
 import type { RoomToUnread } from '../../../../../types/matrix/room';
 
-export type ConversationFilter = 'all' | 'unread' | 'people' | 'rooms';
+export type ConversationFilter = 'all' | 'unread' | 'rooms';
 
 /** The filter chips, in order, with their translation keys. */
 export const CONVERSATION_FILTERS: ReadonlyArray<{ key: ConversationFilter; label: string }> = [
   { key: 'all', label: 'Phone.conversations.filter_all' },
   { key: 'unread', label: 'Phone.conversations.filter_unread' },
-  { key: 'people', label: 'Phone.conversations.filter_people' },
   { key: 'rooms', label: 'Phone.conversations.filter_rooms' },
 ];
 
@@ -23,7 +22,6 @@ export const filterConversations = (
 ): string[] =>
   roomIds.filter((id) => {
     if (filter === 'unread') return isUnread(id);
-    if (filter === 'people') return isDirect(id);
     if (filter === 'rooms') return !isDirect(id);
     return true;
   });

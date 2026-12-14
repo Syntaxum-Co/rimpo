@@ -148,3 +148,13 @@ export const findDirectRoom = (
     .filter((id): id is string => typeof id === 'string' && isJoined(id))
     .sort((a, b) => lastActive(b) - lastActive(a))[0];
 };
+
+/**
+ * Whether a new direct chat is end-to-end encrypted. A chat with an agent never is: the
+ * Gateway does not read encrypted rooms. Anyone else gets what the switch says.
+ */
+export const directChatEncrypted = (
+  userId: string,
+  agentIds: readonly string[],
+  encryption: boolean
+): boolean => !agentIds.includes(userId) && encryption;

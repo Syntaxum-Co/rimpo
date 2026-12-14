@@ -19,7 +19,6 @@ import * as css from './conversations.css';
 export const useEntryName = (entry: SpaceEntry): string => {
   const mx = useMatrixClient();
   const { t } = useTranslation();
-  if (entry.kind === 'direct') return t('Phone.spaces.direct');
   if (entry.kind === 'other') return t('Phone.spaces.other');
   return mx.getRoom(entry.spaceId)?.name ?? t('Phone.spaces.space');
 };
@@ -33,7 +32,7 @@ export function EntryAvatar({ entry }: { entry: SpaceEntry }) {
     return (
       <PhoneAvatar size={32} shape="square">
         <span className={css.entryIcon}>
-          <Icon src={entry.kind === 'direct' ? Icons.User : Icons.Hash} size="200" />
+          <Icon src={Icons.Hash} size="200" />
         </span>
       </PhoneAvatar>
     );
