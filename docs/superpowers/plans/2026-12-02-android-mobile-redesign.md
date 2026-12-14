@@ -343,7 +343,7 @@ The spec's `GET /v1/workspace/agents` collides with the existing workspace-admin
 
 Spec: "Visual v2 and app feel" in the design spec. Mockup: `docs/design/mockups/android-v2.html`.
 
-**Execution order from here:** 17 → 18 → 19 → 12 → 13 → 14 → 15 → 20 → 21 → 22 → 16.
+**Execution order from here:** 17 → 18 → 19 → 12 → 13 → 14 → 15 → 20 → 21 → 22 → 23 → 16.
 
 **Constraints added for Tasks 12–21:**
 
@@ -516,6 +516,50 @@ The user installed the preview APK and reported four problems. Task 21 fixed the
   - after a fresh login with unread messages waiting, the rows show the unread count and the mention badge without any interaction.
 - [ ] **Step 2–4:** fail → implement → pass. Existing scenarios still pass.
 - [ ] **Step 5: Commit** `fix: phone status, avatars and unread counts from the device test`.
+
+### Task 23: Nicer empty states, a Direct tab, and an easier new message
+
+The user asked for three changes after the device test, with a screenshot of the light Chats empty state: make the empty screens nicer, replace the Agents tab with direct messages, and make finding a person to message easier. The screenshot also shows a bug: the Chats badge reads 27 while the list says there are no conversations.
+
+**Files:**
+
+- Modify: `chrome/ListStates.tsx`, `chrome/states.css.ts`, and every screen that renders an empty state (Conversations and its chips, Activity, Agents, Search, Room info lists, pinned messages, Settings lists that can be empty).
+- Modify: `tabs.ts`, `chrome/BottomNav.tsx`, `PhoneShell.tsx`, `shellFab.ts`, `chrome/LargeHeader.tsx` or `conversations/TabHeaderMarks.tsx` (the header shortcut).
+- Create: `direct/Direct.tsx` (or reuse the conversations list with a direct source), plus data helpers in `data/` with tests.
+- Modify: `create/NewMessage.tsx`, `conversations/NewConversationSheet.tsx`, and a data helper for people suggestions.
+- Modify: `public/locales/en.json` and `public/locales/pt-BR.json`.
+
+**What to build:**
+
+1. **Empty states that look designed.**
+   - One shared `EmptyState` with a tinted rounded icon tile (Lucide glyph on a soft v2 accent background), a title, one short line of body text, and up to two actions (a primary pill button and a secondary text button). It is centred in the free space and works in both themes.
+   - Every phone empty state uses it, with copy written for that screen. Examples: Chats ("No conversations yet", start a chat / join a room), each chip (Unread: "You're all caught up"), Direct ("No direct messages yet", new message), Activity ("Nothing new", no action), Search before typing and with no results, Agents, Room info files and members filters, pinned messages.
+   - No screen shows a bare line of grey text when it is empty.
+2. **Bottom nav: Chats, Direct, Activity.**
+   - The Agents tab is replaced by **Direct**: every direct-message room (`m.direct`), regardless of the space selected in Chats, sorted by latest activity, with the same rows, unread dots and long-press sheet as Chats.
+   - The Direct tab root lives at `DIRECT_PATH`; `phoneLocation` maps it, and the tab back-stack rules from `tabSwitch` still hold (Direct behaves like Activity did relative to Conversations). Chats no longer treats `DIRECT_PATH` as its root.
+   - The FAB on Direct opens the new-message screen directly.
+   - Agents stay reachable from a Bot icon button in the tab-root header, next to the user avatar, on all three tabs. It pushes the existing Agents screen, and back returns to the tab that opened it. `phoneLocation` reports Agents paths as pushed screens of the tab that opened them (or of Chats for a cold link).
+   - The Direct tab badge counts unread direct messages; the mention colour rule is unchanged.
+3. **Finding a person to message.**
+   - The new-message screen opens with the search field focused and the keyboard up.
+   - Before typing it shows suggestions: recent direct-message partners first, then people from shared rooms, each with avatar, name and Matrix ID.
+   - Typing filters local suggestions instantly and queries the user directory (debounced, about 300 ms) with a small inline spinner. Results merge without duplicates.
+   - A full Matrix ID (`@name:server`) or a pasted `matrix.to` link shows a "Message @name:server" row at the top even when the directory doesn't know the user.
+   - Tapping a person opens the existing direct room if there is one, otherwise creates it (with encryption as Cinny does) and replaces the new-message screen with the room.
+   - Clear states: no results (with a hint to type the full Matrix ID), directory error (keeps local results and shows a quiet notice), and creating (the row shows a spinner and further taps are ignored).
+4. **Badge and list agree.**
+   - Find why the Chats badge showed 27 while the list was empty during "Connecting". Fix the cause so the badge only counts rooms the list can show for the selected entry; while the room list is not ready the list shows skeleton rows, not the empty state.
+
+- [ ] **Step 1: Unit tests** for the Direct room source, the people suggestion ranking and Matrix ID / `matrix.to` parsing, the new `phoneLocation`/`tabSwitch` mapping, and the badge/list agreement.
+- [ ] **Step 2: Scenario** `direct_and_people`. It checks the following:
+  - the bottom nav shows Chats, Direct and Activity; Direct lists a DM that is outside the selected space;
+  - the header Bot button opens Agents and back returns to the opening tab;
+  - the new-message screen autofocuses, shows a suggestion before typing, finds a user by part of their name, and accepts a full Matrix ID; tapping opens the room;
+  - an empty Chats filter renders the new empty state (icon tile, title, action), not bare text.
+  Update existing scenarios that open the Agents tab (`agents_tab`, `agents_manage`, `shell_tabs`) to use the header button.
+- [ ] **Step 3–5:** fail → implement → pass. All phone_smoke scenarios pass on a fresh Synapse; screenshots of every empty state in both themes go in the report.
+- [ ] **Step 6: Commit** `feat: phone Direct tab, designed empty states and easier new message`.
 
 ### Task 16 additions
 
