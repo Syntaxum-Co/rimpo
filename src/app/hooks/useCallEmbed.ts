@@ -128,14 +128,20 @@ export const useCallEmbedPlacementSync = (containerViewRef: RefObject<HTMLDivEle
     const container = containerViewRef.current;
     if (!embedEl || !container) return;
 
-    embedEl.style.top = `${container.offsetTop}px`;
-    embedEl.style.left = `${container.offsetLeft}px`;
-    embedEl.style.width = `${container.clientWidth}px`;
-    embedEl.style.height = `${container.clientHeight}px`;
+    // The embed's container is fixed to the viewport, so it takes the view's box on screen:
+    // offsetTop/offsetLeft would be relative to the view's positioned ancestor instead.
+    const box = container.getBoundingClientRect();
+    embedEl.style.top = `${box.top}px`;
+    embedEl.style.left = `${box.left}px`;
+    embedEl.style.width = `${box.width}px`;
+    embedEl.style.height = `${box.height}px`;
   }, [callEmbedRef, containerViewRef]);
 
   useResizeObserver(
     syncCallEmbedPlacement,
     useCallback(() => containerViewRef.current, [containerViewRef])
   );
+
+  // Placed at once too: a view that mounts at its final size never reports a resize.
+  useEffect(syncCallEmbedPlacement, [syncCallEmbedPlacement]);
 };
