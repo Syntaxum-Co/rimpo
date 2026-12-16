@@ -3592,7 +3592,11 @@ def direct_and_people(browser):
         "^" + re.escape(f"Message {bob['user_id']}"))).first
     expect(message).to_be_visible()
     message.click()
-    page.wait_for_url(lambda url: "/direct/" + dm_id in unquote(url), timeout=30000)
+    # The most recently active one. On a reused homeserver Alice has one from each earlier
+    # run, and renaming Bob touches them all, so any of them counts.
+    bob_dms = set(direct[bob["user_id"]])
+    page.wait_for_url(lambda url: any("/direct/" + room in unquote(url) for room in bob_dms),
+                      timeout=30000)
     expect(page.locator("[contenteditable=true]")).to_be_visible(timeout=30000)
     # The chat replaced New message: back returns to Direct.
     page.go_back()
@@ -3617,7 +3621,7 @@ def direct_and_people(browser):
             "^" + re.escape(f"Message {carol['user_id']}"))).first.click()
         page.wait_for_url(re.compile(r"/direct/(!|%21)"), timeout=60000)
         new_id = unquote(page.url).split("/direct/", 1)[1].strip("/").split("/")[0]
-        assert new_id != dm_id, "a new chat, not Bob's"
+        assert new_id not in bob_dms, "a new chat, not Bob's"
         expect(page.locator("[contenteditable=true]")).to_be_visible(timeout=30000)
         state = api(f"/rooms/{quote(new_id, safe='')}/state/m.room.encryption", token)
         assert state.get("algorithm"), state
