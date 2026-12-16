@@ -107,6 +107,29 @@ def with_release_shrinking(gradle_text: str) -> str:
     return text
 
 
+# Notifications, and calls: the WebView asks for the camera and microphone at run time when a
+# call starts, which Android grants only to permissions the manifest declares. A camera is not
+# required to install the app.
+PERMISSIONS = (
+    '<uses-permission android:name="android.permission.POST_NOTIFICATIONS" />',
+    '<uses-permission android:name="android.permission.CAMERA" />',
+    '<uses-permission android:name="android.permission.RECORD_AUDIO" />',
+    '<uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />',
+    '<uses-feature android:name="android.hardware.camera" android:required="false" />',
+)
+
+
+def with_permissions(text: str) -> str:
+    """Declares PERMISSIONS after the Internet permission, each once."""
+    internet = '<uses-permission android:name="android.permission.INTERNET" />'
+    if internet not in text:
+        raise SystemExit("Could not locate the Android manifest's Internet permission.")
+    missing = [line for line in PERMISSIONS if line not in text]
+    if missing:
+        text = text.replace(internet, "\n    ".join([internet, *missing]), 1)
+    return text
+
+
 def configure(root: Path) -> None:
     android = root / "gen/android/app"
     main = android / "src/main"
@@ -134,13 +157,7 @@ def configure(root: Path) -> None:
     )
 
     manifest = main / "AndroidManifest.xml"
-    text = manifest.read_text()
-    internet = '<uses-permission android:name="android.permission.INTERNET" />'
-    notifications = '<uses-permission android:name="android.permission.POST_NOTIFICATIONS" />'
-    if notifications not in text:
-        if internet not in text:
-            raise SystemExit("Could not locate the Android manifest's Internet permission.")
-        text = text.replace(internet, f"{internet}\n    {notifications}", 1)
+    text = with_permissions(manifest.read_text())
     if 'android:roundIcon=' not in text:
         text = text.replace('android:icon="@mipmap/ic_launcher"',
                             'android:icon="@mipmap/ic_launcher"\n        android:roundIcon="@mipmap/ic_launcher_round"')

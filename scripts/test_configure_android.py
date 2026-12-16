@@ -121,6 +121,19 @@ class SplashTheme(unittest.TestCase):
             configure_android.with_splash_theme(MANIFEST.replace(".MainActivity", ".Other"))
 
 
+class Permissions(unittest.TestCase):
+    def test_declares_notifications_and_call_permissions_once(self):
+        text = configure_android.with_permissions(MANIFEST)
+        self.assertEqual(configure_android.with_permissions(text), text)
+        for name in ("POST_NOTIFICATIONS", "CAMERA", "RECORD_AUDIO", "MODIFY_AUDIO_SETTINGS"):
+            self.assertEqual(text.count(f'android.permission.{name}"'), 1, name)
+        self.assertIn('android:name="android.hardware.camera" android:required="false"', text)
+
+    def test_fails_loudly_without_its_anchor(self):
+        with self.assertRaises(SystemExit):
+            configure_android.with_permissions(MANIFEST.replace("INTERNET", "OTHER"))
+
+
 class DryRun(unittest.TestCase):
     def test_configures_a_generated_project_twice(self):
         source = SCRIPTS.parent / "src-tauri"
