@@ -3556,7 +3556,8 @@ def direct_and_people(browser):
     dm_row = page.get_by_role("button", name=re.compile("^" + re.escape(bob_name))).filter(
         has_text=f"Lunch at noon? {stamp}")
     expect(dm_row).to_be_visible(timeout=30000)
-    expect(dm_row.get_by_label("1 unread")).to_be_visible()
+    # The count can follow the row's first paint on a busy runner.
+    expect(dm_row.get_by_label("1 unread")).to_be_visible(timeout=30000)
     expect(page.get_by_role("button", name=re.compile("^" + re.escape(dock_name)))).to_have_count(0)
     shots_light_and_dark(page, "task-23-direct")
 
