@@ -1235,17 +1235,25 @@ def thread_flow(browser):
     assert abs(chip_box["x"] + chip_box["width"] / 2 - (row_box["x"] + row_box["width"] / 2)) <= 1
     assert row_box["width"] >= PHONE["width"] - 20, row_box
     assert chip_box["width"] < PHONE["width"] / 2, chip_box
-    # Retried: the timeline may re-render the chip between lookups.
+    # Retried: scrolling up loads older rows, and the timeline may re-render the chip.
     expect(chip).to_have_css("font-size", "12px")
-    assert chip.evaluate("(el) => parseFloat(getComputedStyle(el).borderTopLeftRadius)") >= 10
+    expect(chip).to_have_css("border-top-left-radius", re.compile(r"^([1-9]\d+)(\.\d+)?px$"))
     for scheme in ("light", "dark"):
         page.emulate_media(color_scheme=scheme)
         shot(page, f"task-19-day-chip-{scheme}.png")
     page.emulate_media(color_scheme="light")
-    # The timeline only keeps a window of rows: back to the latest ones.
+    # The timeline only keeps a window of rows: back to the latest ones, through "Jump to
+    # Latest" once older rows replaced them, or by scrolling down while they are still there.
     jump = page.get_by_role("button", name="Jump to Latest")
-    if jump.count():
-        jump.click()
+    for _ in range(15):
+        if root_row.is_visible():
+            break
+        if jump.count() and jump.first.is_visible():
+            jump.first.click()
+        else:
+            page.mouse.move(PHONE["width"] / 2, PHONE["height"] / 2)
+            page.mouse.wheel(0, 4000)
+        time.sleep(1)
     expect(root_row).to_be_visible(timeout=30000)
 
     # The composer while typing: the mint send circle appears.

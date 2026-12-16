@@ -13,9 +13,18 @@ Environment: Linux container, Node 24.13.1 (`.node-version`), `npm ci`.
 | ------------------------------------------ | --------------------------------------------------------- |
 | `npm run typecheck`                        | Pass                                                      |
 | `npm run check:eslint`                     | Pass (0 errors; warnings only)                            |
-| `npm test` (Vitest)                        | Pass, 362 tests                                           |
-| `npm run build` + `check-phone-bundle.mjs` | Pass; phone `/home/` loads 2880.9 KiB, 31.4% under budget |
+| `npm test` (Vitest)                        | Pass, 369 tests                                           |
+| `npm run build` + `check-phone-bundle.mjs` | Pass; phone `/home/` loads 2882.8 KiB, 31.3% under budget |
 | Android APK (`tauri android build`)        | Not built here (no Android SDK); built by CI on push      |
+
+`python3 -m unittest discover -s scripts -p 'test_*.py'` passes (7 tests), including the call
+permissions in the Android manifest.
+
+Native app builds (`TAURI_ENV_PLATFORM` set) no longer carry source maps. The web build shrinks
+from 65 MB to 39 MB on disk and from 20.5 MB to 14.5 MB zipped, the size of what the APK embeds.
+The previous rolling release's `rimpo-android-arm64.apk` was 29.6 MB, nearly all of it the native
+library that embeds the web build (27.2 MB). Element Call's background-blur model (11 MB of WASM)
+is still shipped.
 
 ## Integration tests (2026-12-16)
 
@@ -29,10 +38,27 @@ served by `vite preview` on port 3000, headless Chromium through Playwright 1.65
 | `back_navigation` scenario (Review Focus 4)             | Pass: sheet, then room, then leaves the app from Chats                                                    |
 | Desktop 1440 × 900 and tablet 1000 × 800 against `main` | Same layout on `/home/`, `/inbox/` and `/explore/`; only the randomly highlighted background tiles differ |
 
+Phone calls, with `tests/phone_call_smoke.py` against a second Synapse 1.166.0 (TLS on
+`localhost:8448`, self-signed), livekit-server 1.14.1 in dev mode and lk-jwt-service 0.6.0, in
+headless Chromium with fake camera and microphone:
+
+| Check                                       | Result                                                                                                      |
+| ------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `group_call`                                | Pass: banner, Join, two people, mute, minimize to the bar and back, video stage over the embed, Leave       |
+| `direct_call`                               | Pass: video call from the menu, ringing screen, Accept, video, and the call ending for both                 |
+| Group call card                             | Pass when Element Call notifies the room: card at the top, Join opens the call screen                       |
+| System bars                                 | Pass: petrol under the call screen, deep green under the minimized bar (light theme)                        |
+| Desktop call at 1440 × 900                  | Pass: the call fills the room's view (on `main` it covered the sidebar; fixed in the shared placement hook) |
+| Desktop 1440 × 900 and 1000 × 800 home/room | Same as before; no phone call chrome on desktop                                                             |
+
+`thread_flow` failed on this reused homeserver on the commit before the calls too: scrolling up to
+the day chip loads older rows and re-renders the timeline. Its checks now retry; it passed twice.
+
 `direct_and_people` skipped its new-DM-with-a-third-user step because `MATRIX_TEST_USER_3` was
 not set, as in CI.
 
-Matrix flows exercised: password login, `/sync`, room and DM creation, invites and joins,
+Matrix flows exercised: MatrixRTC call membership (`m.call.member` with delayed leave events),
+RTC notifications and declines, OpenID tokens for LiveKit, password login, `/sync`, room and DM creation, invites and joins,
 plain and encrypted messages, threads, cross-signing setup and the verification prompt,
 authenticated media without a service worker, and sign out.
 
@@ -57,3 +83,6 @@ and 3-button navigation, in light and dark, using the APK that CI builds from th
 | Thread screen                                                            | Pending |
 | Emoji sheet with the keyboard open                                       | Pending |
 | pt-BR on a device set to Portuguese                                      | Pending |
+| Call permissions prompt; voice and video call with a second device       | Pending |
+| Call audio through the earpiece, speaker and a headset                   | Pending |
+| Minimized call bar under the status bar; call survives screen switches   | Pending |
