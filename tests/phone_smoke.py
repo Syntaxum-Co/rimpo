@@ -222,6 +222,8 @@ def shell_tabs(browser):
     expect(desktop.get_by_role("navigation", name="Workspace navigation")).to_be_visible()
     expect(desktop.get_by_role("navigation", name="Primary")).to_have_count(0)
     expect(desktop.locator("body")).not_to_have_class(re.compile(r"\bphone-ui\b"))
+    desktop_viewport = desktop.evaluate("document.querySelector('meta[name=viewport]').content")
+    assert "user-scalable" not in desktop_viewport, desktop_viewport
     desktop.context.close()
     print("Phone shell tabs, back order and system bars verified; desktop unchanged.", flush=True)
 
@@ -3204,6 +3206,11 @@ def app_feel(browser):
       return null;
     }""")
     assert scroller == "none", scroller
+    # No pinch or double-tap zoom, as in a native app (headless Chromium cannot pinch).
+    viewport = page.evaluate("document.querySelector('meta[name=viewport]').content")
+    assert "maximum-scale=1" in viewport and "user-scalable=no" in viewport, viewport
+    touch = page.evaluate("getComputedStyle(document.body).touchAction")
+    assert touch == "pan-x pan-y", touch
 
     # Push: the room slides in from the right over 250 ms, the list shifts 30% left under it.
     page.evaluate("window.__screenMotion = []")
@@ -3263,7 +3270,7 @@ def app_feel(browser):
         assert_nav_not_link_styled(pointer, f"hovering tab {index}")
     pointer.context.close()
     print("App feel: no link-styled navigation, no tap highlight, chrome and rows unselectable, message text selectable, "
-          "no sticky hover, no overscroll, 250 ms push with parallax and "
+          "no sticky hover, no overscroll, no zoom, 250 ms push with parallax and "
           "back, and no motion under reduced motion.", flush=True)
 
 SYNC_URL = re.compile(r"/_matrix/client/v3/sync(\?|$)")

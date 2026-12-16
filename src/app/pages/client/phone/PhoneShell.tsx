@@ -35,6 +35,7 @@ import { ShellFab, ShellFabProvider } from './shellFab';
 import { JoinPreview } from './create/JoinPreview';
 import { preloadPhoneScreens } from './lazyScreens';
 import { dropHoverStylesOnTouch } from '../../../utils/touchHover';
+import { lockPageZoom } from '../../../utils/pageZoom';
 
 // Labels are translation keys.
 const TABS: Array<BottomNavItem & { key: PhoneTab }> = [
@@ -108,7 +109,11 @@ export function PhoneShell({ children }: { children: ReactNode }) {
   useEffect(() => {
     document.body.classList.add('phone-ui');
     dropHoverStylesOnTouch();
-    return () => document.body.classList.remove('phone-ui');
+    const unlockZoom = lockPageZoom();
+    return () => {
+      document.body.classList.remove('phone-ui');
+      unlockZoom();
+    };
   }, []);
 
   // Other screens are split out of the first load; fetch them once the list has had its turn.

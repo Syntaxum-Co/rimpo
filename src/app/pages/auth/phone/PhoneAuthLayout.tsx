@@ -7,6 +7,7 @@ import { AuthBackground, AuthBackgroundHandle } from '../../../components/auth-b
 import { setSystemBars } from '../../../plugins/android/ui';
 import { resolveColor } from '../../../utils/resolveColor';
 import { dropHoverStylesOnTouch } from '../../../utils/touchHover';
+import { lockPageZoom } from '../../../utils/pageZoom';
 import { StepTransition } from '../StepTransition';
 import { AuthStep } from '../steps';
 import * as css from './phoneAuth.css';
@@ -72,7 +73,11 @@ export function PhoneAuthLayout({
   useEffect(() => {
     document.body.classList.add('phone-ui');
     dropHoverStylesOnTouch();
-    return () => document.body.classList.remove('phone-ui');
+    const unlockZoom = lockPageZoom();
+    return () => {
+      document.body.classList.remove('phone-ui');
+      unlockZoom();
+    };
   }, []);
   useEffect(() => {
     // The status bar shows the dark screen; the navigation bar sits under the sheet.

@@ -156,7 +156,8 @@ li p::before {
   --phone-top: var(--rimpo-inset-top, env(safe-area-inset-top, 0px));
   --phone-bottom: var(--rimpo-inset-bottom, env(safe-area-inset-bottom, 0px));
   -webkit-tap-highlight-color: transparent;
-  touch-action: manipulation;
+  /* Scrolling only: no pinch or double-tap zoom, as in a native app. */
+  touch-action: pan-x pan-y;
 }
 html:has(> body.phone-ui),
 .phone-ui {
