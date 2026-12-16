@@ -108,6 +108,8 @@ python3 scripts/configure-android.py   # Rimpo activity, permissions and icons
 npm run tauri -- android build --debug --apk
 ```
 
+On phones (screens up to 750 px wide, which includes the Android app) Rimpo shows its own phone UI: Chats, Direct and Activity tabs at the bottom, Agents from the header, and settings from your avatar. System back closes the top sheet, then the current screen, and leaves the app from the Chats tab. The [phone design spec](docs/superpowers/specs/2026-12-02-android-mobile-redesign-design.md) describes each screen. To list and manage Gateway agents from the Android app, set `agentManager.gatewayUrl` in `config.json` to the Gateway's public proxy base and allow the app's origin on the Gateway, as the [Gateway README](gateway/README.md#native-apps) explains.
+
 Notifications on Android are turned on from **Settings → Notifications → Enable**. They work while the app is running. Delivery after Android suspends the app needs a Matrix push gateway, which isn't set up yet.
 
 The [architecture notes](ARCHITECTURE.md) explain how the client, Gateway and agent events fit together. The [design guide](docs/design/rimpo-design-guide.md) has the colors, type and layout rules.

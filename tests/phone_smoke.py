@@ -2785,6 +2785,10 @@ def native_screens(browser):
     (user, password), (other, other_password) = users
     alice = api_login(user, password)
     bob = api_login(other, other_password)
+    # Bob's rows and sheets are found by his localpart. direct_and_people renames him, and a
+    # local homeserver keeps that name between runs.
+    api(f"/profile/{quote(bob['user_id'], safe='')}/displayname", bob["access_token"],
+        {"displayname": bob["user_id"].split(":", 1)[0][1:]}, method="PUT")
     room_id = release_room(alice, bob)
     room = quote(room_id, safe="")
     server = alice["user_id"].split(":", 1)[1]
@@ -3630,10 +3634,77 @@ def direct_and_people(browser):
           "designed empty state verified.", flush=True)
 
 
+def back_navigation(browser):
+    """System back end to end: a sheet over a pushed room closes first, then the room pops to
+    Chats, and back on the Chats root leaves the app. A cold link to a room comes back to
+    Chats through the top bar, and the next back still leaves."""
+    (user, password), (other, other_password) = users
+    alice = api_login(user, password)
+    bob = api_login(other, other_password)
+    room_id = release_room(alice, bob)
+    note = f"back check {stamp}"
+    api(f"/rooms/{quote(room_id, safe='')}/send/m.room.message/{stamp}-back",
+        alice["access_token"], {"msgtype": "m.text", "body": note}, method="PUT")
+
+    page = new_page(browser, PHONE)
+    login(page, user, password)
+    switch_to_other_rooms(page)  # remembered for the fresh launch below
+    # Stands in for whatever was open before the app: Android finishes the activity when the
+    # WebView has nothing to go back to, and a browser leaves for the page before.
+    launcher = "data:text/html,<title>launcher</title>"
+    page.goto(launcher)
+    page.goto(web + "/home/")
+    bar = page.get_by_role("banner")
+    nav = page.get_by_role("navigation", name="Primary")
+    expect(nav).to_be_visible(timeout=60000)
+    root_index = history_index(page)
+    assert root_index == 0, f"a fresh launch lands on Chats as the first entry, not {root_index}"
+
+    row = find_room_row(page)
+    row.click()
+    expect(bar.get_by_role("heading", name="release", exact=True)).to_be_visible(timeout=30000)
+    room_url = page.url
+    assert history_index(page) == root_index + 1, "opening a room pushes one entry"
+
+    sheet = page.get_by_role("dialog", name="Message actions")
+    text = page.locator("[data-message-id]").filter(has_text=note).last.get_by_text(
+        note, exact=True)
+    expect(text).to_be_visible(timeout=30000)
+    text.scroll_into_view_if_needed()
+    page.wait_for_timeout(500)  # the room settles at the bottom before the press
+    long_press(page, text)
+    expect(sheet).to_be_visible()
+
+    page.go_back()
+    expect(sheet).to_have_count(0)
+    assert page.url == room_url, page.url
+    expect(bar.get_by_role("heading", name="release", exact=True)).to_be_visible()
+
+    page.go_back()
+    page.wait_for_url("**/home/")
+    expect(nav).to_be_visible()
+    assert history_index(page) == root_index, history_index(page)
+
+    page.go_back()
+    page.wait_for_url(launcher)
+
+    # A cold link straight into the room: the top bar's Back replaces it with Chats.
+    page.goto(room_url)
+    expect(bar.get_by_role("heading", name="release", exact=True)).to_be_visible(timeout=60000)
+    bar.get_by_role("button", name="Back", exact=True).click()
+    page.wait_for_url("**/home/")
+    expect(nav).to_be_visible()
+    page.go_back()
+    page.wait_for_url(launcher)
+    page.context.close()
+    print("Back closes the sheet over the room, pops to Chats, and leaves the app from the "
+          "Chats root; a cold room link backs out through Chats.", flush=True)
+
+
 SCENARIOS = [
     shell_tabs, conversations_and_switcher, sign_in_screen, verify_prompt, room_flow,
     thread_flow, visual_v2, agents_tab, agents_manage, activity_tab, settings_flow,
-    search_flow, native_screens, app_feel, device_feedback, direct_and_people,
+    search_flow, native_screens, app_feel, device_feedback, direct_and_people, back_navigation,
 ]
 
 with sync_playwright() as p:
