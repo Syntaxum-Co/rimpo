@@ -11,6 +11,28 @@ import fs from 'fs';
 import path from 'path';
 import buildConfig from './build.config';
 
+// Set by the Tauri CLI for its beforeBuildCommand: the build goes inside the desktop or Android
+// app, where nobody reads source maps. Leaving them out takes megabytes off the APK.
+const nativeApp = Boolean(process.env.TAURI_ENV_PLATFORM);
+
+/** Deletes the source maps the build and the copied Element Call wrote, for native builds. */
+function dropSourceMaps() {
+  let outDir = 'dist';
+  return {
+    name: 'rimpo-drop-source-maps',
+    apply: 'build',
+    configResolved(config) {
+      outDir = config.build.outDir;
+    },
+    closeBundle() {
+      if (!nativeApp) return;
+      fs.readdirSync(outDir, { recursive: true })
+        .filter((file) => String(file).endsWith('.map'))
+        .forEach((file) => fs.rmSync(path.join(outDir, String(file))));
+    },
+  };
+}
+
 const copyFiles = {
   targets: [
     {
@@ -92,6 +114,7 @@ export default defineConfig({
       promiseImportName: (i) => `__tla_${i}`,
     }),
     viteStaticCopy(copyFiles),
+    dropSourceMaps(),
     vanillaExtractPlugin(),
     wasm(),
     react(),
@@ -126,7 +149,7 @@ export default defineConfig({
   },
   build: {
     outDir: 'dist',
-    sourcemap: true,
+    sourcemap: !nativeApp,
     // scripts/check-phone-bundle.mjs reads the manifest to size what a phone loads. It is only
     // written on request, so shipped builds (web, desktop, Android) do not carry it.
     manifest: process.env.RIMPO_BUNDLE_MANIFEST === '1',
