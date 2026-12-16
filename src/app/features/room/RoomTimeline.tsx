@@ -2208,7 +2208,18 @@ export function RoomTimeline({
           <span ref={atBottomAnchorRef} />
         </Box>
       </Scroll>
-      {!atBottom && (
+      {!atBottom && phone && (
+        <button
+          type="button"
+          className={css.PhoneJumpLatest}
+          aria-label={phone.labels.jumpToLatest}
+          title={phone.labels.jumpToLatest}
+          onClick={handleJumpToLatest}
+        >
+          <Icon size="200" src={Icons.ArrowBottom} />
+        </button>
+      )}
+      {!atBottom && !phone && (
         <TimelineFloat position="Bottom">
           <Chip
             variant="SurfaceVariant"
@@ -2217,7 +2228,7 @@ export function RoomTimeline({
             before={<Icon size="50" src={Icons.ArrowBottom} />}
             onClick={handleJumpToLatest}
           >
-            <Text size="L400">{phone?.labels.jumpToLatest ?? 'Jump to Latest'}</Text>
+            <Text size="L400">Jump to Latest</Text>
           </Chip>
         </TimelineFloat>
       )}

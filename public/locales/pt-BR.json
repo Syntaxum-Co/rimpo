@@ -878,5 +878,8 @@
       "ignore": "Ignorar",
       "unsupported": "Este servidor ainda não aceita chamadas."
     }
+  },
+  "Time": {
+    "yesterday_at": "Ontem {{time}}"
   }
 }

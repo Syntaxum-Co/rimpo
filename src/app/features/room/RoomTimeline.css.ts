@@ -8,6 +8,7 @@ import {
   UsernameBold,
 } from '../../components/message/layout/layout.css';
 import { MessageAvatar } from './message/styles.css';
+import { Emoticon, Heading, TableScroll } from '../../styles/CustomHtml.css';
 import {
   phoneMentionBg,
   phoneMentionOn,
@@ -41,6 +42,34 @@ export const TimelineFloat = recipe({
   },
 });
 
+// Phones: a round button at the bottom end, as Android chat apps use,
+// instead of a centred pill over the messages.
+export const PhoneJumpLatest = style([
+  DefaultReset,
+  {
+    position: 'absolute',
+    right: 16,
+    bottom: 12,
+    zIndex: 1,
+    width: 44,
+    height: 44,
+    borderRadius: '50%',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    cursor: 'pointer',
+    border: 'none',
+    color: color.SurfaceVariant.OnContainer,
+    backgroundColor: color.SurfaceVariant.Container,
+    boxShadow: '0 2px 6px rgba(0, 0, 0, 0.18), 0 1px 2px rgba(0, 0, 0, 0.12)',
+    WebkitTapHighlightColor: 'transparent',
+    selectors: {
+      '&:active': { backgroundColor: color.SurfaceVariant.ContainerActive },
+      '&:focus-visible': { outline: `2px solid ${color.Primary.Main}`, outlineOffset: 2 },
+    },
+  },
+]);
+
 export type TimelineFloatVariants = RecipeVariants<typeof TimelineFloat>;
 
 /* Phones (RoomTimeline `phone`): Slack-style rows sized for touch. */
@@ -52,6 +81,14 @@ globalStyle(`${PhoneTimeline} [data-message-id]`, {
   WebkitUserSelect: 'none',
   userSelect: 'none',
   WebkitTouchCallout: 'none',
+});
+
+// Emoji in text: Cinny draws them at 1.33em, raised by 0.35em, which on a phone reads as
+// oversized and pressed against the line above. Here they keep close to the text size and sit
+// on its line.
+globalStyle(`${PhoneTimeline} .${Emoticon().split(' ')[0]}`, {
+  fontSize: '1.12em',
+  top: '-0.1em',
 });
 
 // 36 dp rounded-square avatars.
@@ -75,6 +112,37 @@ const messageTextBodyBase = MessageTextBody().split(' ')[0];
 globalStyle(`${PhoneTimeline} .${messageTextBodyBase}`, {
   fontSize: toRem(15),
   lineHeight: toRem(22),
+});
+
+// Headings in messages (agent reports) at phone sizes: one step above the body, with room
+// for a leading emoji, which is taller than the text and touched the name row above.
+globalStyle(`${PhoneTimeline} .${messageTextBodyBase} .${Heading}`, {
+  fontSize: toRem(17),
+  lineHeight: toRem(26),
+  fontWeight: 650,
+  letterSpacing: 'normal',
+  marginTop: toRem(10),
+  marginBottom: toRem(6),
+});
+globalStyle(`${PhoneTimeline} .${messageTextBodyBase} .${Heading}:first-child`, {
+  marginTop: toRem(4),
+});
+
+// Tables keep each word whole: labels never split mid-word ("aberto/s"); a value too long for
+// the screen may break anywhere, and a table wider than the screen scrolls sideways.
+globalStyle(`${PhoneTimeline} ${TableScroll} td, ${PhoneTimeline} ${TableScroll} th`, {
+  wordBreak: 'normal',
+  overflowWrap: 'break-word',
+  padding: `${toRem(6)} ${toRem(10)}`,
+  fontSize: toRem(14),
+  lineHeight: toRem(20),
+  verticalAlign: 'top',
+});
+globalStyle(`${PhoneTimeline} ${TableScroll} td:not(:first-child)`, {
+  overflowWrap: 'anywhere',
+});
+globalStyle(`${PhoneTimeline} ${TableScroll} td:first-child`, {
+  fontWeight: 600,
 });
 
 /** Day separators: a centered chip on the raised surface. */

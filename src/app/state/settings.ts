@@ -49,6 +49,17 @@ export interface Settings {
   developerTools: boolean;
 }
 
+/** Follows the device locale: 24-hour unless it uses a 12-hour clock (en-US and others). */
+const localeUses24HourClock = (): boolean => {
+  try {
+    // `hour12` is resolved from the locale's hour cycle when none is asked for.
+    const { hour12 } = new Intl.DateTimeFormat(undefined, { hour: 'numeric' }).resolvedOptions();
+    return hour12 !== true;
+  } catch {
+    return false;
+  }
+};
+
 const defaultSettings: Settings = {
   themeId: undefined,
   useSystemTheme: true,
@@ -77,7 +88,7 @@ const defaultSettings: Settings = {
   showNotifications: true,
   isNotificationSounds: true,
 
-  hour24Clock: false,
+  hour24Clock: localeUses24HourClock(),
   dateFormatString: 'D MMM YYYY',
 
   developerTools: false,

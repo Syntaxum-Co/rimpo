@@ -108,8 +108,9 @@ export const topAppBarRow = style({
   display: 'flex',
   alignItems: 'center',
   gap: toRem(2),
-  height: toRem(64),
-  padding: `0 ${toRem(6)} 0 ${toRem(4)}`,
+  // 56 dp, as most Android apps' top bars.
+  height: toRem(56),
+  padding: `0 ${toRem(4)} 0 ${toRem(4)}`,
 });
 
 export const topAppBarHeading = style({

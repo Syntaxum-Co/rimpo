@@ -62,6 +62,24 @@ RTC notifications and declines, OpenID tokens for LiveKit, password login, `/syn
 plain and encrypted messages, threads, cross-signing setup and the verification prompt,
 authenticated media without a service worker, and sign out.
 
+## Owner report from an installed APK (2026-12-16)
+
+Screenshots from the owner's phone (Android 15, gesture navigation, pt-BR, dark), running the
+`latest-build` APK from `c43138f`, showed:
+
+- the top app bar about 40 dp too low, on Chats, rooms and Settings: the page added the full
+  status bar inset although the WebView already sat below the status bar;
+- message headings with an emoji at H2 size, touching the name row;
+- table cells broken mid-word;
+- a centred outlined "Ir para as mais recentes" pill over the messages;
+- "Yesterday", English month names and a 12-hour clock in the Portuguese interface.
+
+Changed in response: `MainActivity` publishes only the part of each bar that covers the WebView
+and logs an `Insets:` line to logcat; the top app bar is 56 dp; headings and tables in messages
+are sized for the phone; jump to latest is a round button at the bottom end; dates follow the
+interface language and the clock defaults to the device locale. Checked in a browser at
+390 x 844 with a simulated inset. Still to be confirmed on the phone (row below).
+
 ## On-device validation
 
 Not run yet. Each row needs a physical phone and emulators for Android 10 and 14, with gesture
@@ -86,3 +104,4 @@ and 3-button navigation, in light and dark, using the APK that CI builds from th
 | Call permissions prompt; voice and video call with a second device       | Pending |
 | Call audio through the earpiece, speaker and a headset                   | Pending |
 | Minimized call bar under the status bar; call survives screen switches   | Pending |
+| Top app bar right under the status bar (`Insets:` line in logcat)        | Pending |

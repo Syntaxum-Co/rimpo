@@ -42,6 +42,7 @@ class MainActivity : TauriActivity() {
     private var statusBarBackground: View? = null
     private var permissionReply: JavaScriptReplyProxy? = null
     private var insetsScript: String? = null
+    private var lastInsets: WindowInsetsCompat? = null
     // The splash stays up until the page draws its first frame (it posts "ready"), or this long.
     private val splashTimeoutMs = 4000L
     private val splashColor = Color.rgb(24, 44, 56)
@@ -85,6 +86,10 @@ class MainActivity : TauriActivity() {
         ViewCompat.setOnApplyWindowInsetsListener(webView) { view, insets ->
             publishInsets(webView, insets)
             ViewCompat.onApplyWindowInsets(view, insets)
+        }
+        // Insets can arrive before the WebView has its final place on screen.
+        webView.addOnLayoutChangeListener { _, _, top, _, bottom, _, oldTop, _, oldBottom ->
+            if (top != oldTop || bottom != oldBottom) lastInsets?.let { publishInsets(webView, it) }
         }
         if (!WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) return
 
@@ -198,15 +203,31 @@ class MainActivity : TauriActivity() {
     }
 
     private fun publishInsets(webView: WebView, insets: WindowInsetsCompat) {
+        lastInsets = insets
         val density = resources.displayMetrics.density
         val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
         val ime = insets.getInsets(WindowInsetsCompat.Type.ime())
+        // The page pads itself only for the part of a bar that covers the WebView. Some devices
+        // lay the WebView out below the status bar or above the navigation bar despite
+        // edge-to-edge; counting those bars again doubled the gap above the top app bar.
+        val location = IntArray(2)
+        webView.getLocationOnScreen(location)
+        val windowHeight = webView.rootView.height
+        val coveredTop = maxOf(0, bars.top - location[1])
+        val gapBelow = if (windowHeight > 0) maxOf(0, windowHeight - location[1] - webView.height) else 0
+        val coveredBottom = maxOf(0, bars.bottom - gapBelow)
+        val coveredIme = maxOf(0, ime.bottom - gapBelow)
         // Float.toString is locale independent, so decimals always use a dot.
         val script = "(function(s){" +
-            "s.setProperty('--rimpo-inset-top','${bars.top / density}px');" +
-            "s.setProperty('--rimpo-inset-bottom','${bars.bottom / density}px');" +
-            "s.setProperty('--rimpo-inset-ime','${ime.bottom / density}px');" +
+            "s.setProperty('--rimpo-inset-top','${coveredTop / density}px');" +
+            "s.setProperty('--rimpo-inset-bottom','${coveredBottom / density}px');" +
+            "s.setProperty('--rimpo-inset-ime','${coveredIme / density}px');" +
             "})(document.documentElement.style)"
+        if (script != insetsScript) {
+            // A device run reads this to see how the WebView sits under the system bars.
+            Log.i("rimpo", "Insets: bars ${bars.top}/${bars.bottom}, ime ${ime.bottom}, " +
+                "webView top ${location[1]}, gap below $gapBelow, density $density")
+        }
         insetsScript = script
         webView.evaluateJavascript(script, null)
     }

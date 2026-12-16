@@ -878,5 +878,8 @@
       "ignore": "Ignore",
       "unsupported": "This server can't host calls yet."
     }
+  },
+  "Time": {
+    "yesterday_at": "Yesterday {{time}}"
   }
 }

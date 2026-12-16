@@ -143,7 +143,7 @@ export function PhoneRoomHeader({
       <TopAppBar
         onBack={onBack}
         leading={
-          <PhoneAvatar size={36} shape={direct ? 'circle' : 'square'}>
+          <PhoneAvatar size={32} shape={direct ? 'circle' : 'square'}>
             <RoomAvatar
               roomId={room.roomId}
               src={avatarSrc}

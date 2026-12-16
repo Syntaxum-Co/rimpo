@@ -2,6 +2,9 @@ import i18n from 'i18next';
 import LanguageDetector from 'i18next-browser-languagedetector';
 import Backend, { HttpBackendOptions } from 'i18next-http-backend';
 import { initReactI18next } from 'react-i18next';
+import dayjs from 'dayjs';
+import 'dayjs/locale/de';
+import 'dayjs/locale/pt-br';
 import { trimTrailingSlash } from './utils/common';
 
 /** Locales with a file in public/locales. */
@@ -41,5 +44,13 @@ i18n
       loadPath: `${trimTrailingSlash(import.meta.env.BASE_URL)}/public/locales/{{lng}}.json`,
     },
   });
+
+/** dayjs names months and weekdays in the interface language. */
+const DAYJS_LOCALES: Record<string, string> = { en: 'en', de: 'de', 'pt-BR': 'pt-br' };
+const syncDayjsLocale = (lng: string | undefined) => {
+  dayjs.locale(DAYJS_LOCALES[toSupportedLanguage(lng ?? 'en')] ?? 'en');
+};
+i18n.on('languageChanged', syncDayjsLocale);
+syncDayjsLocale(i18n.language);
 
 export default i18n;
