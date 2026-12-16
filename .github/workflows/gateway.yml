@@ -8,6 +8,7 @@ on:
         'compose.agents.yaml',
         '.github/workflows/gateway.yml',
         'scripts/start-ci-synapse.sh',
+        'scripts/pull-base-images.sh',
       ]
   pull_request:
     paths:
@@ -16,6 +17,7 @@ on:
         'compose.agents.yaml',
         '.github/workflows/gateway.yml',
         'scripts/start-ci-synapse.sh',
+        'scripts/pull-base-images.sh',
       ]
   workflow_dispatch:
 
@@ -27,13 +29,14 @@ jobs:
     runs-on: ubuntu-24.04
     services:
       mongo:
-        image: mongo:8.0
+        # Google's Docker Hub mirror: service images are pulled before any step can fall back.
+        image: mirror.gcr.io/library/mongo:8.0
         ports: ['27017:27017']
         options: >-
           --health-cmd "mongosh --quiet --eval 'db.adminCommand({ping: 1}).ok'"
           --health-interval 5s --health-timeout 5s --health-retries 15
       redis:
-        image: redis:8.0-alpine
+        image: mirror.gcr.io/library/redis:8.0-alpine
         ports: ['16379:6379']
         options: >-
           --health-cmd "redis-cli ping" --health-interval 5s
@@ -51,6 +54,7 @@ jobs:
       - run: python -m pip install -r requirements-dev.txt matrix-synapse==1.166.0
       - name: Build and check the unprivileged Gateway image
         run: |
+          ../scripts/pull-base-images.sh Dockerfile
           docker build -t rimpo-gateway .
           docker run --rm rimpo-gateway python -c 'from rimpo_gateway.app import app; print(app.title)'
       - name: Test Gateway against Synapse, MongoDB and Redis
