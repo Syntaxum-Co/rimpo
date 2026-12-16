@@ -58,6 +58,7 @@ import { MessageLayout, MessageSpacing } from '../../../state/settings';
 import { useMatrixClient } from '../../../hooks/useMatrixClient';
 import { useRecentEmoji } from '../../../hooks/useRecentEmoji';
 import * as css from './styles.css';
+import { nameInitials } from '../../../utils/common';
 import { EventReaders } from '../../../components/event-readers';
 import { TextViewer } from '../../../components/text-viewer';
 import { AsyncStatus, useAsyncCallback } from '../../../hooks/useAsyncCallback';
@@ -850,7 +851,14 @@ export const Message = as<'div', MessageProps>(
                 : undefined
             }
             alt={senderDisplayName}
-            renderFallback={() => <Icon size="200" src={Icons.User} filled />}
+            renderFallback={() =>
+              // Phones show initials, as their lists and sheets do.
+              phone ? (
+                <span className={css.PhoneAvatarInitial}>{nameInitials(senderDisplayName)}</span>
+              ) : (
+                <Icon size="200" src={Icons.User} filled />
+              )
+            }
           />
         </Avatar>
       </AvatarBase>

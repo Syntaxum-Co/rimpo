@@ -49,6 +49,12 @@ export const MessageAvatar = style({
   cursor: 'pointer',
 });
 
+export const PhoneAvatarInitial = style({
+  fontSize: toRem(15),
+  fontWeight: config.fontWeight.W600,
+  lineHeight: 1,
+});
+
 export const MessageQuickReaction = style({
   minWidth: toRem(32),
 });

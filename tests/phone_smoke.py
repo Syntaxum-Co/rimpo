@@ -879,6 +879,9 @@ def room_flow(browser):
     expect(send).to_have_count(0)
     messages = page.locator("[data-message-id]")
     expect(messages.last).to_contain_text("hello phone", timeout=30000)
+    # A sender without a picture shows the initial of their name, as phone lists do.
+    expect(page.locator(f'button[data-user-id="{alice["user_id"]}"]').first).to_have_text(
+        re.compile(r"^\s*a\s*$", re.I))
     shot(page, "task-11-room.png")
 
     sheet = page.get_by_role("dialog", name="Message actions")
@@ -1174,13 +1177,15 @@ def thread_flow(browser):
     expect(root_row).to_contain_text(root_text, timeout=30000)
     summary = root_row.get_by_role("button", name=re.compile(r"^Open thread"))
     expect(summary).to_be_visible(timeout=30000)
-    expect(summary).to_have_text(re.compile(r"^\s*1 reply\s*$"))
+    expect(summary.locator("[data-thread-count]")).to_have_text("1 reply")
     # Main's unread dot depends on the server's thread notification counts, which this client
     # does not request, so it is only reported here; it must be gone once the thread is read.
     print("Thread summary unread before opening:",
           summary.locator("[data-thread-unread]").count() > 0, flush=True)
     faces = summary.locator("[data-thread-face]")
     expect(faces).to_have_count(1)
+    # A replier without a picture shows the initial of their name, as phone lists do.
+    expect(faces.first).to_have_text(re.compile(r"^\s*b\s*$", re.I))
     for part in (faces.first, faces.first.locator(":scope > *").first):
         face = part.bounding_box()
         assert round(face["width"]) == 20 and round(face["height"]) == 20, face
@@ -1228,7 +1233,8 @@ def thread_flow(browser):
     assert abs(chip_box["x"] + chip_box["width"] / 2 - (row_box["x"] + row_box["width"] / 2)) <= 1
     assert row_box["width"] >= PHONE["width"] - 20, row_box
     assert chip_box["width"] < PHONE["width"] / 2, chip_box
-    assert chip.evaluate("(el) => getComputedStyle(el).fontSize") == "12px"
+    chip_size = chip.evaluate("(el) => getComputedStyle(el).fontSize")
+    assert chip_size == "12px", chip_size
     assert chip.evaluate("(el) => parseFloat(getComputedStyle(el).borderTopLeftRadius)") >= 10
     for scheme in ("light", "dark"):
         page.emulate_media(color_scheme=scheme)
@@ -1330,7 +1336,8 @@ def thread_flow(browser):
     page.go_back()
     page.wait_for_url(room_url)
     expect(bar.get_by_role("heading", name=room_name, exact=True)).to_be_visible()
-    expect(summary).to_have_text(re.compile(r"^\s*2 replies\s*$"), timeout=30000)
+    expect(summary.locator("[data-thread-count]")).to_have_text(
+        re.compile(r"^\s*2 replies\s*$"), timeout=30000)
     expect(summary.locator("[data-thread-unread]")).to_have_count(0)
     page.go_back()
     page.wait_for_url("**/home/")
@@ -1360,8 +1367,8 @@ def thread_flow(browser):
     page.go_back()
     page.wait_for_url(room_url)
     page.wait_for_function("!(window.history.state && window.history.state.rimpoLayer)")
-    expect(mention_row.get_by_role("button", name=re.compile(r"^Open thread"))).to_have_text(
-        re.compile(r"^\s*1 reply\s*$"), timeout=30000)
+    expect(mention_row.get_by_role("button", name=re.compile(r"^Open thread")).locator(
+        "[data-thread-count]")).to_have_text(re.compile(r"^\s*1 reply\s*$"), timeout=30000)
     # "New messages" is a quiet mint rule, not main's solid green badge.
     expect(page.get_by_text("New Messages", exact=True)).to_have_count(0)
     page.go_back()

@@ -8,6 +8,7 @@ import { useMatrixClient } from '../../../hooks/useMatrixClient';
 import { useMediaAuthentication } from '../../../hooks/useMediaAuthentication';
 import { getMemberAvatarMxc, getMemberDisplayName } from '../../../utils/room';
 import { getMxIdLocalPart, mxcUrlToHttp } from '../../../utils/matrix';
+import { nameInitials } from '../../../utils/common';
 import { useThreadInfo } from './useThreadInfo';
 import { useThreadUnread } from './useThreadUnread';
 import { timeAgo } from './timeAgo';
@@ -60,8 +61,9 @@ function PhoneThreadSummary({ room, thread, onOpen }: Omit<ThreadSummaryProps, '
                     : undefined
                 }
                 alt={name}
-                // At 20 dp the sender's color tile reads better than an initial.
-                renderFallback={() => null}
+                renderFallback={() => (
+                  <span className={css.PhoneThreadInitial}>{nameInitials(name)}</span>
+                )}
               />
             </span>
           );

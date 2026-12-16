@@ -103,6 +103,12 @@ globalStyle(`${PhoneThreadFace} > *`, {
   borderRadius: 'inherit',
 });
 
+export const PhoneThreadInitial = style({
+  fontSize: toRem(10),
+  fontWeight: 700,
+  lineHeight: 1,
+});
+
 export const PhoneThreadCount = style({
   fontSize: toRem(13),
   lineHeight: toRem(18),
