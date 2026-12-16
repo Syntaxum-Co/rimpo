@@ -8,7 +8,7 @@ import {
   UsernameBold,
 } from '../../components/message/layout/layout.css';
 import { MessageAvatar } from './message/styles.css';
-import { Emoticon, Heading, TableScroll } from '../../styles/CustomHtml.css';
+import { Emoticon, EmoticonBase, Heading, TableScroll } from '../../styles/CustomHtml.css';
 import {
   phoneMentionBg,
   phoneMentionOn,
@@ -83,12 +83,29 @@ globalStyle(`${PhoneTimeline} [data-message-id]`, {
   WebkitTouchCallout: 'none',
 });
 
-// Emoji in text: Cinny draws them at 1.33em, raised by 0.35em, which on a phone reads as
-// oversized and pressed against the line above. Here they keep close to the text size and sit
-// on its line.
-globalStyle(`${PhoneTimeline} .${Emoticon().split(' ')[0]}`, {
-  fontSize: '1.12em',
-  top: '-0.1em',
+// Emoji in text: Cinny draws them in a 1em box at 1.33em, centred with `vertical-align: middle`
+// and raised by 0.35em, which on a phone reads as oversized and off the line of the text. Here
+// they are plain inline text on the same baseline, barely larger than the letters.
+const emoticon = Emoticon().split(' ')[0];
+globalStyle(`${PhoneTimeline} .${EmoticonBase}`, {
+  display: 'inline',
+  height: 'auto',
+  padding: 0,
+  verticalAlign: 'baseline',
+});
+globalStyle(`${PhoneTimeline} .${emoticon}`, {
+  display: 'inline',
+  height: 'auto',
+  minWidth: 0,
+  fontSize: '1.1em',
+  lineHeight: 'inherit',
+  verticalAlign: 'baseline',
+  top: 0,
+});
+// Custom (image) emoji: centred on the letters rather than standing on the baseline.
+globalStyle(`${PhoneTimeline} .${emoticon} img`, {
+  height: '1.2em',
+  verticalAlign: '-0.25em',
 });
 
 // 36 dp rounded-square avatars.
@@ -112,6 +129,17 @@ const messageTextBodyBase = MessageTextBody().split(' ')[0];
 globalStyle(`${PhoneTimeline} .${messageTextBodyBase}`, {
   fontSize: toRem(15),
   lineHeight: toRem(22),
+});
+
+// Emoji-only messages (up to 10 emoji) stay large: the 15 sp body size above would otherwise
+// win over the recipe's jumbo variant.
+const messageTextBodyJumbo = MessageTextBody({ jumboEmoji: true })
+  .split(' ')
+  .filter((name) => name !== messageTextBodyBase)
+  .join('.');
+globalStyle(`${PhoneTimeline} .${messageTextBodyBase}.${messageTextBodyJumbo}`, {
+  fontSize: toRem(30),
+  lineHeight: toRem(40),
 });
 
 // Headings in messages (agent reports) at phone sizes: one step above the body, with room
