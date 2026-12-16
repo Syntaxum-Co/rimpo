@@ -39,7 +39,7 @@ served by `vite preview` on port 3000, headless Chromium through Playwright 1.65
 | Desktop 1440 × 900 and tablet 1000 × 800 against `main` | Same layout on `/home/`, `/inbox/` and `/explore/`; only the randomly highlighted background tiles differ |
 
 Phone calls, with `tests/phone_call_smoke.py` against a second Synapse 1.166.0 (TLS on
-`localhost:8448`, self-signed), livekit-server 1.14.1 in dev mode and lk-jwt-service 0.6.0, in
+`localhost:8448`, self-signed), livekit-server 1.14.1 in dev mode and lk-jwt-service built from source (crate version 0.6.0), in
 headless Chromium with fake camera and microphone:
 
 | Check                                       | Result                                                                                                      |
