@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { useAtom, useAtomValue } from 'jotai';
+import { useAtom, useAtomValue, useSetAtom } from 'jotai';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Icons } from '../../../../icons';
@@ -28,9 +28,11 @@ import { RoomNotificationsSheet } from './RoomNotificationsSheet';
 import { AskAgentSheet } from './AskAgentSheet';
 import { PinnedSheet } from './PinnedSheet';
 import { useConnectionLabel } from '../hooks/useConnectionStatus';
+import { phoneCallOpenAtom, useRoomCall } from '../call/useRoomCall';
+import { CallBanner } from '../call/CallBanner';
 import * as css from './room.css';
 
-type Sheet = 'menu' | 'pinned' | 'notifications' | 'agents';
+type Sheet = 'menu' | 'pinned' | 'notifications' | 'agents' | 'busy';
 
 /** "N members · Space" for rooms; "Online" for a direct chat partner who is online. */
 const useSubtitle = (): string | undefined => {
@@ -79,6 +81,18 @@ export function PhoneRoomHeader({
     setAskAgent(undefined);
   }, []);
   const [pendingAsk, setPendingAsk] = useAtom(pendingAskAtom);
+  const call = useRoomCall(room, direct);
+  const setCallOpen = useSetAtom(phoneCallOpenAtom);
+  const busyRoomName = useRoomName(call.elsewhere ?? room);
+  // One call at a time: starting another while in one explains instead.
+  const startCall = (video: boolean) => {
+    if (call.elsewhere) {
+      setSheet('busy');
+      return;
+    }
+    setSheet(undefined);
+    call.start(video);
+  };
 
   // "Ask in a room" from the Agents tab: open the request sheet for that agent once the room
   // offers it (the room's directory may still be loading), then forget the request.
@@ -158,6 +172,13 @@ export function PhoneRoomHeader({
                 onClick={() => setSheet('agents')}
               />
             )}
+            {call.canCall && (
+              <TopAppBarAction
+                icon={Icons.Phone}
+                label={call.here ? t('Phone.call.go_to_call') : t('Phone.call.start_voice')}
+                onClick={() => startCall(false)}
+              />
+            )}
             <TopAppBarAction
               icon={Icons.EllipsisVertical}
               label={t('Phone.room.more')}
@@ -166,7 +187,15 @@ export function PhoneRoomHeader({
           </>
         }
       />
+      <CallBanner room={room} call={call} />
       <BottomSheet open={sheet === 'menu'} onClose={closeSheet} title={name}>
+        {call.canCall && !call.here && (
+          <ActionRow
+            icon={Icons.VideoCamera}
+            label={t('Phone.call.start_video')}
+            onClick={() => startCall(true)}
+          />
+        )}
         <ActionRow icon={Icons.Search} label={t('Phone.room.search')} onClick={handleSearch} />
         {/* One sheet hands over to the other; both back entries unwind together later. */}
         <ActionRow
@@ -180,6 +209,17 @@ export function PhoneRoomHeader({
           onClick={() => setSheet('notifications')}
         />
         <ActionRow icon={Icons.Info} label={t('Phone.room.info')} onClick={handleRoomInfo} />
+      </BottomSheet>
+      <BottomSheet open={sheet === 'busy'} onClose={closeSheet} title={t('Phone.call.busy_title')}>
+        <p className={css.sheetNote}>{t('Phone.call.busy_body', { name: busyRoomName })}</p>
+        <ActionRow
+          icon={Icons.Phone}
+          label={t('Phone.call.go_to_call')}
+          onClick={() => {
+            setSheet(undefined);
+            setCallOpen(true);
+          }}
+        />
       </BottomSheet>
       <PinnedSheet
         room={room}

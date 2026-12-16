@@ -20,6 +20,13 @@ export const AgentsScreen = lazyNamed(() => import('./agents/AgentsScreen'), 'Ag
 export const AgentDetail = lazyNamed(() => import('./agents/AgentDetail'), 'AgentDetail');
 export const ManageAgents = lazyNamed(() => import('./agents/manage/ManageAgents'), 'ManageAgents');
 export const AgentEditor = lazyNamed(() => import('./agents/manage/AgentEditor'), 'AgentEditor');
+// Calls load once there is one (or one rings).
+export const PhoneCallScreen = lazyNamed(() => import('./call/PhoneCallScreen'), 'PhoneCallScreen');
+export const CallBar = lazyNamed(() => import('./call/PhoneCallScreen'), 'CallBar');
+export const PhoneIncomingCall = lazyNamed(
+  () => import('./call/PhoneIncomingCall'),
+  'PhoneIncomingCall'
+);
 export const Activity = lazyNamed(() => import('./activity/Activity'), 'Activity');
 export const ActivityRedirect = lazyNamed(() => import('./activity/Activity'), 'ActivityRedirect');
 
@@ -40,6 +47,8 @@ const screens = [
   ManageAgents,
   AgentEditor,
   Activity,
+  PhoneCallScreen,
+  PhoneIncomingCall,
 ];
 
 /** Downloads every lazy phone screen; failures are left for the screen's own render. */

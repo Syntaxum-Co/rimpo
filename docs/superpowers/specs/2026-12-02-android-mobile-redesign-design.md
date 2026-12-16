@@ -21,7 +21,6 @@ The goal is an app that feels like it belongs on Android, in the way WhatsApp an
 ## Non-goals
 
 - Push notifications while the app is closed (needs a Matrix push gateway; separate project).
-- Voice and video calls on phones.
 - The native Kotlin/Compose app itself.
 - Tablet and desktop layouts. They stay as they are.
 - Chat bubbles. Messages are rows (decided).
@@ -140,6 +139,38 @@ Each sub-screen is a pushed full screen with its own top app bar and back. Devic
 ### 9. Search
 
 Pushed full screen with the search field in the top app bar, recent searches, and results grouped by room.
+
+### 10. Calls (added 2026-12-16)
+
+Voice and video calls use the same Element Call (LiveKit) embed as desktop, with phone chrome in
+the spirit of a Slack huddle: people show as circles, and a call keeps running while the user
+moves around the app.
+
+- **Start.** In a room, the top app bar shows a phone action (`Phone`) that starts a voice call,
+  or opens the call when it already runs there. The overflow menu adds "Start a video call". Both
+  show only when the server advertises a LiveKit focus (`org.matrix.msc4143.rtc_foci` in
+  `.well-known/matrix/client`), the WebView has WebRTC, and the user may send call membership
+  events. Rooms the app creates let every member join the call (`m.call.member` at power level
+  0), as voice rooms already did. One call at a time: starting another explains that the user is
+  already in a call, with "Go to the call".
+- **Banner.** While a call runs in a room the user is not in, a banner under the top app bar
+  shows the people as overlapping circles, "Call in progress · N people" and a Join button.
+- **Call screen.** A full-screen petrol layer over every screen, with petrol system bars: minimize
+  (`ChevronDown`, also the back gesture), the room name and "N people · m:ss" (or
+  "Connecting…"). A voice call shows each person as an 88 dp circle with their name ("You" for
+  the user) and a pulsing mint ring while they speak; the user's own muted microphone shows
+  next to their name. Once anyone turns their camera on, the stage shows the call's video
+  instead, placed and rounded over the stage. Round controls at the bottom: microphone, camera,
+  sound and a red Leave.
+- **Minimized.** A 44 dp mint bar sits above the current screen and runs up under the status bar:
+  circles, "room · m:ss", a microphone toggle, and a tap anywhere else returns to the call.
+- **Incoming.** A direct call that rings takes a full screen: who calls, "Incoming voice/video
+  call", the ringtone, and round Decline and Accept buttons; back ignores it. A call starting
+  in a group room shows as a card at the top instead ("carol started a call", Ignore, Join).
+  Both go away when everyone leaves before the user answers.
+- **Android.** The manifest declares `CAMERA`, `RECORD_AUDIO` and `MODIFY_AUDIO_SETTINGS`, and a
+  camera is not required to install the app. The WebView asks for the camera and microphone
+  when a call starts.
 
 ## Agent Gateway access from the native apps
 
@@ -261,7 +292,7 @@ This section changes the earlier visual rules after main moved to a new palette,
 - **Native splash.** The Android 12+ SplashScreen API shows a petrol background and the app icon. The WebView background is set to the theme background before the first paint, so there is no white flash, and the splash holds until the first frame of the React app.
 - **No web tells on phone.**
   - No text selection on chrome. Message text stays selectable through the action sheet's "Copy".
-  - `-webkit-tap-highlight-color: transparent`, `overscroll-behavior: none` on app scroll containers (the Android WebView shows no glow), and `touch-action: manipulation`.
+  - `-webkit-tap-highlight-color: transparent`, `overscroll-behavior: none` on app scroll containers (the Android WebView shows no glow), and `touch-action: pan-x pan-y` (no pinch or double-tap zoom; the viewport also sets `maximum-scale=1, user-scalable=no` while the phone UI is up).
   - No pinch zoom, which Task 5 already covers.
   - No hover styles under `(hover: none)`.
   - No focus rings on touch, only `:focus-visible`.

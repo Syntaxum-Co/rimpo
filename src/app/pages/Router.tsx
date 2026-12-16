@@ -85,6 +85,7 @@ import {
   PhoneSearch,
   PhoneSettings,
   PhoneThread,
+  PhoneIncomingCall,
   ProtectDevice,
   RoomInfo,
   RoomSettings,
@@ -182,7 +183,7 @@ export const createRouter = (clientConfig: ClientConfig, screenSize: ScreenSize)
                 <ClientRoomsNotificationPreferences>
                   <ClientBindAtoms>
                     <ClientNonUIFeatures>
-                      <CallEmbedProvider>
+                      <CallEmbedProvider IncomingPresenter={mobile ? PhoneIncomingCall : undefined}>
                         <ClientLayout
                           nav={
                             <MobileFriendlyClientNav>

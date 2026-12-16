@@ -11,6 +11,7 @@ import { Box, color } from 'folds';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useAtomValue } from 'jotai';
 import { useTranslation } from 'react-i18next';
+import { useCallEmbed, useCallJoined } from '../../../hooks/useCallEmbed';
 import { rimpoSidebar } from '../../../../colors.css';
 import { Icons } from '../../../icons';
 import { ThemeKind, useTheme } from '../../../hooks/useTheme';
@@ -33,7 +34,8 @@ import { useVerifyPrompt } from './hooks/useThisDeviceVerification';
 import { JoinPreviewSlot } from '../../../features/join-before-navigate';
 import { ShellFab, ShellFabProvider } from './shellFab';
 import { JoinPreview } from './create/JoinPreview';
-import { preloadPhoneScreens } from './lazyScreens';
+import { CallBar, PhoneCallScreen, preloadPhoneScreens } from './lazyScreens';
+import { phoneCallOpenAtom, phoneRingingAtom } from './call/useRoomCall';
 import { dropHoverStylesOnTouch } from '../../../utils/touchHover';
 import { lockPageZoom } from '../../../utils/pageZoom';
 
@@ -88,6 +90,12 @@ export function PhoneShell({ children }: { children: ReactNode }) {
   const { tab, root } = phoneLocation(pathname, location.state);
   const { chats, direct, activity } = useUnreadSummary();
   const [fab, setFab] = useState<ShellFab>();
+  const callEmbed = useCallEmbed();
+  const callJoined = useCallJoined(callEmbed);
+  const callOpen = useAtomValue(phoneCallOpenAtom);
+  const ringing = useAtomValue(phoneRingingAtom);
+  // A minimized call sits in a bar above the screen, which then starts below it.
+  const callBar = !!callEmbed && !callOpen;
   useVerifyPrompt();
   const tabs = useMemo(() => {
     const badges: Partial<Record<PhoneTab, number>> = { conversations: chats, direct };
@@ -129,19 +137,25 @@ export function PhoneShell({ children }: { children: ReactNode }) {
   // Every screen announces its bars: the Android activity sends insets after the first message.
   // Deferred a frame so the theme classes (applied by an ancestor's effect) are in place.
   useEffect(() => {
+    // The call screen and a ringing call paint the bars their own color while they are up.
+    const covered = (callOpen && !!callEmbed) || ringing;
+    if (covered) return undefined;
     const frame = window.requestAnimationFrame(() => {
       const navColor = resolveColor(root ? color.Background.Container : color.Surface.Container);
       if (!navColor) return;
       const dark = theme.kind === ThemeKind.Dark;
+      // The minimized call's bar runs up under the status bar: deep green with light icons in
+      // the light theme, mint with dark ones in the dark theme.
+      const barColor = callBar ? resolveColor(color.Primary.Main) : undefined;
       setSystemBars({
         navColor,
         navLightIcons: dark,
-        statusColor: root && dark ? rimpoSidebar : navColor,
-        statusLightIcons: dark,
+        statusColor: barColor ?? (root && dark ? rimpoSidebar : navColor),
+        statusLightIcons: barColor ? !dark : dark,
       });
     });
     return () => window.cancelAnimationFrame(frame);
-  }, [pathname, root, theme]);
+  }, [pathname, root, theme, callOpen, callEmbed, callBar, ringing]);
 
   const fromConversationsBelow = cameFromConversations(location.state);
   const selectTab = useCallback(
@@ -176,10 +190,18 @@ export function PhoneShell({ children }: { children: ReactNode }) {
     <ShellFabProvider value={setFab}>
       <JoinPreviewSlot.Provider value={JoinPreview}>
         <Box grow="Yes" direction="Column">
-          <PhoneScreen fade={fade} root={root} overlay={dock}>
-            {children}
-          </PhoneScreen>
+          {callBar && callEmbed && <CallBar embed={callEmbed} joined={callJoined} />}
+          <Box
+            grow="Yes"
+            direction="Column"
+            style={callBar ? { ['--phone-top' as string]: '0px' } : undefined}
+          >
+            <PhoneScreen fade={fade} root={root} overlay={dock}>
+              {children}
+            </PhoneScreen>
+          </Box>
         </Box>
+        {callEmbed && <PhoneCallScreen embed={callEmbed} joined={callJoined} />}
       </JoinPreviewSlot.Provider>
     </ShellFabProvider>
   );

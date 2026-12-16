@@ -1,5 +1,5 @@
 /* eslint-disable jsx-a11y/media-has-caption */
-import React, { ReactNode, useCallback, useEffect, useRef, useState } from 'react';
+import React, { ComponentType, ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import { useAtomValue, useSetAtom } from 'jotai';
 import FocusTrap from 'focus-trap-react';
 import {
@@ -35,7 +35,7 @@ import {
   useCallMemberSoundSync,
   useCallStart,
 } from '../hooks/useCallEmbed';
-import { callChatAtom, callEmbedAtom } from '../state/callEmbed';
+import { callChatAtom, callEmbedAtom, callStageVisibleAtom } from '../state/callEmbed';
 import { CallEmbed } from '../plugins/call';
 import { useSelectedRoom } from '../hooks/router/useSelectedRoom';
 import { ScreenSize, useScreenSizeContext } from '../hooks/useScreenSize';
@@ -57,7 +57,7 @@ import { useLivekitSupport } from '../hooks/useLivekitSupport';
 import { CallAvatarAnimation } from '../styles/Animations.css';
 import { webRTCSupported } from '../utils/rtc';
 
-type IncomingCallInfo = {
+export type IncomingCallInfo = {
   room: Room;
   sender: string;
   senderTs: number;
@@ -66,7 +66,7 @@ type IncomingCallInfo = {
   notificationType: RTCNotificationType;
   refEventId: string;
 };
-type IncomingCallProps = {
+export type IncomingCallProps = {
   dm: boolean;
   info: IncomingCallInfo;
   onIgnore: () => void;
@@ -224,8 +224,13 @@ function IncomingCall({ dm, info, onIgnore, onAnswer, onReject }: IncomingCallPr
 type IncomingCallListenerProps = {
   callEmbed?: CallEmbed;
   joined?: boolean;
+  Presenter?: ComponentType<IncomingCallProps>;
 };
-function IncomingCallListener({ callEmbed, joined }: IncomingCallListenerProps) {
+function IncomingCallListener({
+  callEmbed,
+  joined,
+  Presenter = IncomingCall,
+}: IncomingCallListenerProps) {
   const mx = useMatrixClient();
   const directs = useAtomValue(mDirectAtom);
   const { navigateRoom } = useRoomNavigate();
@@ -340,7 +345,7 @@ function IncomingCallListener({ callEmbed, joined }: IncomingCallListenerProps) 
     return null;
   }
   return !joined && callInfo ? (
-    <IncomingCall
+    <Presenter
       dm={dm}
       info={callInfo}
       onIgnore={handleIgnore}
@@ -367,8 +372,10 @@ function CallUtils({ embed }: { embed: CallEmbed }) {
 
 type CallEmbedProviderProps = {
   children?: ReactNode;
+  /** Phones: shows an incoming call on their own screen instead of the desktop dialog. */
+  IncomingPresenter?: ComponentType<IncomingCallProps>;
 };
-export function CallEmbedProvider({ children }: CallEmbedProviderProps) {
+export function CallEmbedProvider({ children, IncomingPresenter }: CallEmbedProviderProps) {
   const callEmbed = useAtomValue(callEmbedAtom);
   const callEmbedRef = useRef<HTMLDivElement>(null);
   const joined = useCallJoined(callEmbed);
@@ -378,20 +385,27 @@ export function CallEmbedProvider({ children }: CallEmbedProviderProps) {
   const screenSize = useScreenSizeContext();
 
   const chatOnlyView = chat && screenSize !== ScreenSize.Desktop;
+  // Phones show the call on a screen of its own, which places the embed over its stage.
+  const phone = screenSize === ScreenSize.Mobile;
+  const phoneStage = useAtomValue(callStageVisibleAtom);
 
-  const callVisible = callEmbed && selectedRoom === callEmbed.roomId && joined && !chatOnlyView;
+  const callVisible = phone
+    ? callEmbed && joined && phoneStage
+    : callEmbed && selectedRoom === callEmbed.roomId && joined && !chatOnlyView;
 
   return (
     <CallEmbedContextProvider value={callEmbed}>
       {callEmbed && <CallUtils embed={callEmbed} />}
       <CallEmbedRefContextProvider value={callEmbedRef}>
-        <IncomingCallListener callEmbed={callEmbed} joined={joined} />
+        <IncomingCallListener callEmbed={callEmbed} joined={joined} Presenter={IncomingPresenter} />
         {children}
       </CallEmbedRefContextProvider>
       <div
         data-call-embed-container
         style={{
           visibility: callVisible ? undefined : 'hidden',
+          // Above the phone call screen (350), below sheets (400).
+          zIndex: phone ? 351 : undefined,
           position: 'fixed',
           top: 0,
           left: 0,

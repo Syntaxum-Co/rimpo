@@ -101,6 +101,14 @@ export const note = style({
   opacity: 0.72,
 });
 
+export const sheetNote = style({
+  margin: 0,
+  padding: `${toRem(4)} ${toRem(24)} ${toRem(12)}`,
+  fontSize: toRem(15),
+  lineHeight: toRem(20),
+  color: phoneMuted,
+});
+
 /* Room info */
 
 export const info = style({

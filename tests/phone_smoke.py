@@ -1235,8 +1235,8 @@ def thread_flow(browser):
     assert abs(chip_box["x"] + chip_box["width"] / 2 - (row_box["x"] + row_box["width"] / 2)) <= 1
     assert row_box["width"] >= PHONE["width"] - 20, row_box
     assert chip_box["width"] < PHONE["width"] / 2, chip_box
-    chip_size = chip.evaluate("(el) => getComputedStyle(el).fontSize")
-    assert chip_size == "12px", chip_size
+    # Retried: the timeline may re-render the chip between lookups.
+    expect(chip).to_have_css("font-size", "12px")
     assert chip.evaluate("(el) => parseFloat(getComputedStyle(el).borderTopLeftRadius)") >= 10
     for scheme in ("light", "dark"):
         page.emulate_media(color_scheme=scheme)
@@ -3725,13 +3725,14 @@ SCENARIOS = [
     search_flow, native_screens, app_feel, device_feedback, direct_and_people, back_navigation,
 ]
 
-with sync_playwright() as p:
-    browser = p.chromium.launch(channel=os.environ.get("MATRIX_TEST_BROWSER_CHANNEL"))
-    try:
-        only = os.environ.get("PHONE_SMOKE_ONLY")  # a scenario name, to run just that one
-        for scenario in SCENARIOS:
-            if only and scenario.__name__ != only:
-                continue
-            scenario(browser)
-    finally:
-        browser.close()
+if __name__ == "__main__":
+    with sync_playwright() as p:
+        browser = p.chromium.launch(channel=os.environ.get("MATRIX_TEST_BROWSER_CHANNEL"))
+        try:
+            only = os.environ.get("PHONE_SMOKE_ONLY")  # a scenario name, to run just that one
+            for scenario in SCENARIOS:
+                if only and scenario.__name__ != only:
+                    continue
+                scenario(browser)
+        finally:
+            browser.close()

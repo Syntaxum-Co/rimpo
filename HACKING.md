@@ -91,6 +91,49 @@ settings, and resets it on later runs so it knows the recovery key. From then on
 phone session of that user opens on "Protect this device"; `tests/matrix_smoke.py` checks the
 account's keys and skips the prompt when it appears.
 
+## Phone call smoke test
+
+`tests/phone_call_smoke.py` puts two phones in one call: a group call (banner, Join, mute,
+minimize to the bar, video stage, Leave) and a direct video call (the ringing screen, Accept).
+CI does not run it: it needs a call stack.
+
+- **Synapse** whose server name is reachable over HTTPS, because lk-jwt-service checks each
+  user's OpenID token at `https://<server_name>/_matrix/federation/v1/openid/userinfo`. A
+  self-signed certificate is enough locally. Use one TLS listener on port 8448 with the
+  `client`, `federation` and `openid` resources, `server_name: localhost:8448`, and:
+
+  ```yaml
+  public_baseurl: https://localhost:8448/
+  serve_client_wellknown: true
+  extra_well_known_client_content:
+    org.matrix.msc4143.rtc_foci:
+      - type: livekit
+        livekit_service_url: http://127.0.0.1:8080
+  max_event_delay_duration: 24h
+  experimental_features:
+    msc3266_enabled: true
+    msc4222_enabled: true
+    msc4354_enabled: true
+  ```
+
+- **LiveKit**: `livekit-server --dev --bind 127.0.0.1 --node-ip 127.0.0.1` (key `devkey`, secret
+  `secret`).
+- **lk-jwt-service** on port 8080 with `LIVEKIT_URL=ws://127.0.0.1:7880`, `LIVEKIT_KEY=devkey`,
+  `LIVEKIT_SECRET=secret`, `LIVEKIT_FULL_ACCESS_HOMESERVERS='*'` and, for the self-signed
+  certificate only, `LIVEKIT_INSECURE_SKIP_VERIFY_TLS=YES_I_KNOW_WHAT_I_AM_DOING`.
+
+Register two users on that server, serve the client as above, and run:
+
+```sh
+export MATRIX_TEST_HOMESERVER=https://localhost:8448 SSL_CERT_FILE=<path-to-tls.crt>
+export MATRIX_TEST_USER_1=<user-1> MATRIX_TEST_PASSWORD_1=<password-1>
+export MATRIX_TEST_USER_2=<user-2> MATRIX_TEST_PASSWORD_2=<password-2>
+python tests/phone_call_smoke.py
+```
+
+The browser uses Chromium's fake camera and microphone and ignores the certificate.
+`PHONE_SMOKE_ONLY=group_call` (or `direct_call`) and `PHONE_SMOKE_SHOTS` work as above.
+
 ## Code formatting
 
 We use [ESLint](https://eslint.org/) for clean and stylistically

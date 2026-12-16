@@ -110,6 +110,8 @@ npm run tauri -- android build --debug --apk
 
 On phones (screens up to 750 px wide, which includes the Android app) Rimpo shows its own phone UI: Chats, Direct and Activity tabs at the bottom, Agents from the header, and settings from your avatar. System back closes the top sheet, then the current screen, and leaves the app from the Chats tab. The [phone design spec](docs/superpowers/specs/2026-12-02-android-mobile-redesign-design.md) describes each screen. To list and manage Gateway agents from the Android app, set `agentManager.gatewayUrl` in `config.json` to the Gateway's public proxy base and allow the app's origin on the Gateway, as the [Gateway README](gateway/README.md#native-apps) explains.
 
+Voice and video calls on phones work like a huddle: start one from the phone icon in a room, see who is in a room's call and join it from the banner, and keep using the app while it runs from the green bar at the top. Calls use Element Call and need your homeserver to advertise a LiveKit service (`org.matrix.msc4143.rtc_foci` in `/.well-known/matrix/client`); without it the call buttons don't show. [HACKING.md](HACKING.md#phone-call-smoke-test) describes a local call stack.
+
 Notifications on Android are turned on from **Settings → Notifications → Enable**. They work while the app is running. Delivery after Android suspends the app needs a Matrix push gateway, which isn't set up yet.
 
 The [architecture notes](ARCHITECTURE.md) explain how the client, Gateway and agent events fit together. The [design guide](docs/design/rimpo-design-guide.md) has the colors, type and layout rules.
