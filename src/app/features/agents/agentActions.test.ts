@@ -11,7 +11,7 @@ import {
 } from './agentActions';
 import type { RoomAgent } from './agentEvents';
 
-const BOT = '@agnus-bot:example.org';
+const BOT = '@triage-bot:example.org';
 
 const room = (joined: string[]) => ({
   roomId: '!team:example.org',
@@ -31,12 +31,12 @@ const declaration = (content: Record<string, unknown>, sender = BOT, stateKey = 
 describe('readAgentDeclaration', () => {
   it('reads a joined bot declaring itself', () => {
     const agent = readAgentDeclaration(
-      declaration({ version: 1, name: ' Agnus ', e2ee: true, provider: 'openrouter' }),
+      declaration({ version: 1, name: ' Triage ', e2ee: true, provider: 'openrouter' }),
       room([BOT])
     );
     expect(agent).toEqual({
       matrixUserId: BOT,
-      name: 'Agnus',
+      name: 'Triage',
       roomIds: ['!team:example.org'],
       provider: 'openrouter',
       e2ee: true,
@@ -45,7 +45,7 @@ describe('readAgentDeclaration', () => {
   });
 
   it('ignores someone declaring another account, a bot that left, other versions', () => {
-    const content = { version: 1, name: 'Agnus', e2ee: true };
+    const content = { version: 1, name: 'Triage', e2ee: true };
     expect(
       readAgentDeclaration(declaration(content, '@mallory:example.org'), room([BOT]))
     ).toBeUndefined();
@@ -58,7 +58,7 @@ describe('readAgentDeclaration', () => {
 
   it('treats e2ee as false unless it is exactly true and drops unknown providers', () => {
     const agent = readAgentDeclaration(
-      declaration({ version: 1, name: 'Agnus', e2ee: 'yes', provider: 'acme' }),
+      declaration({ version: 1, name: 'Triage', e2ee: 'yes', provider: 'acme' }),
       room([BOT])
     );
     expect(agent?.e2ee).toBe(false);
@@ -141,7 +141,7 @@ describe('validActionValue', () => {
 
 describe('mergeRoomAgents', () => {
   const listed: RoomAgent = { matrixUserId: '@notes:x', name: 'Notes', roomIds: ['!r'] };
-  const bot: RoomAgent = { matrixUserId: BOT, name: 'Agnus', roomIds: ['!r'], e2ee: true };
+  const bot: RoomAgent = { matrixUserId: BOT, name: 'Triage', roomIds: ['!r'], e2ee: true };
   const plain: RoomAgent = { matrixUserId: '@plain:x', name: 'Plain', roomIds: ['!r'] };
 
   it('adds declared agents once, after the listed ones', () => {

@@ -1,7 +1,7 @@
 # Agents outside the Gateway (contract version 1)
 
 The Gateway only serves unencrypted rooms. A bot that runs on its own and handles end-to-end
-encryption itself (for example the Agnus role-mailbox bot) can still appear in rimpo as an
+encryption itself (for example a bot that triages a team's mailbox) can still appear in rimpo as an
 agent, get the AI badge on its answers and put buttons under its messages. Everything below
 is plain Matrix events, so other clients keep working: they ignore the extra keys and show
 the `m.notice` text.
@@ -18,7 +18,7 @@ The bot sends a state event whose state key is its own Matrix ID:
 ```json
 {
   "version": 1,
-  "name": "Agnus",
+  "name": "Triage",
   "description": "Triage and case follow-up",
   "e2ee": true,
   "provider": "openrouter"

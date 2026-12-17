@@ -1,8 +1,6 @@
-# Android and phone redesign
+# Android and phone UI
 
-Status: draft for approval · 2026-12-02
-
-Unit tests use Vitest (the repo has no runner yet; Claude's call).
+What rimpo's phone UI (screens up to 750 px wide, including the Android app) is and why. Unit tests use Vitest.
 
 ## Why
 
@@ -90,7 +88,7 @@ Shown right after sign-in when the session isn't verified and the account has cr
 
 A text action "Skip for now" exists but warns that encrypted messages won't be readable. If the account has no cross-signing yet, offer to set it up instead. While unverified, the conversation list shows "Encrypted message" in previews (never the decryption error) and a slim banner "Verify this device to read encrypted messages" that opens this screen.
 
-As built (Task 10):
+As built:
 
 - The screen opens once per session, on top of whatever was showing. Finishing it (verified, or "Skip for now") returns to the screen below, which is the conversation list (`/home/`) right after sign-in.
 - Back (system back or the app bar arrow) from that first-run prompt leaves it without the skip sheet. The banner stays on the conversation list until the device is verified.
@@ -210,7 +208,7 @@ Handled in `MainActivity.kt` and small JS bridges, following the existing bridge
 
 ## Rollout
 
-Every green push to `main` is published to the latest release, so a half-finished phone UI must not land there. The work happens on a feature branch, and the old mobile adaptations stay on `main` until the branch covers every screen in this document; then it merges once and the old mobile code is removed in the same change. (Claude's call.)
+Every green push to `main` is published to the latest release, so a half-finished phone UI must not land there. The work happens on a feature branch, and the old mobile adaptations stay on `main` until the branch covers every screen in this document; then it merges once and the old mobile code is removed in the same change.
 
 ## Testing and validation
 
@@ -285,7 +283,6 @@ This section changes the earlier visual rules after main moved to a new palette,
   - every settings sub-page, pinned messages, the emoji and sticker pickers, and the user profile;
   - room settings, invite, report, and confirm dialogs.
 - Each becomes a pushed phone screen or a bottom sheet built from the phone chrome.
-- An audit list in the device checklist records each screen and its phone version.
 
 ### App feel and APK
 
@@ -293,7 +290,6 @@ This section changes the earlier visual rules after main moved to a new palette,
 - **No web tells on phone.**
   - No text selection on chrome. Message text stays selectable through the action sheet's "Copy".
   - `-webkit-tap-highlight-color: transparent`, `overscroll-behavior: none` on app scroll containers (the Android WebView shows no glow), and `touch-action: pan-x pan-y` (no pinch or double-tap zoom; the viewport also sets `maximum-scale=1, user-scalable=no` while the phone UI is up).
-  - No pinch zoom, which Task 5 already covers.
   - No hover styles under `(hover: none)`.
   - No focus rings on touch, only `:focus-visible`.
   - No link-styled navigation.

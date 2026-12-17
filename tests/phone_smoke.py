@@ -1080,7 +1080,7 @@ def room_flow(browser):
     page.wait_for_function("!(window.history.state && window.history.state.rimpoLayer)")
     assert history_index(page) == home_index, "back from a pinned message leaves the room"
 
-    # Keyboard (Review Focus 5): with the IME open, the composer sits right above it and a new
+    # Keyboard: with the IME open, the composer sits right above it and a new
     # message keeps the timeline pinned to the bottom.
     open_room()
     field.click()
@@ -3776,7 +3776,8 @@ def agent_actions(browser):
     Bob plays the bot: he sends the `com.rimpo.agent` state for himself, then a notice with
     `com.rimpo.agent.actions`. Alice taps a plain button and one that asks for a date; each tap
     reaches the room as `com.rimpo.agent.action` referencing the notice. The bot's edit brings
-    new buttons. Stands in for the Agnus bot, which does the same in encrypted rooms.
+    new buttons. Stands in for a bot that handles encryption itself and does the same in
+    encrypted rooms.
     """
     (user, password), (other, other_password) = users
     alice = api_login(user, password)
@@ -3784,7 +3785,7 @@ def agent_actions(browser):
     token, bot = alice["access_token"], bob["access_token"]
     name = f"cases-{stamp}"
     # Sending room state takes power level 50 here: the room's admin lets the bot declare
-    # itself, as the Agnus bot's README asks (Moderator).
+    # itself, as docs/agents-outside-gateway.md asks (Moderator).
     room_id = api("/createRoom", token, {
         "name": name, "preset": "private_chat", "invite": [bob["user_id"]],
         "power_level_content_override": {"users": {bob["user_id"]: 50}},
@@ -3792,7 +3793,7 @@ def agent_actions(browser):
     room = quote(room_id, safe="")
     api(f"/join/{room}", bot, {})
     api(f"/rooms/{room}/state/com.rimpo.agent/{quote(bob['user_id'], safe='')}", bot, {
-        "version": 1, "name": "Agnus", "e2ee": True, "provider": "openrouter",
+        "version": 1, "name": "Triage", "e2ee": True, "provider": "openrouter",
     }, method="PUT")
 
     def actions(*entries):
@@ -3810,7 +3811,7 @@ def agent_actions(browser):
     page = new_page(browser, PHONE, touch=True)
     login(page, user, password)
     page.goto(f"{web}/home/{room}/")
-    group = page.get_by_role("group", name="Actions from Agnus")
+    group = page.get_by_role("group", name="Actions from Triage")
     expect(group).to_be_visible(timeout=60000)
     expect(group.get_by_role("button")).to_have_count(3)
     resolve = group.get_by_role("button", name="Resolve", exact=True)
@@ -3831,7 +3832,7 @@ def agent_actions(browser):
 
     # A plain button: the event names the action and references the notice.
     resolve.click()
-    expect(page.get_by_role("status")).to_contain_text("Sent to Agnus")
+    expect(page.get_by_role("status")).to_contain_text("Sent to Triage")
     action = wait_action(1)[0]
     assert action["sender"] == alice["user_id"], action
     assert action["content"]["action"] == "resolve", action

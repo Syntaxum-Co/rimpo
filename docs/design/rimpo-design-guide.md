@@ -51,7 +51,7 @@ Typography: system sans or Noto Sans. Body 14–15 px, section headers 13 px, ro
 
 - Web and desktop (Windows/macOS/Linux) use the same layout and design tokens.
 - Tablet: collapse the inspector into a right drawer, keep a narrower room sidebar.
-- Phones and Android (up to 750 px wide) use the dedicated phone UI described in the [Android and phone redesign spec](../superpowers/specs/2026-12-02-android-mobile-redesign-design.md): bottom navigation with Chats, Direct and Activity, Agents from the header, settings from the avatar, native screens and bottom sheets instead of desktop dialogs. Keep system back navigation and minimum touch targets of 48dp.
+- Phones and Android (up to 750 px wide) use the dedicated phone UI described in the [Android and phone redesign spec](phone-ui-spec.md): bottom navigation with Chats, Direct and Activity, Agents from the header, settings from the avatar, native screens and bottom sheets instead of desktop dialogs. Keep system back navigation and minimum touch targets of 48dp.
 - Preserve system light/dark preferences and offer an explicit override. Provide keyboard navigation, screen-reader names, reduced-motion support, scalable fonts and visible focus.
 
 ## Implementation principles

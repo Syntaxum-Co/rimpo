@@ -261,13 +261,13 @@ describe('pendingAskFor', () => {
 describe('declaredDirectory and withDeclared', () => {
   it('joins the rooms of one declared account and keeps listed agents first', () => {
     const declared = declaredDirectory([
-      { matrixUserId: '@bot:x', name: 'Agnus', roomIds: ['!a'], description: 'Casos' },
-      { matrixUserId: '@bot:x', name: 'Agnus', roomIds: ['!b'] },
+      { matrixUserId: '@bot:x', name: 'Triage', roomIds: ['!a'], description: 'Casos' },
+      { matrixUserId: '@bot:x', name: 'Triage', roomIds: ['!b'] },
     ]);
     expect(declared).toEqual([
       {
         id: '@bot:x',
-        name: 'Agnus',
+        name: 'Triage',
         matrixUserId: '@bot:x',
         description: 'Casos',
         provider: 'openrouter',
@@ -278,7 +278,7 @@ describe('declaredDirectory and withDeclared', () => {
     const listed = agentsForRooms([agent('bot', ['!a'])], new Set(['!a']));
     const here = agentsForRooms(declared, new Set(['!a']));
     // `agent('bot')` is @bot:localhost, another account: both are listed, by name.
-    expect(withDeclared(listed, here).map(({ name }) => name)).toEqual(['Agnus', 'bot']);
+    expect(withDeclared(listed, here).map(({ name }) => name)).toEqual(['bot', 'Triage']);
     expect(withDeclared(here, here)).toHaveLength(1);
   });
 });
