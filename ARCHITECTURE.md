@@ -30,6 +30,15 @@ The Gateway has adapters for OpenRouter and for the direct OpenAI, Anthropic, Qw
 
 On the client side, a public directory in `config.json` drives the send dialog and the rendering of reports from known accounts in a room. Authorization still happens in the Gateway. The Web Agent Manager goes through an optional same-origin proxy and uses the current Matrix session: the Gateway calls `whoami` on the configured homeserver and checks an operator-controlled admin list. Agent and provider credentials stay in the Gateway. The same proxy serves a per-room directory to authorized members, so the client can list the active agents the session is allowed to call. Deployments without the proxy can keep declaring the static directory.
 
+### Agents outside the Gateway
+
+A bot that handles end-to-end encryption itself can declare itself in a room with a
+`com.rimpo.agent` state event (state key = its own Matrix ID, which takes the Moderator power
+level to send), put buttons under its messages with `com.rimpo.agent.actions`, receive taps as
+`com.rimpo.agent.action` events and answer by editing its message. Declared agents with
+`e2ee: true` are listed and callable in encrypted rooms. The bot authorizes every tap. See
+[the contract](docs/agents-outside-gateway.md).
+
 ## Autonomous tools
 
 The provider-independent [autonomous tools SDK](gateway/AUTONOMOUS_TOOLS.md) lives

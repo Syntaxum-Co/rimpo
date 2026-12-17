@@ -36,6 +36,8 @@ served by `vite preview` on port 3000, headless Chromium through Playwright 1.65
 | `tests/matrix_smoke.py`                                 | Pass (login, sync, plain and E2EE messaging, phone sign out)                                              |
 | `tests/phone_smoke.py`, all 18 scenarios                | Pass (2026-12-17: the 17 earlier ones in one run, `system_bar_insets` on its own)                         |
 | `back_navigation` scenario (Review Focus 4)             | Pass: sheet, then room, then leaves the app from Chats                                                    |
+| `agent_actions` scenario (19th)                         | Pass (2026-12-17, on its own; `room_flow` and `agents_tab` re-run after the timeline change)              |
+| Agnus bot against this build, E2EE room (integration)   | Pass: the bot's real Matrix code; declaration, encrypted notice with buttons, tap, edit, assistant answer |
 | Desktop 1440 × 900 and tablet 1000 × 800 against `main` | Same layout on `/home/`, `/inbox/` and `/explore/`; only the randomly highlighted background tiles differ |
 
 Phone calls, with `tests/phone_call_smoke.py` against a second Synapse 1.166.0 (TLS on

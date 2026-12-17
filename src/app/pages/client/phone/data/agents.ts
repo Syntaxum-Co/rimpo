@@ -44,6 +44,45 @@ const isDirectoryEntry = (entry: AgentDirectoryEntry | undefined): entry is Agen
   isProviderId(entry.provider) &&
   Array.isArray(entry.roomIds);
 
+/**
+ * Agents declared in rooms (`com.rimpo.agent`) as directory entries, one per Matrix ID with
+ * every room it declared itself in.
+ */
+export const declaredDirectory = (
+  declarations: Array<
+    Pick<RoomAgent, 'matrixUserId' | 'name' | 'provider' | 'roomIds'> & {
+      description?: string;
+    }
+  >
+): AgentDirectoryEntry[] => {
+  const byId = new Map<string, AgentDirectoryEntry>();
+  declarations.forEach((agent) => {
+    const known = byId.get(agent.matrixUserId);
+    if (known) {
+      known.roomIds = [...new Set([...known.roomIds, ...agent.roomIds])];
+      return;
+    }
+    byId.set(agent.matrixUserId, {
+      id: agent.matrixUserId,
+      name: agent.name,
+      matrixUserId: agent.matrixUserId,
+      description: agent.description ?? '',
+      provider: agent.provider ?? 'openrouter',
+      model: '',
+      roomIds: [...agent.roomIds],
+    });
+  });
+  return [...byId.values()];
+};
+
+/** Listed agents first; a declared agent is added unless its Matrix ID is already listed. */
+export const withDeclared = (listed: PhoneAgent[], declared: PhoneAgent[]): PhoneAgent[] => {
+  const ids = new Set(listed.map(({ matrixUserId }) => matrixUserId));
+  return [...listed, ...declared.filter(({ matrixUserId }) => !ids.has(matrixUserId))].sort(
+    (a, b) => a.name.localeCompare(b.name)
+  );
+};
+
 /** What the Gateway directory request gave: the agents, or a failure. */
 export type DirectoryResult = { ok: true; agents: AgentDirectoryEntry[] } | { ok: false };
 

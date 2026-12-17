@@ -27,8 +27,9 @@ import { buildAgentMessage, MAX_AGENT_PROMPT_LENGTH, RoomAgent } from './agentEv
 import { PROVIDER_NAMES } from './providers';
 
 /**
- * Posts an agent request in the room. Rejects when the room is encrypted or either side has
- * left; the Gateway still decides whether the request is authorized.
+ * Posts an agent request in the room. Rejects when either side has left, or when the room is
+ * encrypted and the agent does not handle encryption itself (Gateway agents); the agent still
+ * decides whether the request is authorized.
  */
 export const sendAgentRequest = async (
   room: Room,
@@ -37,7 +38,7 @@ export const sendAgentRequest = async (
   threadRootId?: string
 ): Promise<void> => {
   if (
-    getStateEvent(room, StateEvent.RoomEncryption) ||
+    (getStateEvent(room, StateEvent.RoomEncryption) && !agent.e2ee) ||
     room.getMyMembership() !== Membership.Join ||
     room.getMember(agent.matrixUserId)?.membership !== Membership.Join
   ) {
@@ -49,13 +50,16 @@ export const sendAgentRequest = async (
   );
 };
 
-/** The room's agents that are joined and can be called here (none in encrypted rooms). */
+/**
+ * The room's agents that are joined and can be called here. In an encrypted room, only agents
+ * that handle encryption themselves.
+ */
 export const useCallableRoomAgents = (room: Room, agents: RoomAgent[]): RoomAgent[] => {
   const encryption = useStateEvent(room, StateEvent.RoomEncryption);
   const members = useRoomMembers(room.client, room.roomId);
-  if (encryption) return [];
   return agents.filter(
-    ({ matrixUserId }) =>
+    ({ matrixUserId, e2ee }) =>
+      (!encryption || e2ee) &&
       matrixUserId !== room.client.getUserId() &&
       members.some(
         (member) => member.userId === matrixUserId && member.membership === Membership.Join

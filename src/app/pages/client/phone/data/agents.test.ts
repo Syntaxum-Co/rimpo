@@ -5,11 +5,13 @@ import type { RoomAgent } from '../../../../features/agents/agentEvents';
 import {
   agentMatrixIds,
   agentsForRooms,
+  declaredDirectory,
   formatAgentTime,
   pendingAskFor,
   recentAgentReports,
   resolveDirectory,
   staticDirectory,
+  withDeclared,
 } from './agents';
 
 const agent = (name: string, roomIds: string[]): AgentDirectoryEntry => ({
@@ -253,5 +255,30 @@ describe('pendingAskFor', () => {
     expect(pendingAskFor(pending, '!b', 2_000)).toBeUndefined();
     expect(pendingAskFor(pending, '!a', 1_000 + 60_000)).toBeUndefined();
     expect(pendingAskFor(undefined, '!a', 2_000)).toBeUndefined();
+  });
+});
+
+describe('declaredDirectory and withDeclared', () => {
+  it('joins the rooms of one declared account and keeps listed agents first', () => {
+    const declared = declaredDirectory([
+      { matrixUserId: '@bot:x', name: 'Agnus', roomIds: ['!a'], description: 'Casos' },
+      { matrixUserId: '@bot:x', name: 'Agnus', roomIds: ['!b'] },
+    ]);
+    expect(declared).toEqual([
+      {
+        id: '@bot:x',
+        name: 'Agnus',
+        matrixUserId: '@bot:x',
+        description: 'Casos',
+        provider: 'openrouter',
+        model: '',
+        roomIds: ['!a', '!b'],
+      },
+    ]);
+    const listed = agentsForRooms([agent('bot', ['!a'])], new Set(['!a']));
+    const here = agentsForRooms(declared, new Set(['!a']));
+    // `agent('bot')` is @bot:localhost, another account: both are listed, by name.
+    expect(withDeclared(listed, here).map(({ name }) => name)).toEqual(['Agnus', 'bot']);
+    expect(withDeclared(here, here)).toHaveLength(1);
   });
 });

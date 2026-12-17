@@ -9,6 +9,8 @@ export type RoomAgent = {
   name: string;
   roomIds: string[];
   provider?: ProviderId;
+  /** Reads and writes encrypted rooms itself (a declared bot); Gateway agents do not. */
+  e2ee?: boolean;
 };
 
 /** Whether a configured agent entry is well formed (config.json is not trusted to be). */

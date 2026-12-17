@@ -6,5 +6,16 @@
   },
   "Time": {
     "yesterday_at": "Gestern {{time}}"
+  },
+  "Agents": {
+    "actions": {
+      "group": "Aktionen von {{name}}",
+      "send": "Senden",
+      "cancel": "Abbrechen",
+      "pending": "An {{name}} gesendet…",
+      "failed": "Senden fehlgeschlagen. Bitte erneut versuchen.",
+      "no_answer": "{{name}} hat noch nicht geantwortet.",
+      "user_placeholder": "@person:server"
+    }
   }
 }

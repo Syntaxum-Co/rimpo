@@ -96,6 +96,9 @@ import { Reactions, Message, Event, EncryptedContent } from './message';
 import { useMemberEventParser } from '../../hooks/useMemberEventParser';
 import * as customHtmlCss from '../../styles/CustomHtml.css';
 import { RoomIntro } from '../../components/room-intro';
+import { readAgentActions } from '../agents/agentActions';
+import { AgentActions } from '../agents/AgentActions';
+import { WithAgentReport } from '../agents/WithAgentReport';
 import {
   getIntersectionObserverEntry,
   useIntersectionObserver,
@@ -1220,6 +1223,28 @@ export function RoomTimeline({
     };
   }, [room, thread]);
 
+  /** The buttons of an agent's message (from its latest edit), if it offers any. */
+  const isRoomAgent = (userId: string | undefined) =>
+    !!userId && roomAgents.some(({ matrixUserId }) => matrixUserId === userId);
+
+  const renderAgentActions = (mEvent: MatrixEvent, getContent: GetContentCallback) => {
+    if (mEvent.isRedacted()) return null;
+    const agent = roomAgents.find(({ matrixUserId }) => matrixUserId === mEvent.getSender());
+    if (!agent) return null;
+    const actions = readAgentActions(getContent() as Record<string, unknown>);
+    if (actions.length === 0) return null;
+    return (
+      <AgentActions
+        room={room}
+        message={mEvent}
+        agentName={agent.name}
+        actions={actions}
+        revision={mEvent.replacingEventId() ?? mEvent.getId()}
+        phone={!!phone}
+      />
+    );
+  };
+
   const renderMatrixEvent = useMatrixEventRenderer<
     [string, MatrixEvent, number, EventTimelineSet, boolean]
   >(
@@ -1299,96 +1324,117 @@ export function RoomTimeline({
         const threadRootId = thread ? undefined : mEvent.threadRootId;
         const highlighted = focusItem?.index === item && focusItem.highlight;
 
-        const editedEvent = getEditedEvent(mEventId, mEvent, timelineSet);
-        const getContent = (() =>
-          editedEvent?.getContent()['m.new_content'] ?? mEvent.getContent()) as GetContentCallback;
-
         const senderId = mEvent.getSender() ?? '';
         const senderDisplayName =
           getMemberDisplayName(room, senderId) ?? getMxIdLocalPart(senderId) ?? senderId;
-        const agentReport = findAgentReportForAnswer(mEvent, timelineSet, roomAgents);
 
-        return (
-          <Message
-            key={rowKey(mEvent)}
-            data-message-item={item}
-            data-message-id={mEventId}
-            room={room}
-            mEvent={mEvent}
-            messageSpacing={messageSpacing}
-            messageLayout={messageLayout}
-            collapse={collapse}
-            highlight={highlighted}
-            edit={editId === mEventId}
-            canDelete={canRedact || (canDeleteOwn && mEvent.getSender() === mx.getUserId())}
-            canSendReaction={canSendReaction}
-            canPinEvent={canPinEvent}
-            imagePackRooms={imagePackRooms}
-            relations={hasReactions ? reactionRelations : undefined}
-            onUserClick={handleUserClick}
-            onUsernameClick={handleUsernameClick}
-            onReplyClick={handleReplyClick}
-            onPhoneActions={phone ? openPhoneActions : undefined}
-            phoneSelected={phone ? phoneActionsEvent === mEvent : undefined}
-            onReactionToggle={handleReactionToggle}
-            onEditId={handleEdit}
-            reply={
-              replyEventId && (
-                <Reply
-                  room={room}
-                  timelineSet={timelineSet}
-                  replyEventId={replyEventId}
-                  threadRootId={getReplyThreadRootId(replyEventId, threadRootId)}
-                  onThreadClick={handleOpenThreadClick}
-                  onClick={handleOpenReply}
-                  getMemberPowerTag={getMemberPowerTag}
-                  accessibleTagColors={accessiblePowerTagColors}
-                  legacyUsernameColor={legacyUsernameColor || direct}
-                />
-              )
-            }
-            reactions={
-              reactionRelations && (
-                <Reactions
-                  style={{ marginTop: config.space.S200 }}
-                  room={room}
-                  relations={reactionRelations}
-                  mEventId={mEventId}
-                  canSendReaction={canSendReaction}
-                  onReactionToggle={handleReactionToggle}
-                  ViewerSheet={phone?.ReactionSheet}
-                />
-              )
-            }
-            hideReadReceipts={hideActivity}
-            showDeveloperTools={showDeveloperTools}
-            memberPowerTag={getMemberPowerTag(senderId)}
-            accessibleTagColors={accessiblePowerTagColors}
-            legacyUsernameColor={legacyUsernameColor || direct}
-            hour24Clock={hour24Clock}
-            threadSummary={renderThreadSummary(mEventId)}
-            dateFormatString={dateFormatString}
-            agentLabel={
-              agentReport && `${PROVIDER_NAMES[agentReport.provider]} · ${agentReport.model}`
-            }
-          >
-            {mEvent.isRedacted() ? (
-              <RedactedContent reason={mEvent.getUnsigned().redacted_because?.content.reason} />
-            ) : (
-              <RenderMessageContent
-                displayName={senderDisplayName}
-                msgType={mEvent.getContent().msgtype ?? ''}
-                ts={mEvent.getTs()}
-                edited={!!editedEvent}
-                getContent={getContent}
-                mediaAutoLoad={mediaAutoLoad}
-                urlPreview={showUrlPreview}
-                htmlReactParserOptions={htmlReactParserOptions}
-                linkifyOpts={linkifyOpts}
-                outlineAttachment={messageLayout === MessageLayout.Bubble}
-              />
-            )}
-          </Message>
+        const renderRow = (agentLabel: string | undefined) => {
+          const editedEvent = getEditedEvent(mEventId, mEvent, timelineSet);
+          const getContent = (() =>
+            editedEvent?.getContent()['m.new_content'] ??
+            mEvent.getContent()) as GetContentCallback;
+          return (
+            <Message
+              key={rowKey(mEvent)}
+              data-message-item={item}
+              data-message-id={mEventId}
+              room={room}
+              mEvent={mEvent}
+              messageSpacing={messageSpacing}
+              messageLayout={messageLayout}
+              collapse={collapse}
+              highlight={highlighted}
+              edit={editId === mEventId}
+              canDelete={canRedact || (canDeleteOwn && mEvent.getSender() === mx.getUserId())}
+              canSendReaction={canSendReaction}
+              canPinEvent={canPinEvent}
+              imagePackRooms={imagePackRooms}
+              relations={hasReactions ? reactionRelations : undefined}
+              onUserClick={handleUserClick}
+              onUsernameClick={handleUsernameClick}
+              onReplyClick={handleReplyClick}
+              onPhoneActions={phone ? openPhoneActions : undefined}
+              phoneSelected={phone ? phoneActionsEvent === mEvent : undefined}
+              onReactionToggle={handleReactionToggle}
+              onEditId={handleEdit}
+              reply={
+                replyEventId && (
+                  <Reply
+                    room={room}
+                    timelineSet={timelineSet}
+                    replyEventId={replyEventId}
+                    threadRootId={getReplyThreadRootId(replyEventId, threadRootId)}
+                    onThreadClick={handleOpenThreadClick}
+                    onClick={handleOpenReply}
+                    getMemberPowerTag={getMemberPowerTag}
+                    accessibleTagColors={accessiblePowerTagColors}
+                    legacyUsernameColor={legacyUsernameColor || direct}
+                  />
+                )
+              }
+              reactions={
+                reactionRelations && (
+                  <Reactions
+                    style={{ marginTop: config.space.S200 }}
+                    room={room}
+                    relations={reactionRelations}
+                    mEventId={mEventId}
+                    canSendReaction={canSendReaction}
+                    onReactionToggle={handleReactionToggle}
+                    ViewerSheet={phone?.ReactionSheet}
+                  />
+                )
+              }
+              hideReadReceipts={hideActivity}
+              showDeveloperTools={showDeveloperTools}
+              memberPowerTag={getMemberPowerTag(senderId)}
+              accessibleTagColors={accessiblePowerTagColors}
+              legacyUsernameColor={legacyUsernameColor || direct}
+              hour24Clock={hour24Clock}
+              threadSummary={renderThreadSummary(mEventId)}
+              dateFormatString={dateFormatString}
+              agentLabel={agentLabel}
+            >
+              {mEvent.isRedacted() ? (
+                <RedactedContent reason={mEvent.getUnsigned().redacted_because?.content.reason} />
+              ) : (
+                <>
+                  <RenderMessageContent
+                    displayName={senderDisplayName}
+                    msgType={mEvent.getContent().msgtype ?? ''}
+                    ts={mEvent.getTs()}
+                    edited={!!editedEvent}
+                    getContent={getContent}
+                    mediaAutoLoad={mediaAutoLoad}
+                    urlPreview={showUrlPreview}
+                    htmlReactParserOptions={htmlReactParserOptions}
+                    linkifyOpts={linkifyOpts}
+                    outlineAttachment={messageLayout === MessageLayout.Bubble}
+                  />
+                  {renderAgentActions(mEvent, getContent)}
+                </>
+              )}
+            </Message>
+          );
+        };
+
+        // An agent's message in an encrypted room: its report and edits are decrypted after
+        // this row renders, so it renders again when they are.
+        if (mEvent.isEncrypted() && isRoomAgent(senderId)) {
+          return (
+            <WithAgentReport
+              key={rowKey(mEvent)}
+              answer={mEvent}
+              timelineSet={timelineSet}
+              agents={roomAgents}
+            >
+              {renderRow}
+            </WithAgentReport>
+          );
+        }
+        const agentReport = findAgentReportForAnswer(mEvent, timelineSet, roomAgents);
+        return renderRow(
+          agentReport && `${PROVIDER_NAMES[agentReport.provider]} · ${agentReport.model}`
         );
       },
       [MessageEvent.RoomMessageEncrypted]: (mEventId, mEvent, item, timelineSet, collapse) => {
@@ -1399,7 +1445,7 @@ export function RoomTimeline({
         const threadRootId = thread ? undefined : mEvent.threadRootId;
         const highlighted = focusItem?.index === item && focusItem.highlight;
 
-        return (
+        const renderRow = (encryptedAgentLabel: string | undefined) => (
           <Message
             key={rowKey(mEvent)}
             data-message-item={item}
@@ -1459,6 +1505,7 @@ export function RoomTimeline({
             hour24Clock={hour24Clock}
             threadSummary={renderThreadSummary(mEventId)}
             dateFormatString={dateFormatString}
+            agentLabel={encryptedAgentLabel}
           >
             <EncryptedContent mEvent={mEvent}>
               {() => {
@@ -1487,18 +1534,21 @@ export function RoomTimeline({
                   const senderDisplayName =
                     getMemberDisplayName(room, senderId) ?? getMxIdLocalPart(senderId) ?? senderId;
                   return (
-                    <RenderMessageContent
-                      displayName={senderDisplayName}
-                      msgType={mEvent.getContent().msgtype ?? ''}
-                      ts={mEvent.getTs()}
-                      edited={!!editedEvent}
-                      getContent={getContent}
-                      mediaAutoLoad={mediaAutoLoad}
-                      urlPreview={showUrlPreview}
-                      htmlReactParserOptions={htmlReactParserOptions}
-                      linkifyOpts={linkifyOpts}
-                      outlineAttachment={messageLayout === MessageLayout.Bubble}
-                    />
+                    <>
+                      <RenderMessageContent
+                        displayName={senderDisplayName}
+                        msgType={mEvent.getContent().msgtype ?? ''}
+                        ts={mEvent.getTs()}
+                        edited={!!editedEvent}
+                        getContent={getContent}
+                        mediaAutoLoad={mediaAutoLoad}
+                        urlPreview={showUrlPreview}
+                        htmlReactParserOptions={htmlReactParserOptions}
+                        linkifyOpts={linkifyOpts}
+                        outlineAttachment={messageLayout === MessageLayout.Bubble}
+                      />
+                      {renderAgentActions(mEvent, getContent)}
+                    </>
                   );
                 }
                 if (mEvent.getType() === MessageEvent.RoomMessageEncrypted)
@@ -1515,6 +1565,19 @@ export function RoomTimeline({
               }}
             </EncryptedContent>
           </Message>
+        );
+
+        // Once decrypted, an agent's answer in an encrypted room carries its report too.
+        if (!isRoomAgent(mEvent.getSender())) return renderRow(undefined);
+        return (
+          <WithAgentReport
+            key={rowKey(mEvent)}
+            answer={mEvent}
+            timelineSet={timelineSet}
+            agents={roomAgents}
+          >
+            {renderRow}
+          </WithAgentReport>
         );
       },
       [MessageEvent.Sticker]: (mEventId, mEvent, item, timelineSet, collapse) => {

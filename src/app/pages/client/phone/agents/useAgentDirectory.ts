@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useAtomValue } from 'jotai';
 import { useMatrixClient } from '../../../../hooks/useMatrixClient';
 import { useClientConfig } from '../../../../hooks/useClientConfig';
@@ -8,8 +8,14 @@ import {
   agentManagerAvailable,
   fetchAgentDirectory,
 } from '../../../../features/agents/agentManagerApi';
+import { AGENT_DECLARATION_EVENT, declaredAgents } from '../../../../features/agents/agentActions';
+import { useForceUpdate } from '../../../../hooks/useForceUpdate';
+import { useStateEventCallback } from '../../../../hooks/useStateEventCallback';
 import {
   agentMatrixIds,
+  agentsForRooms,
+  declaredDirectory,
+  withDeclared,
   DirectoryResult,
   PhoneAgent,
   ResolvedDirectory,
@@ -107,6 +113,29 @@ export const useAgentDirectory = (): AgentDirectory => {
   const entryRooms = useMemo(() => new Set(roomsFor(entry)), [roomsFor, entry]);
   const joinedRooms = useMemo(() => new Set(joined), [joined]);
 
+  // Bots that declare themselves in a joined room (`com.rimpo.agent`), such as an E2EE bot.
+  const [declarationRevision, onDeclaration] = useForceUpdate();
+  useStateEventCallback(
+    mx,
+    useCallback(
+      (event) => {
+        if (event.getType() === AGENT_DECLARATION_EVENT) onDeclaration();
+      },
+      [onDeclaration]
+    )
+  );
+  const declared = useMemo(
+    () =>
+      declaredDirectory(
+        joined.flatMap((roomId) => {
+          const room = mx.getRoom(roomId);
+          return room ? declaredAgents(room) : [];
+        })
+      ),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [mx, joined, declarationRevision]
+  );
+
   const answered = gateway ? result : undefined;
   const matrixUserIds = useMemo(
     () => agentMatrixIds(staticAgents, answered),
@@ -114,21 +143,28 @@ export const useAgentDirectory = (): AgentDirectory => {
   );
 
   return useMemo(() => {
+    const declaredHere = agentsForRooms(declared, entryRooms);
+    const declaredEverywhere = agentsForRooms(declared, joinedRooms);
     if (loading) {
       return {
-        agents: [],
-        everywhere: [],
+        agents: declaredHere,
+        everywhere: declaredEverywhere,
         source: 'gateway',
         unavailable: false,
         loading,
         matrixUserIds,
       };
     }
+    const here = resolveDirectory(answered, staticAgents, entryRooms);
     return {
-      ...resolveDirectory(answered, staticAgents, entryRooms),
-      everywhere: resolveDirectory(answered, staticAgents, joinedRooms).agents,
+      ...here,
+      agents: withDeclared(here.agents, declaredHere),
+      everywhere: withDeclared(
+        resolveDirectory(answered, staticAgents, joinedRooms).agents,
+        declaredEverywhere
+      ),
       loading,
       matrixUserIds,
     };
-  }, [loading, answered, staticAgents, entryRooms, joinedRooms, matrixUserIds]);
+  }, [loading, answered, staticAgents, entryRooms, joinedRooms, matrixUserIds, declared]);
 };

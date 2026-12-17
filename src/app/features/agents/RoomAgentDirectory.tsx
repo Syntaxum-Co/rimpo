@@ -4,6 +4,8 @@ import { Membership, StateEvent } from '../../../types/matrix/room';
 import { useClientConfig } from '../../hooks/useClientConfig';
 import { useStateEvent } from '../../hooks/useStateEvent';
 import { getRoomAgents, RoomAgent } from './agentEvents';
+import { mergeRoomAgents } from './agentActions';
+import { useDeclaredAgents } from './useDeclaredAgents';
 import {
   AGENT_DIRECTORY_CHANGED,
   agentManagerAvailable,
@@ -22,7 +24,9 @@ export function RoomAgentDirectory({ room, children }: { room: Room; children: R
   const encrypted = useStateEvent(room, StateEvent.RoomEncryption);
   const member = useStateEvent(room, StateEvent.RoomMember, room.client.getUserId() ?? '');
   const membership = member?.getContent().membership ?? room.getMyMembership();
-  const active = !encrypted && membership === Membership.Join;
+  const joined = membership === Membership.Join;
+  const active = !encrypted && joined;
+  const declared = useDeclaredAgents(room);
   const canQuery = active && !!agentManager && agentManagerAvailable(room.client, agentManager);
   const [directory, setDirectory] = useState<RoomAgent[]>(EMPTY_AGENTS);
   const staticAgents = useMemo(() => getRoomAgents(agents, room.roomId), [agents, room.roomId]);
@@ -68,6 +72,12 @@ export function RoomAgentDirectory({ room, children }: { room: Room; children: R
   }, [agentManager, canQuery, room]);
 
   const roomAgents = managed ? directory : staticAgents;
-  const value = active && (!managed || canQuery) ? roomAgents : EMPTY_AGENTS;
+  const listed = active && (!managed || canQuery) ? roomAgents : EMPTY_AGENTS;
+  // Bots that declare themselves in the room count too, in an encrypted room only those that
+  // handle encryption themselves.
+  const value = useMemo(
+    () => (joined ? mergeRoomAgents(listed, declared, !!encrypted) : EMPTY_AGENTS),
+    [joined, listed, declared, encrypted]
+  );
   return <DirectoryContext.Provider value={value}>{children}</DirectoryContext.Provider>;
 }

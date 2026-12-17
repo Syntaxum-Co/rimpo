@@ -3770,11 +3770,127 @@ def system_bar_insets(browser):
           flush=True)
 
 
+def agent_actions(browser):
+    """A bot outside the Gateway: it declares itself in the room and its message has buttons.
+
+    Bob plays the bot: he sends the `com.rimpo.agent` state for himself, then a notice with
+    `com.rimpo.agent.actions`. Alice taps a plain button and one that asks for a date; each tap
+    reaches the room as `com.rimpo.agent.action` referencing the notice. The bot's edit brings
+    new buttons. Stands in for the Agnus bot, which does the same in encrypted rooms.
+    """
+    (user, password), (other, other_password) = users
+    alice = api_login(user, password)
+    bob = api_login(other, other_password)
+    token, bot = alice["access_token"], bob["access_token"]
+    name = f"cases-{stamp}"
+    # Sending room state takes power level 50 here: the room's admin lets the bot declare
+    # itself, as the Agnus bot's README asks (Moderator).
+    room_id = api("/createRoom", token, {
+        "name": name, "preset": "private_chat", "invite": [bob["user_id"]],
+        "power_level_content_override": {"users": {bob["user_id"]: 50}},
+    })["room_id"]
+    room = quote(room_id, safe="")
+    api(f"/join/{room}", bot, {})
+    api(f"/rooms/{room}/state/com.rimpo.agent/{quote(bob['user_id'], safe='')}", bot, {
+        "version": 1, "name": "Agnus", "e2ee": True, "provider": "openrouter",
+    }, method="PUT")
+
+    def actions(*entries):
+        return {"com.rimpo.agent.actions": {"version": 1, "actions": list(entries)}}
+
+    open_actions = actions(
+        {"id": "resolve", "label": "Resolve", "style": "primary"},
+        {"id": "assign_me", "label": "Take it"},
+        {"id": "deadline", "label": "Deadline", "input": {"type": "date", "label": "New deadline"}},
+    )
+    notice = {"msgtype": "m.notice", "body": f"Case #7 {stamp}: court order", **open_actions}
+    notice_id = api(f"/rooms/{room}/send/m.room.message/{stamp}-case", bot, notice,
+                    method="PUT")["event_id"]
+
+    page = new_page(browser, PHONE, touch=True)
+    login(page, user, password)
+    page.goto(f"{web}/home/{room}/")
+    group = page.get_by_role("group", name="Actions from Agnus")
+    expect(group).to_be_visible(timeout=60000)
+    expect(group.get_by_role("button")).to_have_count(3)
+    resolve = group.get_by_role("button", name="Resolve", exact=True)
+    assert_touch_target(page, resolve, size=40)
+    shot(page, "agent-actions.png")
+
+    def sent_actions():
+        events = api(f"/rooms/{room}/messages?dir=b&limit=30", bot)["chunk"]
+        return [event for event in events if event["type"] == "com.rimpo.agent.action"]
+
+    def wait_action(count):
+        for _ in range(60):
+            found = sent_actions()
+            if len(found) >= count:
+                return found
+            time.sleep(0.5)
+        raise AssertionError(f"expected {count} action events, saw {len(sent_actions())}")
+
+    # A plain button: the event names the action and references the notice.
+    resolve.click()
+    expect(page.get_by_role("status")).to_contain_text("Sent to Agnus")
+    action = wait_action(1)[0]
+    assert action["sender"] == alice["user_id"], action
+    assert action["content"]["action"] == "resolve", action
+    assert action["content"]["version"] == 1, action
+    assert action["content"]["m.relates_to"] == {
+        "rel_type": "m.reference", "event_id": notice_id}, action
+
+    # The bot answers by editing its notice: new buttons replace the old ones.
+    resolved = actions({"id": "reopen", "label": "Reopen"})
+    api(f"/rooms/{room}/send/m.room.message/{stamp}-edit", bot, {
+        "msgtype": "m.notice", "body": f"* Case #7 {stamp}: resolved",
+        "m.new_content": {"msgtype": "m.notice", "body": f"Case #7 {stamp}: resolved",
+                          **resolved},
+        "m.relates_to": {"rel_type": "m.replace", "event_id": notice_id},
+    }, method="PUT")
+    expect(group.get_by_role("button", name="Reopen", exact=True)).to_be_visible(timeout=30000)
+    expect(group.get_by_role("button")).to_have_count(1)
+    expect(page.get_by_role("status")).to_have_count(0)
+
+    # A button that asks for a value first; Send stays off until the value is valid.
+    api(f"/rooms/{room}/send/m.room.message/{stamp}-edit2", bot, {
+        "msgtype": "m.notice", "body": f"* Case #7 {stamp}: open",
+        "m.new_content": {"msgtype": "m.notice", "body": f"Case #7 {stamp}: open",
+                          **open_actions},
+        "m.relates_to": {"rel_type": "m.replace", "event_id": notice_id},
+    }, method="PUT")
+    deadline = group.get_by_role("button", name="Deadline", exact=True)
+    expect(deadline).to_be_visible(timeout=30000)
+    deadline.click()
+    expect(deadline).to_have_attribute("aria-expanded", "true")
+    field = group.get_by_label("New deadline")
+    send = group.get_by_role("button", name="Send", exact=True)
+    expect(send).to_be_disabled()
+    field.fill("2026-12-20")
+    expect(send).to_be_enabled()
+    shot(page, "agent-actions-input.png")
+    send.click()
+    action = wait_action(2)[0]  # newest first
+    assert action["content"]["action"] == "deadline", action
+    assert action["content"]["value"] == "2026-12-20", action
+
+    # A message from someone who is not a declared agent never gets buttons.
+    api(f"/rooms/{room}/send/m.room.message/{stamp}-fake", token, {
+        "msgtype": "m.text", "body": f"fake {stamp}",
+        **actions({"id": "resolve", "label": "Fake resolve"}),
+    }, method="PUT")
+    expect(page.get_by_text(f"fake {stamp}")).to_be_visible(timeout=30000)
+    expect(page.get_by_role("button", name="Fake resolve")).to_have_count(0)
+    page.context.close()
+    print("Declared agent: buttons on its notice, tap and dated input sent as "
+          "com.rimpo.agent.action, its edit swaps the buttons, others never get buttons.",
+          flush=True)
+
+
 SCENARIOS = [
     shell_tabs, conversations_and_switcher, sign_in_screen, verify_prompt, room_flow,
     thread_flow, visual_v2, agents_tab, agents_manage, activity_tab, settings_flow,
     search_flow, native_screens, app_feel, device_feedback, direct_and_people, back_navigation,
-    system_bar_insets,
+    system_bar_insets, agent_actions,
 ]
 
 if __name__ == "__main__":
