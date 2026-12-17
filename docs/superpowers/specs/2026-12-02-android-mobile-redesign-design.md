@@ -68,7 +68,7 @@ Sizes are in dp (CSS px at density 1). Type uses the system font (Roboto on Andr
 
 ### App chrome
 
-- **Status bar and top app bar:** one continuous petrol (`#182C38`) block in both themes, with light status bar icons. Top app bar height 56 dp (the common Android height; 64 dp read as too tall on a device), title 18 sp medium, icons 24 dp in 48 dp touch targets.
+- **Status bar and top app bar:** one continuous petrol (`#182C38`) block in both themes, with light status bar icons. Pushed screens use Material 3's small top app bar: 64 dp, title 22 sp regular (18 sp medium with a subtitle), icons 24 dp in 48 dp touch targets, no divider; the bar takes the raised surface tone while content scrolls under it.
 - **System navigation bar:** matches the surface behind it (bottom nav color on tab screens, composer color in a room). Light or dark icons to match.
 - **Bottom navigation:** 3 items, height 64 dp + system inset. Icon on top, label under it, always visible. Active item gets a pill-shaped indicator (64 × 32 dp, `Primary.Container`) behind the icon and a semibold label. Lucide: `MessagesSquare` Conversations, `Sparkles` Agents, `Bell` Activity. Unread count badge on Conversations and Activity.
 - **FAB:** 56 dp, 16 dp corner radius, action green, Lucide `SquarePen`, bottom-right above the bottom nav. On Conversations it opens "New conversation" (sheet with: New message, New room, Join a room).

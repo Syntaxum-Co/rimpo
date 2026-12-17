@@ -34,7 +34,7 @@ served by `vite preview` on port 3000, headless Chromium through Playwright 1.65
 | Check                                                   | Result                                                                                                    |
 | ------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
 | `tests/matrix_smoke.py`                                 | Pass (login, sync, plain and E2EE messaging, phone sign out)                                              |
-| `tests/phone_smoke.py`, all 17 scenarios                | Pass                                                                                                      |
+| `tests/phone_smoke.py`, all 18 scenarios                | Pass (2026-12-17: the 17 earlier ones in one run, `system_bar_insets` on its own)                         |
 | `back_navigation` scenario (Review Focus 4)             | Pass: sheet, then room, then leaves the app from Chats                                                    |
 | Desktop 1440 × 900 and tablet 1000 × 800 against `main` | Same layout on `/home/`, `/inbox/` and `/explore/`; only the randomly highlighted background tiles differ |
 
@@ -79,6 +79,15 @@ and logs an `Insets:` line to logcat; the top app bar is 56 dp; headings and tab
 are sized for the phone; jump to latest is a round button at the bottom end; dates follow the
 interface language and the clock defaults to the device locale. Checked in a browser at
 390 x 844 with a simulated inset. Still to be confirmed on the phone (row below).
+
+A second report from `64fc885` still showed about 40 dp above the bar. The cause was not the
+activity: `#root` keeps Cinny's `padding: env(safe-area-inset-top)`, and recent Android WebViews
+report the status bar there under `viewport-fit=cover`, so the page counted it twice (and the
+navigation bar twice at the bottom). The phone UI now drops that padding; reproduced and checked
+in Chromium with `Emulation.setSafeAreaInsetsOverride` (35 dp top, 16 dp bottom). In the same
+round pushed screens took Material 3's small top app bar (64 dp, 22 sp title, tint on scroll,
+no divider), and ripples are removed on a timer as well as at the end of their animation: on
+the device, rows kept a grey film after a tap.
 
 ## On-device validation
 

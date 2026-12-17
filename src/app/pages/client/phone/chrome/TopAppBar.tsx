@@ -1,4 +1,4 @@
-import React, { ReactNode } from 'react';
+import React, { ReactNode, useEffect, useRef, useState } from 'react';
 import classNames from 'classnames';
 import { useTranslation } from 'react-i18next';
 import { Icon, IconSrc } from 'folds';
@@ -31,6 +31,27 @@ export function TopAppBarAction({ icon, label, onClick }: TopAppBarActionProps) 
   );
 }
 
+/**
+ * Whether content of the bar's screen is scrolled under it, as Material 3 bars tint on scroll.
+ * Scroll events do not bubble, so the screen listens for them while they are captured.
+ */
+function useScrolledUnder(): [React.RefObject<HTMLElement>, boolean] {
+  const ref = useRef<HTMLElement>(null);
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => {
+    const screen = ref.current?.parentElement;
+    if (!screen) return undefined;
+    const onScroll = (event: Event) => {
+      const target = event.target as HTMLElement | null;
+      if (!target || target === ref.current || !screen.contains(target)) return;
+      setScrolled(target.scrollTop > 0);
+    };
+    screen.addEventListener('scroll', onScroll, { capture: true, passive: true });
+    return () => screen.removeEventListener('scroll', onScroll, { capture: true });
+  }, []);
+  return [ref, scrolled];
+}
+
 type TopAppBarProps = {
   title: ReactNode;
   subtitle?: ReactNode;
@@ -41,7 +62,7 @@ type TopAppBarProps = {
   /** Usually `TopAppBarAction`s. */
   actions?: ReactNode;
   onBack?: () => void;
-  /** Set while content is scrolled under the bar. */
+  /** Forces the scrolled look; otherwise it follows the screen's scrolling. */
   elevated?: boolean;
   /** Tapping the title or subtitle calls it; the subtitle gets a chevron. */
   onHeading?: () => void;
@@ -55,8 +76,9 @@ type TopAppBarProps = {
 };
 
 /**
- * Top app bar of pushed screens: the screen's own surface, continuing under the status bar,
- * with a hairline under it. Tab roots use `LargeHeader` instead.
+ * Top app bar of pushed screens (Material 3 small top app bar): the screen's own surface,
+ * continuing under the status bar, tinted while content scrolls under it. Tab roots use
+ * `LargeHeader` instead.
  */
 export function TopAppBar({
   title,
@@ -71,8 +93,13 @@ export function TopAppBar({
   headingLabel,
 }: TopAppBarProps) {
   const { t } = useTranslation();
+  const [ref, scrolled] = useScrolledUnder();
   return (
-    <header data-chrome className={classNames(css.topAppBar, elevated && css.topAppBarElevated)}>
+    <header
+      ref={ref}
+      data-chrome
+      className={classNames(css.topAppBar, (elevated || scrolled) && css.topAppBarElevated)}
+    >
       <div className={css.topAppBarRow}>
         {onBack && (
           <TopAppBarAction icon={Icons.ArrowLeft} label={t('Phone.common.back')} onClick={onBack} />
@@ -97,7 +124,14 @@ export function TopAppBar({
                 onClick={onHeading}
               />
             )}
-            <h1 className={css.topAppBarTitle}>{title}</h1>
+            <h1
+              className={classNames(
+                css.topAppBarTitle,
+                (status || subtitle) && css.topAppBarTitleCompact
+              )}
+            >
+              {title}
+            </h1>
             {(status || subtitle) && (
               <div className={css.topAppBarSubtitle}>
                 {status ? (

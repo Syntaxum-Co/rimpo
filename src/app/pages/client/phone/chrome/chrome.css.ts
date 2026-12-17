@@ -87,7 +87,8 @@ export const iconButton = style({
   selectors: { '&:focus-visible': focusRing },
 });
 
-/* Top app bar (pushed screens): the screen's own surface with a hairline under it */
+/* Top app bar (pushed screens): Material 3's small top app bar. No divider: the bar takes a
+   raised tone while content scrolls under it. */
 
 export const topAppBar = style({
   flexShrink: 0,
@@ -96,21 +97,19 @@ export const topAppBar = style({
   paddingTop: 'var(--phone-top)',
   backgroundColor: 'inherit',
   color: 'inherit',
-  borderBottom: `${toRem(1)} solid ${color.Background.ContainerLine}`,
-  transition: `box-shadow ${DURATION} ${EASING}`,
+  transition: `background-color ${DURATION} ${EASING}`,
 });
 
 export const topAppBarElevated = style({
-  boxShadow: `0 ${toRem(1)} ${toRem(3)} ${color.Other.Shadow}`,
+  backgroundColor: phoneRaised,
 });
 
 export const topAppBarRow = style({
   display: 'flex',
   alignItems: 'center',
   gap: toRem(2),
-  // 56 dp, as most Android apps' top bars.
-  height: toRem(56),
-  padding: `0 ${toRem(4)} 0 ${toRem(4)}`,
+  height: toRem(64),
+  padding: `0 ${toRem(4)}`,
 });
 
 export const topAppBarHeading = style({
@@ -146,13 +145,20 @@ export const topAppBarSubtitleChevron = style({
   maxWidth: '100%',
 });
 
+// Material 3 Title Large (22/28, regular); with a subtitle under it, one step down.
 export const topAppBarTitle = style({
   ...ellipsis,
   margin: 0,
-  fontSize: toRem(16.5),
-  lineHeight: toRem(22),
-  fontWeight: 650,
-  letterSpacing: '-0.01em',
+  fontSize: toRem(22),
+  lineHeight: toRem(28),
+  fontWeight: 400,
+  letterSpacing: 0,
+});
+
+export const topAppBarTitleCompact = style({
+  fontSize: toRem(18),
+  lineHeight: toRem(24),
+  fontWeight: 500,
 });
 
 export const topAppBarSubtitle = style({

@@ -152,6 +152,14 @@ li p::before {
 }
 
 /* Phone layout (PhoneShell adds .phone-ui to body). The Android activity sets --rimpo-inset-*. */
+
+/* The phone chrome pads its own bars by --phone-top and --phone-bottom. Recent Android WebViews
+   also report the system bars through env(safe-area-inset-*), so #root's padding above would
+   count them a second time. */
+.phone-ui #root {
+  padding-top: 0;
+  padding-bottom: 0;
+}
 .phone-ui {
   --phone-top: var(--rimpo-inset-top, env(safe-area-inset-top, 0px));
   --phone-bottom: var(--rimpo-inset-bottom, env(safe-area-inset-bottom, 0px));

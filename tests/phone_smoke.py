@@ -3728,10 +3728,47 @@ def back_navigation(browser):
           "Chats root; a cold room link backs out through Chats.", flush=True)
 
 
+def system_bar_insets(browser):
+    """The top app bar sits right under the status bar, as on a device.
+
+    The Android activity publishes the covered part of each bar as --rimpo-inset-*, and recent
+    Android WebViews also report the bars through env(safe-area-inset-*). Counting both pushed
+    the bar about 40 dp down on a device; here both are emulated at once.
+    """
+    user, password = users[0]
+    page = new_page(browser, PHONE, touch=True)
+    page.context.add_init_script(
+        "document.addEventListener('DOMContentLoaded', () => {"
+        " const s = document.documentElement.style;"
+        " s.setProperty('--rimpo-inset-top', '35px'); s.setProperty('--rimpo-inset-bottom', '16px');"
+        " });")
+    page.context.new_cdp_session(page).send("Emulation.setSafeAreaInsetsOverride", {
+        "insets": {"top": 35, "bottom": 16, "left": 0, "right": 0}})
+    login(page, user, password)
+    open_settings(page)
+    bar = page.get_by_role("banner")
+    box = bar.bounding_box()
+    padding = bar.evaluate("(el) => getComputedStyle(el).paddingTop")
+    # The bar starts at the top of the page, pads by the status bar once, then has its 64 dp row.
+    assert round(box["y"]) == 0, box
+    assert padding == "35px", padding
+    assert round(box["height"]) == 35 + 64, box
+    heading = bar.get_by_role("heading", name="Settings", exact=True)
+    assert heading.evaluate("(el) => getComputedStyle(el).fontSize") == "22px"
+    root_padding = page.evaluate(
+        "() => { const s = getComputedStyle(document.getElementById('root'));"
+        " return [s.paddingTop, s.paddingBottom]; }")
+    assert root_padding == ["0px", "0px"], root_padding
+    page.context.close()
+    print("System bar insets counted once: the top app bar sits right under the status bar.",
+          flush=True)
+
+
 SCENARIOS = [
     shell_tabs, conversations_and_switcher, sign_in_screen, verify_prompt, room_flow,
     thread_flow, visual_v2, agents_tab, agents_manage, activity_tab, settings_flow,
     search_flow, native_screens, app_feel, device_feedback, direct_and_people, back_navigation,
+    system_bar_insets,
 ]
 
 if __name__ == "__main__":
