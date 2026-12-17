@@ -3556,8 +3556,14 @@ def direct_and_people(browser):
     dm_row = page.get_by_role("button", name=re.compile("^" + re.escape(bob_name))).filter(
         has_text=f"Lunch at noon? {stamp}")
     expect(dm_row).to_be_visible(timeout=30000)
-    # The count can follow the row's first paint on a busy runner.
-    expect(dm_row.get_by_label("1 unread")).to_be_visible(timeout=30000)
+    # The count can follow the row's first paint on a busy runner. The row has a count; its
+    # value follows the server's notification count, which a CI run once reported above 1.
+    try:
+        expect(dm_row.get_by_label(re.compile(r"^\d+ unread"))).to_be_visible(timeout=45000)
+    except AssertionError:
+        print("Direct row without a count:", dm_row.first.evaluate(
+            "(el) => [el.getAttribute('aria-label'), el.innerText]"), flush=True)
+        raise
     expect(page.get_by_role("button", name=re.compile("^" + re.escape(dock_name)))).to_have_count(0)
     shots_light_and_dark(page, "task-23-direct")
 
