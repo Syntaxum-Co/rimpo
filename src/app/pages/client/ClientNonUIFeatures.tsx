@@ -2,9 +2,10 @@ import { useAtomValue } from 'jotai';
 import React, { ReactNode, useCallback, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { RoomEvent, RoomEventHandlerMap } from 'matrix-js-sdk';
+import { MatrixEvent, MatrixEventEvent, Room, RoomEvent, RoomEventHandlerMap } from 'matrix-js-sdk';
 import { useRoomNavigate } from '../../hooks/useRoomNavigate';
-import { roomToUnreadAtom, unreadEqual, unreadInfoToUnread } from '../../state/room/roomToUnread';
+import { roomToUnreadAtom } from '../../state/room/roomToUnread';
+import { mentionsUser, replyTarget, shouldNotify } from '../../utils/notifyDecision';
 import rimpoLogo from '../../../../public/rimpo.png';
 import rimpoIcon from '../../../../public/rimpo-icon.svg';
 import rimpoUnreadLogo from '../../../../public/rimpo-icon-unread.svg';
@@ -19,18 +20,14 @@ import {
 } from '../../utils/androidNotifications';
 import { notificationPermission, setFavicon } from '../../utils/dom';
 import { useSetting } from '../../state/hooks/settings';
+import { mDirectAtom } from '../../state/mDirectList';
 import { settingsAtom } from '../../state/settings';
 import { allInvitesAtom } from '../../state/room-list/inviteList';
 import { usePreviousValue } from '../../hooks/usePreviousValue';
 import { useMatrixClient } from '../../hooks/useMatrixClient';
 import { getInboxInvitesPath, getInboxNotificationsPath } from '../pathUtils';
-import {
-  getMemberDisplayName,
-  getNotificationType,
-  getUnreadInfo,
-  isNotificationEvent,
-} from '../../utils/room';
-import { NotificationType, UnreadInfo } from '../../../types/matrix/room';
+import { getMemberDisplayName, getNotificationType, isNotificationEvent } from '../../utils/room';
+import { NotificationType } from '../../../types/matrix/room';
 import { getMxIdLocalPart, mxcUrlToHttp } from '../../utils/matrix';
 import { useSelectedRoom } from '../../hooks/router/useSelectedRoom';
 import { useInboxNotificationsSelected } from '../../hooks/router/useInbox';
@@ -154,7 +151,8 @@ function InviteNotifications() {
 function MessageNotifications() {
   const audioRef = useRef<HTMLAudioElement>(null);
   const notifRef = useRef<Notification>();
-  const unreadCacheRef = useRef<Map<string, UnreadInfo>>(new Map());
+  const notifiedRef = useRef<Set<string>>(new Set());
+  const mDirects = useAtomValue(mDirectAtom);
   const mx = useMatrixClient();
   const useAuthentication = useMediaAuthentication();
   const [showNotifications] = useSetting(settingsAtom, 'showNotifications');
@@ -202,39 +200,33 @@ function MessageNotifications() {
   }, []);
 
   useEffect(() => {
-    const handleTimelineEvent: RoomEventHandlerMap[RoomEvent.Timeline] = (
-      mEvent,
-      room,
-      toStartOfTimeline,
-      removed,
-      data
-    ) => {
-      if (mx.getSyncState() !== 'SYNCING') return;
-      if (document.hasFocus() && (selectedRoomId === room?.roomId || notificationSelected)) return;
+    const consider = (mEvent: MatrixEvent, room: Room) => {
+      if (mEvent.isDecryptionFailure()) return;
+      if (document.hasFocus() && (selectedRoomId === room.roomId || notificationSelected)) return;
       if (
-        !room ||
-        !data.liveEvent ||
-        room.isSpaceRoom() ||
         !isNotificationEvent(mEvent) ||
         getNotificationType(mx, room.roomId) === NotificationType.Mute
       ) {
         return;
       }
-
       const sender = mEvent.getSender();
       const eventId = mEvent.getId();
-      if (!sender || !eventId || mEvent.getSender() === mx.getUserId()) return;
-      const unreadInfo = getUnreadInfo(room);
-      const cachedUnreadInfo = unreadCacheRef.current.get(room.roomId);
-      unreadCacheRef.current.set(room.roomId, unreadInfo);
+      const myId = mx.getUserId();
+      if (!sender || !eventId || !myId || sender === myId) return;
+      if (notifiedRef.current.has(eventId)) return;
 
-      if (unreadInfo.total === 0) return;
-      if (
-        cachedUnreadInfo &&
-        unreadEqual(unreadInfoToUnread(cachedUnreadInfo), unreadInfoToUnread(unreadInfo))
-      ) {
-        return;
-      }
+      const content = mEvent.getContent();
+      const target = replyTarget(content);
+      const wanted = shouldNotify({
+        pushNotify: !!mx.getPushActionsForEvent(mEvent, true)?.notify,
+        msgtype: content.msgtype,
+        direct: mDirects.has(room.roomId),
+        mentionsMe: mentionsUser(content, myId),
+        repliesToMe: !!target && room.findEventById(target)?.getSender() === myId,
+      });
+      if (!wanted) return;
+      notifiedRef.current.add(eventId);
+      if (notifiedRef.current.size > 500) notifiedRef.current.clear();
 
       const bridge = androidNotificationBridge();
       const senderName = getMemberDisplayName(room, sender) ?? getMxIdLocalPart(sender) ?? sender;
@@ -266,6 +258,27 @@ function MessageNotifications() {
         playSound();
       }
     };
+
+    const handleTimelineEvent: RoomEventHandlerMap[RoomEvent.Timeline] = (
+      mEvent,
+      room,
+      toStartOfTimeline,
+      removed,
+      data
+    ) => {
+      if (mx.getSyncState() !== 'SYNCING') return;
+      if (!room || !data.liveEvent || room.isSpaceRoom()) return;
+      if (mEvent.getSender() === mx.getUserId()) return;
+      // Encrypted events reach the timeline before they are decrypted: decide once they are.
+      if (mEvent.isEncrypted() && mEvent.getClearContent() === null) {
+        if (!mEvent.isDecryptionFailure()) {
+          mEvent.once(MatrixEventEvent.Decrypted, (decrypted) => consider(decrypted, room));
+        }
+        return;
+      }
+      consider(mEvent, room);
+    };
+
     mx.on(RoomEvent.Timeline, handleTimelineEvent);
     return () => {
       mx.removeListener(RoomEvent.Timeline, handleTimelineEvent);
@@ -279,6 +292,7 @@ function MessageNotifications() {
     notify,
     selectedRoomId,
     useAuthentication,
+    mDirects,
     t,
   ]);
 
