@@ -81,6 +81,18 @@ class MainActivity : TauriActivity() {
         pendingRoom = roomOf(intent)
     }
 
+    // The WebView keeps reporting focus while the app is in the background, so the page is told
+    // directly: a message in the open conversation then still notifies once the app is left.
+    override fun onResume() {
+        super.onResume()
+        webView?.evaluateJavascript("window.rimpoAppForeground=true", null)
+    }
+
+    override fun onPause() {
+        webView?.evaluateJavascript("window.rimpoAppForeground=false", null)
+        super.onPause()
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         pendingRoom = roomOf(intent) ?: return

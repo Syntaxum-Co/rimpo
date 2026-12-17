@@ -148,6 +148,15 @@ function InviteNotifications() {
   );
 }
 
+/**
+ * Whether the person is looking at the app: the page is visible and focused, and on Android the
+ * activity is in front (it sets `rimpoAppForeground`, as its WebView keeps focus in the background).
+ */
+const appInForeground = (): boolean =>
+  (window as Window & { rimpoAppForeground?: boolean }).rimpoAppForeground !== false &&
+  document.visibilityState === 'visible' &&
+  document.hasFocus();
+
 function MessageNotifications() {
   const audioRef = useRef<HTMLAudioElement>(null);
   const notifRef = useRef<Notification>();
@@ -202,7 +211,7 @@ function MessageNotifications() {
   useEffect(() => {
     const consider = (mEvent: MatrixEvent, room: Room) => {
       if (mEvent.isDecryptionFailure()) return;
-      if (document.hasFocus() && (selectedRoomId === room.roomId || notificationSelected)) return;
+      if (appInForeground() && (selectedRoomId === room.roomId || notificationSelected)) return;
       if (
         !isNotificationEvent(mEvent) ||
         getNotificationType(mx, room.roomId) === NotificationType.Mute
