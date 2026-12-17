@@ -96,6 +96,8 @@ type SpaceSwitcherSheetProps = {
   current: SpaceEntry;
   onSelect: (entry: SpaceEntry) => void;
   onJoinOrCreate: () => void;
+  /** Opens the selected space's page (name, topic, invites, its rooms). */
+  onManage?: (spaceId: string) => void;
 };
 
 /**
@@ -106,6 +108,7 @@ function SwitcherEntries({
   current,
   onSelect,
   onJoinOrCreate,
+  onManage,
 }: Omit<SpaceSwitcherSheetProps, 'open' | 'onClose'>) {
   const { t } = useTranslation();
   const { entries, roomsFor } = useSpaceEntries();
@@ -127,6 +130,18 @@ function SwitcherEntries({
   return (
     <>
       {spaces.map(row)}
+      {onManage && current.kind === 'space' && (
+        <ListRow
+          height={56}
+          leading={
+            <span className={classNames(css.sheetIcon, css.sheetAction)}>
+              <Icon src={Icons.Setting} size="200" />
+            </span>
+          }
+          title={<span className={css.sheetAction}>{t('Phone.spaces.manage')}</span>}
+          onClick={() => onManage(current.spaceId)}
+        />
+      )}
       {spaces.length > 0 && <div className={css.sheetDivider} />}
       {others.map(row)}
       <ListRow
@@ -150,11 +165,17 @@ export function SpaceSwitcherSheet({
   current,
   onSelect,
   onJoinOrCreate,
+  onManage,
 }: SpaceSwitcherSheetProps) {
   const { t } = useTranslation();
   return (
     <BottomSheet open={open} onClose={onClose} title={t('Phone.spaces.title')}>
-      <SwitcherEntries current={current} onSelect={onSelect} onJoinOrCreate={onJoinOrCreate} />
+      <SwitcherEntries
+        current={current}
+        onSelect={onSelect}
+        onJoinOrCreate={onJoinOrCreate}
+        onManage={onManage}
+      />
     </BottomSheet>
   );
 }

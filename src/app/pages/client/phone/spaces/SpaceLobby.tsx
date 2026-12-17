@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useCallback, useState } from 'react';
+import { EventType } from 'matrix-js-sdk';
 import { useAtomValue } from 'jotai';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
@@ -13,8 +14,25 @@ import { MSpaceChildContent, StateEvent } from '../../../../../types/matrix/room
 import { getCanonicalAliasOrRoomId, getMxIdServer, mxcUrlToHttp } from '../../../../utils/matrix';
 import { getRoomAvatarUrl, getStateEvent } from '../../../../utils/room';
 import { RoomAvatar } from '../../../../components/room-avatar';
-import { getSpaceLobbyPath, getSpaceRoomPath } from '../../../pathUtils';
-import { EmptyState, FormScreen, ListRow, Notice, Section, SkeletonRows } from '../chrome';
+import {
+  getHomeCreatePath,
+  getHomePath,
+  getSpaceLobbyPath,
+  getSpaceRoomPath,
+} from '../../../pathUtils';
+import {
+  EmptyState,
+  FormScreen,
+  ListRow,
+  Notice,
+  Section,
+  SkeletonRows,
+  TextEditSheet,
+  ValueRow,
+  ConfirmSheet,
+} from '../chrome';
+import { RowIcon } from '../settings/common';
+import { InviteSheet } from '../room/InviteSheet';
 import { PhoneAvatar, TintedInitials } from '../chrome/PhoneAvatar';
 import { usePhoneBack } from '../hooks/usePhoneBack';
 import { failureKey, LobbyRow, lobbyRows } from '../data/native';
@@ -111,6 +129,32 @@ export function SpaceLobby() {
   const allRooms = useAtomValue(allRoomsAtom);
   const { fetching, error, rooms } = useFetchSpaceHierarchyLevel(space.roomId, true);
   const [joinError, setJoinError] = useState<string>();
+  const [sheet, setSheet] = useState<'name' | 'topic' | 'invite' | 'leave'>();
+  const [busy, setBusy] = useState(false);
+  const [editError, setEditError] = useState<string>();
+  const closeSheet = useCallback(() => {
+    if (busy) return;
+    setSheet(undefined);
+    setEditError(undefined);
+  }, [busy]);
+  const myUserId = mx.getSafeUserId();
+  const can = (event: string) => space.currentState.maySendStateEvent(event, myUserId);
+  const canInvite = space.canInvite(myUserId);
+
+  const saveState = (send: () => Promise<unknown>) => {
+    setBusy(true);
+    setEditError(undefined);
+    send().then(
+      () => {
+        setBusy(false);
+        setSheet(undefined);
+      },
+      (failure) => {
+        setBusy(false);
+        setEditError(t(failureKey(failure)));
+      }
+    );
+  };
 
   const rows = lobbyRows(space.roomId, rooms.values(), (roomId) => allRooms.includes(roomId));
   const spaceIdOrAlias = getCanonicalAliasOrRoomId(mx, space.roomId);
@@ -149,6 +193,38 @@ export function SpaceLobby() {
         </span>
         {topic && <p className={css.lobbyTopic}>{topic}</p>}
       </div>
+      <Section title={t('Phone.lobby.manage')}>
+        <ValueRow
+          leading={<RowIcon src={Icons.Pencil} />}
+          title={t('Phone.create.name')}
+          value={name}
+          onClick={can(StateEvent.RoomName) ? () => setSheet('name') : undefined}
+        />
+        <ValueRow
+          leading={<RowIcon src={Icons.Info} />}
+          title={t('Phone.create.topic')}
+          value={topic || t('Phone.roomSettings.no_topic')}
+          onClick={can(StateEvent.RoomTopic) ? () => setSheet('topic') : undefined}
+        />
+        {canInvite && (
+          <ListRow
+            height={56}
+            leading={<RowIcon src={Icons.UserPlus} />}
+            title={t('Phone.invite.people')}
+            onClick={() => setSheet('invite')}
+          />
+        )}
+        {can(StateEvent.SpaceChild) && (
+          <ListRow
+            height={56}
+            leading={<RowIcon src={Icons.Plus} />}
+            title={t('Phone.lobby.new_room')}
+            onClick={() =>
+              navigate(`${getHomeCreatePath()}?space=${encodeURIComponent(space.roomId)}`)
+            }
+          />
+        )}
+      </Section>
       <Section title={t('Phone.lobby.rooms')}>
         {joinError && <Notice>{joinError}</Notice>}
         {error && rows.length === 0 && <Notice>{t('Phone.lobby.error')}</Notice>}
@@ -175,6 +251,72 @@ export function SpaceLobby() {
           </ul>
         )}
       </Section>
+      <Section>
+        <ListRow
+          height={56}
+          leading={<RowIcon src={Icons.LogOut} />}
+          title={t('Phone.lobby.leave')}
+          onClick={() => setSheet('leave')}
+        />
+      </Section>
+      <TextEditSheet
+        open={sheet === 'name'}
+        title={t('Phone.create.name')}
+        initial={name}
+        maxLength={255}
+        error={editError}
+        busy={busy}
+        busyLabel={t('Phone.roomSettings.saving')}
+        doneLabel={t('Phone.roomSettings.save')}
+        onDone={(value) => {
+          const next = value.trim();
+          if (!next || next === name) setSheet(undefined);
+          else saveState(() => mx.sendStateEvent(space.roomId, EventType.RoomName, { name: next }));
+        }}
+        onClose={closeSheet}
+      />
+      <TextEditSheet
+        open={sheet === 'topic'}
+        title={t('Phone.create.topic')}
+        initial={topic ?? ''}
+        error={editError}
+        busy={busy}
+        busyLabel={t('Phone.roomSettings.saving')}
+        doneLabel={t('Phone.roomSettings.save')}
+        onDone={(value) => {
+          const next = value.trim();
+          if (next === (topic ?? '')) setSheet(undefined);
+          else
+            saveState(() => mx.sendStateEvent(space.roomId, EventType.RoomTopic, { topic: next }));
+        }}
+        onClose={closeSheet}
+      />
+      <InviteSheet room={space} open={sheet === 'invite'} onClose={closeSheet} />
+      <ConfirmSheet
+        open={sheet === 'leave'}
+        title={t('Phone.roomInfo.leave_title', { name })}
+        text={t('Phone.lobby.leave_text')}
+        error={editError}
+        action={t('Phone.common.leave')}
+        busyAction={t('Phone.common.leaving')}
+        critical
+        busy={busy}
+        onConfirm={() => {
+          setBusy(true);
+          setEditError(undefined);
+          mx.leave(space.roomId).then(
+            () => {
+              setBusy(false);
+              navigate(getHomePath(), { replace: true });
+            },
+            (failure) => {
+              setBusy(false);
+              setEditError(t(failureKey(failure)));
+            }
+          );
+        }}
+        onClose={closeSheet}
+      />
     </FormScreen>
   );
 }

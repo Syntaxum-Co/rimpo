@@ -163,6 +163,9 @@ export function PhoneRoomHeader({
         }
         subtitle={subtitle}
         status={connection}
+        onHeading={handleRoomInfo}
+        headingLabel={t('Phone.room.info')}
+        headingChevron={false}
         actions={
           <>
             {agents.length > 0 && (

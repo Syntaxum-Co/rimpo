@@ -170,7 +170,8 @@
       "none_text": "Create one for your team, or join one by its address.",
       "private": "Private",
       "public": "Public",
-      "restricted": "Restricted"
+      "restricted": "Restricted",
+      "manage": "Space settings"
     },
     "new": {
       "title": "New conversation",
@@ -744,7 +745,10 @@
       "access_public_text": "Anyone can find it and join.",
       "address": "Address",
       "address_placeholder": "room-name",
-      "address_helper": "People can join with {{address}}."
+      "address_helper": "People can join with {{address}}.",
+      "space": "Space",
+      "space_none": "No space",
+      "space_none_text": "It goes to Other rooms."
     },
     "errors": {
       "forbidden": "You don’t have permission to do that here.",
@@ -760,7 +764,11 @@
       "join_named": "Join {{name}}",
       "error": "Couldn’t load the rooms of this space.",
       "empty_title": "No rooms yet",
-      "empty_text": "Rooms added to this space show up here."
+      "empty_text": "Rooms added to this space show up here.",
+      "manage": "Space",
+      "new_room": "New room in this space",
+      "leave": "Leave space",
+      "leave_text": "You leave the space; its rooms you joined stay in your list."
     },
     "profile": {
       "title": "Profile",
@@ -813,7 +821,12 @@
       "invite": "Invite",
       "inviting": "Inviting…",
       "sent": "Invited {{user}}.",
-      "suggestions": "Suggestions"
+      "suggestions": "Suggestions",
+      "search": "Name or Matrix ID",
+      "search_placeholder": "Search people",
+      "not_found": "No one found. Try their full Matrix ID, like @name:server.",
+      "done_row": "Invited",
+      "searching": "Searching…"
     },
     "pinned": {
       "empty_title": "No pinned messages",

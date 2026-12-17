@@ -21,6 +21,7 @@ import {
   getHomePath,
   getHomeRoomPath,
   getHomeSearchPath,
+  getSpaceLobbyPath,
   getSpaceRoomPath,
   getSpacesPath,
   withSearchParam,
@@ -246,6 +247,9 @@ export function Conversations() {
           setSheet(undefined);
         }}
         onJoinOrCreate={() => openFromSheet(getSpacesPath())}
+        onManage={(spaceId) =>
+          openFromSheet(getSpaceLobbyPath(getCanonicalAliasOrRoomId(mx, spaceId)))
+        }
       />
       <NewConversationSheet open={sheet === 'new'} onClose={closeSheet} onChoose={handleNew} />
       <JoinRoomSheet open={sheet === 'join'} onClose={closeSheet} onJoin={handleJoin} />

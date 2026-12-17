@@ -1436,7 +1436,7 @@ def thread_flow(browser):
     invite.click()
     # The native invite sheet; back closes it and stays in the room.
     invite_sheet = page.get_by_role("dialog", name="Invite to start")
-    expect(invite_sheet.get_by_role("textbox", name="User ID", exact=True)).to_be_visible()
+    expect(invite_sheet.get_by_role("textbox", name="Name or Matrix ID", exact=True)).to_be_visible()
     assert_no_desktop_chrome(page)
     page.go_back()
     expect(invite_sheet).to_have_count(0)
@@ -2878,6 +2878,14 @@ def native_screens(browser):
     assert_touch_target(page, create)
     shot(page, "task-20-new-room.png")
     page.get_by_role("textbox", name="Name", exact=True).fill(room_name)
+    # With a space open in Conversations the room goes into it; this flow checks a room in no
+    # space (the space case is checked with the spaces).
+    space_row = page.get_by_role("button", name=re.compile("^Space"))
+    if space_row.count():
+        space_row.click()
+        page.get_by_role("dialog", name="Space").get_by_role(
+            "radio", name=re.compile("^No space")).click()
+        expect(space_row).to_contain_text("No space")
     create.click()
     # The new room opens in the form's place.
     page.wait_for_url(lambda url: re.search(r"/home/![^/]+/?$", unquote(url)) is not None,
@@ -2895,7 +2903,7 @@ def native_screens(browser):
     invite = page.get_by_role("dialog", name=f"Invite to {room_name}")
     expect(invite).to_be_visible()
     assert_no_desktop_chrome(page)
-    invite.get_by_role("textbox", name="User ID", exact=True).fill(bob["user_id"])
+    invite.get_by_role("textbox", name="Name or Matrix ID", exact=True).fill(bob["user_id"])
     invite.get_by_role("button", name="Invite", exact=True).click()
     expect(invite.get_by_role("status")).to_have_text(f"Invited {bob['user_id']}.",
                                                       timeout=30000)
@@ -3055,7 +3063,7 @@ def native_screens(browser):
 
     page.get_by_role("button", name=re.compile("^Invite people")).click()
     invite = page.get_by_role("dialog", name="Invite to release")
-    expect(invite.get_by_role("textbox", name="User ID", exact=True)).to_be_visible()
+    expect(invite.get_by_role("textbox", name="Name or Matrix ID", exact=True)).to_be_visible()
     assert_no_desktop_chrome(page)
     shot(page, "task-20-invite.png")
     page.go_back()

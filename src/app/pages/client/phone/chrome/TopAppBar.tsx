@@ -68,6 +68,8 @@ type TopAppBarProps = {
   onHeading?: () => void;
   /** Accessible name of that tap target. */
   headingLabel?: string;
+  /** The chevron after the subtitle (a switcher); off when the tap opens a screen. */
+  headingChevron?: boolean;
   /**
    * Takes the title's place (Search's field). The title stays as the screen's heading for
    * assistive technology only.
@@ -91,6 +93,7 @@ export function TopAppBar({
   field,
   onHeading,
   headingLabel,
+  headingChevron = true,
 }: TopAppBarProps) {
   const { t } = useTranslation();
   const [ref, scrolled] = useScrolledUnder();
@@ -119,7 +122,7 @@ export function TopAppBar({
               <button
                 type="button"
                 className={css.topAppBarHeadingHit}
-                aria-haspopup="dialog"
+                aria-haspopup={headingChevron ? 'dialog' : undefined}
                 aria-label={headingLabel}
                 onClick={onHeading}
               />
@@ -139,7 +142,7 @@ export function TopAppBar({
                 ) : (
                   <span className={css.topAppBarSubtitleChevron}>
                     {subtitle}
-                    {onHeading && <Icon src={Icons.ChevronDown} size="50" />}
+                    {onHeading && headingChevron && <Icon src={Icons.ChevronDown} size="50" />}
                   </span>
                 )}
               </div>

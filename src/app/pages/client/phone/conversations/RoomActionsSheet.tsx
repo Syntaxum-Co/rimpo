@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import classNames from 'classnames';
 import { Icon, IconSrc } from 'folds';
 import { useTranslation } from 'react-i18next';
+import { useNavigate } from 'react-router-dom';
 import { Icons } from '../../../../icons';
 import { useMatrixClient } from '../../../../hooks/useMatrixClient';
 import {
@@ -14,7 +15,9 @@ import { useSetting } from '../../../../state/hooks/settings';
 import { settingsAtom } from '../../../../state/settings';
 import { markAsRead } from '../../../../utils/notifications';
 import { haptic } from '../../../../plugins/android/ui';
-import { BottomSheet, ListRow } from '../chrome';
+import { useRoomNavigate } from '../../../../hooks/useRoomNavigate';
+import { afterLayersClose, BottomSheet, ListRow } from '../chrome';
+import { roomInfoPath } from '../data/roomInfo';
 import * as css from './conversations.css';
 
 const FAVORITE_TAG = 'm.favourite';
@@ -51,13 +54,18 @@ type RoomActionsSheetProps = {
   onClose: () => void;
 };
 
-/** Long-press actions on a conversation: Mark as read, Mute, Favorite and Leave (confirmed). */
+/**
+ * Long-press actions on a conversation: Room info (settings, invites, members), Mark as read,
+ * Mute, Favorite and Leave (confirmed).
+ */
 export function RoomActionsSheet({ roomId, onClose }: RoomActionsSheetProps) {
   const mx = useMatrixClient();
   const { t } = useTranslation();
   const [hideActivity] = useSetting(settingsAtom, 'hideActivity');
   const preferences = useRoomsNotificationPreferencesContext();
   const [confirmLeave, setConfirmLeave] = useState(false);
+  const navigate = useNavigate();
+  const { getRoomNavigatePath } = useRoomNavigate();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
   // Keeps the title and rows while the sheet slides out after `roomId` is cleared.
@@ -149,6 +157,15 @@ export function RoomActionsSheet({ roomId, onClose }: RoomActionsSheetProps) {
         </div>
       ) : (
         <>
+          <ActionRow
+            icon={Icons.Info}
+            label={t('Phone.room.info')}
+            onClick={() => {
+              const path = roomInfoPath(getRoomNavigatePath(room.roomId));
+              onClose();
+              afterLayersClose(() => navigate(path));
+            }}
+          />
           <ActionRow
             icon={Icons.CheckTwice}
             label={t('Phone.roomActions.mark_read')}

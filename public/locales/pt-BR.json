@@ -170,7 +170,8 @@
       "none_text": "Crie um para sua equipe ou entre em um pelo endereço.",
       "private": "Privado",
       "public": "Público",
-      "restricted": "Restrito"
+      "restricted": "Restrito",
+      "manage": "Configurações do espaço"
     },
     "new": {
       "title": "Nova conversa",
@@ -744,7 +745,10 @@
       "access_public_text": "Qualquer pessoa pode encontrar e entrar.",
       "address": "Endereço",
       "address_placeholder": "nome-da-sala",
-      "address_helper": "As pessoas podem entrar com {{address}}."
+      "address_helper": "As pessoas podem entrar com {{address}}.",
+      "space": "Espaço",
+      "space_none": "Nenhum espaço",
+      "space_none_text": "Ela vai para Outras salas."
     },
     "errors": {
       "forbidden": "Você não tem permissão para fazer isso aqui.",
@@ -760,7 +764,11 @@
       "join_named": "Entrar em {{name}}",
       "error": "Não foi possível carregar as salas deste espaço.",
       "empty_title": "Nenhuma sala ainda",
-      "empty_text": "As salas adicionadas a este espaço aparecem aqui."
+      "empty_text": "As salas adicionadas a este espaço aparecem aqui.",
+      "manage": "Espaço",
+      "new_room": "Nova sala neste espaço",
+      "leave": "Sair do espaço",
+      "leave_text": "Você sai do espaço; as salas dele em que entrou continuam na sua lista."
     },
     "profile": {
       "title": "Perfil",
@@ -812,8 +820,13 @@
       "title": "Convidar para {{name}}",
       "invite": "Convidar",
       "inviting": "Convidando…",
-      "sent": "{{user}} foi convidado.",
-      "suggestions": "Sugestões"
+      "sent": "Convite enviado para {{user}}.",
+      "suggestions": "Sugestões",
+      "search": "Nome ou ID Matrix",
+      "search_placeholder": "Buscar pessoas",
+      "not_found": "Ninguém encontrado. Tente o ID Matrix completo, como @nome:servidor.",
+      "done_row": "Convidado",
+      "searching": "Buscando…"
     },
     "pinned": {
       "empty_title": "Nenhuma mensagem fixada",
