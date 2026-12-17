@@ -3462,7 +3462,9 @@ def device_feedback(browser):
     held = []
     desktop.context.route(SYNC_URL, lambda route: held.append(route))
     desktop.reload()
-    expect(desktop.get_by_text("Connecting...", exact=True)).to_be_visible(timeout=60000)
+    strip = desktop.locator(DESKTOP_STRIP)
+    expect(strip).to_be_visible(timeout=60000)
+    expect(strip).to_have_text("Connecting…")
     desktop.context.unroute(SYNC_URL)
     release(held)
     desktop.context.close()
