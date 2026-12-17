@@ -1,0 +1,25 @@
+# ntfy configuration for rimpo push. Replace PUSH_DOMAIN and SYNAPSE_IP.
+
+base-url: "https://PUSH_DOMAIN"
+listen-http: ":80"
+behind-proxy: true # trust X-Forwarded-For from the reverse proxy
+
+# A phone that was offline gets what it missed when it reconnects.
+cache-file: "/var/cache/ntfy/cache.db"
+cache-duration: "12h"
+
+# Closed by default: nobody can use this server for other topics.
+# UnifiedPush topics (up + random id) are opened after the first start with:
+#   ntfy access everyone 'up*' read-write
+auth-file: "/var/lib/ntfy/user.db"
+auth-default-access: "deny-all"
+enable-signup: false
+enable-login: false
+web-root: disable # no web app; phones use the ntfy app
+
+# Every push comes from Synapse's address. Count UnifiedPush limits per phone,
+# and never rate-limit the homeserver itself.
+visitor-subscriber-rate-limiting: true
+visitor-request-limit-exempt-hosts: "SYNAPSE_IP"
+
+log-level: info
