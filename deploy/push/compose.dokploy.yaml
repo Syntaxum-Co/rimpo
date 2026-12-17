@@ -1,0 +1,53 @@
+# Push server for rimpo on Android (UnifiedPush), for Dokploy.
+# Self-contained: configured by environment variables, no files to mount.
+#
+# In Dokploy:
+#   1. Create a Compose service and paste this file.
+#   2. Environment tab: set PUSH_DOMAIN and SYNAPSE_IP (see below).
+#   3. Domains tab: service "ntfy", port 80, your PUSH_DOMAIN, HTTPS with Let's Encrypt.
+#   4. Deploy, then in the ntfy container's terminal run once:
+#        ntfy access everyone 'up*' read-write
+#
+# Synapse sends pushes to https://PUSH_DOMAIN/_matrix/push/v1/notify. Message content
+# never passes here: only room and event ids.
+
+services:
+  ntfy:
+    image: binwiederhier/ntfy:latest # pin a version (e.g. v2.x.y) once tested
+    command: serve
+    restart: unless-stopped
+    expose:
+      - '80' # Traefik (Dokploy) terminates HTTPS and routes the domain here
+    environment:
+      TZ: America/Sao_Paulo
+      NTFY_BASE_URL: https://${PUSH_DOMAIN}
+      NTFY_LISTEN_HTTP: ':80'
+      NTFY_BEHIND_PROXY: 'true'
+      # A phone that was offline gets what it missed when it reconnects.
+      NTFY_CACHE_FILE: /var/cache/ntfy/cache.db
+      NTFY_CACHE_DURATION: 12h
+      # Closed by default; only UnifiedPush topics (up + random id) are opened, by the
+      # access command above.
+      NTFY_AUTH_FILE: /var/lib/ntfy/user.db
+      NTFY_AUTH_DEFAULT_ACCESS: deny-all
+      NTFY_ENABLE_SIGNUP: 'false'
+      NTFY_ENABLE_LOGIN: 'false'
+      NTFY_WEB_ROOT: disable
+      # Every push comes from Synapse's address: count limits per phone, and never
+      # rate-limit the homeserver itself.
+      NTFY_VISITOR_SUBSCRIBER_RATE_LIMITING: 'true'
+      NTFY_VISITOR_REQUEST_LIMIT_EXEMPT_HOSTS: ${SYNAPSE_IP}
+      NTFY_LOG_LEVEL: info
+    volumes:
+      - ntfy-cache:/var/cache/ntfy
+      - ntfy-auth:/var/lib/ntfy
+    healthcheck:
+      test: ['CMD-SHELL', 'wget -q --tries=1 http://localhost:80/v1/health -O - | grep -Eo "\"healthy\"\s*:\s*true" || exit 1']
+      interval: 60s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+volumes:
+  ntfy-cache:
+  ntfy-auth:
