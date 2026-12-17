@@ -13,3 +13,4 @@ devAssets
 /tests/__pycache__/
 /gateway/.pytest_cache/
 /gateway/.venv/
+__pycache__/

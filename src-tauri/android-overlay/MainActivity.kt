@@ -35,7 +35,13 @@ import org.json.JSONObject
 
 class MainActivity : TauriActivity() {
     private val origin = "https://tauri.localhost"
-    private val channelId = "matrix_messages"
+    // Heads-up with sound: a LOW channel only put a silent icon in the status bar. A channel's
+    // importance cannot change once created, so the old one is deleted and this one replaces it.
+    private val channelId = "messages"
+    private val oldChannelId = "matrix_messages"
+    private var webView: WebView? = null
+    // A room tapped in a notification before the page could take it.
+    private var pendingRoom: String? = null
     private val barColorPattern = Regex("^#[0-9A-Fa-f]{6}$")
     private var statusColor = Color.rgb(24, 44, 56)
     private var statusLightIcons = true
@@ -63,14 +69,44 @@ class MainActivity : TauriActivity() {
         enableEdgeToEdge(statusBarStyle = SystemBarStyle.dark(statusColor))
         applyStatusBar()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            getSystemService(NotificationManager::class.java).createNotificationChannel(
-                NotificationChannel(channelId, "Matrix activity", NotificationManager.IMPORTANCE_LOW)
+            val manager = getSystemService(NotificationManager::class.java)
+            manager.deleteNotificationChannel(oldChannelId)
+            manager.createNotificationChannel(
+                NotificationChannel(channelId, "Messages", NotificationManager.IMPORTANCE_HIGH).apply {
+                    description = "New messages and invitations"
+                    enableVibration(true)
+                }
             )
         }
+        pendingRoom = roomOf(intent)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        pendingRoom = roomOf(intent) ?: return
+        if (pageReady) openPendingRoom()
+    }
+
+    private fun roomOf(intent: Intent?): String? =
+        intent?.getStringExtra("rimpo_room")?.takeIf { it.startsWith("!") && it.length <= 255 }
+
+    private fun openPendingRoom() {
+        val room = pendingRoom ?: return
+        val view = webView ?: return
+        pendingRoom = null
+        // JSONObject.quote makes the room id a JS string literal; the page checks it is a room.
+        // Kept on window too: on a cold start the client may not be listening yet.
+        val quoted = JSONObject.quote(room)
+        view.evaluateJavascript(
+            "window.rimpoOpenRoom=$quoted;" +
+                "window.dispatchEvent(new CustomEvent('rimpo-open-room',{detail:$quoted}))",
+            null
+        )
     }
 
     override fun onWebViewCreate(webView: WebView) {
         super.onWebViewCreate(webView)
+        this.webView = webView
         // No white flash between the splash and the page's first paint.
         webView.setBackgroundColor(splashColor)
         // Wry installs its content view after this callback. Wait for the WebView to attach.
@@ -102,9 +138,11 @@ class MainActivity : TauriActivity() {
                     "request" -> requestNotificationPermission(reply)
                     "message", "invite" -> {
                         val kind = message.data
-                        if (permissionState() == "granted") showMatrixNotification(kind == "invite")
+                        if (permissionState() == "granted") {
+                            showMatrixNotification(kind == "invite", null, null, null)
+                        }
                     }
-                    else -> Unit
+                    else -> showFromJson(message.data)
                 }
             }
         }
@@ -163,7 +201,10 @@ class MainActivity : TauriActivity() {
                 // The page sends its bars once it has loaded; give it the current insets too.
                 insetsScript?.let { webView.evaluateJavascript(it, null) }
             }
-            "ready" -> dismissSplash("page ready")
+            "ready" -> {
+                dismissSplash("page ready")
+                openPendingRoom()
+            }
             "haptic" -> when (json.optString("kind")) {
                 "tick" -> performHaptic(webView, HapticFeedbackConstants.CLOCK_TICK)
                 "confirm" -> performHaptic(
@@ -258,18 +299,48 @@ class MainActivity : TauriActivity() {
         notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
     }
 
-    private fun showMatrixNotification(invite: Boolean) {
+    /** {"type":"message"|"invite","title":…,"body":…,"room":"!…"} from the page. */
+    private fun showFromJson(data: String?) {
+        val json = try {
+            JSONObject(data ?: return)
+        } catch (e: JSONException) {
+            return
+        }
+        val type = json.optString("type")
+        if ((type != "message" && type != "invite") || permissionState() != "granted") return
+        showMatrixNotification(
+            type == "invite",
+            json.optString("title").take(120).ifBlank { null },
+            json.optString("body").take(300).ifBlank { null },
+            roomOf(Intent().putExtra("rimpo_room", json.optString("room")))
+        )
+    }
+
+    private fun showMatrixNotification(invite: Boolean, title: String?, body: String?, room: String?) {
         val openApp = Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP)
-        val pending = PendingIntent.getActivity(this, 0, openApp, PendingIntent.FLAG_IMMUTABLE)
-        val notification = NotificationCompat.Builder(this, channelId)
+        if (room != null) openApp.putExtra("rimpo_room", room)
+        val id = room?.hashCode() ?: if (invite) 2 else 1
+        val pending = PendingIntent.getActivity(
+            this, id, openApp, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+        )
+        val fallback = if (invite) "New invitation" else "New message"
+        // The lock screen shows only this; names and text stay behind the unlock.
+        val public = NotificationCompat.Builder(this, channelId)
             .setSmallIcon(R.drawable.rimpo_notification)
             .setContentTitle("Rimpo")
-            .setContentText(if (invite) "New Matrix invitation" else "New Matrix activity")
+            .setContentText(fallback)
+            .build()
+        val notification = NotificationCompat.Builder(this, channelId)
+            .setSmallIcon(R.drawable.rimpo_notification)
+            .setContentTitle(title ?: "Rimpo")
+            .setContentText(body ?: fallback)
+            .setCategory(NotificationCompat.CATEGORY_MESSAGE)
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+            .setPublicVersion(public)
             .setContentIntent(pending)
             .setAutoCancel(true)
-            .setSilent(true)
             .build()
-        getSystemService(NotificationManager::class.java).notify(if (invite) 2 else 1, notification)
+        getSystemService(NotificationManager::class.java).notify(id, notification)
     }
 }

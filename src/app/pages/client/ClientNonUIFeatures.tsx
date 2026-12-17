@@ -1,7 +1,9 @@
 import { useAtomValue } from 'jotai';
 import React, { ReactNode, useCallback, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { RoomEvent, RoomEventHandlerMap } from 'matrix-js-sdk';
+import { useRoomNavigate } from '../../hooks/useRoomNavigate';
 import { roomToUnreadAtom, unreadEqual, unreadInfoToUnread } from '../../state/room/roomToUnread';
 import rimpoLogo from '../../../../public/rimpo.png';
 import rimpoIcon from '../../../../public/rimpo-icon.svg';
@@ -9,7 +11,12 @@ import rimpoUnreadLogo from '../../../../public/rimpo-icon-unread.svg';
 import rimpoHighlightLogo from '../../../../public/rimpo-icon-highlight.svg';
 import NotificationSound from '../../../../public/sound/notification.ogg';
 import InviteSound from '../../../../public/sound/invite.ogg';
-import { androidNotificationBridge } from '../../utils/androidNotifications';
+import {
+  androidNotification,
+  androidNotificationBridge,
+  askAndroidNotificationsOnce,
+  OPEN_ROOM_EVENT,
+} from '../../utils/androidNotifications';
 import { notificationPermission, setFavicon } from '../../utils/dom';
 import { useSetting } from '../../state/hooks/settings';
 import { settingsAtom } from '../../state/settings';
@@ -87,6 +94,7 @@ function InviteNotifications() {
   const navigate = useNavigate();
   const [showNotifications] = useSetting(settingsAtom, 'showNotifications');
   const [notificationSound] = useSetting(settingsAtom, 'isNotificationSounds');
+  const { t } = useTranslation();
 
   const notify = useCallback(
     (count: number) => {
@@ -114,15 +122,26 @@ function InviteNotifications() {
     if (invites.length > perviousInviteLen && mx.getSyncState() === 'SYNCING') {
       if (showNotifications) {
         const bridge = androidNotificationBridge();
-        if (bridge) bridge.postMessage('invite');
-        else if (notificationPermission('granted')) notify(invites.length - perviousInviteLen);
+        const count = invites.length - perviousInviteLen;
+        if (bridge) {
+          bridge.postMessage(
+            androidNotification({
+              type: 'invite',
+              title: 'Rimpo',
+              body:
+                count > 1
+                  ? t('Desktop.notifications.invites', { count })
+                  : t('Desktop.notifications.invite'),
+            })
+          );
+        } else if (notificationPermission('granted')) notify(invites.length - perviousInviteLen);
       }
 
       if (notificationSound) {
         playSound();
       }
     }
-  }, [mx, invites, perviousInviteLen, showNotifications, notificationSound, notify, playSound]);
+  }, [mx, invites, perviousInviteLen, showNotifications, notificationSound, notify, playSound, t]);
 
   return (
     // eslint-disable-next-line jsx-a11y/media-has-caption
@@ -142,6 +161,7 @@ function MessageNotifications() {
   const [notificationSound] = useSetting(settingsAtom, 'isNotificationSounds');
 
   const navigate = useNavigate();
+  const { t } = useTranslation();
   const notificationSelected = useInboxNotificationsSelected();
   const selectedRoomId = useSelectedRoom();
 
@@ -217,7 +237,17 @@ function MessageNotifications() {
       }
 
       const bridge = androidNotificationBridge();
-      if (showNotifications && bridge) bridge.postMessage('message');
+      const senderName = getMemberDisplayName(room, sender) ?? getMxIdLocalPart(sender) ?? sender;
+      if (showNotifications && bridge) {
+        bridge.postMessage(
+          androidNotification({
+            type: 'message',
+            title: room.name ?? 'Rimpo',
+            body: t('Desktop.notifications.message_from', { name: senderName }),
+            room: room.roomId,
+          })
+        );
+      }
       if (showNotifications && !bridge && notificationPermission('granted')) {
         const avatarMxc =
           room.getAvatarFallbackMember()?.getMxcAvatarUrl() ?? room.getMxcAvatarUrl();
@@ -226,7 +256,7 @@ function MessageNotifications() {
           roomAvatar: avatarMxc
             ? mxcUrlToHttp(mx, avatarMxc, useAuthentication, 96, 96, 'crop') ?? undefined
             : undefined,
-          username: getMemberDisplayName(room, sender) ?? getMxIdLocalPart(sender) ?? sender,
+          username: senderName,
           roomId: room.roomId,
           eventId,
         });
@@ -249,6 +279,7 @@ function MessageNotifications() {
     notify,
     selectedRoomId,
     useAuthentication,
+    t,
   ]);
 
   return (
@@ -257,6 +288,31 @@ function MessageNotifications() {
       <source src={NotificationSound} type="audio/ogg" />
     </audio>
   );
+}
+
+/** On Android: ask for the notification permission once, and open the room of a tapped notification. */
+function AndroidNotificationFeature() {
+  const mx = useMatrixClient();
+  const { navigateRoom } = useRoomNavigate();
+
+  useEffect(() => {
+    askAndroidNotificationsOnce();
+  }, []);
+
+  useEffect(() => {
+    const win = window as Window & { rimpoOpenRoom?: unknown };
+    const openRoom = (roomId: unknown) => {
+      win.rimpoOpenRoom = undefined;
+      if (typeof roomId === 'string' && mx.getRoom(roomId)) navigateRoom(roomId);
+    };
+    const open = (event: Event) => openRoom((event as CustomEvent<unknown>).detail);
+    // A tap that started the app arrived before this listener.
+    if (win.rimpoOpenRoom) openRoom(win.rimpoOpenRoom);
+    window.addEventListener(OPEN_ROOM_EVENT, open);
+    return () => window.removeEventListener(OPEN_ROOM_EVENT, open);
+  }, [mx, navigateRoom]);
+
+  return null;
 }
 
 type ClientNonUIFeaturesProps = {
@@ -271,6 +327,7 @@ export function ClientNonUIFeatures({ children }: ClientNonUIFeaturesProps) {
       <FaviconUpdater />
       <InviteNotifications />
       <MessageNotifications />
+      <AndroidNotificationFeature />
       {children}
     </>
   );

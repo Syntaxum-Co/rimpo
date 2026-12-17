@@ -31,6 +31,7 @@ const PHONE_FILES = [
   'src/app/features/room/thread/ThreadList.tsx',
   'src/app/features/room/thread/ThreadPanel.tsx',
   'src/app/hooks/useMemberEventParser.tsx',
+  'src/app/pages/client/ClientNonUIFeatures.tsx',
   'src/app/plugins/react-custom-html-parser.tsx',
 ];
 const LOCALES = ['en', 'pt-BR'];

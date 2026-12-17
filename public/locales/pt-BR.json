@@ -982,6 +982,11 @@
       "empty": "Nenhuma thread ainda",
       "empty_mine": "Você não está em nenhuma thread",
       "empty_text": "Use “Responder em thread” em uma mensagem para começar uma."
+    },
+    "notifications": {
+      "message_from": "Nova mensagem de {{name}}",
+      "invite": "Novo convite",
+      "invites": "Você tem {{count}} convites novos"
     }
   },
   "Timeline": {

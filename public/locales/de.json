@@ -107,6 +107,11 @@
       "empty": "Noch keine Threads",
       "empty_mine": "Keine Threads, an denen du teilnimmst",
       "empty_text": "Nutze „Im Thread antworten“ bei einer Nachricht, um einen zu beginnen."
+    },
+    "notifications": {
+      "message_from": "Neue Nachricht von {{name}}",
+      "invite": "Neue Einladung",
+      "invites": "Du hast {{count}} neue Einladungen"
     }
   },
   "Timeline": {
