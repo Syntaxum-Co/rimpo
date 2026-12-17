@@ -10,13 +10,22 @@ export const androidNotificationBridge = () =>
   (window as Window & { rimpoAndroidNotifications?: AndroidNotificationBridge })
     .rimpoAndroidNotifications;
 
-export type AndroidNotification = {
-  type: 'message' | 'invite';
-  title: string;
-  body: string;
-  /** The room a tap opens. */
-  room?: string;
-};
+export type AndroidNotification =
+  | {
+      type: 'message';
+      /** The room's name. */
+      title: string;
+      sender: string;
+      /** The message's text, shown once the phone is unlocked. */
+      body: string;
+      /** The room a tap opens; its messages share one notification. */
+      room: string;
+      direct: boolean;
+      /** Words in the person's language for the group summary and the lock screen. */
+      labels: { summary: string; public: string; me: string };
+    }
+  | { type: 'invite'; title: string; body: string }
+  | { type: 'clear'; room: string };
 
 /** The JSON the Android app shows as a notification (title, text, and the room a tap opens). */
 export const androidNotification = (notification: AndroidNotification): string =>

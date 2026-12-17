@@ -23,6 +23,7 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.app.NotificationCompat
+import androidx.core.app.Person
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
@@ -85,7 +86,10 @@ class MainActivity : TauriActivity() {
     // directly: a message in the open conversation then still notifies once the app is left.
     override fun onResume() {
         super.onResume()
-        webView?.evaluateJavascript("window.rimpoAppForeground=true", null)
+        webView?.evaluateJavascript(
+            "window.rimpoAppForeground=true;window.dispatchEvent(new Event('rimpo-app-resume'))",
+            null
+        )
     }
 
     override fun onPause() {
@@ -311,37 +315,170 @@ class MainActivity : TauriActivity() {
         notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
     }
 
-    /** {"type":"message"|"invite","title":…,"body":…,"room":"!…"} from the page. */
+    // Messages per room while their notification is up: the room's notification shows the last
+    // few lines, the group summary counts them. Kept in memory; a cleared room starts over.
+    private data class Line(val sender: String, val text: String, val time: Long)
+
+    private class Conversation(var title: String, var direct: Boolean) {
+        val lines = ArrayDeque<Line>()
+        var count = 0
+    }
+
+    private val conversations = LinkedHashMap<String, Conversation>()
+    private val groupKey = "rimpo_messages"
+    private val summaryId = 0x52494d50 // outside the range room ids hash to in practice
+    private val linesPerRoom = 6
+    // Words the page sends in the person's language (the app itself has no translations).
+    private var summaryFormat = "%1\$d messages in %2\$d conversations"
+    private var publicText = "New message"
+    private var meName = "You"
+
+    private fun roomNotificationId(room: String): Int = room.hashCode().let {
+        if (it == summaryId || it == 1 || it == 2) it + 3 else it
+    }
+
+    /**
+     * From the page: {"type":"message","room","title","sender","body","direct","labels"},
+     * {"type":"clear","room"} once the room is read, or {"type":"invite","title","body"}.
+     */
     private fun showFromJson(data: String?) {
         val json = try {
             JSONObject(data ?: return)
         } catch (e: JSONException) {
             return
         }
-        val type = json.optString("type")
-        if ((type != "message" && type != "invite") || permissionState() != "granted") return
-        showMatrixNotification(
-            type == "invite",
-            json.optString("title").take(120).ifBlank { null },
-            json.optString("body").take(300).ifBlank { null },
-            roomOf(Intent().putExtra("rimpo_room", json.optString("room")))
+        json.optJSONObject("labels")?.let { labels ->
+            labels.optString("summary").takeIf { it.contains("%1\$d") }?.let { summaryFormat = it.take(120) }
+            labels.optString("public").ifBlank { null }?.let { publicText = it.take(60) }
+            labels.optString("me").ifBlank { null }?.let { meName = it.take(40) }
+        }
+        val room = roomOf(Intent().putExtra("rimpo_room", json.optString("room")))
+        when (json.optString("type")) {
+            "clear" -> if (room != null) clearRoom(room)
+            "message" -> if (room != null && permissionState() == "granted") showMessage(room, json)
+            "invite" -> if (permissionState() == "granted") {
+                showMatrixNotification(
+                    true,
+                    json.optString("title").take(120).ifBlank { null },
+                    json.optString("body").take(300).ifBlank { null },
+                    null
+                )
+            }
+            else -> Unit
+        }
+    }
+
+    private fun openRoomIntent(room: String?, requestCode: Int): PendingIntent {
+        val openApp = Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP)
+        if (room != null) openApp.putExtra("rimpo_room", room)
+        return PendingIntent.getActivity(
+            this, requestCode, openApp, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
     }
 
-    private fun showMatrixNotification(invite: Boolean, title: String?, body: String?, room: String?) {
-        val openApp = Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP)
-        if (room != null) openApp.putExtra("rimpo_room", room)
-        val id = room?.hashCode() ?: if (invite) 2 else 1
-        val pending = PendingIntent.getActivity(
-            this, id, openApp, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
-        )
-        val fallback = if (invite) "New invitation" else "New message"
-        // The lock screen shows only this; names and text stay behind the unlock.
-        val public = NotificationCompat.Builder(this, channelId)
+    // The lock screen shows only this; names and text stay behind the unlock.
+    private fun publicVersion(): android.app.Notification =
+        NotificationCompat.Builder(this, channelId)
             .setSmallIcon(R.drawable.rimpo_notification)
             .setContentTitle("Rimpo")
-            .setContentText(fallback)
+            .setContentText(publicText)
             .build()
+
+    private fun showMessage(room: String, json: JSONObject) {
+        val manager = getSystemService(NotificationManager::class.java)
+        val id = roomNotificationId(room)
+        // Swiped away since the last message: start the room's lines over.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M &&
+            manager.activeNotifications.none { it.id == id }
+        ) {
+            conversations.remove(room)
+        }
+        val title = json.optString("title").take(120).ifBlank { "Rimpo" }
+        val sender = json.optString("sender").take(80).ifBlank { title }
+        val text = json.optString("body").take(300).ifBlank { publicText }
+        val direct = json.optBoolean("direct")
+        val conversation = conversations.getOrPut(room) { Conversation(title, direct) }
+        conversation.title = title
+        conversation.direct = direct
+        conversation.lines.addLast(Line(sender, text, System.currentTimeMillis()))
+        while (conversation.lines.size > linesPerRoom) conversation.lines.removeFirst()
+        conversation.count += 1
+
+        val style = NotificationCompat.MessagingStyle(Person.Builder().setName(meName).build())
+        if (!direct) {
+            style.conversationTitle = title
+            style.isGroupConversation = true
+        }
+        conversation.lines.forEach { line ->
+            style.addMessage(line.text, line.time, Person.Builder().setName(line.sender).build())
+        }
+        val notification = NotificationCompat.Builder(this, channelId)
+            .setSmallIcon(R.drawable.rimpo_notification)
+            .setContentTitle(title)
+            .setContentText(if (direct) text else "$sender: $text")
+            .setStyle(style)
+            .setNumber(conversation.count)
+            .setCategory(NotificationCompat.CATEGORY_MESSAGE)
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+            .setPublicVersion(publicVersion())
+            .setGroup(groupKey)
+            .setContentIntent(openRoomIntent(room, id))
+            .setAutoCancel(true)
+            .build()
+        manager.notify(id, notification)
+        postSummary()
+    }
+
+    private fun clearRoom(room: String) {
+        val manager = getSystemService(NotificationManager::class.java)
+        manager.cancel(roomNotificationId(room))
+        if (conversations.remove(room) != null) postSummary()
+    }
+
+    /** The group's summary: how many messages in how many rooms, one line per room. */
+    private fun postSummary() {
+        val manager = getSystemService(NotificationManager::class.java)
+        if (conversations.isEmpty()) {
+            manager.cancel(summaryId)
+            return
+        }
+        val total = conversations.values.sumOf { it.count }
+        val text = try {
+            String.format(summaryFormat, total, conversations.size)
+        } catch (e: java.util.IllegalFormatException) {
+            "$total"
+        }
+        val inbox = NotificationCompat.InboxStyle().setSummaryText(text)
+        conversations.values.toList().asReversed().take(6).forEach { conversation ->
+            val last = conversation.lines.lastOrNull() ?: return@forEach
+            inbox.addLine(
+                if (conversation.direct) "${conversation.title}: ${last.text}"
+                else "${conversation.title} · ${last.sender}: ${last.text}"
+            )
+        }
+        val summary = NotificationCompat.Builder(this, channelId)
+            .setSmallIcon(R.drawable.rimpo_notification)
+            .setContentTitle("Rimpo")
+            .setContentText(text)
+            .setStyle(inbox)
+            .setNumber(total)
+            .setCategory(NotificationCompat.CATEGORY_MESSAGE)
+            .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+            .setPublicVersion(publicVersion())
+            .setGroup(groupKey)
+            .setGroupSummary(true)
+            // Only the room's own notification makes a sound.
+            .setGroupAlertBehavior(NotificationCompat.GROUP_ALERT_CHILDREN)
+            .setContentIntent(openRoomIntent(null, summaryId))
+            .setAutoCancel(true)
+            .build()
+        manager.notify(summaryId, summary)
+    }
+
+    private fun showMatrixNotification(invite: Boolean, title: String?, body: String?, room: String?) {
+        val id = room?.let { roomNotificationId(it) } ?: if (invite) 2 else 1
+        val fallback = if (invite) "New invitation" else publicText
         val notification = NotificationCompat.Builder(this, channelId)
             .setSmallIcon(R.drawable.rimpo_notification)
             .setContentTitle(title ?: "Rimpo")
@@ -349,8 +486,8 @@ class MainActivity : TauriActivity() {
             .setCategory(NotificationCompat.CATEGORY_MESSAGE)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
-            .setPublicVersion(public)
-            .setContentIntent(pending)
+            .setPublicVersion(publicVersion())
+            .setContentIntent(openRoomIntent(room, id))
             .setAutoCancel(true)
             .build()
         getSystemService(NotificationManager::class.java).notify(id, notification)

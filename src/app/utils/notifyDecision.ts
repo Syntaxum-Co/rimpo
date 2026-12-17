@@ -43,3 +43,33 @@ export const replyTarget = (content: Record<string, unknown>): string | undefine
   const id = relates?.['m.in_reply_to']?.event_id;
   return typeof id === 'string' ? id : undefined;
 };
+
+export type PreviewLabels = { image: string; video: string; audio: string; file: string };
+
+const MEDIA: Record<string, keyof PreviewLabels> = {
+  'm.image': 'image',
+  'm.video': 'video',
+  'm.audio': 'audio',
+  'm.file': 'file',
+};
+
+const PREVIEW_CHARS = 200;
+
+/**
+ * The line a notification shows for a message: its text (from the HTML when formatted, the
+ * quoted reply dropped), or a word for a photo, video, audio or file. Stickers read as photos.
+ */
+export const notificationPreview = (
+  type: string,
+  content: Record<string, unknown>,
+  labels: PreviewLabels,
+  plainText: (content: Record<string, unknown>) => string | undefined
+): string | undefined => {
+  if (type === 'm.sticker') return labels.image;
+  const media = typeof content.msgtype === 'string' ? MEDIA[content.msgtype] : undefined;
+  if (media) return labels[media];
+  const text = plainText(content)?.replace(/\s+/g, ' ').trim();
+  if (!text) return undefined;
+  const line = content.msgtype === 'm.emote' ? `* ${text}` : text;
+  return line.length > PREVIEW_CHARS ? `${line.slice(0, PREVIEW_CHARS - 1)}…` : line;
+};

@@ -5,7 +5,13 @@ import { useTranslation } from 'react-i18next';
 import { MatrixEvent, MatrixEventEvent, Room, RoomEvent, RoomEventHandlerMap } from 'matrix-js-sdk';
 import { useRoomNavigate } from '../../hooks/useRoomNavigate';
 import { roomToUnreadAtom } from '../../state/room/roomToUnread';
-import { mentionsUser, replyTarget, shouldNotify } from '../../utils/notifyDecision';
+import {
+  mentionsUser,
+  notificationPreview,
+  replyTarget,
+  shouldNotify,
+} from '../../utils/notifyDecision';
+import { messagePreviewText } from '../../utils/previewText';
 import rimpoLogo from '../../../../public/rimpo.png';
 import rimpoIcon from '../../../../public/rimpo-icon.svg';
 import rimpoUnreadLogo from '../../../../public/rimpo-icon-unread.svg';
@@ -244,8 +250,27 @@ function MessageNotifications() {
           androidNotification({
             type: 'message',
             title: room.name ?? 'Rimpo',
-            body: t('Desktop.notifications.message_from', { name: senderName }),
+            sender: senderName,
+            body:
+              notificationPreview(
+                mEvent.getType(),
+                content,
+                {
+                  image: t('Desktop.notifications.image'),
+                  video: t('Desktop.notifications.video'),
+                  audio: t('Desktop.notifications.audio'),
+                  file: t('Desktop.notifications.file'),
+                },
+                messagePreviewText
+              ) ?? t('Desktop.notifications.message_from', { name: senderName }),
             room: room.roomId,
+            direct: mDirects.has(room.roomId),
+            labels: {
+              // Android fills in the counts.
+              summary: t('Desktop.notifications.summary', { messages: '%1$d', rooms: '%2$d' }),
+              public: t('Desktop.notifications.public'),
+              me: t('Desktop.notifications.me'),
+            },
           })
         );
       }
@@ -317,6 +342,34 @@ function MessageNotifications() {
 function AndroidNotificationFeature() {
   const mx = useMatrixClient();
   const { navigateRoom } = useRoomNavigate();
+  const roomToUnread = useAtomValue(roomToUnreadAtom);
+  const unreadBefore = useRef<Set<string>>(new Set());
+
+  // A room read here or on another device takes its notification away.
+  useEffect(() => {
+    const bridge = androidNotificationBridge();
+    const now = new Set(roomToUnread.keys());
+    if (bridge) {
+      unreadBefore.current.forEach((roomId) => {
+        if (!now.has(roomId))
+          bridge.postMessage(androidNotification({ type: 'clear', room: roomId }));
+      });
+    }
+    unreadBefore.current = now;
+  }, [roomToUnread]);
+
+  // Opening a room clears it too: agents' notices notify without counting as unread.
+  const selectedRoomId = useSelectedRoom();
+  useEffect(() => {
+    const bridge = androidNotificationBridge();
+    if (!bridge || !selectedRoomId) return undefined;
+    const clear = () =>
+      bridge.postMessage(androidNotification({ type: 'clear', room: selectedRoomId }));
+    clear();
+    // Back from the background into the same room: what arrived meanwhile is now seen.
+    window.addEventListener('rimpo-app-resume', clear);
+    return () => window.removeEventListener('rimpo-app-resume', clear);
+  }, [selectedRoomId]);
 
   useEffect(() => {
     askAndroidNotificationsOnce();

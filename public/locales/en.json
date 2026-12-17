@@ -999,7 +999,14 @@
     "notifications": {
       "message_from": "New message from {{name}}",
       "invite": "New invitation",
-      "invites": "You have {{count}} new invitations"
+      "invites": "You have {{count}} new invitations",
+      "image": "Photo",
+      "video": "Video",
+      "audio": "Audio",
+      "file": "File",
+      "summary": "{{messages}} messages in {{rooms}} conversations",
+      "public": "New message",
+      "me": "You"
     }
   },
   "Timeline": {

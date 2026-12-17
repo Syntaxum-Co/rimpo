@@ -111,7 +111,14 @@
     "notifications": {
       "message_from": "Neue Nachricht von {{name}}",
       "invite": "Neue Einladung",
-      "invites": "Du hast {{count}} neue Einladungen"
+      "invites": "Du hast {{count}} neue Einladungen",
+      "image": "Foto",
+      "video": "Video",
+      "audio": "Audio",
+      "file": "Datei",
+      "summary": "{{messages}} Nachrichten in {{rooms}} Unterhaltungen",
+      "public": "Neue Nachricht",
+      "me": "Du"
     }
   },
   "Timeline": {
