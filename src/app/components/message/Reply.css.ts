@@ -30,7 +30,17 @@ export const Reply = style({
   },
 });
 
+/** The row holding the thread indicator and the reply: never wider than its message. */
+export const ReplyRow = style({
+  minWidth: 0,
+  maxWidth: '100%',
+});
+
 export const ReplyContent = style({
+  // A flex item is as wide as its content by default: without this, a long unbroken body
+  // (a raw Matrix ID, a URL) widens the whole timeline instead of being truncated.
+  minWidth: 0,
+  overflow: 'hidden',
   opacity: config.opacity.P300,
 
   selectors: {

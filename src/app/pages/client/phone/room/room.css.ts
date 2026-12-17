@@ -29,6 +29,9 @@ export const screen = style({
   position: 'relative',
   flexGrow: 1,
   minHeight: 0,
+  // Never wider than the phone: a wide table or a long unbroken reply line in a message
+  // must wrap or truncate inside the screen, not push the whole screen sideways.
+  minWidth: 0,
   display: 'flex',
   flexDirection: 'column',
   backgroundColor: color.Surface.Container,
@@ -235,6 +238,7 @@ export const threadTimeline = style({
   flexDirection: 'column',
   flexGrow: 1,
   minHeight: 0,
+  minWidth: 0,
 });
 
 /** Loading, or a thread that could not be loaded: centered in the screen. */

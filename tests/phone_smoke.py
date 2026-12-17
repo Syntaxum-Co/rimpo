@@ -3886,11 +3886,64 @@ def agent_actions(browser):
           flush=True)
 
 
+def thread_wide_content(browser):
+    """A notice with a wide table as the thread root and a reply quoting a long mention:
+    the thread screen stays as wide as the phone (it used to scroll sideways)."""
+    (user, password), (other, other_password) = users
+    alice = api_login(user, password)
+    bob = api_login(other, other_password)
+    room_id = api("/createRoom", alice["access_token"], {
+        "name": f"wide-{stamp}", "preset": "private_chat", "invite": [bob["user_id"]],
+    })["room_id"]
+    api("/join/" + quote(room_id, safe=""), bob["access_token"], {})
+    room = quote(room_id, safe="")
+    rows = "".join(
+        f"<tr><td>desconhecido</td><td><b>{name}</b></td><td>109.199.101.60 em {name}</td></tr>"
+        for name in ("b.barracudacentral.org", "zen.spamhaus.org", "dnsbl-1.uceprotect.net")
+    )
+    root_id = api(f"/rooms/{room}/send/m.room.message/{stamp}-wide-root", bob["access_token"], {
+        "msgtype": "m.notice", "body": "Listas de bloqueio", "format": "org.matrix.custom.html",
+        "formatted_body": f"<h4>Listas de bloqueio</h4><table><tbody>{rows}</tbody></table>",
+    }, method="PUT")["event_id"]
+    ask_id = api(f"/rooms/{room}/send/m.room.message/{stamp}-wide-ask", alice["access_token"], {
+        "msgtype": "m.text",
+        "body": f"{bob['user_id']} where does this access to that site come from, can you check?",
+        "format": "org.matrix.custom.html",
+        "formatted_body": f'<a href="https://matrix.to/#/{bob["user_id"]}">Bob</a> where does '
+                          "this access to that site come from, can you check?",
+        "m.mentions": {"user_ids": [bob["user_id"]]},
+        "m.relates_to": {"rel_type": "m.thread", "event_id": root_id, "is_falling_back": True,
+                         "m.in_reply_to": {"event_id": root_id}},
+    }, method="PUT")["event_id"]
+    answer = f"wide answer {stamp}: nothing in the room matches that address yet."
+    api(f"/rooms/{room}/send/m.room.message/{stamp}-wide-answer", bob["access_token"], {
+        "msgtype": "m.text", "body": answer,
+        "m.relates_to": {"rel_type": "m.thread", "event_id": root_id, "is_falling_back": False,
+                         "m.in_reply_to": {"event_id": ask_id}},
+    }, method="PUT")
+
+    page = new_page(browser, PHONE)
+    login(page, user, password)
+    page.goto(f"{web}/home/{room}/?thread=" + quote(root_id, safe=""))
+    expect(page.get_by_text(answer)).to_be_visible(timeout=60000)
+    page.wait_for_timeout(500)
+    wide = page.evaluate("""() => {
+      const width = document.documentElement.clientWidth;
+      return [...document.querySelectorAll('[data-message-id], [data-message-id] *')]
+        .filter((el) => el.getBoundingClientRect().right > width + 1)
+        .map((el) => el.tagName).slice(0, 5);
+    }""")
+    assert wide == [], f"thread content wider than the phone: {wide}"
+    assert page.evaluate("document.scrollingElement.scrollWidth") <= PHONE["width"]
+    page.context.close()
+    print("Thread with a wide table and a long quoted mention: fits the phone width.", flush=True)
+
+
 SCENARIOS = [
     shell_tabs, conversations_and_switcher, sign_in_screen, verify_prompt, room_flow,
     thread_flow, visual_v2, agents_tab, agents_manage, activity_tab, settings_flow,
     search_flow, native_screens, app_feel, device_feedback, direct_and_people, back_navigation,
-    system_bar_insets, agent_actions,
+    system_bar_insets, agent_actions, thread_wide_content,
 ]
 
 if __name__ == "__main__":

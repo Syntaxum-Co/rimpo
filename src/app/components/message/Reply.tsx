@@ -105,7 +105,14 @@ export const Reply = as<'div', ReplyProps>(
     const bodyJSX = body ? scaleSystemEmoji(trimReplyFromBody(body)) : fallbackBody;
 
     return (
-      <Box direction="Row" gap="200" alignItems="Center" {...props} ref={ref}>
+      <Box
+        direction="Row"
+        gap="200"
+        alignItems="Center"
+        {...props}
+        className={classNames(css.ReplyRow, props.className)}
+        ref={ref}
+      >
         {threadRootId && (
           <ThreadIndicator
             as="button"
