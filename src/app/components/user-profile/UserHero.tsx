@@ -1,8 +1,7 @@
 import React, { useState } from 'react';
-import { Avatar, Box, Icon, Modal, Overlay, OverlayBackdrop, OverlayCenter, Text } from 'folds';
+import { Avatar, Box, Modal, Overlay, OverlayBackdrop, OverlayCenter, Text } from 'folds';
 import classNames from 'classnames';
 import FocusTrap from 'focus-trap-react';
-import { Icons } from '../../icons';
 import * as css from './styles.css';
 import { UserAvatar } from '../user-avatar';
 import colorMXID from '../../../util/colorMXID';
@@ -53,7 +52,6 @@ export function UserHero({ userId, avatarUrl, presence }: UserHeroProps) {
               userId={userId}
               src={avatarUrl}
               alt={userId}
-              renderFallback={() => <Icon size="500" src={Icons.User} filled />}
             />
           </Avatar>
         </AvatarPresence>

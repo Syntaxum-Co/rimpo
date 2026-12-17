@@ -588,7 +588,7 @@ def sign_in_screen(browser):
 
 def set_up_secure_messaging(page, password):
     """Turns on cross-signing and secret storage from the desktop settings; returns the key."""
-    page.get_by_role("button", name="User Settings", exact=True).click()
+    page.get_by_role("button", name="Settings", exact=True).click()
     page.get_by_role("button", name="Devices", exact=True).click()
     enable = page.get_by_role("button", name="Enable", exact=True)
     reset = page.get_by_role("button", name="Device verification options", exact=True)
@@ -650,7 +650,7 @@ def verify_prompt(browser):
     # A new desktop session is unverified too, yet desktop never redirects to the phone screen.
     desktop = new_page(browser, DESKTOP)
     login(desktop, user, password)
-    desktop.get_by_role("button", name="User Settings", exact=True).click()
+    desktop.get_by_role("button", name="Settings", exact=True).click()
     desktop.get_by_role("button", name="Devices", exact=True).click()
     expect(desktop.get_by_text("Unverified", exact=True).first).to_be_visible(timeout=30000)
     desktop.wait_for_timeout(2000)
@@ -724,7 +724,7 @@ def verify_prompt(browser):
         "xpath=following::button[normalize-space()='Verify'][1]")
     for attempt in range(4):
         first.goto(web + "/home/")
-        first.get_by_role("button", name="User Settings", exact=True).click(timeout=60000)
+        first.get_by_role("button", name="Settings", exact=True).click(timeout=60000)
         first.get_by_role("button", name="Devices", exact=True).click()
         try:
             expect(asked_verify).to_be_visible(timeout=15000)
@@ -2115,7 +2115,7 @@ def activity_tab(browser):
     page.wait_for_url("**/inbox/")
     expect(bar.get_by_role("heading", name="Activity", exact=True)).to_be_visible()
     # The phone screen, not Cinny's inbox; no FAB on Activity.
-    expect(page.get_by_text("Notification Messages")).to_have_count(0)
+    expect(page.locator("[data-desktop-inbox]")).to_have_count(0)
     expect(page.get_by_role("button", name="New conversation", exact=True)).to_have_count(0)
     chips = page.get_by_role("group", name="Filter activity")
     chip = {name: chips.get_by_role("button", name=re.compile("^" + name))
@@ -2252,7 +2252,7 @@ def activity_tab(browser):
     login(desktop, user, password)
     desktop.goto(web + "/inbox/")
     desktop.wait_for_url("**/inbox/notifications/")
-    expect(desktop.get_by_text("Notification Messages").first).to_be_visible(timeout=30000)
+    expect(desktop.locator("[data-desktop-inbox]")).to_be_visible(timeout=30000)
     desktop.context.close()
     print("Activity: chips, mention and thread rows, invites accepted and declined, empty state, "
           "mark all as read and the tab dot verified; desktop inbox unchanged.", flush=True)
@@ -3282,8 +3282,8 @@ def app_feel(browser):
           "back, and no motion under reduced motion.", flush=True)
 
 SYNC_URL = re.compile(r"/_matrix/client/v3/sync(\?|$)")
-# The client's own connection strip (desktop), found by its copy.
-CINNY_STRIP = re.compile(r"^(Connecting\.\.\.|Connection Lost!.*)$")
+# The desktop connection strip, which phones replace with a status in the header.
+DESKTOP_STRIP = "[data-sync-status]"
 
 
 def release(held):
@@ -3417,7 +3417,7 @@ def device_feedback(browser):
     page.reload()
     status = bar.get_by_role("status")
     expect(status).to_have_text("Connecting…", timeout=60000)
-    expect(page.get_by_text(CINNY_STRIP)).to_have_count(0)
+    expect(page.locator(DESKTOP_STRIP)).to_have_count(0)
     expect(bar.get_by_role("button", name=switch_name)).to_be_visible()
     shot(page, "task-22-connecting.png")
     page.context.unroute(SYNC_URL)
@@ -3428,7 +3428,7 @@ def device_feedback(browser):
     # Without a network, it waits for one, then returns to the workspace name.
     page.context.route(SYNC_URL, lambda route: route.abort())
     expect(status).to_have_text("Waiting for network…", timeout=90000)
-    expect(page.get_by_text(CINNY_STRIP)).to_have_count(0)
+    expect(page.locator(DESKTOP_STRIP)).to_have_count(0)
     page.context.unroute(SYNC_URL)
     expect(status).to_have_count(0, timeout=90000)
     expect(bar.get_by_text(names["broken"], exact=True)).to_be_visible()

@@ -1,4 +1,5 @@
 import React, { MouseEventHandler, forwardRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import FocusTrap from 'focus-trap-react';
 import {
   Box,
@@ -308,6 +309,7 @@ const CallMenu = forwardRef<HTMLDivElement, CallMenuProps>(
 );
 
 function CallButton() {
+  const { t } = useTranslation();
   const room = useRoom();
   const direct = useIsDirectRoom();
 
@@ -331,7 +333,7 @@ function CallButton() {
             {inAnotherCall ? (
               <Text size="L400">Already in another call — End the current call to join!</Text>
             ) : (
-              <Text>Call</Text>
+              <Text>{t('Desktop.room.call')}</Text>
             )}
           </Tooltip>
         }
@@ -386,6 +388,7 @@ function CallButton() {
 }
 
 export function RoomViewHeader({ callView }: { callView?: boolean }) {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const mx = useMatrixClient();
   const useAuthentication = useMediaAuthentication();
@@ -532,7 +535,7 @@ export function RoomViewHeader({ callView }: { callView?: boolean }) {
               offset={4}
               tooltip={
                 <Tooltip>
-                  <Text>Search</Text>
+                  <Text>{t('Desktop.room.search')}</Text>
                 </Tooltip>
               }
             >
@@ -548,7 +551,7 @@ export function RoomViewHeader({ callView }: { callView?: boolean }) {
             offset={4}
             tooltip={
               <Tooltip>
-                <Text>Pinned Messages</Text>
+                <Text>{t('Desktop.room.pinned')}</Text>
               </Tooltip>
             }
           >
@@ -606,7 +609,7 @@ export function RoomViewHeader({ callView }: { callView?: boolean }) {
               offset={4}
               tooltip={
                 <Tooltip>
-                  <Text>Threads</Text>
+                  <Text>{t('Desktop.room.threads')}</Text>
                 </Tooltip>
               }
             >
@@ -633,7 +636,7 @@ export function RoomViewHeader({ callView }: { callView?: boolean }) {
               tooltip={
                 <Tooltip>
                   {callView ? (
-                    <Text>Members</Text>
+                    <Text>{t('Desktop.room.members')}</Text>
                   ) : (
                     <Text>{peopleDrawer ? 'Hide Members' : 'Show Members'}</Text>
                   )}
@@ -654,7 +657,7 @@ export function RoomViewHeader({ callView }: { callView?: boolean }) {
             offset={4}
             tooltip={
               <Tooltip>
-                <Text>More Options</Text>
+                <Text>{t('Desktop.nav.more')}</Text>
               </Tooltip>
             }
           >

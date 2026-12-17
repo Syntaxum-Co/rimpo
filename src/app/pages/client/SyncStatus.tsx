@@ -1,4 +1,5 @@
 import { MatrixClient, SyncState } from 'matrix-js-sdk';
+import { useTranslation } from 'react-i18next';
 import React, { useCallback, useState } from 'react';
 import { Box, config, Line, Text } from 'folds';
 import { useSyncState } from '../../hooks/useSyncState';
@@ -13,6 +14,7 @@ type SyncStatusProps = {
   mx: MatrixClient;
 };
 export function SyncStatus({ mx }: SyncStatusProps) {
+  const { t } = useTranslation();
   const [stateData, setStateData] = useState<StateData>({
     current: null,
     previous: undefined,
@@ -37,14 +39,14 @@ export function SyncStatus({ mx }: SyncStatusProps) {
     stateData.previous !== SyncState.Syncing
   ) {
     return (
-      <Box direction="Column" shrink="No">
+      <Box direction="Column" shrink="No" data-sync-status="">
         <Box
           className={ContainerColor({ variant: 'Success' })}
           style={{ padding: `${config.space.S100} 0` }}
           alignItems="Center"
           justifyContent="Center"
         >
-          <Text size="L400">Connecting...</Text>
+          <Text size="L400">{t('Desktop.connection.connecting')}</Text>
         </Box>
         <Line variant="Success" size="300" />
       </Box>
@@ -53,14 +55,14 @@ export function SyncStatus({ mx }: SyncStatusProps) {
 
   if (stateData.current === SyncState.Reconnecting) {
     return (
-      <Box direction="Column" shrink="No">
+      <Box direction="Column" shrink="No" data-sync-status="">
         <Box
           className={ContainerColor({ variant: 'Warning' })}
           style={{ padding: `${config.space.S100} 0` }}
           alignItems="Center"
           justifyContent="Center"
         >
-          <Text size="L400">Connection Lost! Reconnecting...</Text>
+          <Text size="L400">{t('Desktop.connection.reconnecting')}</Text>
         </Box>
         <Line variant="Warning" size="300" />
       </Box>
@@ -69,14 +71,14 @@ export function SyncStatus({ mx }: SyncStatusProps) {
 
   if (stateData.current === SyncState.Error) {
     return (
-      <Box direction="Column" shrink="No">
+      <Box direction="Column" shrink="No" data-sync-status="">
         <Box
           className={ContainerColor({ variant: 'Critical' })}
           style={{ padding: `${config.space.S100} 0` }}
           alignItems="Center"
           justifyContent="Center"
         >
-          <Text size="L400">Connection Lost!</Text>
+          <Text size="L400">{t('Desktop.connection.lost')}</Text>
         </Box>
         <Line variant="Critical" size="300" />
       </Box>

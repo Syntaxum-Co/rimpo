@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Box, Header, Icon, IconButton, Spinner, Text, Tooltip, TooltipProvider } from 'folds';
 import { EventType, Room, Thread } from 'matrix-js-sdk';
 import { ReactEditor } from 'slate-react';
@@ -65,6 +66,7 @@ type ThreadPanelProps = {
 };
 
 export function ThreadPanel({ room, rootId, onClose, fullScreen }: ThreadPanelProps) {
+  const { t } = useTranslation();
   const mx = useMatrixClient();
   const editor = useEditor();
   const panelRef = useRef<HTMLDivElement>(null);
@@ -108,7 +110,7 @@ export function ThreadPanel({ room, rootId, onClose, fullScreen }: ThreadPanelPr
           )}
           <Box grow="Yes" direction="Column" style={{ minWidth: 0 }}>
             <Text size="H5" truncate>
-              Thread
+              {t('Phone.thread.title')}
             </Text>
             <Text size="T200" priority="300" truncate>
               {direct ? roomName : `#${roomName}`}
@@ -121,7 +123,7 @@ export function ThreadPanel({ room, rootId, onClose, fullScreen }: ThreadPanelPr
               offset={4}
               tooltip={
                 <Tooltip>
-                  <Text>Close</Text>
+                  <Text>{t('Desktop.thread.close')}</Text>
                 </Tooltip>
               }
             >
@@ -147,9 +149,9 @@ export function ThreadPanel({ room, rootId, onClose, fullScreen }: ThreadPanelPr
       {thread === null && (
         <Box grow="Yes" direction="Column" alignItems="Center" justifyContent="Center" gap="200">
           <Icon size="400" src={Icons.Thread} />
-          <Text size="H6">Thread not found</Text>
+          <Text size="H6">{t('Phone.thread.not_found')}</Text>
           <Text size="T300" priority="300" align="Center">
-            The message may have been deleted, or you cannot see it.
+            {t('Phone.thread.not_found_hint')}
           </Text>
         </Box>
       )}
@@ -176,7 +178,7 @@ export function ThreadPanel({ room, rootId, onClose, fullScreen }: ThreadPanelPr
               />
             ) : (
               <Text size="T300" priority="300" align="Center">
-                You do not have permission to post in this room
+                {t('Phone.thread.read_only')}
               </Text>
             )}
           </Box>

@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 /* eslint-disable jsx-a11y/alt-text */
 import React, {
   ComponentPropsWithoutRef,
@@ -244,6 +245,7 @@ export function CodeBlock({
       ? languageClass.replace('language-', '')
       : languageClass;
 
+  const { t } = useTranslation();
   const LINE_LIMIT = 14;
   const largeCodeBlock = useMemo(
     () => extractTextFromChildren(children).split('\n').length > LINE_LIMIT,
@@ -267,7 +269,7 @@ export function CodeBlock({
       <Header variant="Surface" size="400" className={css.CodeBlockHeader}>
         <Box grow="Yes">
           <Text size="L400" truncate>
-            {customLabel ?? language ?? 'Code'}
+            {customLabel ?? language ?? t('Timeline.code.code')}
           </Text>
         </Box>
         <Box shrink="No" gap="200">
@@ -278,7 +280,7 @@ export function CodeBlock({
             onClick={handleCopy}
             before={copied && <Icon size="50" src={Icons.Check} />}
           >
-            <Text size="B300">{copied ? 'Copied' : 'Copy'}</Text>
+            <Text size="B300">{t(copied ? 'Timeline.code.copied' : 'Timeline.code.copy')}</Text>
           </Chip>
           {largeCodeBlock && (
             <IconButton
@@ -287,7 +289,7 @@ export function CodeBlock({
               outlined
               radii="300"
               onClick={toggleExpand}
-              aria-label={expanded ? 'Collapse' : 'Expand'}
+              aria-label={t(expanded ? 'Timeline.code.collapse' : 'Timeline.code.expand')}
             >
               <Icon size="50" src={expanded ? Icons.ChevronTop : Icons.ChevronBottom} />
             </IconButton>

@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Badge, color, Icon, Text } from 'folds';
 import { Icons } from '../../../icons';
 import {
@@ -20,6 +21,7 @@ import { Modal500 } from '../../../components/Modal500';
 import { Settings, SettingsPages } from '../../../features/settings';
 
 function UnverifiedIndicator() {
+  const { t } = useTranslation();
   const mx = useMatrixClient();
 
   const crypto = mx.getCrypto();
@@ -50,7 +52,9 @@ function UnverifiedIndicator() {
     <>
       {hasUnverified && (
         <SidebarItem active={settings} className={css.UnverifiedTab}>
-          <SidebarItemTooltip tooltip={unverified ? 'Unverified Device' : 'Unverified Devices'}>
+          <SidebarItemTooltip
+            tooltip={t(unverified ? 'Desktop.nav.unverified_one' : 'Desktop.nav.unverified_other')}
+          >
             {(triggerRef) => (
               <SidebarAvatar
                 className={unverified ? css.UnverifiedAvatar : css.UnverifiedOtherAvatar}

@@ -1,8 +1,7 @@
 import React from 'react';
-import { Avatar, Box, Icon, Text } from 'folds';
+import { Avatar, Box, Text } from 'folds';
 import { Room, Thread } from 'matrix-js-sdk';
 import { useTranslation } from 'react-i18next';
-import { Icons } from '../../../icons';
 import { UserAvatar } from '../../../components/user-avatar';
 import { useMatrixClient } from '../../../hooks/useMatrixClient';
 import { useMediaAuthentication } from '../../../hooks/useMediaAuthentication';
@@ -78,6 +77,7 @@ function PhoneThreadSummary({ room, thread, onOpen }: Omit<ThreadSummaryProps, '
 }
 
 function DesktopThreadSummary({ room, thread, onOpen }: Omit<ThreadSummaryProps, 'phone'>) {
+  const { t, i18n } = useTranslation();
   const mx = useMatrixClient();
   const useAuthentication = useMediaAuthentication();
   const { replyCount, lastReply, participants } = useThreadInfo(thread);
@@ -93,9 +93,11 @@ function DesktopThreadSummary({ room, thread, onOpen }: Omit<ThreadSummaryProps,
       alignItems="Center"
       gap="200"
       onClick={() => onOpen(thread.id)}
-      aria-label={`Open thread with ${replyCount} ${replyCount === 1 ? 'reply' : 'replies'}${
-        unread ? ', unread replies' : ''
-      }`}
+      aria-label={
+        unread
+          ? t('Phone.thread.open_unread', { count: replyCount })
+          : t('Phone.thread.open', { count: replyCount })
+      }
     >
       {unread && <span className={css.ThreadUnreadDot} data-thread-unread aria-hidden />}
       <span className={css.ThreadSummaryAvatars}>
@@ -112,18 +114,19 @@ function DesktopThreadSummary({ room, thread, onOpen }: Omit<ThreadSummaryProps,
                     : undefined
                 }
                 alt={name}
-                renderFallback={() => <Icon size="50" src={Icons.User} filled />}
               />
             </Avatar>
           );
         })}
       </span>
       <Text as="span" size="T300" className={css.ThreadSummaryCount}>
-        {replyCount} {replyCount === 1 ? 'reply' : 'replies'}
+        {t('Phone.thread.replies', { count: replyCount })}
       </Text>
       {lastReply && (
         <Text as="span" size="T200" priority="300" truncate>
-          Last reply {timeAgo(lastReply.getTs())}
+          {t('Desktop.thread.last_reply', {
+            time: timeAgo(lastReply.getTs(), Date.now(), i18n.language),
+          })}
         </Text>
       )}
     </Box>

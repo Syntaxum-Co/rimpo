@@ -53,12 +53,7 @@ export function CallMemberCard({ member }: CallMemberCardProps) {
     >
       <Box grow="Yes" gap="300" alignItems="Center">
         <Avatar size="200" radii="400">
-          <UserAvatar
-            userId={userId}
-            src={avatarUrl}
-            alt={name}
-            renderFallback={() => <Icon size="50" src={Icons.User} filled />}
-          />
+          <UserAvatar userId={userId} src={avatarUrl} alt={name} />
         </Avatar>
         <Box grow="Yes">
           <Text size="L400" truncate>

@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   Box,
@@ -18,7 +19,8 @@ import { Icons } from '../../../icons';
 import { useMatrixClient } from '../../../hooks/useMatrixClient';
 import { useRoomName } from '../../../hooks/useRoomMeta';
 import { useIsDirectRoom } from '../../../hooks/useRoom';
-import { getMemberDisplayName, trimReplyFromBody } from '../../../utils/room';
+import { getMemberDisplayName } from '../../../utils/room';
+import { messagePreviewText } from '../../../utils/previewText';
 import { getMxIdLocalPart } from '../../../utils/matrix';
 import { ContainerColor } from '../../../styles/ContainerColor.css';
 import { ThreadListFilter } from './useThreadParams';
@@ -74,12 +76,13 @@ type ThreadListItemProps = {
 };
 
 function ThreadListItem({ room, thread, onOpen }: ThreadListItemProps) {
+  const { t, i18n } = useTranslation();
   const mx = useMatrixClient();
   const unread = useThreadUnread(mx, room, thread);
   const root = thread.rootEvent;
   const senderId = root?.getSender() ?? '';
   const author = getMemberDisplayName(room, senderId) ?? getMxIdLocalPart(senderId) ?? senderId;
-  const body = root?.getContent().body;
+  const body = root ? messagePreviewText(root.getContent()) : undefined;
   const replyCount = thread.length;
   const lastActivity = getLastActivity(thread);
 
@@ -108,11 +111,14 @@ function ThreadListItem({ room, thread, onOpen }: ThreadListItemProps) {
         )}
       </Box>
       <Text as="span" size="T300" className={css.ThreadListExcerpt}>
-        {typeof body === 'string' ? trimReplyFromBody(body) : 'Message unavailable'}
+        {body ?? 'Message unavailable'}
       </Text>
       <Text as="span" size="T200" priority="300" className={css.ThreadListMeta}>
-        {replyCount} {replyCount === 1 ? 'reply' : 'replies'}
-        {lastActivity > 0 && ` · last reply ${timeAgo(lastActivity)}`}
+        {t('Phone.thread.replies', { count: replyCount })}
+        {lastActivity > 0 &&
+          ` · ${t('Desktop.thread.last_reply', {
+            time: timeAgo(lastActivity, undefined, i18n.language),
+          })}`}
       </Text>
     </Box>
   );
@@ -135,6 +141,7 @@ export function ThreadList({
   onClose,
   fullScreen,
 }: ThreadListProps) {
+  const { t } = useTranslation();
   const mx = useMatrixClient();
   const roomName = useRoomName(room);
   const direct = useIsDirectRoom();
@@ -170,7 +177,7 @@ export function ThreadList({
           )}
           <Box grow="Yes" direction="Column" style={{ minWidth: 0 }}>
             <Text size="H5" truncate>
-              Threads
+              {t('Desktop.room.threads')}
             </Text>
             <Text size="T200" priority="300" truncate>
               {direct ? roomName : `#${roomName}`}
@@ -183,7 +190,7 @@ export function ThreadList({
               offset={4}
               tooltip={
                 <Tooltip>
-                  <Text>Close</Text>
+                  <Text>{t('Desktop.thread.close')}</Text>
                 </Tooltip>
               }
             >
@@ -209,7 +216,7 @@ export function ThreadList({
           radii="Pill"
           onClick={() => onFilterChange('all')}
         >
-          <Text size="T200">All</Text>
+          <Text size="T200">{t('Desktop.thread.filter_all')}</Text>
         </Chip>
         <Chip
           variant={filter === 'mine' ? 'Primary' : 'Surface'}
@@ -218,7 +225,7 @@ export function ThreadList({
           radii="Pill"
           onClick={() => onFilterChange('mine')}
         >
-          <Text size="T200">My threads</Text>
+          <Text size="T200">{t('Desktop.thread.filter_mine')}</Text>
         </Chip>
       </Box>
       <Box grow="Yes" direction="Column" style={{ minHeight: 0 }}>
@@ -241,10 +248,10 @@ export function ThreadList({
               >
                 <Icon size="400" src={Icons.Thread} />
                 <Text size="H6" align="Center">
-                  {filter === 'mine' ? 'No threads you are in' : 'No threads yet'}
+                  {t(filter === 'mine' ? 'Desktop.thread.empty_mine' : 'Desktop.thread.empty')}
                 </Text>
                 <Text size="T300" priority="300" align="Center">
-                  Use “Reply in Thread” on a message to start one.
+                  {t('Desktop.thread.empty_text')}
                 </Text>
               </Box>
             )}

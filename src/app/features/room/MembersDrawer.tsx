@@ -137,12 +137,7 @@ function MemberItem({
       onClick={onClick}
       before={
         <Avatar size="200">
-          <UserAvatar
-            userId={member.userId}
-            src={avatarUrl ?? undefined}
-            alt={name}
-            renderFallback={() => <Icon size="50" src={Icons.User} filled />}
-          />
+          <UserAvatar userId={member.userId} src={avatarUrl ?? undefined} alt={name} />
         </Avatar>
       }
       after={

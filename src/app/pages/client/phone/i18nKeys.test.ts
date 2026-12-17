@@ -10,6 +10,28 @@ const PHONE_FILES = [
   'src/app/pages/auth/authFormCopy.ts',
   'src/app/features/room/thread/ThreadSummary.tsx',
   'src/app/utils/lazyNamed.tsx',
+  // The desktop shell: navigation, the room header and composer, threads, the connection strip.
+  'src/app/pages/client/home/Home.tsx',
+  'src/app/pages/client/direct/Direct.tsx',
+  'src/app/pages/client/inbox/Inbox.tsx',
+  'src/app/pages/client/inbox/Notifications.tsx',
+  'src/app/pages/client/explore/Explore.tsx',
+  'src/app/pages/client/explore/Featured.tsx',
+  'src/app/pages/client/SyncStatus.tsx',
+  'src/app/pages/client/sidebar/HomeTab.tsx',
+  'src/app/pages/client/sidebar/DirectTab.tsx',
+  'src/app/pages/client/sidebar/ExploreTab.tsx',
+  'src/app/pages/client/sidebar/InboxTab.tsx',
+  'src/app/pages/client/sidebar/SearchTab.tsx',
+  'src/app/pages/client/sidebar/SettingsTab.tsx',
+  'src/app/pages/client/sidebar/CreateTab.tsx',
+  'src/app/pages/client/sidebar/UnverifiedTab.tsx',
+  'src/app/features/room/RoomViewHeader.tsx',
+  'src/app/features/room/RoomInput.tsx',
+  'src/app/features/room/thread/ThreadList.tsx',
+  'src/app/features/room/thread/ThreadPanel.tsx',
+  'src/app/hooks/useMemberEventParser.tsx',
+  'src/app/plugins/react-custom-html-parser.tsx',
 ];
 const LOCALES = ['en', 'pt-BR'];
 
@@ -53,7 +75,7 @@ const KEY_PATTERNS = [
   /\bt\(\s*'([^'$]+)'/g,
   /\bt\(\s*"([^"$]+)"/g,
   /\bt\(\s*`([^`$]+)`/g,
-  /'(Phone\.[A-Za-z0-9_.]+)'/g,
+  /'((?:Phone|Desktop|Timeline)\.[A-Za-z0-9_.]+)'/g,
   /"(Phone\.[A-Za-z0-9_.]+)"/g,
   /`(Phone\.[A-Za-z0-9_.]+)`/g,
 ];
@@ -89,6 +111,19 @@ describe('phone translations', () => {
   it.each(LOCALES)('has every phone key in %s.json', (lng) => {
     const tree = loadLocale(lng);
     const missing = Array.from(keys.keys()).filter((key) => !resolves(tree, key));
+    expect(missing).toEqual([]);
+  });
+
+  it.each(['pt-BR', 'de'])('translates every English desktop and timeline string to %s', (lng) => {
+    const tree = loadLocale(lng);
+    const en = loadLocale('en');
+    const missing = ['Desktop', 'Timeline'].flatMap((space) => {
+      const branch = en[space] as Tree | undefined;
+      expect(branch).toBeDefined();
+      return leafKeys(branch ?? {}, `${space}.`).filter(
+        (key) => typeof lookup(tree, key) !== 'string'
+      );
+    });
     expect(missing).toEqual([]);
   });
 

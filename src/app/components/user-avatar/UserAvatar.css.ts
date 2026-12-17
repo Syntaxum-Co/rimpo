@@ -1,5 +1,5 @@
 import { style } from '@vanilla-extract/css';
-import { color } from 'folds';
+import { color, config } from 'folds';
 
 export const UserAvatar = style({
   backgroundColor: color.Secondary.Container,
@@ -11,4 +11,16 @@ export const UserAvatar = style({
       backgroundColor: 'transparent',
     },
   },
+});
+
+/** Lets the initial size itself to the avatar, from 16 px reaction faces to the profile hero. */
+export const UserAvatarFallback = style({
+  containerType: 'size',
+});
+
+export const UserInitial = style({
+  fontSize: 'clamp(0.5625rem, 42cqmin, 3rem)',
+  fontWeight: config.fontWeight.W600,
+  lineHeight: 1,
+  userSelect: 'none',
 });

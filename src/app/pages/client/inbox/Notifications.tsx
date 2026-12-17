@@ -1,4 +1,5 @@
 /* eslint-disable react/destructuring-assignment */
+import { useTranslation } from 'react-i18next';
 import React, { MouseEventHandler, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Avatar, Box, Chip, Header, Icon, IconButton, Scroll, Text, config, toRem } from 'folds';
 import { useSearchParams } from 'react-router-dom';
@@ -377,7 +378,6 @@ function RoomNotificationsGroupComp({
                             : undefined
                         }
                         alt={displayName}
-                        renderFallback={() => <Icon size="200" src={Icons.User} filled />}
                       />
                     </Avatar>
                   </AvatarBase>
@@ -445,6 +445,7 @@ const useNotificationsSearchParams = (
 const DEFAULT_REFRESH_MS = 7000;
 
 export function Notifications() {
+  const { t } = useTranslation();
   const mx = useMatrixClient();
   const [hideActivity] = useSetting(settingsAtom, 'hideActivity');
   const [mediaAutoLoad] = useSetting(settingsAtom, 'mediaAutoLoad');
@@ -525,7 +526,7 @@ export function Notifications() {
   }, [timelineState, notificationTimeline, lastVItemIndex, loadTimeline]);
 
   return (
-    <Page>
+    <Page data-desktop-inbox="">
       <PageHeader balance>
         <Box grow="Yes" gap="200">
           <Box grow="Yes" basis="No">
@@ -542,7 +543,7 @@ export function Notifications() {
           <Box alignItems="Center" gap="200">
             {screenSize !== ScreenSize.Mobile && <Icon size="400" src={Icons.Message} />}
             <Text size="H3" truncate>
-              Notification Messages
+              {t('Desktop.inbox.notifications')}
             </Text>
           </Box>
           <Box grow="Yes" basis="No" />

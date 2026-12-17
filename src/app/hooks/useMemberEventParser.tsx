@@ -1,10 +1,12 @@
 import React, { ReactNode } from 'react';
 import { IconSrc } from 'folds';
 import { MatrixEvent } from 'matrix-js-sdk';
+import { useTranslation } from 'react-i18next';
 import { Icons } from '../icons';
 import { IMemberContent, Membership } from '../../types/matrix/room';
 import { getMxIdLocalPart } from '../utils/matrix';
 import { isMembershipChanged } from '../utils/room';
+import { fillSlots, slot } from '../utils/fillSlots';
 
 export type ParsedResult = {
   icon: IconSrc;
@@ -13,7 +15,69 @@ export type ParsedResult = {
 
 export type MemberEventParser = (mEvent: MatrixEvent) => ParsedResult;
 
+type MemberKey =
+  | 'accepted_knock'
+  | 'invited'
+  | 'knocked'
+  | 'joined'
+  | 'declined_invite'
+  | 'withdrew_invite'
+  | 'withdrew_knock'
+  | 'declined_knock'
+  | 'unbanned'
+  | 'left'
+  | 'removed'
+  | 'banned'
+  | 'renamed'
+  | 'removed_name'
+  | 'changed_avatar'
+  | 'removed_avatar';
+
+/** Literal keys, so the translation check can see every one. */
+const MEMBER_KEYS: Record<MemberKey, string> = {
+  accepted_knock: 'Timeline.member.accepted_knock',
+  invited: 'Timeline.member.invited',
+  knocked: 'Timeline.member.knocked',
+  joined: 'Timeline.member.joined',
+  declined_invite: 'Timeline.member.declined_invite',
+  withdrew_invite: 'Timeline.member.withdrew_invite',
+  withdrew_knock: 'Timeline.member.withdrew_knock',
+  declined_knock: 'Timeline.member.declined_knock',
+  unbanned: 'Timeline.member.unbanned',
+  left: 'Timeline.member.left',
+  removed: 'Timeline.member.removed',
+  banned: 'Timeline.member.banned',
+  renamed: 'Timeline.member.renamed',
+  removed_name: 'Timeline.member.removed_name',
+  changed_avatar: 'Timeline.member.changed_avatar',
+  removed_avatar: 'Timeline.member.removed_avatar',
+};
+
 export const useMemberEventParser = (): MemberEventParser => {
+  const { t } = useTranslation();
+
+  /** A sentence with each person in bold, and the reason after it when there is one. */
+  const sentence = (
+    key: MemberKey,
+    people: Record<string, string | undefined>,
+    reason?: string
+  ): ReactNode => {
+    const names = Object.keys(people);
+    const text = t(MEMBER_KEYS[key], Object.fromEntries(names.map((name) => [name, slot(name)])));
+    const body = fillSlots(
+      text,
+      Object.fromEntries(names.map((name) => [name, <b>{people[name]}</b>]))
+    );
+    if (!reason) return body;
+    return (
+      <>
+        {body}
+        {' · '}
+        {t('Timeline.member.reason', { reason })}
+      </>
+    );
+  };
+
   const parseMemberEvent: MemberEventParser = (mEvent) => {
     const content = mEvent.getContent<IMemberContent>();
     const prevContent = mEvent.getPrevContent() as IMemberContent;
@@ -24,66 +88,38 @@ export const useMemberEventParser = (): MemberEventParser => {
     if (!senderId || !userId)
       return {
         icon: Icons.User,
-        body: 'Broken membership event',
+        body: t('Timeline.member.broken'),
       };
 
-    const senderName = getMxIdLocalPart(senderId);
-    const userName =
+    const actor = getMxIdLocalPart(senderId);
+    const target =
       typeof content.displayname === 'string'
         ? content.displayname || getMxIdLocalPart(userId)
         : getMxIdLocalPart(userId);
+    const self = senderId === userId;
 
     if (isMembershipChanged(mEvent)) {
       if (content.membership === Membership.Invite) {
-        if (prevContent.membership === Membership.Knock) {
-          return {
-            icon: Icons.ArrowGoRightPlus,
-            body: (
-              <>
-                <b>{senderName}</b>
-                {' accepted '}
-                <b>{userName}</b>
-                {`'s join request `}
-                {reason}
-              </>
-            ),
-          };
-        }
-
         return {
           icon: Icons.ArrowGoRightPlus,
-          body: (
-            <>
-              <b>{senderName}</b>
-              {' invited '}
-              <b>{userName}</b> {reason}
-            </>
-          ),
+          body:
+            prevContent.membership === Membership.Knock
+              ? sentence('accepted_knock', { actor, target }, reason)
+              : sentence('invited', { actor, target }, reason),
         };
       }
 
       if (content.membership === Membership.Knock) {
         return {
           icon: Icons.ArrowGoRightPlus,
-          body: (
-            <>
-              <b>{userName}</b>
-              {' request to join room '}
-              {reason}
-            </>
-          ),
+          body: sentence('knocked', { user: target }, reason),
         };
       }
 
       if (content.membership === Membership.Join) {
         return {
           icon: Icons.ArrowGoRight,
-          body: (
-            <>
-              <b>{userName}</b>
-              {' joined the room'}
-            </>
-          ),
+          body: sentence('joined', { user: target }),
         };
       }
 
@@ -91,95 +127,46 @@ export const useMemberEventParser = (): MemberEventParser => {
         if (prevContent.membership === Membership.Invite) {
           return {
             icon: Icons.ArrowGoRightCross,
-            body:
-              senderId === userId ? (
-                <>
-                  <b>{userName}</b>
-                  {' rejected the invitation '}
-                  {reason}
-                </>
-              ) : (
-                <>
-                  <b>{senderName}</b>
-                  {' rejected '}
-                  <b>{userName}</b>
-                  {`'s join request `}
-                  {reason}
-                </>
-              ),
+            body: self
+              ? sentence('declined_invite', { user: target }, reason)
+              : sentence('withdrew_invite', { actor, target }, reason),
           };
         }
 
         if (prevContent.membership === Membership.Knock) {
           return {
             icon: Icons.ArrowGoRightCross,
-            body:
-              senderId === userId ? (
-                <>
-                  <b>{userName}</b>
-                  {' revoked joined request '}
-                  {reason}
-                </>
-              ) : (
-                <>
-                  <b>{senderName}</b>
-                  {' revoked '}
-                  <b>{userName}</b>
-                  {`'s invite `}
-                  {reason}
-                </>
-              ),
+            body: self
+              ? sentence('withdrew_knock', { user: target }, reason)
+              : sentence('declined_knock', { actor, target }, reason),
           };
         }
 
         if (prevContent.membership === Membership.Ban) {
           return {
             icon: Icons.ArrowGoLeft,
-            body: (
-              <>
-                <b>{senderName}</b>
-                {' unbanned '}
-                <b>{userName}</b> {reason}
-              </>
-            ),
+            body: sentence('unbanned', { actor, target }, reason),
           };
         }
 
         return {
           icon: Icons.ArrowGoLeft,
-          body:
-            senderId === userId ? (
-              <>
-                <b>{userName}</b>
-                {' left the room '}
-                {reason}
-              </>
-            ) : (
-              <>
-                <b>{senderName}</b>
-                {' kicked '}
-                <b>{userName}</b> {reason}
-              </>
-            ),
+          body: self
+            ? sentence('left', { user: target }, reason)
+            : sentence('removed', { actor, target }, reason),
         };
       }
 
       if (content.membership === Membership.Ban) {
         return {
           icon: Icons.ArrowGoLeft,
-          body: (
-            <>
-              <b>{senderName}</b>
-              {' banned '}
-              <b>{userName}</b> {reason}
-            </>
-          ),
+          body: sentence('banned', { actor, target }, reason),
         };
       }
     }
 
     if (content.displayname !== prevContent.displayname) {
-      const prevUserName =
+      const before =
         typeof prevContent.displayname === 'string'
           ? prevContent.displayname || getMxIdLocalPart(userId)
           : getMxIdLocalPart(userId);
@@ -187,41 +174,24 @@ export const useMemberEventParser = (): MemberEventParser => {
       return {
         icon: Icons.Mention,
         body:
-          typeof content.displayname === 'string' ? (
-            <>
-              <b>{prevUserName}</b>
-              {' changed display name to '}
-              <b>{userName}</b>
-            </>
-          ) : (
-            <>
-              <b>{prevUserName}</b>
-              {' removed their display name '}
-            </>
-          ),
+          typeof content.displayname === 'string'
+            ? sentence('renamed', { before, after: target })
+            : sentence('removed_name', { user: before }),
       };
     }
     if (content.avatar_url !== prevContent.avatar_url) {
       return {
         icon: Icons.User,
         body:
-          content.avatar_url && typeof content.avatar_url === 'string' ? (
-            <>
-              <b>{userName}</b>
-              {' changed their avatar'}
-            </>
-          ) : (
-            <>
-              <b>{userName}</b>
-              {' removed their avatar '}
-            </>
-          ),
+          content.avatar_url && typeof content.avatar_url === 'string'
+            ? sentence('changed_avatar', { user: target })
+            : sentence('removed_avatar', { user: target }),
       };
     }
 
     return {
       icon: Icons.User,
-      body: 'Membership event with no changes',
+      body: t('Timeline.member.unchanged'),
     };
   };
 

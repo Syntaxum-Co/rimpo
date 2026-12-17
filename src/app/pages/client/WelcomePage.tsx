@@ -379,8 +379,7 @@ export function WelcomePage() {
                   size="400"
                   radii="300"
                   variant="Secondary"
-                  fill="None"
-                  outlined
+                  fill="Soft"
                   before={<Icon size="100" src={Icons.Link} />}
                   onClick={() => setJoinPrompt(true)}
                 >
@@ -392,8 +391,7 @@ export function WelcomePage() {
                   size="400"
                   radii="300"
                   variant="Secondary"
-                  fill="None"
-                  outlined
+                  fill="Soft"
                   before={<Icon size="100" src={Icons.Search} />}
                   onClick={() => navigate(getHomeSearchPath())}
                 >

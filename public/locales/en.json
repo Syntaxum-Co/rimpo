@@ -912,5 +912,102 @@
       "retry": "Try again",
       "delete": "Delete"
     }
+  },
+  "Desktop": {
+    "nav": {
+      "home": "Home",
+      "direct": "Direct messages",
+      "inbox": "Inbox",
+      "explore": "Explore",
+      "search": "Search",
+      "add_space": "Add space",
+      "settings": "Settings",
+      "unverified_one": "Unverified device",
+      "unverified_other": "Unverified devices",
+      "mark_read": "Mark as read",
+      "more": "More options"
+    },
+    "home": {
+      "create_room": "Create room",
+      "join_address": "Join with address",
+      "search": "Search messages",
+      "rooms": "Rooms",
+      "empty_title": "No rooms yet",
+      "empty_text": "Create a room for your team, or find one to join.",
+      "explore": "Explore rooms"
+    },
+    "direct": {
+      "create": "New chat",
+      "chats": "Chats",
+      "empty_title": "No direct messages yet",
+      "empty_text": "Message someone by name or Matrix ID, and the chat shows up here."
+    },
+    "inbox": {
+      "notifications": "Notifications",
+      "invites": "Invites"
+    },
+    "explore": {
+      "featured": "Featured",
+      "servers": "Servers",
+      "add_server": "Add server",
+      "featured_title": "Featured rooms",
+      "featured_text": "Public rooms and spaces this app recommends.",
+      "featured_empty": "Nothing is featured yet. Pick a server on the left to browse its public rooms."
+    },
+    "connection": {
+      "connecting": "Connecting…",
+      "reconnecting": "Connection lost. Reconnecting…",
+      "lost": "Connection lost"
+    },
+    "room": {
+      "call": "Call",
+      "search": "Search",
+      "pinned": "Pinned messages",
+      "threads": "Threads",
+      "members": "Members",
+      "placeholder": "Message #{{name}}",
+      "placeholder_direct": "Message {{name}}"
+    },
+    "thread": {
+      "placeholder": "Reply…",
+      "also_send": "Also send to {{room}}",
+      "last_reply": "Last reply {{time}}",
+      "close": "Close",
+      "filter_all": "All",
+      "filter_mine": "My threads",
+      "empty": "No threads yet",
+      "empty_mine": "No threads you are in",
+      "empty_text": "Use “Reply in thread” on a message to start one."
+    }
+  },
+  "Timeline": {
+    "member": {
+      "accepted_knock": "{{actor}} accepted {{target}}’s request to join",
+      "invited": "{{actor}} invited {{target}}",
+      "knocked": "{{user}} asked to join",
+      "joined": "{{user}} joined the room",
+      "declined_invite": "{{user}} declined the invite",
+      "withdrew_invite": "{{actor}} withdrew {{target}}’s invite",
+      "withdrew_knock": "{{user}} withdrew their request to join",
+      "declined_knock": "{{actor}} declined {{target}}’s request to join",
+      "unbanned": "{{actor}} unbanned {{target}}",
+      "left": "{{user}} left the room",
+      "removed": "{{actor}} removed {{target}}",
+      "banned": "{{actor}} banned {{target}}",
+      "renamed": "{{before}} changed their display name to {{after}}",
+      "removed_name": "{{user}} removed their display name",
+      "changed_avatar": "{{user}} changed their profile picture",
+      "removed_avatar": "{{user}} removed their profile picture",
+      "reason": "Reason: {{reason}}",
+      "broken": "Membership change that couldn’t be read",
+      "unchanged": "Membership updated with no visible change"
+    },
+    "code": {
+      "code": "Code",
+      "copy": "Copy",
+      "copied": "Copied",
+      "expand": "Expand",
+      "collapse": "Collapse"
+    }
   }
 }

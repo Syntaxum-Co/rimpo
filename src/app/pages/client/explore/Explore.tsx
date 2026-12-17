@@ -1,4 +1,5 @@
 import React, { FormEventHandler, useCallback, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import FocusTrap from 'focus-trap-react';
 import {
@@ -39,6 +40,7 @@ import { PageNav, PageNavContent, PageNavHeader } from '../../../components/page
 import { stopPropagation } from '../../../utils/keyboard';
 
 export function AddServer() {
+  const { t } = useTranslation();
   const mx = useMatrixClient();
   const navigate = useNavigate();
   const [dialog, setDialog] = useState(false);
@@ -94,7 +96,7 @@ export function AddServer() {
                 size="500"
               >
                 <Box grow="Yes">
-                  <Text size="H4">Add Server</Text>
+                  <Text size="H4">{t('Desktop.explore.add_server')}</Text>
                 </Box>
                 <IconButton size="300" onClick={() => setDialog(false)} radii="300">
                   <Icon src={Icons.Cross} />
@@ -148,7 +150,7 @@ export function AddServer() {
         onClick={() => setDialog(true)}
       >
         <Text size="B300" truncate>
-          Add Server
+          {t('Desktop.explore.add_server')}
         </Text>
       </Button>
     </>
@@ -156,6 +158,7 @@ export function AddServer() {
 }
 
 export function Explore() {
+  const { t } = useTranslation();
   const mx = useMatrixClient();
   useNavToActivePathMapper('explore');
   const userId = mx.getUserId();
@@ -173,7 +176,7 @@ export function Explore() {
         <Box grow="Yes" gap="300">
           <Box grow="Yes">
             <Text size="H4" truncate>
-              Explore Community
+              {t('Desktop.nav.explore')}
             </Text>
           </Box>
         </Box>
@@ -191,7 +194,7 @@ export function Explore() {
                     </Avatar>
                     <Box as="span" grow="Yes">
                       <Text as="span" size="Inherit" truncate>
-                        Featured
+                        {t('Desktop.explore.featured')}
                       </Text>
                     </Box>
                   </Box>
@@ -229,7 +232,7 @@ export function Explore() {
             <NavCategory>
               <NavCategoryHeader>
                 <Text size="O400" style={{ paddingLeft: config.space.S200 }}>
-                  Servers
+                  {t('Desktop.explore.servers')}
                 </Text>
               </NavCategoryHeader>
               {servers.map((server) => (

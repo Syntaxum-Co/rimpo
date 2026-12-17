@@ -1,7 +1,6 @@
 import React, { ReactNode } from 'react';
-import { as, Avatar, Box, Icon, Text } from 'folds';
+import { as, Avatar, Box, Text } from 'folds';
 import { MatrixClient, Room, RoomMember } from 'matrix-js-sdk';
-import { Icons } from '../../icons';
 import { getMemberDisplayName } from '../../utils/room';
 import { getMxIdLocalPart } from '../../utils/matrix';
 import { UserAvatar } from '../user-avatar';
@@ -30,12 +29,7 @@ export const MemberTile = as<'button', MemberTileProps>(
     return (
       <AsMemberTile className={css.MemberTile} {...props} ref={ref}>
         <Avatar size="300" radii="400">
-          <UserAvatar
-            userId={member.userId}
-            src={avatarUrl ?? undefined}
-            alt={name}
-            renderFallback={() => <Icon size="300" src={Icons.User} filled />}
-          />
+          <UserAvatar userId={member.userId} src={avatarUrl ?? undefined} alt={name} />
         </Avatar>
         <Box grow="Yes" as="span" direction="Column">
           <Text as="span" size="T300" truncate>

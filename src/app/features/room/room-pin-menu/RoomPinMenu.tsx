@@ -190,7 +190,6 @@ function PinnedMessage({
                   : undefined
               }
               alt={displayName}
-              renderFallback={() => <Icon size="200" src={Icons.User} filled />}
             />
           </Avatar>
         </AvatarBase>

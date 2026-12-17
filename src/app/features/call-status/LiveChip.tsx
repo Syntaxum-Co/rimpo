@@ -98,12 +98,7 @@ export function LiveChip({ count, room, members }: LiveChipProps) {
                         }
                         before={
                           <Avatar size="200" radii="400">
-                            <UserAvatar
-                              userId={userId}
-                              src={avatarUrl}
-                              alt={name}
-                              renderFallback={() => <Icon size="50" src={Icons.User} filled />}
-                            />
+                            <UserAvatar userId={userId} src={avatarUrl} alt={name} />
                           </Avatar>
                         }
                       >

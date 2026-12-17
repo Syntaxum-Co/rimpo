@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import React, {
   ComponentType,
   KeyboardEventHandler,
@@ -166,6 +167,7 @@ interface RoomInputProps {
 }
 export const RoomInput = forwardRef<HTMLDivElement, RoomInputProps>(
   ({ editor, fileDropContainerRef, roomId, room, threadRootId, phone }, ref) => {
+    const { t } = useTranslation();
     const mx = useMatrixClient();
     const hasAgents = useRoomAgentDirectory().length > 0;
     const draftKey = getComposerDraftKey(roomId, threadRootId);
@@ -654,8 +656,11 @@ export const RoomInput = forwardRef<HTMLDivElement, RoomInputProps>(
             editor={editor}
             placeholder={
               phone?.placeholder ??
-              ((threadRootId && 'Reply…') ||
-                (direct ? `Message ${roomName}` : `Message #${roomName}`))
+              (threadRootId
+                ? t('Desktop.thread.placeholder')
+                : t(direct ? 'Desktop.room.placeholder_direct' : 'Desktop.room.placeholder', {
+                    name: roomName,
+                  }))
             }
             onChange={phone ? handleChange : undefined}
             onKeyDown={handleKeyDown}
@@ -776,12 +781,12 @@ export const RoomInput = forwardRef<HTMLDivElement, RoomInputProps>(
                             onCustomEmojiSelect={handleEmoticonSelect}
                             onStickerSelect={handleStickerSelect}
                             requestClose={() => {
-                              setEmojiBoardTab((t) => {
-                                if (t) {
+                              setEmojiBoardTab((tab) => {
+                                if (tab) {
                                   if (!mobileOrTablet()) ReactEditor.focus(editor);
                                   return undefined;
                                 }
-                                return t;
+                                return tab;
                               });
                             }}
                           />
@@ -879,10 +884,12 @@ export const RoomInput = forwardRef<HTMLDivElement, RoomInputProps>(
               onClick={() => setAlsoSendToRoom(!alsoSendToRoom)}
               size="50"
               variant="Primary"
-              aria-label={`Also send to ${direct ? roomName : `#${roomName}`}`}
+              aria-label={t('Desktop.thread.also_send', {
+                room: direct ? roomName : `#${roomName}`,
+              })}
             />
             <Text size="T200" priority="300">
-              Also send to {direct ? roomName : `#${roomName}`}
+              {t('Desktop.thread.also_send', { room: direct ? roomName : `#${roomName}` })}
             </Text>
           </Box>
         )}

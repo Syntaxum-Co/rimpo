@@ -912,5 +912,102 @@
       "retry": "Tentar de novo",
       "delete": "Apagar"
     }
+  },
+  "Desktop": {
+    "nav": {
+      "home": "Início",
+      "direct": "Mensagens diretas",
+      "inbox": "Caixa de entrada",
+      "explore": "Explorar",
+      "search": "Buscar",
+      "add_space": "Adicionar espaço",
+      "settings": "Configurações",
+      "unverified_one": "Dispositivo não verificado",
+      "unverified_other": "Dispositivos não verificados",
+      "mark_read": "Marcar como lido",
+      "more": "Mais opções"
+    },
+    "home": {
+      "create_room": "Criar sala",
+      "join_address": "Entrar com endereço",
+      "search": "Buscar mensagens",
+      "rooms": "Salas",
+      "empty_title": "Nenhuma sala ainda",
+      "empty_text": "Crie uma sala para o seu time ou encontre uma para entrar.",
+      "explore": "Explorar salas"
+    },
+    "direct": {
+      "create": "Nova conversa",
+      "chats": "Conversas",
+      "empty_title": "Nenhuma mensagem direta ainda",
+      "empty_text": "Mande mensagem para alguém pelo nome ou ID Matrix, e a conversa aparece aqui."
+    },
+    "inbox": {
+      "notifications": "Notificações",
+      "invites": "Convites"
+    },
+    "explore": {
+      "featured": "Em destaque",
+      "servers": "Servidores",
+      "add_server": "Adicionar servidor",
+      "featured_title": "Salas em destaque",
+      "featured_text": "Salas e espaços públicos recomendados por este app.",
+      "featured_empty": "Nada em destaque ainda. Escolha um servidor à esquerda para ver as salas públicas dele."
+    },
+    "connection": {
+      "connecting": "Conectando…",
+      "reconnecting": "Conexão perdida. Reconectando…",
+      "lost": "Conexão perdida"
+    },
+    "room": {
+      "call": "Chamada",
+      "search": "Buscar",
+      "pinned": "Mensagens fixadas",
+      "threads": "Threads",
+      "members": "Membros",
+      "placeholder": "Mensagem para #{{name}}",
+      "placeholder_direct": "Mensagem para {{name}}"
+    },
+    "thread": {
+      "placeholder": "Responder…",
+      "also_send": "Enviar também para {{room}}",
+      "last_reply": "Última resposta {{time}}",
+      "close": "Fechar",
+      "filter_all": "Todas",
+      "filter_mine": "Minhas threads",
+      "empty": "Nenhuma thread ainda",
+      "empty_mine": "Você não está em nenhuma thread",
+      "empty_text": "Use “Responder em thread” em uma mensagem para começar uma."
+    }
+  },
+  "Timeline": {
+    "member": {
+      "accepted_knock": "{{actor}} aceitou o pedido de entrada de {{target}}",
+      "invited": "{{actor}} convidou {{target}}",
+      "knocked": "{{user}} pediu para entrar",
+      "joined": "{{user}} entrou na sala",
+      "declined_invite": "{{user}} recusou o convite",
+      "withdrew_invite": "{{actor}} cancelou o convite de {{target}}",
+      "withdrew_knock": "{{user}} retirou o pedido de entrada",
+      "declined_knock": "{{actor}} recusou o pedido de entrada de {{target}}",
+      "unbanned": "{{actor}} desbaniu {{target}}",
+      "left": "{{user}} saiu da sala",
+      "removed": "{{actor}} removeu {{target}}",
+      "banned": "{{actor}} baniu {{target}}",
+      "renamed": "{{before}} mudou o nome de exibição para {{after}}",
+      "removed_name": "{{user}} removeu o nome de exibição",
+      "changed_avatar": "{{user}} mudou a foto de perfil",
+      "removed_avatar": "{{user}} removeu a foto de perfil",
+      "reason": "Motivo: {{reason}}",
+      "broken": "Mudança de participação que não pôde ser lida",
+      "unchanged": "Participação atualizada sem mudança visível"
+    },
+    "code": {
+      "code": "Código",
+      "copy": "Copiar",
+      "copied": "Copiado",
+      "expand": "Expandir",
+      "collapse": "Recolher"
+    }
   }
 }

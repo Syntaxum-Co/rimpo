@@ -1,4 +1,5 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import { Box, Icon, IconButton, Scroll, Text } from 'folds';
 import { useAtomValue } from 'jotai';
 import { Icons } from '../../../icons';
@@ -21,6 +22,7 @@ import { ScreenSize, useScreenSizeContext } from '../../../hooks/useScreenSize';
 import { BackRouteHandler } from '../../../components/BackRouteHandler';
 
 export function FeaturedRooms() {
+  const { t } = useTranslation();
   const { featuredCommunities } = useClientConfig();
   const { rooms, spaces } = featuredCommunities ?? {};
   const allRooms = useAtomValue(allRoomsAtom);
@@ -50,8 +52,8 @@ export function FeaturedRooms() {
                 <PageHeroSection>
                   <PageHero
                     icon={<Icon size="600" src={Icons.Bulb} />}
-                    title="Featured by Client"
-                    subTitle="Find and explore public rooms and spaces featured by client provider."
+                    title={t('Desktop.explore.featured_title')}
+                    subTitle={t('Desktop.explore.featured_text')}
                   />
                 </PageHeroSection>
                 <Box direction="Column" gap="700">
@@ -124,7 +126,7 @@ export function FeaturedRooms() {
                     >
                       <Icon size="400" src={Icons.Info} />
                       <Text size="T300" align="Center">
-                        No rooms or spaces featured by client provider.
+                        {t('Desktop.explore.featured_empty')}
                       </Text>
                     </Box>
                   )}
