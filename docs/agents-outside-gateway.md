@@ -7,7 +7,7 @@ is plain Matrix events, so other clients keep working: they ignore the extra key
 the `m.notice` text.
 
 The client code lives in `src/app/features/agents/agentActions.ts` (parsing and limits),
-`AgentActions.tsx` (the buttons) and `WithAgentReport.tsx` (re-rendering once encrypted
+`AgentActionButtons.tsx` (the buttons) and `WithAgentReport.tsx` (re-rendering once encrypted
 reports and edits are decrypted).
 
 ## Declaration: `com.rimpo.agent` (room state)

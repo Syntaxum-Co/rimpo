@@ -97,7 +97,7 @@ import { useMemberEventParser } from '../../hooks/useMemberEventParser';
 import * as customHtmlCss from '../../styles/CustomHtml.css';
 import { RoomIntro } from '../../components/room-intro';
 import { readAgentActions } from '../agents/agentActions';
-import { AgentActions } from '../agents/AgentActions';
+import { AgentActionButtons } from '../agents/AgentActionButtons';
 import { WithAgentReport } from '../agents/WithAgentReport';
 import {
   getIntersectionObserverEntry,
@@ -1234,7 +1234,7 @@ export function RoomTimeline({
     const actions = readAgentActions(getContent() as Record<string, unknown>);
     if (actions.length === 0) return null;
     return (
-      <AgentActions
+      <AgentActionButtons
         room={room}
         message={mEvent}
         agentName={agent.name}

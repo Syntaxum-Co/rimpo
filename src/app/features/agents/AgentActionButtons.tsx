@@ -9,14 +9,14 @@ import {
   MAX_ACTION_VALUE,
   validActionValue,
 } from './agentActions';
-import * as css from './AgentActions.css';
+import * as css from './AgentActionButtons.css';
 
 /** How long a tap waits for the agent to edit its message before saying it did not answer. */
 const ANSWER_WAIT_MS = 20_000;
 
 const VARIANT = { primary: 'Primary', secondary: 'Secondary', critical: 'Critical' } as const;
 
-type AgentActionsProps = {
+type AgentActionButtonsProps = {
   room: Room;
   message: MatrixEvent;
   agentName: string;
@@ -31,14 +31,14 @@ type AgentActionsProps = {
  * the action asks for, sends `com.rimpo.agent.action` referencing the message; the agent
  * answers by editing it, which brings new buttons and ends the wait.
  */
-export function AgentActions({
+export function AgentActionButtons({
   room,
   message,
   agentName,
   actions,
   revision,
   phone,
-}: AgentActionsProps) {
+}: AgentActionButtonsProps) {
   const { t } = useTranslation();
   const [asking, setAsking] = useState<AgentAction>();
   const [value, setValue] = useState('');
