@@ -7,8 +7,9 @@ is plain Matrix events, so other clients keep working: they ignore the extra key
 the `m.notice` text.
 
 The client code lives in `src/app/features/agents/agentActions.ts` (parsing and limits),
-`AgentActionButtons.tsx` (the buttons) and `WithAgentReport.tsx` (re-rendering once encrypted
-reports and edits are decrypted).
+`AgentActionButtons.tsx` (the buttons), `agentSteps.ts` and `AgentStepList.tsx` (the steps of
+an answer) and `WithAgentReport.tsx` (re-rendering once encrypted reports and edits are
+decrypted).
 
 ## Declaration: `com.rimpo.agent` (room state)
 
@@ -78,3 +79,31 @@ may reply with a normal message instead.
 The same version 1 report the Gateway posts: `status: "completed"`, a known `provider`, the
 `model`, a 64-hex `execution_id` and an `m.reference` to the agent's `m.notice`. The notice
 then shows the AI badge and "Provider · model". Send it only for text a model wrote.
+
+## Steps of an answer: `com.rimpo.agent.steps` (message content key)
+
+While an agent works on an answer, it can show the tools it is calling. It posts an `m.notice`
+on its first tool call and edits it as the work goes; the answer itself is a separate message.
+
+```json
+"com.rimpo.agent.steps": {"version": 1, "state": "running", "steps": [
+  {"tool": "dns_records", "label": "DNS: example.com", "status": "done"},
+  {"tool": "blocklists", "label": "Listas de bloqueio: example.com", "status": "running"}
+]}
+```
+
+- `state` and each `status` are `running`, `done` or `failed`. `tool` matches
+  `^[a-zA-Z0-9_.-]{1,64}$`; `label` is trimmed and cut at 120 characters. Malformed steps are
+  dropped one by one, at most 30 are kept, and a block without valid steps is ignored.
+- Read from the latest edit's `m.new_content`, only on messages from an agent of the room, never
+  on redacted ones. The client draws the list instead of the notice's text: open while
+  `running`, then a one-line summary ("used 3 tools · 1 failed") that opens the list.
+- The notice's `body` lists the same steps for other clients. Labels say what a call was about
+  (a domain, a case number, a search), never a tool's result; the agent keeps them free of
+  private data.
+
+## Direct conversations
+
+An agent may also answer in a direct room (two members, encrypted). It declares itself there
+like in any room, so its buttons and steps render, and it decides on its own side whom it
+serves and for which rooms; the client does not grant anything by showing a DM.

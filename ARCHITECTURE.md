@@ -35,8 +35,10 @@ On the client side, a public directory in `config.json` drives the send dialog a
 A bot that handles end-to-end encryption itself can declare itself in a room with a
 `com.rimpo.agent` state event (state key = its own Matrix ID, which takes the Moderator power
 level to send), put buttons under its messages with `com.rimpo.agent.actions`, receive taps as
-`com.rimpo.agent.action` events and answer by editing its message. Declared agents with
-`e2ee: true` are listed and callable in encrypted rooms. The bot authorizes every tap. See
+`com.rimpo.agent.action` events and answer by editing its message. It can also show the
+tools it calls for an answer with `com.rimpo.agent.steps` in a notice it keeps editing. Declared
+agents with `e2ee: true` are listed and callable in encrypted rooms. The bot authorizes every
+tap. See
 [the contract](docs/agents-outside-gateway.md).
 
 ## Autonomous tools

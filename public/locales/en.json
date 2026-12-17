@@ -891,6 +891,14 @@
       "failed": "Could not send. Try again.",
       "no_answer": "{{name}} has not answered yet.",
       "user_placeholder": "@person:server"
+    },
+    "steps": {
+      "working": "{{name}} is working…",
+      "used_one": "{{name}} used {{count}} tool",
+      "used_other": "{{name}} used {{count}} tools",
+      "failed_one": "{{count}} failed",
+      "failed_other": "{{count}} failed",
+      "list": "Tools {{name}} called"
     }
   },
   "Message": {

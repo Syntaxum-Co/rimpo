@@ -16,6 +16,14 @@
       "failed": "Senden fehlgeschlagen. Bitte erneut versuchen.",
       "no_answer": "{{name}} hat noch nicht geantwortet.",
       "user_placeholder": "@person:server"
+    },
+    "steps": {
+      "working": "{{name}} arbeitet…",
+      "used_one": "{{name}} hat {{count}} Werkzeug genutzt",
+      "used_other": "{{name}} hat {{count}} Werkzeuge genutzt",
+      "failed_one": "{{count}} fehlgeschlagen",
+      "failed_other": "{{count}} fehlgeschlagen",
+      "list": "Werkzeuge, die {{name}} aufgerufen hat"
     }
   },
   "Message": {

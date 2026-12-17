@@ -99,6 +99,8 @@ import * as customHtmlCss from '../../styles/CustomHtml.css';
 import { RoomIntro } from '../../components/room-intro';
 import { readAgentActions } from '../agents/agentActions';
 import { AgentActionButtons } from '../agents/AgentActionButtons';
+import { readAgentSteps } from '../agents/agentSteps';
+import { AgentStepList } from '../agents/AgentStepList';
 import { WithAgentReport } from '../agents/WithAgentReport';
 import {
   getIntersectionObserverEntry,
@@ -750,6 +752,20 @@ export function RoomTimeline({
     activeTimelineSet,
     useCallback(
       (mEvt: MatrixEvent) => {
+        // A message the user just sent (its local echo) brings them to the latest, as in
+        // WhatsApp, Telegram and Slack; their reactions and edits do not.
+        const justSent =
+          mEvt.getSender() === mx.getUserId() &&
+          mEvt.status !== null &&
+          mEvt.getType() === MessageEvent.RoomMessage &&
+          !mEvt.isRelation(RelationType.Replace);
+        if (justSent && !atBottomRef.current) {
+          if (eventId) navigateRoom(room.roomId, undefined, { replace: true });
+          setTimeline(getInitialTimeline(room, thread));
+          scrollToBottomRef.current.count += 1;
+          scrollToBottomRef.current.smooth = false;
+          return;
+        }
         // if user is at bottom of timeline
         // keep paginating timeline and conditionally mark as read
         // otherwise we update timeline without paginating
@@ -787,7 +803,7 @@ export function RoomTimeline({
           setUnreadInfo(getUnreadInfo());
         }
       },
-      [mx, unreadInfo, getUnreadInfo, markTimelineAsRead]
+      [mx, unreadInfo, getUnreadInfo, markTimelineAsRead, eventId, navigateRoom, room, thread]
     )
   );
 
@@ -874,6 +890,21 @@ export function RoomTimeline({
   // so a long-press that starts before the server confirms a message is not lost.
   const rowKey = (mEvent: MatrixEvent): string =>
     (phone && (mEvent.getTxnId() ?? mEvent.getUnsigned().transaction_id)) || mEvent.getId() || '';
+
+  // At the bottom, stay there while the content grows (a message decrypted, an image loaded).
+  useEffect(() => {
+    const scrollElement = getScrollElement();
+    const content = scrollElement?.firstElementChild;
+    if (!scrollElement || !content) return undefined;
+    let height = content.clientHeight;
+    const observer = new ResizeObserver(() => {
+      const grew = content.clientHeight > height;
+      height = content.clientHeight;
+      if (grew && atBottomRef.current) scrollToBottom(scrollElement);
+    });
+    observer.observe(content);
+    return () => observer.disconnect();
+  }, [getScrollElement]);
 
   // Phones: the keyboard shrinks the timeline from below; keep the latest message in view.
   const isPhone = !!phone;
@@ -1258,6 +1289,15 @@ export function RoomTimeline({
   const isRoomAgent = (userId: string | undefined) =>
     !!userId && roomAgents.some(({ matrixUserId }) => matrixUserId === userId);
 
+  /** The tools an agent is calling for an answer, drawn in place of the notice's text. */
+  const renderAgentSteps = (mEvent: MatrixEvent, getContent: GetContentCallback) => {
+    if (mEvent.isRedacted()) return null;
+    const agent = roomAgents.find(({ matrixUserId }) => matrixUserId === mEvent.getSender());
+    if (!agent) return null;
+    const steps = readAgentSteps(getContent() as Record<string, unknown>);
+    return steps ? <AgentStepList agentName={agent.name} steps={steps} /> : null;
+  };
+
   const renderAgentActions = (mEvent: MatrixEvent, getContent: GetContentCallback) => {
     if (mEvent.isRedacted()) return null;
     const agent = roomAgents.find(({ matrixUserId }) => matrixUserId === mEvent.getSender());
@@ -1430,18 +1470,20 @@ export function RoomTimeline({
                 <RedactedContent reason={mEvent.getUnsigned().redacted_because?.content.reason} />
               ) : (
                 <>
-                  <RenderMessageContent
-                    displayName={senderDisplayName}
-                    msgType={mEvent.getContent().msgtype ?? ''}
-                    ts={mEvent.getTs()}
-                    edited={!!editedEvent}
-                    getContent={getContent}
-                    mediaAutoLoad={mediaAutoLoad}
-                    urlPreview={showUrlPreview}
-                    htmlReactParserOptions={htmlReactParserOptions}
-                    linkifyOpts={linkifyOpts}
-                    outlineAttachment={messageLayout === MessageLayout.Bubble}
-                  />
+                  {renderAgentSteps(mEvent, getContent) ?? (
+                    <RenderMessageContent
+                      displayName={senderDisplayName}
+                      msgType={mEvent.getContent().msgtype ?? ''}
+                      ts={mEvent.getTs()}
+                      edited={!!editedEvent}
+                      getContent={getContent}
+                      mediaAutoLoad={mediaAutoLoad}
+                      urlPreview={showUrlPreview}
+                      htmlReactParserOptions={htmlReactParserOptions}
+                      linkifyOpts={linkifyOpts}
+                      outlineAttachment={messageLayout === MessageLayout.Bubble}
+                    />
+                  )}
                   {renderAgentActions(mEvent, getContent)}
                 </>
               )}
@@ -1566,18 +1608,20 @@ export function RoomTimeline({
                     getMemberDisplayName(room, senderId) ?? getMxIdLocalPart(senderId) ?? senderId;
                   return (
                     <>
-                      <RenderMessageContent
-                        displayName={senderDisplayName}
-                        msgType={mEvent.getContent().msgtype ?? ''}
-                        ts={mEvent.getTs()}
-                        edited={!!editedEvent}
-                        getContent={getContent}
-                        mediaAutoLoad={mediaAutoLoad}
-                        urlPreview={showUrlPreview}
-                        htmlReactParserOptions={htmlReactParserOptions}
-                        linkifyOpts={linkifyOpts}
-                        outlineAttachment={messageLayout === MessageLayout.Bubble}
-                      />
+                      {renderAgentSteps(mEvent, getContent) ?? (
+                        <RenderMessageContent
+                          displayName={senderDisplayName}
+                          msgType={mEvent.getContent().msgtype ?? ''}
+                          ts={mEvent.getTs()}
+                          edited={!!editedEvent}
+                          getContent={getContent}
+                          mediaAutoLoad={mediaAutoLoad}
+                          urlPreview={showUrlPreview}
+                          htmlReactParserOptions={htmlReactParserOptions}
+                          linkifyOpts={linkifyOpts}
+                          outlineAttachment={messageLayout === MessageLayout.Bubble}
+                        />
+                      )}
                       {renderAgentActions(mEvent, getContent)}
                     </>
                   );
