@@ -1,5 +1,6 @@
 import { EventTimelineSet, MatrixEvent, MsgType, RelationType } from 'matrix-js-sdk';
 import { isProviderId, ProviderId } from './providers';
+import { AGENT_UI_CAPABILITIES_KEY, agentUiCapabilities } from './agentUi';
 
 export const AGENT_REPORT_EVENT = 'com.rimpo.agent.report';
 export const MAX_AGENT_PROMPT_LENGTH = 4000;
@@ -38,6 +39,7 @@ export const buildAgentMessage = (
   msgtype: MsgType.Text as const,
   body: `--${provider ?? 'openrouter'} ${prompt.trim()}`,
   'm.mentions': { user_ids: [matrixUserId] },
+  [AGENT_UI_CAPABILITIES_KEY]: agentUiCapabilities(),
   // Called from a thread: the request, and so the agent's answer, stay in that thread.
   ...(threadRootId && {
     'm.relates_to': {

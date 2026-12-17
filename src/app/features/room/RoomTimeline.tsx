@@ -99,9 +99,15 @@ import * as customHtmlCss from '../../styles/CustomHtml.css';
 import { RoomIntro } from '../../components/room-intro';
 import { readAgentActions } from '../agents/agentActions';
 import { AgentActionButtons } from '../agents/AgentActionButtons';
+import { readAgentSurface } from '../agents/agentUi';
+import { AgentSurfaceView } from '../agents/AgentSurface';
 import { readAgentSteps } from '../agents/agentSteps';
 import { AgentStepList } from '../agents/AgentStepList';
-import { WithAgentReport } from '../agents/WithAgentReport';
+import {
+  isHiddenAgentEvent,
+  UnlessHiddenAgentEvent,
+  WithAgentReport,
+} from '../agents/WithAgentReport';
 import {
   getIntersectionObserverEntry,
   useIntersectionObserver,
@@ -1289,13 +1295,28 @@ export function RoomTimeline({
   const isRoomAgent = (userId: string | undefined) =>
     !!userId && roomAgents.some(({ matrixUserId }) => matrixUserId === userId);
 
-  /** The tools an agent is calling for an answer, drawn in place of the notice's text. */
-  const renderAgentSteps = (mEvent: MatrixEvent, getContent: GetContentCallback) => {
+  /**
+   * What an agent draws in place of its message's text: the tools it is calling for an answer,
+   * or an interface it built.
+   */
+  const renderAgentContent = (mEvent: MatrixEvent, getContent: GetContentCallback) => {
     if (mEvent.isRedacted()) return null;
     const agent = roomAgents.find(({ matrixUserId }) => matrixUserId === mEvent.getSender());
     if (!agent) return null;
-    const steps = readAgentSteps(getContent() as Record<string, unknown>);
-    return steps ? <AgentStepList agentName={agent.name} steps={steps} /> : null;
+    const content = getContent() as Record<string, unknown>;
+    const steps = readAgentSteps(content);
+    if (steps) return <AgentStepList agentName={agent.name} steps={steps} />;
+    // An interface the agent built (A2UI), drawn in place of the text.
+    const surface = readAgentSurface(content);
+    return surface ? (
+      <AgentSurfaceView
+        room={room}
+        message={mEvent}
+        agentName={agent.name}
+        surface={surface}
+        phone={!!phone}
+      />
+    ) : null;
   };
 
   const renderAgentActions = (mEvent: MatrixEvent, getContent: GetContentCallback) => {
@@ -1470,7 +1491,7 @@ export function RoomTimeline({
                 <RedactedContent reason={mEvent.getUnsigned().redacted_because?.content.reason} />
               ) : (
                 <>
-                  {renderAgentSteps(mEvent, getContent) ?? (
+                  {renderAgentContent(mEvent, getContent) ?? (
                     <RenderMessageContent
                       displayName={senderDisplayName}
                       msgType={mEvent.getContent().msgtype ?? ''}
@@ -1608,7 +1629,7 @@ export function RoomTimeline({
                     getMemberDisplayName(room, senderId) ?? getMxIdLocalPart(senderId) ?? senderId;
                   return (
                     <>
-                      {renderAgentSteps(mEvent, getContent) ?? (
+                      {renderAgentContent(mEvent, getContent) ?? (
                         <RenderMessageContent
                           displayName={senderDisplayName}
                           msgType={mEvent.getContent().msgtype ?? ''}
@@ -1643,7 +1664,13 @@ export function RoomTimeline({
         );
 
         // Once decrypted, an agent's answer in an encrypted room carries its report too.
-        if (!isRoomAgent(mEvent.getSender())) return renderRow(undefined);
+        if (!isRoomAgent(mEvent.getSender())) {
+          return (
+            <UnlessHiddenAgentEvent key={rowKey(mEvent)} event={mEvent}>
+              {() => renderRow(undefined)}
+            </UnlessHiddenAgentEvent>
+          );
+        }
         return (
           <WithAgentReport
             key={rowKey(mEvent)}
@@ -1651,7 +1678,8 @@ export function RoomTimeline({
             timelineSet={timelineSet}
             agents={roomAgents}
           >
-            {renderRow}
+            {/* Decrypted into a report: not a row. */}
+            {(label: string | undefined) => (isHiddenAgentEvent(mEvent) ? null : renderRow(label))}
           </WithAgentReport>
         );
       },

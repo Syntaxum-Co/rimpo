@@ -123,6 +123,8 @@ import { usePowerLevelTags } from '../../hooks/usePowerLevelTags';
 import { useComposingCheck } from '../../hooks/useComposingCheck';
 import { useRoomName } from '../../hooks/useRoomMeta';
 import { RoomAgentControl } from '../agents/RoomAgentControl';
+import { useRoomAgentDirectory } from '../agents/RoomAgentDirectory';
+import { AGENT_UI_CAPABILITIES_KEY, agentUiCapabilities } from '../agents/agentUi';
 import { haptic } from '../../plugins/android/ui';
 import * as css from './RoomInput.css';
 
@@ -165,6 +167,7 @@ interface RoomInputProps {
 export const RoomInput = forwardRef<HTMLDivElement, RoomInputProps>(
   ({ editor, fileDropContainerRef, roomId, room, threadRootId, phone }, ref) => {
     const mx = useMatrixClient();
+    const hasAgents = useRoomAgentDirectory().length > 0;
     const draftKey = getComposerDraftKey(roomId, threadRootId);
     const [alsoSendToRoom, setAlsoSendToRoom] = useState(false);
     const roomName = useRoomName(room);
@@ -422,6 +425,8 @@ export const RoomInput = forwardRef<HTMLDivElement, RoomInputProps>(
 
       const mMentions = getMentionContent(Array.from(mentionData.users), mentionData.room);
       content['m.mentions'] = mMentions;
+      // Tells the room's agents that this client draws the interfaces they build (A2UI).
+      if (hasAgents) content[AGENT_UI_CAPABILITIES_KEY] = agentUiCapabilities();
 
       if (replyDraft || !customHtmlEqualsPlainText(formattedBody, body)) {
         content.format = 'org.matrix.custom.html';
@@ -467,6 +472,7 @@ export const RoomInput = forwardRef<HTMLDivElement, RoomInputProps>(
       alsoSendToRoom,
       getThreadRelation,
       phone,
+      hasAgents,
     ]);
 
     const handleKeyDown: KeyboardEventHandler = useCallback(

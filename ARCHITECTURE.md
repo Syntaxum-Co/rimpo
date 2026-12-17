@@ -36,7 +36,9 @@ A bot that handles end-to-end encryption itself can declare itself in a room wit
 `com.rimpo.agent` state event (state key = its own Matrix ID, which takes the Moderator power
 level to send), put buttons under its messages with `com.rimpo.agent.actions`, receive taps as
 `com.rimpo.agent.action` events and answer by editing its message. It can also show the
-tools it calls for an answer with `com.rimpo.agent.steps` in a notice it keeps editing. Declared
+tools it calls for an answer with `com.rimpo.agent.steps` in a notice it keeps editing, and
+answer with a small interface (`com.rimpo.agent.ui`, an A2UI 1.0 surface drawn from rimpo's own
+components, never code) when the message it answers says rimpo can draw it. Declared
 agents with `e2ee: true` are listed and callable in encrypted rooms. The bot authorizes every
 tap. See
 [the contract](docs/agents-outside-gateway.md).

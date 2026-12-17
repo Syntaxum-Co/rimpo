@@ -8,8 +8,8 @@ the `m.notice` text.
 
 The client code lives in `src/app/features/agents/agentActions.ts` (parsing and limits),
 `AgentActionButtons.tsx` (the buttons), `agentSteps.ts` and `AgentStepList.tsx` (the steps of
-an answer) and `WithAgentReport.tsx` (re-rendering once encrypted reports and edits are
-decrypted).
+an answer), `agentUi.ts` and `AgentSurface.tsx` (interfaces an agent builds) and
+`WithAgentReport.tsx` (re-rendering once encrypted reports and edits are decrypted).
 
 ## Declaration: `com.rimpo.agent` (room state)
 
@@ -101,6 +101,86 @@ on its first tool call and edits it as the work goes; the answer itself is a sep
 - The notice's `body` lists the same steps for other clients. Labels say what a call was about
   (a domain, a case number, a search), never a tool's result; the agent keeps them free of
   private data.
+
+## Interfaces an agent builds: `com.rimpo.agent.ui` (A2UI 1.0)
+
+An agent can answer with a small interface instead of text: a card with a list, figures and
+buttons. The format is [A2UI](https://a2ui.org) 1.0 (Google, Apache-2.0), a declarative UI
+protocol made for models to write: a flat list of components that name their children by id,
+plus a data model. UI is data, not code. rimpo draws it from its own components and never runs
+anything the agent sends.
+
+The message carries one A2UI `createSurface` message with the components and the data model
+inline; its `body` is the same content as text, which other clients show:
+
+```json
+"com.rimpo.agent.ui": {"version": "1.0", "createSurface": {
+  "surfaceId": "overview-1",
+  "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json",
+  "components": [
+    {"id": "root", "component": "Card", "child": "col"},
+    {"id": "col", "component": "Column", "children": ["title", "rows", "ask"]},
+    {"id": "title", "component": "Text", "text": "### Your cases"},
+    {"id": "rows", "component": "List", "children": {"componentId": "row", "path": "/teams"}},
+    {"id": "row", "component": "Row", "justify": "spaceBetween",
+     "children": ["team", "open"]},
+    {"id": "team", "component": "Text", "text": {"@path": "name"}},
+    {"id": "open", "component": "Text", "text": {"@path": "open"}, "variant": "caption"},
+    {"id": "ask", "component": "Button", "variant": "primary", "child": "ask_label",
+     "action": {"event": {"name": "ask", "context": {"prompt": "Which cases are late?"}}}},
+    {"id": "ask_label", "component": "Text", "text": "Late cases"}
+  ],
+  "dataModel": {"teams": [{"name": "Legal", "open": 3}, {"name": "Finance", "open": 0}]}
+}}
+```
+
+- Catalog: the A2UI basic catalog, of which rimpo draws `Text` (`variant` `body` or `caption`;
+  a leading `#` makes a heading and `**…**` bold), `Icon` (the basic catalog names rimpo has an
+  icon for), `Row`, `Column`, `List`, `Card`, `Divider` and `Button`. `weight`, `justify`,
+  `align` and `direction` work as in A2UI. Other components (images, video, form fields) are
+  left out, so a surface never loads anything from outside.
+- Data: `{"@path": "/json/pointer"}` bindings and list templates (`{"componentId", "path"}`),
+  with relative paths inside a template. Function calls are not supported; a value that does
+  not resolve leaves its component out.
+- Limits: 100 components, 200 drawn nodes, depth 12, 50 template items, text cut at 1000
+  characters. Ids match `^[A-Za-z0-9_.:-]{1,64}$`. A surface whose `root` cannot be drawn is
+  ignored and the `body` shows. Read from the latest edit's `m.new_content`, only on messages
+  from an agent of the room, never on redacted ones; an edit replaces the whole surface.
+- A `Button` needs an `event` action whose `name` matches `^[a-z0-9][a-z0-9_.-]{0,39}$`; its
+  `context` keeps at most 10 scalar values. A tap sends `com.rimpo.agent.action` referencing
+  the message, with the A2UI renderer-to-agent action inside:
+
+```json
+{
+  "version": 1,
+  "action": "ask",
+  "com.rimpo.agent.ui": {
+    "version": "1.0",
+    "action": {
+      "name": "ask",
+      "surfaceId": "overview-1",
+      "sourceComponentId": "ask",
+      "timestamp": "2026-12-17T10:00:00.000Z",
+      "context": { "prompt": "Which cases are late?" }
+    }
+  },
+  "m.relates_to": { "rel_type": "m.reference", "event_id": "$card" }
+}
+```
+
+As with buttons, the agent re-checks who tapped and what the action may do there.
+
+**How the agent knows.** rimpo's messages in a room with an agent, and every "Ask an agent"
+request, carry A2UI renderer capabilities:
+
+```json
+"com.rimpo.agent.ui.capabilities": {
+  "1.0": {"supportedCatalogIds": ["https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"]}
+}
+```
+
+An agent should send a surface only in answer to a message that carries them, and always with
+the text `body`, since others in the room may use another client.
 
 ## Direct conversations
 

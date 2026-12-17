@@ -1,7 +1,8 @@
 import { ReactNode, useEffect, useReducer } from 'react';
 import { EventTimelineSet, MatrixEvent, MatrixEventEvent } from 'matrix-js-sdk';
 import { useMatrixClient } from '../../hooks/useMatrixClient';
-import { findAgentReportForAnswer, RoomAgent } from './agentEvents';
+import { AGENT_REPORT_EVENT, findAgentReportForAnswer, RoomAgent } from './agentEvents';
+import { AGENT_ACTION_EVENT } from './agentActions';
 import { PROVIDER_NAMES } from './providers';
 
 type WithAgentReportProps = {
@@ -48,4 +49,32 @@ export function WithAgentReport({ answer, timelineSet, agents, children }: WithA
 
   const report = findAgentReportForAnswer(answer, timelineSet, agents);
   return children(report && `${PROVIDER_NAMES[report.provider]} · ${report.model}`);
+}
+
+/** Agent events that are never a timeline row: reports label answers, taps are for the bot. */
+const HIDDEN_AGENT_EVENTS = [AGENT_REPORT_EVENT, AGENT_ACTION_EVENT];
+
+/** Whether an event, once decrypted, is one rimpo does not draw as a row. */
+export const isHiddenAgentEvent = (event: MatrixEvent) =>
+  HIDDEN_AGENT_EVENTS.includes(event.getType());
+
+type UnlessHiddenAgentEventProps = {
+  event: MatrixEvent;
+  children: () => ReactNode;
+};
+
+/**
+ * An encrypted row that turns out to be an agent's report or someone's tap is dropped once
+ * decrypted, instead of showing as an unsupported message. The row was picked while the event
+ * was still encrypted, so it has to listen for the decryption itself.
+ */
+export function UnlessHiddenAgentEvent({ event, children }: UnlessHiddenAgentEventProps) {
+  const [, recheck] = useReducer((count: number) => count + 1, 0);
+  useEffect(() => {
+    event.on(MatrixEventEvent.Decrypted, recheck);
+    return () => {
+      event.removeListener(MatrixEventEvent.Decrypted, recheck);
+    };
+  }, [event]);
+  return isHiddenAgentEvent(event) ? null : children();
 }

@@ -24,6 +24,10 @@
       "failed_one": "{{count}} fehlgeschlagen",
       "failed_other": "{{count}} fehlgeschlagen",
       "list": "Werkzeuge, die {{name}} aufgerufen hat"
+    },
+    "ui": {
+      "label": "Oberfläche von {{name}}",
+      "sent": "An {{name}} gesendet"
     }
   },
   "Message": {

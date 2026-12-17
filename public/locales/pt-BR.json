@@ -899,6 +899,10 @@
       "failed_one": "{{count}} falhou",
       "failed_other": "{{count}} falharam",
       "list": "Ferramentas que {{name}} chamou"
+    },
+    "ui": {
+      "label": "Interface de {{name}}",
+      "sent": "Enviado para {{name}}"
     }
   },
   "Message": {

@@ -127,6 +127,12 @@ import {
   RefreshCw,
   Scale,
   Smartphone,
+  Calendar,
+  CircleHelp,
+  Folder,
+  LockOpen,
+  Share2,
+  Upload,
 } from 'lucide';
 
 const STROKE = 1.75;
@@ -320,6 +326,12 @@ export const Icons = {
   Refresh: lucide(RefreshCw),
   License: lucide(Scale),
   Smartphone: lucide(Smartphone),
+  Calendar: lucide(Calendar),
+  Folder: lucide(Folder),
+  Help: lucide(CircleHelp),
+  LockOpen: lucide(LockOpen),
+  Share: lucide(Share2),
+  Upload: lucide(Upload),
 } satisfies Record<string, IconSrc>;
 
 export type IconName = keyof typeof Icons;

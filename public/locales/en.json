@@ -899,6 +899,10 @@
       "failed_one": "{{count}} failed",
       "failed_other": "{{count}} failed",
       "list": "Tools {{name}} called"
+    },
+    "ui": {
+      "label": "Interface from {{name}}",
+      "sent": "Sent to {{name}}"
     }
   },
   "Message": {
