@@ -17,5 +17,13 @@
       "no_answer": "{{name}} hat noch nicht geantwortet.",
       "user_placeholder": "@person:server"
     }
+  },
+  "Message": {
+    "send_status": {
+      "sending": "Wird gesendet…",
+      "not_sent": "Nicht gesendet",
+      "retry": "Erneut versuchen",
+      "delete": "Löschen"
+    }
   }
 }

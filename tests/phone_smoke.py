@@ -3939,11 +3939,133 @@ def thread_wide_content(browser):
     print("Thread with a wide table and a long quoted mention: fits the phone width.", flush=True)
 
 
+def send_status_room(alice, bob, encrypted):
+    """A fresh room for the send-status checks, plain or end-to-end encrypted."""
+    tag = "e2ee" if encrypted else "plain"
+    initial = [{"type": "m.room.encryption", "state_key": "",
+                "content": {"algorithm": "m.megolm.v1.aes-sha2"}}] if encrypted else []
+    room_id = api("/createRoom", alice["access_token"], {
+        "name": f"status-{tag}-{stamp}", "preset": "private_chat", "initial_state": initial,
+        "invite": [bob["user_id"]],
+    })["room_id"]
+    api("/join/" + quote(room_id, safe=""), bob["access_token"], {})
+    return quote(room_id, safe="")
+
+
+def send_status_in(browser, alice, bob, encrypted):
+    (user, password) = users[0]
+    tag = "e2ee" if encrypted else "plain"
+    room = send_status_room(alice, bob, encrypted)
+
+    def server_events():
+        found = api(f"/rooms/{room}/messages?dir=b&limit=30", bob["access_token"])
+        return [e for e in found["chunk"]
+                if e["type"] in ("m.room.message", "m.room.encrypted")]
+
+    page = new_page(browser, PHONE)
+    login(page, user, password)
+    page.goto(f"{web}/home/{room}/")
+    field = page.locator("[data-phone-composer] [contenteditable=true]")
+    expect(field).to_be_visible(timeout=30000)
+    page.wait_for_timeout(1500)
+
+    held = []
+    mode = {"fail": False, "pass": False}
+
+    def gate(route):
+        if mode["pass"]:
+            route.continue_()
+        elif mode["fail"]:
+            route.abort()
+        else:
+            held.append(route)
+
+    def watched(url):
+        if "/send/m.room." in url:
+            return True
+        # Encrypted: hold the key traffic too, so the message waits while encrypting.
+        return encrypted and not mode["fail"] and any(
+            part in url for part in ("/sendToDevice/", "/keys/claim", "/keys/query"))
+
+    def send(text):
+        field.click()
+        page.keyboard.type(text)
+        started = time.time()
+        page.keyboard.press("Enter")
+        row = page.locator("[data-message-id]", has_text=text)
+        row.wait_for(timeout=15000)
+        return row, time.time() - started
+
+    # Sending: on screen at once, faded, with the clock, while the server holds it.
+    page.route(watched, gate)
+    row, took = send(f"sending {tag} {stamp}")
+    status = row.locator("[data-send-status]")
+    expect(status).to_have_attribute("data-send-status", "sending", timeout=5000)
+    assert took < 2, f"the message took {took:.2f}s to show"
+    assert row.locator("[data-send-pending]").evaluate(
+        "(el) => getComputedStyle(el).opacity") == "0.6"
+    shot(page, f"send_status_{tag}_sending")
+
+    # Confirmed: the clock goes away once the server has it.
+    mode["pass"] = True
+    for route in held:
+        route.continue_()
+    held.clear()
+    page.unroute(watched)
+    expect(status).to_have_count(0, timeout=30000)
+    deadline = time.time() + 30
+    while not server_events() and time.time() < deadline:
+        time.sleep(0.5)
+    assert server_events(), "the message never reached the server"
+
+    # Failed: "Not sent", with "Try again" and "Delete".
+    mode.update({"fail": True, "pass": False})
+    page.route(watched, gate)
+    row, _ = send(f"failed {tag} {stamp}")
+    status = row.locator("[data-send-status]")
+    expect(status).to_have_attribute("data-send-status", "failed", timeout=30000)
+    expect(status).to_contain_text("Not sent")
+    shot(page, f"send_status_{tag}_failed")
+    page.unroute(watched)
+    before = len(server_events())
+    status.get_by_role("button", name="Try again").click()
+    expect(row.locator("[data-send-status]")).to_have_count(0, timeout=30000)
+    deadline = time.time() + 30
+    while len(server_events()) <= before and time.time() < deadline:
+        time.sleep(0.5)
+    assert len(server_events()) > before, "the retried message never reached the server"
+
+    # Delete: a failed message leaves the screen and is never sent.
+    page.route(watched, gate)
+    text = f"deleted {tag} {stamp}"
+    row, _ = send(text)
+    status = row.locator("[data-send-status]")
+    expect(status).to_have_attribute("data-send-status", "failed", timeout=30000)
+    count = len(server_events())
+    status.get_by_role("button", name="Delete").click()
+    expect(page.locator("[data-message-id]", has_text=text)).to_have_count(0, timeout=10000)
+    page.unroute(watched)
+    page.wait_for_timeout(1500)
+    assert len(server_events()) == count, "the deleted message reached the server"
+    page.context.close()
+    print(f"Send status ({tag}): shown after {took:.2f}s, sending, confirmed, failed, "
+          "retried and deleted.", flush=True)
+
+
+def send_status(browser):
+    """A sent message shows at once, faded with a clock until the server has it; a failed
+    one says "Not sent" and offers "Try again" and "Delete". Plain and encrypted rooms."""
+    (user, password), (other, other_password) = users
+    alice = api_login(user, password)
+    bob = api_login(other, other_password)
+    for encrypted in (False, True):
+        send_status_in(browser, alice, bob, encrypted)
+
 SCENARIOS = [
     shell_tabs, conversations_and_switcher, sign_in_screen, verify_prompt, room_flow,
     thread_flow, visual_v2, agents_tab, agents_manage, activity_tab, settings_flow,
     search_flow, native_screens, app_feel, device_feedback, direct_and_people, back_navigation,
-    system_bar_insets, agent_actions, thread_wide_content,
+    system_bar_insets, agent_actions, thread_wide_content, send_status,
 ]
 
 if __name__ == "__main__":

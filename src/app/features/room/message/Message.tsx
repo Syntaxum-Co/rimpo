@@ -77,6 +77,8 @@ import { PowerIcon } from '../../../components/power';
 import colorMXID from '../../../../util/colorMXID';
 import { getPowerTagIconSrc } from '../../../hooks/useMemberPowerTag';
 import { useLongPress } from '../../../hooks/useLongPress';
+import { isPendingStatus, useEventStatus } from '../../../hooks/useEventStatus';
+import { SendStatus } from './SendStatus';
 
 export type ReactionHandler = (keyOrMxc: string, shortcode: string) => void;
 
@@ -743,6 +745,7 @@ export const Message = as<'div', MessageProps>(
         : undefined
     );
     const compactLayout = messageLayout === MessageLayout.Compact;
+    const sendStatus = useEventStatus(mEvent);
 
     const [hover, setHover] = useState(false);
     const { hoverProps } = useHover({ onHoverChange: setHover });
@@ -864,8 +867,17 @@ export const Message = as<'div', MessageProps>(
       </AvatarBase>
     );
 
+    // Shown at once, faded until the server has it (WhatsApp, Telegram, Slack). The class is
+    // toggled on the same element, so a press on the row survives the server echo.
+    const pending = isPendingStatus(sendStatus);
     const msgContentJSX = (
-      <Box direction="Column" alignSelf="Start" style={{ maxWidth: '100%' }}>
+      <Box
+        className={pending ? css.MessagePending : undefined}
+        data-send-pending={pending || undefined}
+        direction="Column"
+        alignSelf="Start"
+        style={{ maxWidth: '100%' }}
+      >
         {reply}
         {edit && onEditId && (
           <MessageEditor
@@ -901,6 +913,7 @@ export const Message = as<'div', MessageProps>(
             {agentLabel}
           </Text>
         )}
+        <SendStatus room={room} mEvent={mEvent} status={sendStatus} />
         {reactions}
         {threadSummary}
       </Box>

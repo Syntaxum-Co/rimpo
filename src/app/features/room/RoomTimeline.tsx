@@ -17,6 +17,7 @@ import {
   Direction,
   EventTimeline,
   EventTimelineSet,
+  EventStatus,
   EventTimelineSetHandlerMap,
   IContent,
   MatrixClient,
@@ -467,6 +468,20 @@ const useLiveEventArrive = (
   }, [room, timelineSet, onArrive]);
 };
 
+// A cancelled local echo leaves the timeline; drop it from the rendered range.
+const useLocalEchoCancel = (room: Room, onCancel: () => void) => {
+  useEffect(() => {
+    const handleLocalEcho: RoomEventHandlerMap[RoomEvent.LocalEchoUpdated] = (mEvent, r) => {
+      if (r.roomId !== room.roomId || mEvent.status !== EventStatus.CANCELLED) return;
+      onCancel();
+    };
+    room.on(RoomEvent.LocalEchoUpdated, handleLocalEcho);
+    return () => {
+      room.removeListener(RoomEvent.LocalEchoUpdated, handleLocalEcho);
+    };
+  }, [room, onCancel]);
+};
+
 const useLiveTimelineRefresh = (room: Room, thread: Thread | undefined, onRefresh: () => void) => {
   useEffect(() => {
     if (thread) {
@@ -804,6 +819,22 @@ export function RoomTimeline({
       }
     },
     [room, activeTimelineSet, timeline, scrollToItem, loadEventTimeline]
+  );
+
+  useLocalEchoCancel(
+    room,
+    useCallback(() => {
+      setTimeline((ct) => {
+        const count = getTimelinesEventsCount(ct.linkedTimelines);
+        return {
+          ...ct,
+          range: {
+            start: Math.min(ct.range.start, count),
+            end: Math.min(ct.range.end, count),
+          },
+        };
+      });
+    }, [])
   );
 
   useLiveTimelineRefresh(

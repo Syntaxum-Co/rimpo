@@ -107,3 +107,14 @@ export const PhoneAgentCardTitle = style({
   lineHeight: toRem(18),
   fontWeight: 650,
 });
+
+/** The body of a message the server has not accepted yet: faded until it is. */
+export const MessagePending = style({
+  opacity: 0.6,
+  transition: 'opacity 150ms ease',
+});
+
+export const SendStatus = style({
+  marginTop: config.space.S100,
+  color: color.SurfaceVariant.OnContainer,
+});

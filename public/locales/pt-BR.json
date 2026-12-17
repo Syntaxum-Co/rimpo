@@ -892,5 +892,13 @@
       "no_answer": "{{name}} ainda não respondeu.",
       "user_placeholder": "@pessoa:servidor"
     }
+  },
+  "Message": {
+    "send_status": {
+      "sending": "Enviando…",
+      "not_sent": "Não enviada",
+      "retry": "Tentar de novo",
+      "delete": "Apagar"
+    }
   }
 }
