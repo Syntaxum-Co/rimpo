@@ -52,7 +52,7 @@ export function Inbox() {
   const notificationsSelected = useInboxNotificationsSelected();
 
   return (
-    <PageNav>
+    <PageNav workspace>
       <PageNavHeader>
         <Box grow="Yes" gap="300">
           <Box grow="Yes">

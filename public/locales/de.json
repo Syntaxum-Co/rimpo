@@ -77,7 +77,11 @@
       "add_server": "Server hinzufügen",
       "featured_title": "Empfohlene Räume",
       "featured_text": "Öffentliche Räume und Spaces, die diese App empfiehlt.",
-      "featured_empty": "Noch nichts empfohlen. Wähle links einen Server, um seine öffentlichen Räume zu sehen."
+      "featured_empty": "Sieh dir die öffentlichen Räume deines Servers an oder tritt einem Raum per Adresse bei.",
+      "featured_spaces": "Empfohlene Spaces",
+      "featured_rooms_heading": "Empfohlene Räume",
+      "featured_empty_title": "Noch nichts empfohlen",
+      "browse": "{{server}} durchsuchen"
     },
     "connection": {
       "connecting": "Verbinde…",

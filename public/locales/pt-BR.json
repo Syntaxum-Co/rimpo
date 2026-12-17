@@ -952,7 +952,11 @@
       "add_server": "Adicionar servidor",
       "featured_title": "Salas em destaque",
       "featured_text": "Salas e espaços públicos recomendados por este app.",
-      "featured_empty": "Nada em destaque ainda. Escolha um servidor à esquerda para ver as salas públicas dele."
+      "featured_empty": "Veja as salas públicas do seu servidor ou entre em uma sala pelo endereço.",
+      "featured_spaces": "Espaços em destaque",
+      "featured_rooms_heading": "Salas em destaque",
+      "featured_empty_title": "Nada em destaque ainda",
+      "browse": "Ver salas de {{server}}"
     },
     "connection": {
       "connecting": "Conectando…",

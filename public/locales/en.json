@@ -952,7 +952,11 @@
       "add_server": "Add server",
       "featured_title": "Featured rooms",
       "featured_text": "Public rooms and spaces this app recommends.",
-      "featured_empty": "Nothing is featured yet. Pick a server on the left to browse its public rooms."
+      "featured_empty": "Browse the public rooms on your server, or join a room by its address.",
+      "featured_spaces": "Featured spaces",
+      "featured_rooms_heading": "Featured rooms",
+      "featured_empty_title": "Nothing featured yet",
+      "browse": "Browse {{server}}"
     },
     "connection": {
       "connecting": "Connecting…",

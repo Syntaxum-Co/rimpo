@@ -1,20 +1,24 @@
-import React from 'react';
+import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Box, Icon, IconButton, Scroll, Text } from 'folds';
+import { Box, Button, Icon, IconButton, Scroll, Text, config } from 'folds';
 import { useAtomValue } from 'jotai';
 import { Icons } from '../../../icons';
 import { useClientConfig } from '../../../hooks/useClientConfig';
 import { RoomCard, RoomCardGrid } from '../../../components/room-card';
 import { allRoomsAtom } from '../../../state/room-list/roomList';
 import { RoomSummaryLoader } from '../../../components/RoomSummaryLoader';
+import { Page, PageHeader } from '../../../components/page';
+import { JoinAddressPrompt } from '../../../components/join-address-prompt';
+import { useMatrixClient } from '../../../hooks/useMatrixClient';
+import { getMxIdServer } from '../../../utils/matrix';
 import {
-  Page,
-  PageContent,
-  PageContentCenter,
-  PageHeader,
-  PageHero,
-  PageHeroSection,
-} from '../../../components/page';
+  encodeSearchParamValueArray,
+  getExploreServerPath,
+  getHomeRoomPath,
+  withSearchParam,
+} from '../../pathUtils';
+import { _RoomSearchParams } from '../../paths';
 import { RoomTopicViewer } from '../../../components/room-topic-viewer';
 import * as css from './style.css';
 import { useRoomNavigate } from '../../../hooks/useRoomNavigate';
@@ -28,6 +32,11 @@ export function FeaturedRooms() {
   const allRooms = useAtomValue(allRoomsAtom);
   const screenSize = useScreenSizeContext();
   const { navigateSpace, navigateRoom } = useRoomNavigate();
+  const navigate = useNavigate();
+  const mx = useMatrixClient();
+  const myUserId = mx.getUserId();
+  const userServer = myUserId ? getMxIdServer(myUserId) : undefined;
+  const [joinPrompt, setJoinPrompt] = useState(false);
 
   return (
     <Page>
@@ -46,96 +55,129 @@ export function FeaturedRooms() {
       )}
       <Box grow="Yes">
         <Scroll hideTrack visibility="Hover">
-          <PageContent>
-            <PageContentCenter>
-              <Box direction="Column" gap="200">
-                <PageHeroSection>
-                  <PageHero
-                    icon={<Icon size="600" src={Icons.Bulb} />}
-                    title={t('Desktop.explore.featured_title')}
-                    subTitle={t('Desktop.explore.featured_text')}
-                  />
-                </PageHeroSection>
-                <Box direction="Column" gap="700">
-                  {spaces && spaces.length > 0 && (
-                    <Box direction="Column" gap="400">
-                      <Text size="H4">Featured Spaces</Text>
-                      <RoomCardGrid>
-                        {spaces.map((roomIdOrAlias) => (
-                          <RoomSummaryLoader key={roomIdOrAlias} roomIdOrAlias={roomIdOrAlias}>
-                            {(roomSummary) => (
-                              <RoomCard
-                                roomIdOrAlias={roomIdOrAlias}
-                                allRooms={allRooms}
-                                avatarUrl={roomSummary?.avatar_url}
-                                name={roomSummary?.name}
-                                topic={roomSummary?.topic}
-                                memberCount={roomSummary?.num_joined_members}
-                                onView={navigateSpace}
-                                renderTopicViewer={(name, topic, requestClose) => (
-                                  <RoomTopicViewer
-                                    name={name}
-                                    topic={topic}
-                                    requestClose={requestClose}
-                                  />
-                                )}
+          <div className={css.ExploreContent}>
+            <header>
+              <h1 className={css.ExploreTitle}>{t('Desktop.explore.featured_title')}</h1>
+              <p className={css.ExploreSubtitle}>{t('Desktop.explore.featured_text')}</p>
+            </header>
+            <Box direction="Column" gap="700">
+              {spaces && spaces.length > 0 && (
+                <Box direction="Column" gap="400">
+                  <Text size="H4">{t('Desktop.explore.featured_spaces')}</Text>
+                  <RoomCardGrid>
+                    {spaces.map((roomIdOrAlias) => (
+                      <RoomSummaryLoader key={roomIdOrAlias} roomIdOrAlias={roomIdOrAlias}>
+                        {(roomSummary) => (
+                          <RoomCard
+                            roomIdOrAlias={roomIdOrAlias}
+                            allRooms={allRooms}
+                            avatarUrl={roomSummary?.avatar_url}
+                            name={roomSummary?.name}
+                            topic={roomSummary?.topic}
+                            memberCount={roomSummary?.num_joined_members}
+                            onView={navigateSpace}
+                            renderTopicViewer={(name, topic, requestClose) => (
+                              <RoomTopicViewer
+                                name={name}
+                                topic={topic}
+                                requestClose={requestClose}
                               />
                             )}
-                          </RoomSummaryLoader>
-                        ))}
-                      </RoomCardGrid>
-                    </Box>
-                  )}
-                  {rooms && rooms.length > 0 && (
-                    <Box direction="Column" gap="400">
-                      <Text size="H4">Featured Rooms</Text>
-                      <RoomCardGrid>
-                        {rooms.map((roomIdOrAlias) => (
-                          <RoomSummaryLoader key={roomIdOrAlias} roomIdOrAlias={roomIdOrAlias}>
-                            {(roomSummary) => (
-                              <RoomCard
-                                roomIdOrAlias={roomIdOrAlias}
-                                allRooms={allRooms}
-                                avatarUrl={roomSummary?.avatar_url}
-                                name={roomSummary?.name}
-                                topic={roomSummary?.topic}
-                                memberCount={roomSummary?.num_joined_members}
-                                onView={navigateRoom}
-                                renderTopicViewer={(name, topic, requestClose) => (
-                                  <RoomTopicViewer
-                                    name={name}
-                                    topic={topic}
-                                    requestClose={requestClose}
-                                  />
-                                )}
-                              />
-                            )}
-                          </RoomSummaryLoader>
-                        ))}
-                      </RoomCardGrid>
-                    </Box>
-                  )}
-                  {((spaces && spaces.length === 0 && rooms && rooms.length === 0) ||
-                    (!spaces && !rooms)) && (
-                    <Box
-                      className={css.RoomsInfoCard}
-                      direction="Column"
-                      justifyContent="Center"
-                      alignItems="Center"
-                      gap="200"
-                    >
-                      <Icon size="400" src={Icons.Info} />
-                      <Text size="T300" align="Center">
-                        {t('Desktop.explore.featured_empty')}
-                      </Text>
-                    </Box>
-                  )}
+                          />
+                        )}
+                      </RoomSummaryLoader>
+                    ))}
+                  </RoomCardGrid>
                 </Box>
-              </Box>
-            </PageContentCenter>
-          </PageContent>
+              )}
+              {rooms && rooms.length > 0 && (
+                <Box direction="Column" gap="400">
+                  <Text size="H4">{t('Desktop.explore.featured_rooms_heading')}</Text>
+                  <RoomCardGrid>
+                    {rooms.map((roomIdOrAlias) => (
+                      <RoomSummaryLoader key={roomIdOrAlias} roomIdOrAlias={roomIdOrAlias}>
+                        {(roomSummary) => (
+                          <RoomCard
+                            roomIdOrAlias={roomIdOrAlias}
+                            allRooms={allRooms}
+                            avatarUrl={roomSummary?.avatar_url}
+                            name={roomSummary?.name}
+                            topic={roomSummary?.topic}
+                            memberCount={roomSummary?.num_joined_members}
+                            onView={navigateRoom}
+                            renderTopicViewer={(name, topic, requestClose) => (
+                              <RoomTopicViewer
+                                name={name}
+                                topic={topic}
+                                requestClose={requestClose}
+                              />
+                            )}
+                          />
+                        )}
+                      </RoomSummaryLoader>
+                    ))}
+                  </RoomCardGrid>
+                </Box>
+              )}
+              {((spaces && spaces.length === 0 && rooms && rooms.length === 0) ||
+                (!spaces && !rooms)) && (
+                <section className={css.EmptyCard}>
+                  <span className={css.EmptyIcon} aria-hidden>
+                    <Icon size="200" src={Icons.Explore} />
+                  </span>
+                  <Text size="H5">{t('Desktop.explore.featured_empty_title')}</Text>
+                  <Text size="T300" className={css.EmptyText}>
+                    {t('Desktop.explore.featured_empty')}
+                  </Text>
+                  <Box gap="200" wrap="Wrap" style={{ marginTop: config.space.S200 }}>
+                    {userServer && (
+                      <Button
+                        size="400"
+                        radii="300"
+                        variant="Primary"
+                        before={<Icon size="100" src={Icons.Server} />}
+                        onClick={() => navigate(getExploreServerPath(userServer))}
+                      >
+                        <Text as="span" size="B400">
+                          {t('Desktop.explore.browse', { server: userServer })}
+                        </Text>
+                      </Button>
+                    )}
+                    <Button
+                      size="400"
+                      radii="300"
+                      variant="Secondary"
+                      fill="Soft"
+                      before={<Icon size="100" src={Icons.Link} />}
+                      onClick={() => setJoinPrompt(true)}
+                    >
+                      <Text as="span" size="B400">
+                        {t('Desktop.home.join_address')}
+                      </Text>
+                    </Button>
+                  </Box>
+                </section>
+              )}
+            </Box>
+          </div>
         </Scroll>
       </Box>
+      {joinPrompt && (
+        <JoinAddressPrompt
+          onCancel={() => setJoinPrompt(false)}
+          onOpen={(roomIdOrAlias, viaServers, eventId) => {
+            setJoinPrompt(false);
+            const path = getHomeRoomPath(roomIdOrAlias, eventId);
+            navigate(
+              viaServers
+                ? withSearchParam<_RoomSearchParams>(path, {
+                    viaServers: encodeSearchParamValueArray(viaServers),
+                  })
+                : path
+            );
+          }}
+        />
+      )}
     </Page>
   );
 }

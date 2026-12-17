@@ -21,6 +21,7 @@ import {
 import { Icons } from '../../../icons';
 import {
   NavCategory,
+  NavButton,
   NavCategoryHeader,
   NavItem,
   NavItemContent,
@@ -142,17 +143,22 @@ export function AddServer() {
           </FocusTrap>
         </OverlayCenter>
       </Overlay>
-      <Button
-        variant="Secondary"
-        fill="Soft"
-        size="300"
-        before={<Icon size="100" src={Icons.Plus} />}
-        onClick={() => setDialog(true)}
-      >
-        <Text size="B300" truncate>
-          {t('Desktop.explore.add_server')}
-        </Text>
-      </Button>
+      <NavItem variant="Background" radii="400">
+        <NavButton onClick={() => setDialog(true)}>
+          <NavItemContent>
+            <Box as="span" grow="Yes" alignItems="Center" gap="200">
+              <Avatar size="200" radii="400">
+                <Icon src={Icons.Plus} size="100" />
+              </Avatar>
+              <Box as="span" grow="Yes">
+                <Text as="span" size="Inherit" truncate>
+                  {t('Desktop.explore.add_server')}
+                </Text>
+              </Box>
+            </Box>
+          </NavItemContent>
+        </NavButton>
+      </NavItem>
     </>
   );
 }
@@ -171,7 +177,7 @@ export function Explore() {
   const selectedServer = useExploreServer();
 
   return (
-    <PageNav>
+    <PageNav workspace>
       <PageNavHeader>
         <Box grow="Yes" gap="300">
           <Box grow="Yes">
@@ -260,9 +266,9 @@ export function Explore() {
               ))}
             </NavCategory>
           )}
-          <Box direction="Column">
+          <NavCategory>
             <AddServer />
-          </Box>
+          </NavCategory>
         </Box>
       </PageNavContent>
     </PageNav>
