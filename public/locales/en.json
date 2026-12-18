@@ -96,7 +96,7 @@
   },
   "Phone": {
     "tabs": {
-      "chats": "Chats",
+      "chats": "Rooms",
       "agents": "Agents",
       "activity": "Activity",
       "direct": "Direct"
@@ -124,7 +124,6 @@
       "error_notifications": "Couldn’t change notifications. Try again."
     },
     "conversations": {
-      "title": "Chats",
       "switch_space": "{{name}}, switch space",
       "search": "Search messages and people",
       "profile": "Profile and settings",

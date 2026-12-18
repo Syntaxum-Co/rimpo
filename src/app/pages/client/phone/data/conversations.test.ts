@@ -165,14 +165,14 @@ describe('roomListReady', () => {
 });
 
 describe('tabBadges', () => {
-  // 27 unread rooms, all outside the selected entry, as on the device: the Chats badge must
+  // 27 unread rooms, all outside the selected entry, as on the device: the Rooms badge must
   // agree with the list, which shows only the selected entry.
   const others = Array.from({ length: 27 }, (_, i) => `!other${i}`);
   const unreadMap = new Map(
     [...others, '!dm'].map((roomId) => [roomId, { total: 1, highlight: 0, from: null }])
   );
 
-  it('counts only the rooms the Chats list can show for the selected entry', () => {
+  it('counts only the rooms the Rooms list can show for the selected entry', () => {
     expect(tabBadges({ entryRooms: [], directRooms: ['!dm'], unread: unreadMap })).toEqual({
       chats: 0,
       direct: 1,

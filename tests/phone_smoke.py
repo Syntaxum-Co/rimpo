@@ -168,7 +168,7 @@ def shell_tabs(browser):
     login(page, user, password)
     expect(page.locator("body")).to_have_class(re.compile(r"\bphone-ui\b"))
     nav = page.get_by_role("navigation", name="Primary")
-    for label in ("Chats", "Direct", "Activity"):
+    for label in ("Rooms", "Direct", "Activity"):
         # A tab with unread rooms is named "<label>, <n> unread".
         expect(nav.get_by_role("link", name=re.compile("^" + label))).to_be_visible()
         expect(nav.get_by_text(label, exact=True)).to_be_visible()
@@ -199,7 +199,7 @@ def shell_tabs(browser):
     nav.get_by_role("link", name=re.compile("^Direct")).click()
     page.wait_for_url("**/direct/")
     expect(page.get_by_role("heading", name="Direct", exact=True)).to_be_visible()
-    assert history_index(page) == home_index + 1, "Chats -> Direct pushes"
+    assert history_index(page) == home_index + 1, "Rooms -> Direct pushes"
     nav.get_by_role("link", name=re.compile("^Activity")).click()
     page.wait_for_url("**/inbox/")
     assert history_index(page) == home_index + 1, "Direct -> Activity replaces"
@@ -209,9 +209,9 @@ def shell_tabs(browser):
 
     nav.get_by_role("link", name=re.compile("^Activity")).click()
     page.wait_for_url("**/inbox/")
-    nav.get_by_role("link", name=re.compile("^Chats")).click()
+    nav.get_by_role("link", name=re.compile("^Rooms")).click()
     page.wait_for_url("**/home/")
-    assert history_index(page) == home_index, "Chats goes back to its own entry"
+    assert history_index(page) == home_index, "Rooms goes back to its own entry"
 
     page.goto(web + "/home/search/")
     expect(page.get_by_role("navigation", name="Primary")).to_have_count(0)
@@ -283,7 +283,7 @@ def conversations_and_switcher(browser):
     sheet = page.get_by_role("dialog", name="Your spaces")
     for entry in (space_name, "Other rooms", "Join or create a space"):
         expect(sheet.get_by_role("button", name=re.compile("^" + re.escape(entry)))).to_be_visible()
-    # Direct messages live in the Direct tab, never in the Chats switcher.
+    # Direct messages live in the Direct tab, never in the Rooms switcher.
     expect(sheet.get_by_role("button", name=re.compile("^Direct messages"))).to_have_count(0)
     page.keyboard.press("Escape")
     expect(sheet).to_have_count(0)
@@ -297,7 +297,7 @@ def conversations_and_switcher(browser):
         timeout=60000)
     expect(row(random_name)).to_be_visible(timeout=30000)
 
-    # An unread message shows on the row and on the Chats tab, and Mark as read clears it.
+    # An unread message shows on the row and on the Rooms tab, and Mark as read clears it.
     api(
         f"/rooms/{quote(random_id, safe='')}/send/m.room.message/{stamp}-unread",
         bob["access_token"], {"msgtype": "m.text", "body": "Deploy is out"}, method="PUT",
@@ -306,7 +306,7 @@ def conversations_and_switcher(browser):
     expect(random_row).to_contain_text("Deploy is out", timeout=30000)
     expect(random_row.get_by_label("1 unread")).to_be_visible()
     nav = page.get_by_role("navigation", name="Primary")
-    expect(nav.get_by_role("link", name=re.compile(r"^Chats, \d+ unread$"))).to_be_visible()
+    expect(nav.get_by_role("link", name=re.compile(r"^Rooms, \d+ unread$"))).to_be_visible()
     long_press(page, random_row)
     actions = page.get_by_role("dialog", name=random_name)
     expect(actions).to_be_visible()
@@ -823,7 +823,7 @@ def switch_to_other_rooms(page):
 
 
 def find_room_row(page, name="release"):
-    """From Chats, switches to "Other rooms" and returns the row of the room with this name."""
+    """From Rooms, switches to "Other rooms" and returns the row of the room with this name."""
     switch_to_other_rooms(page)
     row = page.get_by_role("button", name=re.compile("^" + re.escape(name) + r"(?![-\w])"))
     try:
@@ -1342,7 +1342,7 @@ def thread_flow(browser):
     assert page.url == thread_url, page.url
 
     # Back returns to the room, where the summary now counts two replies and is read; back
-    # again returns to Chats.
+    # again returns to Rooms.
     page.go_back()
     page.wait_for_url(room_url)
     expect(bar.get_by_role("heading", name=room_name, exact=True)).to_be_visible()
@@ -1386,7 +1386,7 @@ def thread_flow(browser):
     assert history_index(page) == home_index, "the sheet's thread leaves no entries behind"
 
     # A desktop thread link (`?thread=`) opens the phone thread screen. It is a cold load:
-    # the back arrow falls back to the thread's room, then to Chats.
+    # the back arrow falls back to the thread's room, then to Rooms.
     page.goto(room_url + "?thread=" + quote(root_id, safe=""))
     page.wait_for_url(re.compile(r"/thread/(\$|%24)[^/]+/$"), timeout=60000)
     assert page.url == thread_url, (page.url, thread_url)
@@ -1500,9 +1500,11 @@ def visual_v2(browser):
     bar = page.get_by_role("banner")
     nav = page.get_by_role("navigation", name="Primary")
     fab = page.get_by_role("button", name="New conversation", exact=True)
-    title = bar.get_by_role("heading", name="Chats", exact=True)
-    expect(title).to_be_visible(timeout=60000)
-    bar.get_by_role("button", name=re.compile(r"switch space")).click()
+    # The title names the open space; tapping it switches.
+    title = bar.get_by_role("heading", level=1)
+    switch = bar.get_by_role("button", name=re.compile(r"switch space"))
+    expect(switch).to_be_visible(timeout=60000)
+    switch.click()
     switcher = page.get_by_role("dialog", name="Your spaces")
     switcher.get_by_role("button", name=re.compile("^Other rooms")).click()
     expect(switcher).to_have_count(0)
@@ -1620,15 +1622,17 @@ def visual_v2(browser):
     tabs = PT_BR["Phone"]["tabs"]
     for key in ("chats", "direct", "activity"):
         expect(pt_nav.get_by_text(tabs[key], exact=True)).to_be_visible(timeout=60000)
-    expect(pt.get_by_role("banner").get_by_role("heading", name=tabs["chats"], exact=True)
-           ).to_be_visible()
+    # The title names the open space, and the switcher is labelled in pt-BR.
+    expect(pt.get_by_role("banner").get_by_role(
+        "button", name=re.compile(re.escape(
+            PT_BR["Phone"]["conversations"]["switch_space"].replace("{{name}}", "")) + "$"))).to_be_visible()
     context.close()
     print("Visual v2: pill nav and FAB, large title, chips, badge colors, search and pt-BR "
           "verified.", flush=True)
 
 
 def open_agents_tab(page):
-    """From Chats, picks "Other rooms" (where the agents' rooms live) and opens Agents from the
+    """From Rooms, picks "Other rooms" (where the agents' rooms live) and opens Agents from the
     header's Bot button."""
     switch_to_other_rooms(page)
     page.get_by_role("banner").get_by_role("button", name="Agents", exact=True).click()
@@ -1713,7 +1717,7 @@ def agents_tab(browser):
     expect(page.locator(f'[data-message-id="{answer_id}"]')).to_be_visible(timeout=30000)
     page.go_back()
     page.wait_for_url("**/agents/")
-    # Agents is pushed over Chats: its back returns there.
+    # Agents is pushed over Rooms: its back returns there.
     page.get_by_role("banner").get_by_role("button", name="Back", exact=True).click()
     page.wait_for_url("**/home/")
     expect(page.get_by_role("navigation", name="Primary")).to_be_visible()
@@ -2215,8 +2219,8 @@ def activity_tab(browser):
     expect(dot).to_have_count(0, timeout=30000)
     expect(page.get_by_role("button", name="Mark all as read", exact=True)).to_have_count(0)
 
-    # The accepted room is now in Chats.
-    nav.get_by_role("link", name=re.compile("^Chats")).click()
+    # The accepted room is now in Rooms.
+    nav.get_by_role("link", name=re.compile("^Rooms")).click()
     page.wait_for_url("**/home/")
     find_room_row(page, "launch")
     page.context.close()
@@ -2701,7 +2705,7 @@ def search_flow(browser):
     open_search()
     back_to(r"/direct/$")
 
-    # A cold link to Search has nothing below it: back goes to Chats.
+    # A cold link to Search has nothing below it: back goes to Rooms.
     page.goto(web + "/home/search/")
     expect(field).to_be_focused(timeout=60000)
     back_to(r"/home/$")
@@ -2855,7 +2859,7 @@ def native_screens(browser):
         option(action).click()
         expect(sheet).to_have_count(0)
 
-    # New message: a people search; back returns to Chats with no entry left behind.
+    # New message: a people search; back returns to Rooms with no entry left behind.
     new_sheet("New message")
     page.wait_for_url("**/direct/create/")
     expect(page.get_by_role("searchbox", name="Name or Matrix ID")).to_be_focused(timeout=30000)
@@ -3203,9 +3207,9 @@ def app_feel(browser):
     nav.get_by_role("link", name=re.compile("^Direct")).tap()
     page.wait_for_url("**/direct/")
     assert_nav_not_link_styled(page, "after tapping Direct")
-    nav.get_by_role("link", name=re.compile("^Chats")).tap()
+    nav.get_by_role("link", name=re.compile("^Rooms")).tap()
     page.wait_for_url("**/home/")
-    assert_nav_not_link_styled(page, "after tapping Chats")
+    assert_nav_not_link_styled(page, "after tapping Rooms")
 
     row = find_room_row(page, "feel")
     # Chrome and rows are not selectable text; the list does not bounce or glow at its ends.
@@ -3366,7 +3370,7 @@ def device_feedback(browser):
     expect(badge("quiet")).to_have_attribute("aria-label", "Unread")
     expect(badge("quiet")).to_have_text("")
     nav = page.get_by_role("navigation", name="Primary")
-    expect(nav.get_by_role("link", name=re.compile(r"^Chats, \d+ unread"))).to_be_visible()
+    expect(nav.get_by_role("link", name=re.compile(r"^Rooms, \d+ unread"))).to_be_visible()
     shot(page, "task-22-unread.png")
 
     # Timeline media: an image message renders with the token, with no service worker.
@@ -3484,7 +3488,7 @@ def device_feedback(browser):
 
 def direct_and_people(browser):
     """The Direct tab, the header's Agents button, the people search of New message, and a
-    designed empty state on an empty Chats filter."""
+    designed empty state on an empty Rooms filter."""
     (user, password), (other, other_password) = users
     alice = api_login(user, password)
     bob = api_login(other, other_password)
@@ -3523,10 +3527,10 @@ def direct_and_people(browser):
     bar = page.get_by_role("banner")
     expect(nav).to_be_visible(timeout=60000)
     expect(nav.get_by_role("link")).to_have_count(3)
-    for index, label in enumerate(("Chats", "Direct", "Activity")):
+    for index, label in enumerate(("Rooms", "Direct", "Activity")):
         expect(nav.get_by_role("link").nth(index).get_by_text(label, exact=True)).to_be_visible()
 
-    # Chats shows the space; its badge counts only that entry's rooms, none of them unread.
+    # Rooms shows the space; its badge counts only that entry's rooms, none of them unread.
     switcher = bar.get_by_role("button", name=re.compile(r"switch space", re.I))
     switcher.click()
     spaces = page.get_by_role("dialog", name="Your spaces")
@@ -3535,11 +3539,11 @@ def direct_and_people(browser):
     expect(page.get_by_role("button", name=re.compile("^" + re.escape(dock_name)))).to_be_visible(
         timeout=30000)
     expect(page.get_by_role("button", name=re.compile("^" + re.escape(bob_name)))).to_have_count(0)
-    expect(nav.get_by_role("link", name="Chats", exact=True)).to_be_visible()
+    expect(nav.get_by_role("link", name="Rooms", exact=True)).to_be_visible()
 
     # An empty filter: a designed empty state (icon tile, title, action), not bare text.
     filters = page.get_by_role("group", name="Filter conversations")
-    # Chats never lists DMs, so only All and Unread remain (no People or Rooms chip).
+    # Rooms never lists DMs, so only All and Unread remain (no People or Rooms chip).
     expect(filters.get_by_role("button")).to_have_count(2)
     expect(filters.get_by_role("button", name="All", exact=True)).to_be_visible()
     expect(filters.get_by_role("button", name=re.compile("^Unread"))).to_be_visible()
@@ -3584,7 +3588,7 @@ def direct_and_people(browser):
     expect(bar.get_by_role("heading", name="Agents", exact=True)).to_be_visible()
     expect(nav).to_have_count(0)
     assert history_index(page) == direct_index + 1, "Agents pushes"
-    # Its subtitle opens the same space switcher as Chats.
+    # Its subtitle opens the same space switcher as Rooms.
     bar.get_by_role("button", name=re.compile(r"switch space", re.I)).click()
     agent_spaces = page.get_by_role("dialog", name="Your spaces")
     expect(agent_spaces.get_by_role("button", name=re.compile("^" + re.escape(space_name)))
@@ -3641,7 +3645,7 @@ def direct_and_people(browser):
     page.go_back()
     page.wait_for_url("**/direct/")
 
-    # A cold link to a direct chat falls back to the Direct root, not to Chats.
+    # A cold link to a direct chat falls back to the Direct root, not to Rooms.
     page.goto(web + "/direct/" + quote(dm_id, safe="") + "/")
     expect(page.locator("[contenteditable=true]")).to_be_visible(timeout=60000)
     bar.get_by_role("button", name="Back", exact=True).click()
@@ -3679,8 +3683,8 @@ def direct_and_people(browser):
 
 def back_navigation(browser):
     """System back end to end: a sheet over a pushed room closes first, then the room pops to
-    Chats, and back on the Chats root leaves the app. A cold link to a room comes back to
-    Chats through the top bar, and the next back still leaves."""
+    Rooms, and back on the Rooms root leaves the app. A cold link to a room comes back to
+    Rooms through the top bar, and the next back still leaves."""
     (user, password), (other, other_password) = users
     alice = api_login(user, password)
     bob = api_login(other, other_password)
@@ -3701,7 +3705,7 @@ def back_navigation(browser):
     nav = page.get_by_role("navigation", name="Primary")
     expect(nav).to_be_visible(timeout=60000)
     root_index = history_index(page)
-    assert root_index == 0, f"a fresh launch lands on Chats as the first entry, not {root_index}"
+    assert root_index == 0, f"a fresh launch lands on Rooms as the first entry, not {root_index}"
 
     row = find_room_row(page)
     row.click()
@@ -3731,7 +3735,7 @@ def back_navigation(browser):
     page.go_back()
     page.wait_for_url(launcher)
 
-    # A cold link straight into the room: the top bar's Back replaces it with Chats.
+    # A cold link straight into the room: the top bar's Back replaces it with Rooms.
     page.goto(room_url)
     expect(bar.get_by_role("heading", name="release", exact=True)).to_be_visible(timeout=60000)
     bar.get_by_role("button", name="Back", exact=True).click()
@@ -3740,8 +3744,8 @@ def back_navigation(browser):
     page.go_back()
     page.wait_for_url(launcher)
     page.context.close()
-    print("Back closes the sheet over the room, pops to Chats, and leaves the app from the "
-          "Chats root; a cold room link backs out through Chats.", flush=True)
+    print("Back closes the sheet over the room, pops to Rooms, and leaves the app from the "
+          "Rooms root; a cold room link backs out through Rooms.", flush=True)
 
 
 def system_bar_insets(browser):

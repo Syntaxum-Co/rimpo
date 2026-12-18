@@ -50,7 +50,7 @@ describe('phoneLocation', () => {
     }
   );
 
-  it('puts a cold link to Agents under Chats', () => {
+  it('puts a cold link to Agents under Rooms', () => {
     expect(phoneLocation('/agents/')).toEqual({ tab: 'conversations', root: false });
     expect(phoneLocation('/agents/', { phoneOpenedFrom: 'agents' })).toEqual({
       tab: 'conversations',

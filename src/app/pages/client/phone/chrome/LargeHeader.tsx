@@ -16,7 +16,10 @@ type LargeHeaderProps = {
    * a small spinner, as messaging apps do, and the subtitle returns once synced.
    */
   status?: string;
-  /** Tapping the leading mark, the title or the subtitle calls it. */
+  /**
+   * Tapping the leading mark, the title or the subtitle calls it. The chevron follows the
+   * subtitle, or the title when there is none (the title names the workspace).
+   */
   onSubtitle?: () => void;
   /** Accessible name of that tap target; defaults to the subtitle. */
   subtitleLabel?: string;
@@ -26,7 +29,7 @@ type LargeHeaderProps = {
 };
 
 /**
- * Header of the tab roots: a 26 sp title with the workspace under it, the workspace mark on
+ * Header of the tab roots: a 26 sp title (the workspace, on Rooms), the workspace mark on
  * the left, the account on the right and a search pill below. In dark themes it fades from
  * petrol under the status bar into the content.
  */
@@ -59,7 +62,12 @@ export function LargeHeader({
           )}
           {leading && <div className={css.largeHeaderSlot}>{leading}</div>}
           <div className={css.largeHeaderText}>
-            <h1 className={css.largeHeaderTitle}>{title}</h1>
+            <div className={css.largeHeaderTitleRow}>
+              <h1 className={css.largeHeaderTitle}>{title}</h1>
+              {onSubtitle && !subtitle && (
+                <Icon className={css.largeHeaderTitleChevron} src={Icons.ChevronDown} size="200" />
+              )}
+            </div>
             {(status || subtitle) && (
               <div className={css.largeHeaderSubtitle}>
                 {status ? (
@@ -67,7 +75,7 @@ export function LargeHeader({
                 ) : (
                   <span className={css.largeHeaderSubtitleText}>{subtitle}</span>
                 )}
-                {onSubtitle && <Icon src={Icons.ChevronDown} size="100" />}
+                {onSubtitle && subtitle && !status && <Icon src={Icons.ChevronDown} size="100" />}
               </div>
             )}
           </div>

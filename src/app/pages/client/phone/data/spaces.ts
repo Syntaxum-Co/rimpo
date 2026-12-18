@@ -1,5 +1,5 @@
 /**
- * A Chats switcher entry: a top-level space, or the rooms in no space. Direct messages are not
+ * A Rooms switcher entry: a top-level space, or the rooms in no space. Direct messages are not
  * an entry: they have the Direct tab.
  */
 export type SpaceEntry = { kind: 'space'; spaceId: string } | { kind: 'other' };

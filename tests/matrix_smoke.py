@@ -53,7 +53,7 @@ def choose_phone_entry(page, entry):
     sheet = page.get_by_role("dialog", name="Your spaces")
     sheet.get_by_role("button", name=re.compile("^" + re.escape(entry))).click()
     expect(sheet).to_have_count(0)
-    # The header's title is "Chats"; the chosen entry is the switcher under it.
+    # The header's title is the chosen entry, and tapping it opens the switcher.
     expect(page.get_by_role("banner").get_by_role(
         "button", name=entry + ", switch space", exact=True)).to_be_visible()
 

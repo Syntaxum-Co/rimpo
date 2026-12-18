@@ -23,8 +23,8 @@ import * as css from '../conversations/conversations.css';
 const FAVORITE_TAG = 'm.favourite';
 
 /**
- * The Direct tab: every direct message, whatever space Chats shows, newest activity first, with
- * the same rows and long-press sheet as Chats. The FAB starts a new message.
+ * The Direct tab: every direct message, whatever space Rooms shows, newest activity first, with
+ * the same rows and long-press sheet as Rooms. The FAB starts a new message.
  */
 export function PhoneDirect() {
   const mx = useMatrixClient();

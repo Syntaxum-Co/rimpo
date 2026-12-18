@@ -9,7 +9,7 @@ export const CONVERSATION_FILTERS: ReadonlyArray<{ key: ConversationFilter; labe
 ];
 
 /**
- * Keeps the rooms a filter chip shows, in their original order. Chats never lists direct
+ * Keeps the rooms a filter chip shows, in their original order. Rooms never lists direct
  * messages (they have the Direct tab), so there is no rooms-only chip: it would equal All.
  */
 export const filterConversations = (
@@ -128,7 +128,7 @@ export const roomListReady = (listed: number, joined: number): boolean =>
   listed > 0 || joined === 0;
 
 /**
- * The bottom bar's counts: unread rooms among those the Chats list shows for the selected entry,
+ * The bottom bar's counts: unread rooms among those the Rooms list shows for the selected entry,
  * and among direct messages. Each tab's count agrees with its list; nothing counts until the
  * room list is ready.
  */

@@ -26,7 +26,7 @@ export const list = style({
   paddingBottom: `calc(${toRem(16)} + var(--phone-bottom))`,
 });
 
-/** Agent and activity rows: no dividers, like Chats; the 72 dp rhythm separates them. */
+/** Agent and activity rows: no dividers, like Rooms; the 72 dp rhythm separates them. */
 export const rows = style({});
 globalStyle(`${rows} ${listRow}`, { gap: toRem(14) });
 globalStyle(`${rows} ${listRowContent}`, { borderBottomColor: 'transparent' });

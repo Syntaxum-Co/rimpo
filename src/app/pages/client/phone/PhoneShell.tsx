@@ -49,7 +49,7 @@ const TABS: Array<BottomNavItem & { key: PhoneTab }> = [
 const isTab = (key: string): key is PhoneTab => TABS.some((tab) => tab.key === key);
 
 /**
- * The bottom bar's counts. Chats counts the unread rooms its list shows for the selected entry
+ * The bottom bar's counts. Rooms counts the unread rooms its list shows for the selected entry
  * and Direct its unread direct messages, so each count agrees with its list. Activity gets a
  * dot for new activity: an unread mention or a pending invite, across every entry as the
  * Activity screen lists them.

@@ -66,7 +66,7 @@ export const markRead = style({
 
 export const list = style([phoneTabRootList, { paddingTop: toRem(4) }]);
 
-/** Mention rows: no dividers, like Chats; the 72 dp rhythm separates them. */
+/** Mention rows: no dividers, like Rooms; the 72 dp rhythm separates them. */
 export const rows = style({});
 globalStyle(`${rows} ${listRow}`, { gap: toRem(14) });
 globalStyle(`${rows} ${listRowContent}`, { borderBottomColor: 'transparent' });

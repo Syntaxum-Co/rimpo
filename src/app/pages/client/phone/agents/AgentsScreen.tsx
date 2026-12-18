@@ -123,7 +123,7 @@ function ActivityRow({ activity, now, roomLabel, onOpen }: ActivityRowProps) {
 
 /**
  * Agents, pushed from the Bot button of a tab root's header: the agents you can call in the
- * space Chats shows (the title opens the same space switcher), from the Gateway's directory or the static config, then the latest agent
+ * space Rooms shows (the title opens the same space switcher), from the Gateway's directory or the static config, then the latest agent
  * replies in their rooms. Workspace administrators also get "Manage agents".
  */
 export function AgentsScreen() {

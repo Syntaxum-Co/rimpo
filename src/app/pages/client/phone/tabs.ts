@@ -50,7 +50,7 @@ export const keepOpener = (state: unknown): PhoneTabState | undefined => {
 
 export const phoneLocation = (pathname: string, state?: unknown): PhoneLocation => {
   // Agents and the Agent Manager are pushed from a tab root's header; a cold link sits under
-  // Chats. (The manager's paths are not a space either.)
+  // Rooms. (The manager's paths are not a space either.)
   if (is(AGENTS_PATH, pathname, false) || is(AGENTS_MANAGE_PATH, pathname, false)) {
     return { tab: openedFrom(state) ?? 'conversations', root: false };
   }

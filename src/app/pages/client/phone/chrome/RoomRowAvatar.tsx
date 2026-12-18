@@ -7,7 +7,7 @@ import { getDirectRoomAvatarUrl, getRoomAvatarUrl } from '../../../../utils/room
 import { RoomAvatar } from '../../../../components/room-avatar';
 import { PhoneAvatar, TintedInitials } from './PhoneAvatar';
 
-/** A room's 48 dp avatar as in Chats: a rounded square, or a circle for direct messages. */
+/** A room's 48 dp avatar as in Rooms: a rounded square, or a circle for direct messages. */
 export function RoomRowAvatar({ roomId, size = 48 }: { roomId: string; size?: 32 | 48 }) {
   const mx = useMatrixClient();
   const authenticated = useMediaAuthentication();

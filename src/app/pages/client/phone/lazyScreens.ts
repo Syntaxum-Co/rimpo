@@ -1,6 +1,6 @@
 import { lazyNamed } from '../../../utils/lazyNamed';
 
-// Phone screens other than Chats load on demand, so the first paint of /home/ only parses the
+// Phone screens other than Rooms load on demand, so the first paint of /home/ only parses the
 // shell and the chat list. PhoneShell preloads them once the list is on screen.
 export const PhoneRoom = lazyNamed(() => import('./room/PhoneRoom'), 'PhoneRoom');
 export const PhoneThread = lazyNamed(() => import('./room/PhoneThread'), 'PhoneThread');

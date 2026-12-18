@@ -256,6 +256,18 @@ export const largeHeaderTitle = style({
   letterSpacing: '-0.02em',
 });
 
+export const largeHeaderTitleRow = style({
+  display: 'flex',
+  alignItems: 'center',
+  gap: toRem(4),
+  minWidth: 0,
+});
+
+export const largeHeaderTitleChevron = style({
+  flexShrink: 0,
+  opacity: 0.65,
+});
+
 export const largeHeaderSubtitle = style({
   display: 'flex',
   alignItems: 'center',
@@ -336,7 +348,7 @@ export const navDock = style({
 /** Room the dock takes over the end of a scrolled list, so the last row clears the bar. */
 export const NAV_DOCK_SPACE = `calc(${toRem(64 + 28 + 14 + 12)} + var(--phone-bottom))`;
 
-/** The scrolling list of a tab root (Chats, Agents, Activity): it ends clear of the dock. */
+/** The scrolling list of a tab root (Rooms, Agents, Activity): it ends clear of the dock. */
 export const phoneTabRootList = style({
   flexGrow: 1,
   minHeight: 0,

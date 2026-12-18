@@ -1,5 +1,5 @@
 /**
- * The Direct tab's rooms: every joined direct-message room (`m.direct`), whatever space Chats
+ * The Direct tab's rooms: every joined direct-message room (`m.direct`), whatever space Rooms
  * shows, newest activity first.
  */
 export const directRoomIds = (

@@ -195,8 +195,7 @@ export function Conversations() {
   return (
     <div className={css.screen}>
       <LargeHeader
-        title={t('Phone.conversations.title')}
-        subtitle={entryName}
+        title={entryName}
         status={connection}
         subtitleLabel={t('Phone.conversations.switch_space', { name: entryName })}
         onSubtitle={() => setSheet('switcher')}

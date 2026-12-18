@@ -96,7 +96,7 @@
   },
   "Phone": {
     "tabs": {
-      "chats": "Conversas",
+      "chats": "Salas",
       "agents": "Agentes",
       "activity": "Atividade",
       "direct": "Diretas"
@@ -124,7 +124,6 @@
       "error_notifications": "Não foi possível alterar as notificações. Tente de novo."
     },
     "conversations": {
-      "title": "Conversas",
       "switch_space": "{{name}}, trocar de espaço",
       "search": "Buscar mensagens e pessoas",
       "profile": "Perfil e configurações",

@@ -42,7 +42,7 @@ type InviteRowProps = {
 /**
  * An invite: the room (or person), who invited you and when, a note for strangers and likely
  * spam, then Decline and Accept (and "Ignore sender" for likely spam). Accepting joins at
- * once; the room leaves this list for Chats.
+ * once; the room leaves this list for Rooms.
  */
 export function InviteRow({ invite, trust, now, onConfirm, onAccepted }: InviteRowProps) {
   const mx = useMatrixClient();
