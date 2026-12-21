@@ -4,6 +4,8 @@ from hashlib import sha256
 from pymongo import ReturnDocument
 from pymongo.errors import DuplicateKeyError
 
+from .approvals import Approvals, AuditLog
+from .memory import RoomMemory
 from .models import MAX_QUEUE_AGE, Agent, Invocation
 from .tool_storage import MongoToolRegistry
 
@@ -14,9 +16,14 @@ class Store:
         self.cursors = database.sync_cursors
         self.jobs = database.executions
         self.tool_registry = MongoToolRegistry(database)
+        self.approvals = Approvals(database)
+        self.audit = AuditLog(database)
+        self.memory = RoomMemory(database)
 
     async def initialize(self):
         await self.tool_registry.initialize()
+        await self.approvals.initialize()
+        await self.memory.initialize()
         await self.agents.create_index("matrix_user_id", unique=True)
         await self.jobs.create_index([("status", 1), ("created_at", 1)])
         await self.jobs.create_index([("agent_id", 1), ("created_at", -1)])
@@ -29,10 +36,11 @@ class Store:
         )
 
     async def delete_agent(self, agent_id: str) -> bool:
-        """Removes the agent and its sync cursor. Queued requests are then denied by the
+        """Removes the agent, its sync cursor and its room notes. Queued requests are then denied by the
         worker, which finds no agent; the execution history stays for auditing."""
         result = await self.agents.delete_one({"_id": agent_id})
         await self.cursors.delete_one({"_id": agent_id})
+        await self.memory.clear(agent_id)
         return result.deleted_count > 0
 
     async def list_agents(self) -> list[Agent]:
@@ -98,6 +106,20 @@ class Store:
             },
             sort=[("created_at", 1)],
             return_document=ReturnDocument.BEFORE,
+        )
+
+    async def start_delegated(self, execution_id: str, agent_id: str, **run):
+        """A delegated run starts at once, inside its parent, so it is never queued."""
+        now = datetime.now(UTC)
+        await self.jobs.insert_one(
+            {
+                "_id": execution_id,
+                "agent_id": agent_id,
+                "status": "processing",
+                "created_at": now,
+                "updated_at": now,
+                **run,
+            }
         )
 
     async def record_usage(
