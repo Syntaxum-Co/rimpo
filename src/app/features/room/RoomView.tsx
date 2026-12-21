@@ -15,6 +15,7 @@ import { RoomViewTyping } from './RoomViewTyping';
 import { RoomTombstone } from './RoomTombstone';
 import { PhoneComposerOptions, RoomInput } from './RoomInput';
 import * as inputCss from './RoomInput.css';
+import { ContentColumn } from './ContentColumn.css';
 import { RoomViewFollowing, RoomViewFollowingPlaceholder } from './RoomViewFollowing';
 import { Page } from '../../components/page';
 import { useKeyDown } from '../../hooks/useKeyDown';
@@ -157,8 +158,14 @@ export function RoomView({ eventId, phone }: { eventId?: string; phone?: RoomVie
           <div className={inputCss.PhoneComposerDock}>{composerJSX}</div>
         ) : (
           <Box shrink="No" direction="Column">
-            <div style={{ padding: `0 ${config.space.S400}` }}>{composerJSX}</div>
-            {hideActivity ? <RoomViewFollowingPlaceholder /> : <RoomViewFollowing room={room} />}
+            <div className={ContentColumn} style={{ padding: `0 ${config.space.S400}` }}>
+              {composerJSX}
+            </div>
+            {hideActivity ? (
+              <RoomViewFollowingPlaceholder />
+            ) : (
+              <RoomViewFollowing className={ContentColumn} room={room} />
+            )}
           </Box>
         )}
       </Page>

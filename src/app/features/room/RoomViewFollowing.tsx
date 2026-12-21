@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Box, Icon, Modal, Overlay, OverlayBackdrop, OverlayCenter, Text, as, config } from 'folds';
 import { Room } from 'matrix-js-sdk';
 import classNames from 'classnames';
+import { useTranslation } from 'react-i18next';
 import FocusTrap from 'focus-trap-react';
 import { Icons } from '../../icons';
 
@@ -12,6 +13,7 @@ import { useMatrixClient } from '../../hooks/useMatrixClient';
 import { useRoomLatestRenderedEvent } from '../../hooks/useRoomLatestRenderedEvent';
 import { useRoomEventReaders } from '../../hooks/useRoomEventReaders';
 import { EventReaders } from '../../components/event-readers';
+import { useNameList } from '../../hooks/useNameList';
 import { stopPropagation } from '../../utils/keyboard';
 
 export function RoomViewFollowingPlaceholder() {
@@ -23,6 +25,8 @@ export type RoomViewFollowingProps = {
 };
 export const RoomViewFollowing = as<'div', RoomViewFollowingProps>(
   ({ className, room, ...props }, ref) => {
+    const { t } = useTranslation();
+    const nameList = useNameList();
     const mx = useMatrixClient();
     const [open, setOpen] = useState(false);
     const latestEvent = useRoomLatestRenderedEvent(room);
@@ -69,62 +73,7 @@ export const RoomViewFollowing = as<'div', RoomViewFollowingProps>(
             <>
               <Icon style={{ opacity: config.opacity.P300 }} size="100" src={Icons.CheckTwice} />
               <Text size="T200" priority="300" truncate>
-                {names.length === 1 && (
-                  <>
-                    <span>{names[0]}</span>
-                    <Text as="span" size="Inherit" priority="300">
-                      {' is following the conversation.'}
-                    </Text>
-                  </>
-                )}
-                {names.length === 2 && (
-                  <>
-                    <span>{names[0]}</span>
-                    <Text as="span" size="Inherit" priority="300">
-                      {' and '}
-                    </Text>
-                    <span>{names[1]}</span>
-                    <Text as="span" size="Inherit" priority="300">
-                      {' are following the conversation.'}
-                    </Text>
-                  </>
-                )}
-                {names.length === 3 && (
-                  <>
-                    <span>{names[0]}</span>
-                    <Text as="span" size="Inherit" priority="300">
-                      {', '}
-                    </Text>
-                    <span>{names[1]}</span>
-                    <Text as="span" size="Inherit" priority="300">
-                      {' and '}
-                    </Text>
-                    <span>{names[2]}</span>
-                    <Text as="span" size="Inherit" priority="300">
-                      {' are following the conversation.'}
-                    </Text>
-                  </>
-                )}
-                {names.length > 3 && (
-                  <>
-                    <span>{names[0]}</span>
-                    <Text as="span" size="Inherit" priority="300">
-                      {', '}
-                    </Text>
-                    <span>{names[1]}</span>
-                    <Text as="span" size="Inherit" priority="300">
-                      {', '}
-                    </Text>
-                    <span>{names[2]}</span>
-                    <Text as="span" size="Inherit" priority="300">
-                      {' and '}
-                    </Text>
-                    <span>{names.length - 3} others</span>
-                    <Text as="span" size="Inherit" priority="300">
-                      {' are following the conversation.'}
-                    </Text>
-                  </>
-                )}
+                {t('Room.following', { count: names.length, names: nameList(names) })}
               </Text>
             </>
           )}

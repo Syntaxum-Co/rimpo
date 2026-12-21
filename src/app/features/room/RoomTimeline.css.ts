@@ -108,11 +108,10 @@ globalStyle(`${PhoneTimeline} .${emoticon} img`, {
   verticalAlign: '-0.25em',
 });
 
-// 36 dp rounded-square avatars.
+// 36 dp avatars.
 globalStyle(`${PhoneTimeline} ${MessageAvatar}`, {
   width: toRem(36),
   height: toRem(36),
-  borderRadius: toRem(9),
 });
 
 globalStyle(`${PhoneTimeline} ${AvatarBase}`, { transform: 'none' });
