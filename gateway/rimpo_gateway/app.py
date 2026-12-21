@@ -8,7 +8,15 @@ from typing import Annotated
 from urllib.parse import urlsplit
 
 import httpx
-from fastapi import APIRouter, Depends, FastAPI, Header, HTTPException, Request
+from fastapi import (
+    APIRouter,
+    Depends,
+    FastAPI,
+    Header,
+    HTTPException,
+    Request,
+    Response,
+)
 from pydantic import Field
 from pymongo import AsyncMongoClient
 from pymongo.errors import DuplicateKeyError
@@ -20,6 +28,7 @@ from .autonomous_tools.loop import ToolId
 from .autonomous_tools.registry import Publication, Record
 from .cors import WorkspaceCors, allowed_origins_from_env
 from .integrations import Matrix, configured_providers, read_secret
+from .mcp_server import Caller, McpTools
 from .models import (
     Agent,
     AgentDirectoryEntry,
@@ -89,9 +98,11 @@ async def lifespan(app: FastAPI):
         )
         app.state.store = store
         app.state.worker = worker
+        app.state.mcp = McpTools(worker)
         task = asyncio.create_task(worker.run())
         try:
-            yield
+            async with app.state.mcp.run():
+                yield
         finally:
             task.cancel()
             with suppress(asyncio.CancelledError):
@@ -266,6 +277,33 @@ async def room_agents(
         for agent in candidates
         if agent.matrix_user_id in members
     ]
+
+
+class McpResponse(Response):
+    """Hands the request to the MCP transport, which writes the response itself."""
+
+    def __init__(self, mcp: McpTools):
+        super().__init__()
+        self.mcp = mcp
+
+    async def __call__(self, scope, receive, send):
+        await self.mcp.handle(scope, receive, send)
+
+
+@app.post("/v1/workspace/agents/{agent_id}/rooms/{room_id}/mcp")
+async def mcp_endpoint(
+    agent_id: AgentId,
+    room_id: RoomId,
+    request: Request,
+    authorization: Annotated[str | None, Header()] = None,
+    origin: Annotated[str | None, Header()] = None,
+):
+    # The MCP transport specification requires servers to validate Origin.
+    if origin is not None and origin not in request.app.state.allowed_origins:
+        raise HTTPException(403, "origin not allowed")
+    _, identity = await matrix_session(request, authorization)
+    request.state.mcp_caller = Caller(agent_id, room_id, identity)
+    return McpResponse(request.app.state.mcp)
 
 
 def tool_admin(request: Request) -> tuple[AutonomousToolEngine, str]:

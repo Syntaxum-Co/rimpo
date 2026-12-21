@@ -28,7 +28,8 @@ A box is checked once the behavior has been exercised, not just when the code la
 
 - [x] Exercise agent-authored Python tools, regression-tested revisions, rollback and approved reuse across SDK sessions.
 - [ ] Exercise autonomous tool approval and reuse across real Matrix sessions and live providers.
-- [ ] Expose approved tools through MCP with per-invocation authorization for external capabilities.
+- [x] Expose approved tools through MCP and authorize every invocation. Exercised with the official MCP client against Synapse, MongoDB and Redis.
+- [ ] Give tools external capabilities, such as network access, with per-invocation authorization.
 - Permissions, server-checked approvals, audit log, memory and delegation.
 - Test retries, concurrency, expiry, budget limits and approval attempts without permission.
 

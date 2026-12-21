@@ -134,9 +134,49 @@ Publication and rollback use the Gateway's existing admin audit log.
 
 Tool runs execute pure transformations. The sandbox has no connection to
 credentials, the filesystem or remote services. External actions require a
-separately authorized integration such as a future MCP adapter. The same
-authorization and version checks can be used when exposing approved tools
-through MCP.
+separately authorized integration. A version that declares permissions or
+dependencies is refused everywhere, because nothing here can grant them yet.
+
+## Approved tools over MCP
+
+External MCP clients can list and call an agent's approved tools. It is off for
+every agent until an administrator adds `"mcp": {"enabled": true}` to the
+agent's configuration. The endpoint is specific to one agent and one room:
+
+```text
+POST /v1/workspace/agents/{agent_id}/rooms/{room_id}/mcp
+Authorization: Bearer <Matrix access token of the calling user>
+```
+
+It speaks Streamable HTTP without sessions or a GET stream. Percent-encode the
+room ID. Behind the web proxy the path starts with `/rimpo-gateway`. A request
+with an `Origin` header must name one of `RIMPO_GATEWAY_ALLOWED_ORIGINS`.
+
+Every request is authorized from scratch: the homeserver confirms the session,
+then the Gateway applies the checks it makes for a request sent in the room
+(agent enabled, room and sender policy, both room memberships, unencrypted
+room, caller is not an agent account). A refusal doesn't say which check failed.
+
+Only versions an administrator approved are listed or callable, under the scope
+and `allowed_users` of that approval. The author gets the approved version too,
+never a private revision. The tool name carries the version and the start of the
+tool ID, as in `double-v1-3f0c9a5e7b21d480`, so approving another version or
+rolling back retires the old name. Clients should list tools again after a
+`tool unavailable` error.
+
+Each run counts against the agent's `daily_request_limit`, shared with requests
+from the room. Listing and calls with invalid arguments are not counted. At most
+two runs execute at a time per Gateway process.
+
+A Matrix access token gives full access to its account, not just to these
+tools. Create a separate Matrix session for an MCP client you trust, and log
+that session out to revoke it.
+
+The Gateway uses the official [MCP Python SDK](https://github.com/modelcontextprotocol/python-sdk)
+2.4.0 (MIT). It tracks the protocol's revisions and handles version negotiation,
+body limits and errors. It brings `httpx2`, `sse-starlette`, PyJWT with
+`cryptography`, `python-multipart` and the OpenTelemetry API, which does nothing
+without a configured exporter. The standalone SDK does not need it.
 
 The Gateway permits up to eight model turns and two repair attempts per run.
 Additional model turns consume the existing Redis daily quota. The loop

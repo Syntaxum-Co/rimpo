@@ -55,6 +55,11 @@ tool. The SDK supports SQLite and the Gateway uses MongoDB. Tests and execution
 run in a Monty subprocess. Shared approvals pin a version independently of
 private revisions.
 
+Approved versions can also be called by external MCP clients through a stateless
+endpoint per agent and room, which is off by default. The caller presents a Matrix
+session, and every request repeats the agent, sender, membership, approval and
+quota checks.
+
 ## Execution and approval
 
 The model proposes actions. A deterministic evaluator checks type, schema, agent, room and permissions. MCP uses authorized servers and runs sandboxed with limited network and resources. Sensitive tools are denied by default. An approval records the action with immutable parameters, risk, expiry and identity. The backend validates the session against the configured homeserver and the approver's current permission. The state transition is atomic and bound to a single run. Audit logs record decisions and costs with secrets redacted. Matrix text, MCP results and attachments are all treated as untrusted data.

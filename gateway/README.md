@@ -67,7 +67,8 @@ printf 'header = "Authorization: Bearer %s"\n' "$(cat "$RIMPO_GATEWAY_ADMIN_FILE
 
 Agents can build and reuse sandboxed Python tools. Set `"autonomous_tools": false`
 to use the single-turn provider path. See the [autonomous tools guide](AUTONOMOUS_TOOLS.md)
-for the standalone SDK example, sharing scopes and approval API.
+for the standalone SDK example, sharing scopes and approval API, and for
+[calling approved tools from MCP clients](AUTONOMOUS_TOOLS.md#approved-tools-over-mcp).
 
 ## Optional static directory
 
@@ -134,4 +135,4 @@ Replies go out as plain-text `m.notice` with a note naming the provider, and a v
 
 ## Tests
 
-In `gateway/`, install `requirements-dev.txt` into a virtualenv and run `python -m pytest`. For the test against real infrastructure, set `GATEWAY_TEST_MATRIX`, `GATEWAY_TEST_MONGODB_URI`, `GATEWAY_TEST_REDIS_URL` and `GATEWAY_TEST_PASSWORD`. Use a MongoDB URI without a database name, throwaway services, and Matrix accounts `alice` and `bob` with that password. The test creates its own rooms and a dedicated MongoDB database. Only in that test, the HTTP call to OpenRouter goes through a fake transport.
+In `gateway/`, install `requirements-dev.txt` into a virtualenv and run `python -m pytest`. For the test against real infrastructure, set `GATEWAY_TEST_MATRIX`, `GATEWAY_TEST_MONGODB_URI`, `GATEWAY_TEST_REDIS_URL` and `GATEWAY_TEST_PASSWORD`. Use a MongoDB URI without a database name, throwaway services, and Matrix accounts `alice` and `bob` with that password. The test creates its own rooms and a dedicated MongoDB database. Only in that test, the HTTP call to OpenRouter goes through a fake transport. The MCP integration test starts the Gateway on a local port and connects with the official MCP client. The remaining orchestration tests need only MongoDB and Redis and use a fake homeserver.
