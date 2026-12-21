@@ -13,6 +13,7 @@ import { useRoomNavigate } from '../../../../hooks/useRoomNavigate';
 import { getMxIdLocalPart, mxcUrlToHttp } from '../../../../utils/matrix';
 import { mDirectAtom } from '../../../../state/mDirectList';
 import { RoomAvatar } from '../../../../components/room-avatar';
+import { UserAvatar } from '../../../../components/user-avatar';
 import { usePowerLevels } from '../../../../hooks/usePowerLevels';
 import { useRoomCreators } from '../../../../hooks/useRoomCreators';
 import { useRoomPermissions } from '../../../../hooks/useRoomPermissions';
@@ -29,10 +30,12 @@ export function PhoneRoomIntro({ room, onInvite }: { room: Room; onInvite?: () =
   const authenticated = useMediaAuthentication();
   const { navigateRoom } = useRoomNavigate();
   const direct = useAtomValue(mDirectAtom).has(room.roomId);
+  const dmUserId = direct ? room.guessDMUserId() : undefined;
   const powerLevels = usePowerLevels(room);
   const creators = useRoomCreators(room);
   const permissions = useRoomPermissions(creators, powerLevels);
-  const canInvite = !!onInvite && permissions.action('invite', mx.getSafeUserId());
+  // A direct chat is between two people; Room info still invites others.
+  const canInvite = !direct && !!onInvite && permissions.action('invite', mx.getSafeUserId());
   const name = useRoomName(room);
   const topic = useRoomTopic(room);
   const avatarMxc = useRoomAvatar(room, direct);
@@ -56,18 +59,22 @@ export function PhoneRoomIntro({ room, onInvite }: { room: Room; onInvite?: () =
   return (
     <section className={css.intro} aria-label={t('Phone.intro.label')} data-phone-intro>
       <PhoneAvatar size={64} shape={direct ? 'circle' : 'square'}>
-        <RoomAvatar
-          roomId={room.roomId}
-          src={avatarSrc}
-          alt={name}
-          renderFallback={() => <TintedInitials id={room.roomId} name={name} />}
-        />
+        {dmUserId ? (
+          <UserAvatar userId={dmUserId} src={avatarSrc} alt={name} />
+        ) : (
+          <RoomAvatar
+            roomId={room.roomId}
+            src={avatarSrc}
+            alt={name}
+            renderFallback={() => <TintedInitials id={room.roomId} name={name} />}
+          />
+        )}
       </PhoneAvatar>
       <h2 className={css.introName}>{name}</h2>
       <p className={css.introText}>
-        {typeof topic === 'string' && topic.length > 0 ? topic : t('Phone.intro.beginning')}
+        {topic || (direct ? t('Room.intro.direct', { name }) : t('Room.intro.room', { name }))}
       </p>
-      {creator && date && (
+      {!direct && creator && date && (
         <p className={css.introMeta}>{t('Phone.intro.created', { name: creator, date })}</p>
       )}
       {canInvite && (

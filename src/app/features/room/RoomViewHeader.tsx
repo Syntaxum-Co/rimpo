@@ -29,6 +29,9 @@ import { Icons } from '../../icons';
 import { useStateEvent } from '../../hooks/useStateEvent';
 import { PageHeader } from '../../components/page';
 import { RoomAvatar, RoomIcon } from '../../components/room-avatar';
+import { UserAvatar } from '../../components/user-avatar';
+import { AvatarPresence, PresenceBadge } from '../../components/presence';
+import { Presence, useUserPresence } from '../../hooks/useUserPresence';
 import { UseStateProvider } from '../../components/UseStateProvider';
 import { RoomTopicViewer } from '../../components/room-topic-viewer';
 import { StateEvent } from '../../../types/matrix/room';
@@ -353,6 +356,7 @@ function CallButton() {
               });
             }}
             disabled={inAnotherCall || callStarted}
+            aria-label={t('Desktop.room.call')}
             aria-pressed={!!menuAnchor}
           >
             <Icon size="400" src={Icons.VideoCamera} filled={!!menuAnchor} />
@@ -387,6 +391,50 @@ function CallButton() {
   );
 }
 
+/** A direct chat shows the person: a circle, with their presence. A room shows its own avatar. */
+function HeaderAvatar({
+  room,
+  dmUserId,
+  src,
+  name,
+}: {
+  room: Room;
+  dmUserId?: string;
+  src?: string;
+  name: string;
+}) {
+  const presence = useUserPresence(dmUserId ?? '');
+  if (dmUserId) {
+    return (
+      <AvatarPresence
+        badge={
+          presence &&
+          presence.presence !== Presence.Offline && (
+            <PresenceBadge presence={presence.presence} size="200" />
+          )
+        }
+      >
+        <Avatar size="300" radii="Pill" className={css.HeaderAvatar}>
+          <UserAvatar userId={dmUserId} src={src} alt={name} />
+        </Avatar>
+      </AvatarPresence>
+    );
+  }
+  return (
+    <Avatar size="300" className={css.HeaderAvatar}>
+      <RoomAvatar
+        roomId={room.roomId}
+        src={src}
+        alt={name}
+        neutral
+        renderFallback={() => (
+          <RoomIcon size="200" joinRule={room.getJoinRule()} roomType={room.getType()} />
+        )}
+      />
+    </Avatar>
+  );
+}
+
 export function RoomViewHeader({ callView }: { callView?: boolean }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -409,6 +457,12 @@ export function RoomViewHeader({ callView }: { callView?: boolean }) {
   const [menuAnchor, setMenuAnchor] = useState<RectCords>();
   const [pinMenuAnchor, setPinMenuAnchor] = useState<RectCords>();
   const direct = useIsDirectRoom();
+  const dmUserId = direct ? room.guessDMUserId() : undefined;
+  const presence = useUserPresence(dmUserId ?? '')?.presence;
+  // "Offline" also stands for "this server shares no presence", so it is not shown.
+  let presenceLabel: string | undefined;
+  if (dmUserId && presence === Presence.Online) presenceLabel = t('Room.header.online');
+  if (dmUserId && presence === Presence.Unavailable) presenceLabel = t('Room.header.away');
 
   const pinnedEvents = useRoomPinnedEvents(room);
   const encryptionEvent = useStateEvent(room, StateEvent.RoomEncryption);
@@ -443,6 +497,10 @@ export function RoomViewHeader({ callView }: { callView?: boolean }) {
 
   const openSettings = useOpenRoomSettings();
   const parentSpace = useSpaceOptionally();
+  let membersLabel = t('Desktop.room.members');
+  if (!callView) {
+    membersLabel = peopleDrawer ? t('Room.header.hide_members') : t('Room.header.show_members');
+  }
   const handleMemberToggle = () => {
     if (callView) {
       openSettings(room.roomId, parentSpace?.roomId, RoomSettingsPage.MembersPage);
@@ -471,22 +529,17 @@ export function RoomViewHeader({ callView }: { callView?: boolean }) {
         )}
         <Box grow="Yes" alignItems="Center" gap="300">
           {screenSize !== ScreenSize.Mobile && (
-            <Avatar size="300" className={css.HeaderAvatar}>
-              <RoomAvatar
-                roomId={room.roomId}
-                src={avatarUrl}
-                alt={name}
-                neutral
-                renderFallback={() => (
-                  <RoomIcon size="200" joinRule={room.getJoinRule()} roomType={room.getType()} />
-                )}
-              />
-            </Avatar>
+            <HeaderAvatar room={room} dmUserId={dmUserId} src={avatarUrl} name={name} />
           )}
           <Box direction="Column" style={{ minWidth: 0 }}>
             <Text size="H5" className={css.HeaderName} truncate>
               {name}
             </Text>
+            {!topic && presenceLabel && (
+              <Text size="T200" priority="300" truncate>
+                {presenceLabel}
+              </Text>
+            )}
             {topic && (
               <UseStateProvider initial={false}>
                 {(viewTopic, setViewTopic) => (
@@ -540,7 +593,12 @@ export function RoomViewHeader({ callView }: { callView?: boolean }) {
               }
             >
               {(triggerRef) => (
-                <IconButton fill="None" ref={triggerRef} onClick={handleSearchClick}>
+                <IconButton
+                  fill="None"
+                  ref={triggerRef}
+                  aria-label={t('Desktop.room.search')}
+                  onClick={handleSearchClick}
+                >
                   <Icon size="400" src={Icons.Search} />
                 </IconButton>
               )}
@@ -560,6 +618,7 @@ export function RoomViewHeader({ callView }: { callView?: boolean }) {
                 fill="None"
                 style={{ position: 'relative' }}
                 onClick={handleOpenPinMenu}
+                aria-label={t('Desktop.room.pinned')}
                 ref={triggerRef}
                 aria-pressed={!!pinMenuAnchor}
               >
@@ -570,7 +629,7 @@ export function RoomViewHeader({ callView }: { callView?: boolean }) {
                       left: toRem(3),
                       top: toRem(3),
                     }}
-                    variant="Secondary"
+                    variant="Primary"
                     size="400"
                     fill="Solid"
                     radii="Pill"
@@ -617,7 +676,7 @@ export function RoomViewHeader({ callView }: { callView?: boolean }) {
                 <IconButton
                   fill="None"
                   ref={triggerRef}
-                  aria-label="Threads"
+                  aria-label={t('Desktop.room.threads')}
                   aria-pressed={!!threadList}
                   onClick={() => (threadList ? closeThreadPanel() : openThreadList('all'))}
                 >
@@ -635,16 +694,18 @@ export function RoomViewHeader({ callView }: { callView?: boolean }) {
               offset={4}
               tooltip={
                 <Tooltip>
-                  {callView ? (
-                    <Text>{t('Desktop.room.members')}</Text>
-                  ) : (
-                    <Text>{peopleDrawer ? 'Hide Members' : 'Show Members'}</Text>
-                  )}
+                  <Text>{membersLabel}</Text>
                 </Tooltip>
               }
             >
               {(triggerRef) => (
-                <IconButton fill="None" ref={triggerRef} onClick={handleMemberToggle}>
+                <IconButton
+                  fill="None"
+                  ref={triggerRef}
+                  aria-label={membersLabel}
+                  aria-pressed={callView ? undefined : peopleDrawer}
+                  onClick={handleMemberToggle}
+                >
                   <Icon size="400" src={Icons.User} />
                 </IconButton>
               )}
@@ -666,6 +727,7 @@ export function RoomViewHeader({ callView }: { callView?: boolean }) {
                 fill="None"
                 onClick={handleOpenMenu}
                 ref={triggerRef}
+                aria-label={t('Desktop.nav.more')}
                 aria-pressed={!!menuAnchor}
               >
                 <Icon size="400" src={Icons.VerticalDots} filled={!!menuAnchor} />

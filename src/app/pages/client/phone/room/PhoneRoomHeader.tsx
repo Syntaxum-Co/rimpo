@@ -15,6 +15,7 @@ import { roomToParentsAtom } from '../../../../state/room/roomToParents';
 import { getCanonicalAliasOrRoomId } from '../../../../utils/matrix';
 import { getDirectRoomAvatarUrl, getRoomAvatarUrl } from '../../../../utils/room';
 import { RoomAvatar } from '../../../../components/room-avatar';
+import { UserAvatar } from '../../../../components/user-avatar';
 import { useRoomAgentDirectory } from '../../../../features/agents/RoomAgentDirectory';
 import { useCallableRoomAgents } from '../../../../features/agents/RoomAgentControl';
 import { getHomeSearchPath, getSpaceSearchPath, withSearchParam } from '../../../pathUtils';
@@ -68,6 +69,7 @@ export function PhoneRoomHeader({
   const authenticated = useMediaAuthentication();
   const room = useRoom();
   const direct = useIsDirectRoom();
+  const dmUserId = direct ? room.guessDMUserId() : undefined;
   const name = useRoomName(room);
   const space = useSpaceOptionally();
   const subtitle = useSubtitle();
@@ -144,11 +146,15 @@ export function PhoneRoomHeader({
         onBack={onBack}
         leading={
           <PhoneAvatar size={32} shape={direct ? 'circle' : 'square'}>
-            <RoomAvatar
-              roomId={room.roomId}
-              src={avatarSrc}
-              renderFallback={() => <TintedInitials id={room.roomId} name={name} />}
-            />
+            {dmUserId ? (
+              <UserAvatar userId={dmUserId} src={avatarSrc} alt={name} />
+            ) : (
+              <RoomAvatar
+                roomId={room.roomId}
+                src={avatarSrc}
+                renderFallback={() => <TintedInitials id={room.roomId} name={name} />}
+              />
+            )}
           </PhoneAvatar>
         }
         title={
