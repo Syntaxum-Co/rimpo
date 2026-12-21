@@ -76,7 +76,7 @@ export function MarkButton({ format, icon, tooltip }: MarkButtonProps) {
           variant="SurfaceVariant"
           onClick={handleClick}
           aria-pressed={isMarkActive(editor, format)}
-          size="400"
+          size="300"
           radii="300"
           disabled={disableInline}
         >
@@ -108,7 +108,7 @@ export function BlockButton({ format, icon, tooltip }: BlockButtonProps) {
           variant="SurfaceVariant"
           onClick={handleClick}
           aria-pressed={isBlockActive(editor, format)}
-          size="400"
+          size="300"
           radii="300"
         >
           <Icon size="200" src={icon} />
@@ -165,7 +165,7 @@ export function HeadingBlockButton() {
                   <IconButton
                     ref={triggerRef}
                     onClick={() => handleMenuSelect(1)}
-                    size="400"
+                    size="300"
                     radii="300"
                   >
                     <Icon size="200" src={Icons.Heading1} />
@@ -180,7 +180,7 @@ export function HeadingBlockButton() {
                   <IconButton
                     ref={triggerRef}
                     onClick={() => handleMenuSelect(2)}
-                    size="400"
+                    size="300"
                     radii="300"
                   >
                     <Icon size="200" src={Icons.Heading2} />
@@ -195,7 +195,7 @@ export function HeadingBlockButton() {
                   <IconButton
                     ref={triggerRef}
                     onClick={() => handleMenuSelect(3)}
-                    size="400"
+                    size="300"
                     radii="300"
                   >
                     <Icon size="200" src={Icons.Heading3} />
@@ -212,7 +212,7 @@ export function HeadingBlockButton() {
         variant="SurfaceVariant"
         onClick={handleMenuOpen}
         aria-pressed={isActive}
-        size="400"
+        size="300"
         radii="300"
       >
         <Icon size="200" src={level ? Icons[`Heading${level}`] : Icons.Heading1} />
@@ -242,7 +242,7 @@ export function ExitFormatting({ tooltip }: ExitFormattingProps) {
           ref={triggerRef}
           variant="SurfaceVariant"
           onClick={handleClick}
-          size="400"
+          size="300"
           radii="300"
         >
           <Text size="B400">{`Exit ${KeySymbol.Hyper}`}</Text>

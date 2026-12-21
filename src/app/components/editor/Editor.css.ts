@@ -1,5 +1,6 @@
 import { style } from '@vanilla-extract/css';
 import { color, config, DefaultReset, toRem } from 'folds';
+import { MOTION_OK, duration, easing } from '../../styles/Motion.css';
 
 export const Editor = style([
   DefaultReset,
@@ -7,9 +8,11 @@ export const Editor = style([
     backgroundColor: color.SurfaceVariant.Container,
     color: color.SurfaceVariant.OnContainer,
     boxShadow: `inset 0 0 0 ${config.borderWidth.B300} ${color.SurfaceVariant.ContainerLine}`,
-    borderRadius: toRem(8),
+    borderRadius: toRem(12),
     overflow: 'hidden',
-    transition: 'box-shadow 120ms ease-out',
+    '@media': {
+      [MOTION_OK]: { transition: `box-shadow ${duration.Fast} ${easing.Standard}` },
+    },
     selectors: {
       '&:focus-within': {
         boxShadow: `inset 0 0 0 ${config.borderWidth.B300} ${color.Primary.Main}`,

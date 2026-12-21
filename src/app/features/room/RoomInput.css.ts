@@ -2,6 +2,7 @@ import { globalStyle, style } from '@vanilla-extract/css';
 import { color, toRem } from 'folds';
 import { phoneFieldLine, phoneMuted } from '../../styles/phoneTokens.css';
 import { EditorOptions } from '../../components/editor/Editor.css';
+import { MOTION_OK, duration, easing } from '../../styles/Motion.css';
 
 /* Phone composer (RoomInput `phone` variant). Desktop and tablet never get these classes. */
 
@@ -124,7 +125,6 @@ export const PhoneSwitch = style({
   borderRadius: toRem(16),
   border: `${toRem(2)} solid ${phoneFieldLine}`,
   backgroundColor: 'transparent',
-  transition: 'background-color 150ms, border-color 150ms',
   selectors: {
     '&::after': {
       content: '""',
@@ -136,7 +136,6 @@ export const PhoneSwitch = style({
       borderRadius: '50%',
       backgroundColor: phoneFieldLine,
       transform: 'translateY(-50%)',
-      transition: 'left 150ms, width 150ms, height 150ms, background-color 150ms',
     },
     [`${PhoneAlsoSend}[aria-checked="true"] &`]: {
       borderColor: color.Primary.Main,
@@ -150,6 +149,11 @@ export const PhoneSwitch = style({
     },
   },
   '@media': {
-    '(prefers-reduced-motion: reduce)': { transition: 'none' },
+    [MOTION_OK]: {
+      transition: `background-color ${duration.Fast} ${easing.Standard}, border-color ${duration.Fast} ${easing.Standard}`,
+      selectors: {
+        '&::after': { transition: `all ${duration.Fast} ${easing.Standard}` },
+      },
+    },
   },
 });

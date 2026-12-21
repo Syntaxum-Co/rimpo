@@ -6,22 +6,21 @@ import React, {
   RefObject,
   forwardRef,
   useCallback,
-  useEffect,
   useRef,
   useState,
 } from 'react';
+import classNames from 'classnames';
 import { useAtom, useAtomValue } from 'jotai';
 import { isKeyHotkey } from 'is-hotkey';
 import { EventType, IContent, MsgType, RelationType, Room } from 'matrix-js-sdk';
 import { ReactEditor } from 'slate-react';
-import { Transforms, Editor } from 'slate';
+import { Editor } from 'slate';
 import {
   Box,
   Checkbox,
   Dialog,
   Icon,
   IconButton,
-  Line,
   Overlay,
   OverlayBackdrop,
   OverlayCenter,
@@ -74,7 +73,6 @@ import { useFileDropZone } from '../../hooks/useFileDrop';
 import {
   TUploadItem,
   TUploadMetadata,
-  roomIdToMsgDraftAtomFamily,
   roomIdToReplyDraftAtomFamily,
   getComposerDraftKey,
   roomIdToUploadItemsAtomFamily,
@@ -128,6 +126,10 @@ import { useRoomAgentDirectory } from '../agents/RoomAgentDirectory';
 import { AGENT_UI_CAPABILITIES_KEY, agentUiCapabilities } from '../agents/agentUi';
 import { haptic } from '../../plugins/android/ui';
 import * as css from './RoomInput.css';
+import * as composerCss from './composer/Composer.css';
+import { ComposerButton } from './composer/ComposerButton';
+import { useComposerDraft } from './composer/useComposerDraft';
+import { IconNudge, IconTurn, PopIn } from '../../styles/Motion.css';
 
 /** Opens the system file chooser, or the camera when `capture` is set. */
 export type PickFiles = (accept: string, capture?: 'user' | 'environment') => void;
@@ -185,7 +187,6 @@ export const RoomInput = forwardRef<HTMLDivElement, RoomInputProps>(
     const powerLevels = usePowerLevelsContext();
     const creators = useRoomCreators(room);
 
-    const [msgDraft, setMsgDraft] = useAtom(roomIdToMsgDraftAtomFamily(draftKey));
     const [replyDraft, setReplyDraft] = useAtom(roomIdToReplyDraftAtomFamily(draftKey));
     const replyUserID = replyDraft?.userId;
 
@@ -277,36 +278,23 @@ export const RoomInput = forwardRef<HTMLDivElement, RoomInputProps>(
     const pickFile = useFilePicker(handleFiles, true);
     const handlePaste = useFilePasteHandler(handleFiles);
     const dropZoneVisible = useFileDropZone(fileDropContainerRef, handleFiles);
-    const [hideStickerBtn, setHideStickerBtn] = useState(document.body.clientWidth < 500);
+    const [compact, setCompact] = useState(document.body.clientWidth < 500);
     const [hasText, setHasText] = useState(false);
+    const canSend = hasText || selectedFiles.length > 0;
     const [phoneEmoji, setPhoneEmoji] = useState(false);
     const closePhoneEmoji = useCallback(() => setPhoneEmoji(false), []);
     const [phoneEmojiTab, setPhoneEmojiTab] = useState(EmojiBoardTab.Emoji);
-    const handleChange = useCallback(() => setHasText(!isEmptyEditor(editor)), [editor]);
+    const saveDraft = useComposerDraft(room, editor, draftKey);
+    const handleChange = useCallback(() => {
+      setHasText(!isEmptyEditor(editor));
+      saveDraft();
+    }, [editor, saveDraft]);
 
     const isComposing = useComposingCheck();
 
     useElementSizeObserver(
       useCallback(() => fileDropContainerRef.current, [fileDropContainerRef]),
-      useCallback((width) => setHideStickerBtn(width < 500), [])
-    );
-
-    useEffect(() => {
-      Transforms.insertFragment(editor, msgDraft);
-    }, [editor, msgDraft]);
-
-    useEffect(
-      () => () => {
-        if (!isEmptyEditor(editor)) {
-          const parsedDraft = JSON.parse(JSON.stringify(editor.children));
-          setMsgDraft(parsedDraft);
-        } else {
-          setMsgDraft([]);
-        }
-        resetEditor(editor);
-        resetEditorHistory(editor);
-      },
-      [roomId, editor, setMsgDraft]
+      useCallback((width) => setCompact(width < 500), [])
     );
 
     const handleFileMetadata = useCallback(
@@ -518,6 +506,21 @@ export const RoomInput = forwardRef<HTMLDivElement, RoomInputProps>(
       [editor, sendTypingStatus, hideActivity]
     );
 
+    // As typing "@" does, so the same list of people opens.
+    const handleMention = () => {
+      ReactEditor.focus(editor);
+      const { selection } = editor;
+      const before = selection && Editor.before(editor, selection, { unit: 'character' });
+      const previous = before
+        ? Editor.string(editor, { anchor: before, focus: selection.anchor })
+        : '';
+      editor.insertText(previous.trim() ? ' @' : '@');
+      const range = getPrevWordRange(editor);
+      setAutocompleteQuery(
+        range && getAutocompleteQuery<AutocompletePrefix>(editor, range, AUTOCOMPLETE_PREFIXES)
+      );
+    };
+
     const handleCloseAutocomplete = useCallback(() => {
       setAutocompleteQuery(undefined);
       ReactEditor.focus(editor);
@@ -606,9 +609,9 @@ export const RoomInput = forwardRef<HTMLDivElement, RoomInputProps>(
               >
                 <Icon size="600" src={Icons.File} />
                 <Text size="H4" align="Center">
-                  {`Drop Files in "${room?.name || 'Room'}"`}
+                  {t('Room.composer.drop_title', { name: roomName })}
                 </Text>
-                <Text align="Center">Drag and drop files here or click for selection dialog</Text>
+                <Text align="Center">{t('Room.composer.drop_text')}</Text>
               </Box>
             </Dialog>
           </OverlayCenter>
@@ -662,7 +665,7 @@ export const RoomInput = forwardRef<HTMLDivElement, RoomInputProps>(
                     name: roomName,
                   }))
             }
-            onChange={phone ? handleChange : undefined}
+            onChange={handleChange}
             onKeyDown={handleKeyDown}
             onKeyUp={handleKeyUp}
             onPaste={handlePaste}
@@ -675,7 +678,7 @@ export const RoomInput = forwardRef<HTMLDivElement, RoomInputProps>(
                     style={{ padding: `${config.space.S200} ${config.space.S300} 0` }}
                   >
                     <IconButton
-                      aria-label="Cancel reply"
+                      aria-label={t('Room.composer.cancel_reply')}
                       onClick={() => setReplyDraft(undefined)}
                       variant="SurfaceVariant"
                       size="300"
@@ -709,7 +712,7 @@ export const RoomInput = forwardRef<HTMLDivElement, RoomInputProps>(
               )
             }
             before={
-              phone ? (
+              phone && (
                 <IconButton
                   aria-label={phone.labels.emoji}
                   aria-pressed={phoneEmoji}
@@ -725,19 +728,10 @@ export const RoomInput = forwardRef<HTMLDivElement, RoomInputProps>(
                 >
                   <Icon src={Icons.Smile} filled={phoneEmoji} />
                 </IconButton>
-              ) : (
-                <IconButton
-                  onClick={() => pickFile('*')}
-                  variant="SurfaceVariant"
-                  size="300"
-                  radii="300"
-                >
-                  <Icon src={Icons.PlusCircle} />
-                </IconButton>
               )
             }
             after={
-              phone ? (
+              phone && (
                 <IconButton
                   aria-label={phone.labels.attach}
                   className={css.PhoneComposerIcon}
@@ -748,106 +742,105 @@ export const RoomInput = forwardRef<HTMLDivElement, RoomInputProps>(
                 >
                   <Icon src={Icons.Paperclip} />
                 </IconButton>
-              ) : (
-                <>
-                  <RoomAgentControl room={room} threadRootId={threadRootId} />
-                  <IconButton
-                    variant="SurfaceVariant"
-                    size="300"
-                    radii="300"
-                    onClick={() => setToolbar(!toolbar)}
-                  >
-                    <Icon src={toolbar ? Icons.AlphabetUnderline : Icons.Alphabet} />
-                  </IconButton>
-                  <UseStateProvider initial={undefined}>
-                    {(emojiBoardTab: EmojiBoardTab | undefined, setEmojiBoardTab) => (
-                      <PopOut
-                        offset={16}
-                        alignOffset={-44}
-                        position="Top"
-                        align="End"
-                        anchor={
-                          emojiBoardTab === undefined
-                            ? undefined
-                            : emojiBtnRef.current?.getBoundingClientRect() ?? undefined
-                        }
-                        content={
-                          <EmojiBoard
-                            tab={emojiBoardTab}
-                            onTabChange={setEmojiBoardTab}
-                            imagePackRooms={imagePackRooms}
-                            returnFocusOnDeactivate={false}
-                            onEmojiSelect={handleEmoticonSelect}
-                            onCustomEmojiSelect={handleEmoticonSelect}
-                            onStickerSelect={handleStickerSelect}
-                            requestClose={() => {
-                              setEmojiBoardTab((tab) => {
-                                if (tab) {
-                                  if (!mobileOrTablet()) ReactEditor.focus(editor);
-                                  return undefined;
-                                }
-                                return tab;
-                              });
-                            }}
-                          />
-                        }
-                      >
-                        {!hideStickerBtn && (
-                          <IconButton
-                            aria-pressed={emojiBoardTab === EmojiBoardTab.Sticker}
-                            onClick={() => setEmojiBoardTab(EmojiBoardTab.Sticker)}
-                            variant="SurfaceVariant"
-                            size="300"
-                            radii="300"
-                          >
-                            <Icon
-                              src={Icons.Sticker}
-                              filled={emojiBoardTab === EmojiBoardTab.Sticker}
-                            />
-                          </IconButton>
-                        )}
-                        <IconButton
-                          ref={emojiBtnRef}
-                          aria-pressed={
-                            hideStickerBtn ? !!emojiBoardTab : emojiBoardTab === EmojiBoardTab.Emoji
-                          }
-                          onClick={() => setEmojiBoardTab(EmojiBoardTab.Emoji)}
-                          variant="SurfaceVariant"
-                          size="300"
-                          radii="300"
-                        >
-                          <Icon
-                            src={Icons.Smile}
-                            filled={
-                              hideStickerBtn
-                                ? !!emojiBoardTab
-                                : emojiBoardTab === EmojiBoardTab.Emoji
-                            }
-                          />
-                        </IconButton>
-                      </PopOut>
-                    )}
-                  </UseStateProvider>
-                  <IconButton onClick={submit} variant="Primary" size="300" radii="300">
-                    <Icon src={Icons.Send} />
-                  </IconButton>
-                </>
               )
             }
             bottom={
-              !phone &&
-              toolbar && (
-                <div>
-                  <Line variant="SurfaceVariant" size="300" />
-                  <Toolbar />
-                </div>
+              !phone && (
+                <>
+                  {toolbar && <Toolbar />}
+                  <div className={composerCss.ComposerActions}>
+                    {/* Things to add. */}
+                    <ComposerButton
+                      icon={Icons.Plus}
+                      className={IconTurn}
+                      label={t('Room.composer.attach')}
+                      onClick={() => pickFile('*')}
+                    />
+                    <span className={composerCss.ComposerDivider} aria-hidden />
+                    {/* Ways to write. */}
+                    <UseStateProvider initial={undefined}>
+                      {(emojiBoardTab: EmojiBoardTab | undefined, setEmojiBoardTab) => (
+                        <PopOut
+                          offset={12}
+                          position="Top"
+                          align="Start"
+                          anchor={
+                            emojiBoardTab === undefined
+                              ? undefined
+                              : emojiBtnRef.current?.getBoundingClientRect() ?? undefined
+                          }
+                          content={
+                            <EmojiBoard
+                              tab={emojiBoardTab}
+                              onTabChange={setEmojiBoardTab}
+                              imagePackRooms={imagePackRooms}
+                              returnFocusOnDeactivate={false}
+                              onEmojiSelect={handleEmoticonSelect}
+                              onCustomEmojiSelect={handleEmoticonSelect}
+                              onStickerSelect={handleStickerSelect}
+                              requestClose={() => {
+                                setEmojiBoardTab((tab) => {
+                                  if (tab) {
+                                    if (!mobileOrTablet()) ReactEditor.focus(editor);
+                                    return undefined;
+                                  }
+                                  return tab;
+                                });
+                              }}
+                            />
+                          }
+                        >
+                          <ComposerButton
+                            ref={emojiBtnRef}
+                            icon={Icons.Smile}
+                            label={t('Room.composer.emoji')}
+                            active={
+                              compact ? !!emojiBoardTab : emojiBoardTab === EmojiBoardTab.Emoji
+                            }
+                            onClick={() => setEmojiBoardTab(EmojiBoardTab.Emoji)}
+                          />
+                          {!compact && (
+                            <ComposerButton
+                              icon={Icons.Sticker}
+                              label={t('Room.composer.sticker')}
+                              active={emojiBoardTab === EmojiBoardTab.Sticker}
+                              onClick={() => setEmojiBoardTab(EmojiBoardTab.Sticker)}
+                            />
+                          )}
+                        </PopOut>
+                      )}
+                    </UseStateProvider>
+                    <ComposerButton
+                      icon={Icons.Mention}
+                      label={t('Room.composer.mention')}
+                      onClick={handleMention}
+                    />
+                    <ComposerButton
+                      icon={Icons.Alphabet}
+                      label={t('Room.composer.format')}
+                      active={toolbar}
+                      onClick={() => setToolbar(!toolbar)}
+                    />
+                    <span className={composerCss.ComposerSpace} />
+                    {/* Who else to ask, and send. */}
+                    <RoomAgentControl room={room} threadRootId={threadRootId} compact={compact} />
+                    <ComposerButton
+                      icon={Icons.Send}
+                      className={classNames(composerCss.SendButton, canSend && IconNudge)}
+                      label={t('Room.composer.send')}
+                      data-ready={canSend || undefined}
+                      aria-disabled={!canSend}
+                      onClick={submit}
+                    />
+                  </div>
+                </>
               )
             }
           />
           {phone && hasText && (
             <button
               type="button"
-              className={css.PhoneSendButton}
+              className={classNames(css.PhoneSendButton, PopIn)}
               aria-label={phone.labels.send}
               // The field keeps focus, so the keyboard stays open.
               onMouseDown={(evt) => evt.preventDefault()}

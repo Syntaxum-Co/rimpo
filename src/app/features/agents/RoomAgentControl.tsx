@@ -5,8 +5,6 @@ import {
   Box,
   Button,
   Dialog,
-  Icon,
-  IconButton,
   Overlay,
   OverlayBackdrop,
   OverlayCenter,
@@ -15,7 +13,9 @@ import {
   color,
   config,
 } from 'folds';
+import { useTranslation } from 'react-i18next';
 import { Icons } from '../../icons';
+import { ComposerButton } from '../room/composer/ComposerButton';
 import { Membership, StateEvent } from '../../../types/matrix/room';
 import { useAlive } from '../../hooks/useAlive';
 import { useRoomAgentDirectory } from './RoomAgentDirectory';
@@ -193,26 +193,26 @@ function ConfiguredRoomAgents({
   room,
   threadRootId,
   agents,
+  compact,
 }: {
   room: Room;
   threadRootId?: string;
   agents: RoomAgent[];
+  compact?: boolean;
 }) {
+  const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const available = useCallableRoomAgents(room, agents);
   if (available.length === 0) return null;
 
   return (
     <>
-      <IconButton
-        aria-label="Ask an agent"
-        variant="SurfaceVariant"
-        size="300"
-        radii="300"
+      <ComposerButton
+        icon={Icons.Bot}
+        label={t('Room.composer.ask_agent')}
+        text={compact ? undefined : t('Room.composer.ask_agent')}
         onClick={() => setOpen(true)}
-      >
-        <Icon src={Icons.Code} />
-      </IconButton>
+      />
       {open && (
         <AgentRequest
           room={room}
@@ -225,7 +225,16 @@ function ConfiguredRoomAgents({
   );
 }
 
-export function RoomAgentControl({ room, threadRootId }: { room: Room; threadRootId?: string }) {
+export function RoomAgentControl({
+  room,
+  threadRootId,
+  compact,
+}: {
+  room: Room;
+  threadRootId?: string;
+  /** Narrow composers show only the icon. */
+  compact?: boolean;
+}) {
   const roomAgents = useRoomAgentDirectory();
   return roomAgents.length > 0 ? (
     <ConfiguredRoomAgents
@@ -233,6 +242,7 @@ export function RoomAgentControl({ room, threadRootId }: { room: Room; threadRoo
       room={room}
       threadRootId={threadRootId}
       agents={roomAgents}
+      compact={compact}
     />
   ) : null;
 }
