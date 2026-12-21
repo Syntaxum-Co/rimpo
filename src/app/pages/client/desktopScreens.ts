@@ -8,6 +8,8 @@ export const HomeSearch = lazyNamed(() => import('./home/Search'), 'HomeSearch')
 export const HomeCreateRoom = lazyNamed(() => import('./home/CreateRoom'), 'HomeCreateRoom');
 export const Direct = lazyNamed(() => import('./direct/Direct'), 'Direct');
 export const DirectCreate = lazyNamed(() => import('./direct/DirectCreate'), 'DirectCreate');
+export const DirectHome = lazyNamed(() => import('./direct/DirectHome'), 'DirectHome');
+export const Agents = lazyNamed(() => import('./agents/Agents'), 'Agents');
 export const Space = lazyNamed(() => import('./space/Space'), 'Space');
 export const SpaceSearch = lazyNamed(() => import('./space/Search'), 'SpaceSearch');
 export const Spaces = lazyNamed(() => import('./space/Spaces'), 'Spaces');
@@ -53,6 +55,8 @@ const screens = [
   HomeCreateRoom,
   Direct,
   DirectCreate,
+  DirectHome,
+  Agents,
   Space,
   SpaceSearch,
   Spaces,

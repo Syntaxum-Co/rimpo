@@ -92,7 +92,7 @@ export type InboxNotificationsPathSearchParams = {
 export const INBOX_NOTIFICATIONS_PATH = `/inbox/${_NOTIFICATIONS_PATH}`;
 export const INBOX_INVITES_PATH = `/inbox/${_INVITES_PATH}`;
 
-/** Phone only: the Agents tab. */
+/** The agents you can call, on the phone and on desktop. */
 export const AGENTS_PATH = '/agents/';
 /**
  * Phone only: the Agent Manager's list, then a new agent and an agent's settings. Outside

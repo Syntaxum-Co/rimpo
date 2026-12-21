@@ -96,7 +96,9 @@ import {
   CreateRoomModalRenderer,
   CreateSpaceModalRenderer,
   Direct,
+  Agents,
   DirectCreate,
+  DirectHome,
   Explore,
   FeaturedRooms,
   Home,
@@ -293,7 +295,7 @@ export const createRouter = (clientConfig: ClientConfig, screenSize: ScreenSize)
             </PageRoot>
           }
         >
-          {mobile ? null : <Route index element={<WelcomePage />} />}
+          {mobile ? null : <Route index element={<DirectHome />} />}
           <Route path={_CREATE_PATH} element={mobile ? <NewMessage /> : <DirectCreate />} />
           {mobile && (
             <Route
@@ -456,7 +458,7 @@ export const createRouter = (clientConfig: ClientConfig, screenSize: ScreenSize)
             <Route path={_INVITES_PATH} element={<Invites />} />
           </Route>
         )}
-        {mobile && <Route path={AGENTS_PATH} element={<AgentsScreen />} />}
+        <Route path={AGENTS_PATH} element={mobile ? <AgentsScreen /> : <Agents />} />
         {mobile && <Route path={AGENTS_MANAGE_PATH} element={<ManageAgents />} />}
         {mobile && <Route path={AGENTS_MANAGE_NEW_PATH} element={<AgentEditor />} />}
         {mobile && <Route path={AGENTS_MANAGE_AGENT_PATH} element={<AgentEditor />} />}

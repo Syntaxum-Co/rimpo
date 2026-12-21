@@ -17,6 +17,13 @@ export const WelcomeContent = style({
   display: 'flex',
   flexDirection: 'column',
   gap: toRem(28),
+  selectors: {
+    '&[data-compact=true]': {
+      maxWidth: toRem(880),
+      paddingTop: toRem(40),
+      gap: toRem(24),
+    },
+  },
   '@media': {
     'screen and (max-width: 750px)': {
       paddingTop: toRem(40),
@@ -291,4 +298,84 @@ export const VisuallyHiddenInline = style({
   overflow: 'hidden',
   clip: 'rect(0, 0, 0, 0)',
   whiteSpace: 'nowrap',
+});
+
+/** Two lists side by side when there is room for them, else one over the other. */
+export const StartGrid = style({
+  display: 'grid',
+  gridTemplateColumns: `repeat(auto-fit, minmax(min(100%, ${toRem(320)}), 1fr))`,
+  gap: toRem(16),
+  alignItems: 'start',
+});
+
+export const StartHeader = style({
+  display: 'flex',
+  alignItems: 'center',
+  padding: `${toRem(12)} ${toRem(16)} ${toRem(6)}`,
+});
+
+export const StartList = style({
+  listStyle: 'none',
+  margin: 0,
+  padding: `0 ${toRem(6)} ${toRem(6)}`,
+});
+
+export const StartRow = style({
+  width: '100%',
+  display: 'grid',
+  gridTemplateColumns: 'auto minmax(0, 1fr)',
+  alignItems: 'center',
+  gap: toRem(12),
+  padding: `${toRem(8)} ${toRem(10)}`,
+  borderRadius: toRem(8),
+  color: 'inherit',
+  textDecoration: 'none',
+  cursor: 'pointer',
+  selectors: {
+    '&:hover': { backgroundColor: color.Surface.ContainerHover, textDecoration: 'none' },
+    '&:focus-visible': {
+      outline: `2px solid ${color.Other.FocusRing}`,
+      outlineOffset: toRem(-2),
+    },
+  },
+});
+
+export const StartLine = style({
+  display: 'flex',
+  alignItems: 'center',
+  gap: toRem(8),
+  minWidth: 0,
+});
+
+export const StartName = style({
+  fontSize: toRem(14),
+  lineHeight: toRem(20),
+  overflow: 'hidden',
+  textOverflow: 'ellipsis',
+  whiteSpace: 'nowrap',
+  selectors: {
+    '[data-unread=true] &': { fontWeight: config.fontWeight.W600 },
+  },
+});
+
+/** The space, preview and time of a row: muted, and over 4.5:1 on the card in both themes. */
+export const StartMeta = style({
+  minWidth: 0,
+  flexShrink: 1,
+  fontSize: toRem(12),
+  lineHeight: toRem(18),
+  opacity: 0.72,
+  overflow: 'hidden',
+  textOverflow: 'ellipsis',
+  whiteSpace: 'nowrap',
+});
+
+export const StartGrow = style({ flexGrow: 1 });
+export const StartFixed = style({ flexShrink: 0, fontVariantNumeric: 'tabular-nums' });
+
+export const StartMore = style({
+  margin: 0,
+  padding: `${toRem(4)} ${toRem(16)} ${toRem(12)}`,
+  fontSize: toRem(12),
+  opacity: 0.72,
 });

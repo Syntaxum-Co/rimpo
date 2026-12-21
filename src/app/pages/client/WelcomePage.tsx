@@ -16,6 +16,7 @@ import { useClientConfig } from '../../hooks/useClientConfig';
 import { allRoomsAtom } from '../../state/room-list/roomList';
 import { getMxIdLocalPart } from '../../utils/matrix';
 import {
+  getDirectCreatePath,
   getExplorePath,
   getHomeCreatePath,
   getHomeRoomPath,
@@ -32,11 +33,13 @@ import { useRoomNavigate } from '../../hooks/useRoomNavigate';
 import { useOnboarding } from './welcome/useOnboarding';
 import { useCanManageAgents } from './welcome/useCanManageAgents';
 import { RIMPO_REPOSITORY_URL } from '../auth/AuthFooter';
+import { AGENTS_DOCS_URL } from './welcome/links';
+import { StartLists } from './welcome/StartLists';
+import { useRoomListReady } from './phone/hooks/useRoomListReady';
 import * as css from './welcome/WelcomePage.css';
 
 const RELEASES_URL = `${RIMPO_REPOSITORY_URL}/releases`;
 const HELP_URL = `${RIMPO_REPOSITORY_URL}#readme`;
-const AGENTS_DOCS_URL = `${RIMPO_REPOSITORY_URL}/blob/main/ARCHITECTURE.md`;
 const STAGGER = 60;
 
 const isMac = () => /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
@@ -187,8 +190,12 @@ export function WelcomePage() {
     else setInviteHint(true);
   };
 
-  const showChecklist = onboarding.completed < 4;
-  const showDoneLine = !showChecklist && !onboarding.dismissed;
+  const showChecklist = onboarding.completed < 4 && !onboarding.dismissed;
+  const showDoneLine = onboarding.completed === 4 && !onboarding.dismissed;
+  // The introduction is for an account with nowhere to go yet; afterwards the page is a start:
+  // what is unread, what was recent, and the usual actions.
+  const ready = useRoomListReady();
+  const newcomer = ready && !roomIds.some((roomId) => !mx.getRoom(roomId)?.isSpaceRoom());
   const mod = isMac() ? '⌘' : 'Ctrl';
 
   let section = 0;
@@ -202,20 +209,22 @@ export function WelcomePage() {
     <Page>
       <Scroll hideTrack visibility="Hover">
         <div className={css.WelcomeRoot}>
-          <AuthBackground
-            lineColor={dark ? 'rgba(232, 239, 236, 0.055)' : 'rgba(24, 44, 56, 0.06)'}
-            cellColor={dark ? 'rgba(138, 211, 184, 0.14)' : 'rgba(40, 125, 103, 0.08)'}
-            mask="linear-gradient(to bottom, #000 0%, #000 12%, transparent 42%)"
-            cellArea={{ top: 0, left: 0, width: 1, height: 0.33 }}
-          />
-          <main className={css.WelcomeContent}>
+          {newcomer && (
+            <AuthBackground
+              lineColor={dark ? 'rgba(232, 239, 236, 0.055)' : 'rgba(24, 44, 56, 0.06)'}
+              cellColor={dark ? 'rgba(138, 211, 184, 0.14)' : 'rgba(40, 125, 103, 0.08)'}
+              mask="linear-gradient(to bottom, #000 0%, #000 12%, transparent 42%)"
+              cellArea={{ top: 0, left: 0, width: 1, height: 0.33 }}
+            />
+          )}
+          <main className={css.WelcomeContent} data-compact={!newcomer}>
             <header {...reveal()}>
               <Box direction="Column" gap="200">
                 <h1 className={css.Greeting}>
                   {t(greetingKey(new Date().getHours()), { name: firstName })}
                 </h1>
                 <Box alignItems="Center" gap="300" wrap="Wrap">
-                  <p className={css.Subtitle}>{t('Welcome.subtitle')}</p>
+                  {newcomer && <p className={css.Subtitle}>{t('Welcome.subtitle')}</p>}
                   {serverName && (
                     <span
                       className={css.ServerChip}
@@ -229,6 +238,65 @@ export function WelcomePage() {
               </Box>
             </header>
 
+            <section aria-label={t('Welcome.actions.label')} {...reveal()}>
+              <Box gap="200" wrap="Wrap">
+                <Button
+                  size="400"
+                  radii="300"
+                  variant="Primary"
+                  before={<Icon size="100" src={Icons.SquarePen} />}
+                  onClick={() => navigate(getDirectCreatePath())}
+                >
+                  <Text as="span" size="B400">
+                    {t('Desktop.direct.create')}
+                  </Text>
+                </Button>
+                <Button
+                  size="400"
+                  radii="300"
+                  variant="Secondary"
+                  fill="Soft"
+                  before={<Icon size="100" src={Icons.Plus} />}
+                  onClick={() => navigate(getHomeCreatePath())}
+                >
+                  <Text as="span" size="B400">
+                    {t('Welcome.actions.create_room')}
+                  </Text>
+                </Button>
+                <Button
+                  size="400"
+                  radii="300"
+                  variant="Secondary"
+                  fill="Soft"
+                  before={<Icon size="100" src={Icons.Link} />}
+                  onClick={() => setJoinPrompt(true)}
+                >
+                  <Text as="span" size="B400">
+                    {t('Welcome.actions.join_address')}
+                  </Text>
+                </Button>
+                <Button
+                  size="400"
+                  radii="300"
+                  variant="Secondary"
+                  fill="Soft"
+                  before={<Icon size="100" src={Icons.Search} />}
+                  onClick={() => navigate(getHomeSearchPath())}
+                >
+                  <Text as="span" size="B400">
+                    {t('Welcome.actions.search')}
+                  </Text>
+                </Button>
+              </Box>
+              <Text size="T200" priority="300" style={{ marginTop: 12 }}>
+                <Trans
+                  i18nKey="Welcome.actions.shortcut_tip"
+                  values={{ shortcut: `${mod}+K` }}
+                  components={{ kbd: <kbd className={css.Kbd} /> }}
+                />
+              </Text>
+            </section>
+
             {showChecklist && (
               <section {...reveal(css.Card)} aria-labelledby="welcome-checklist">
                 <div className={css.ChecklistHeader}>
@@ -236,14 +304,26 @@ export function WelcomePage() {
                     <Text as="h2" id="welcome-checklist" size="H5">
                       {t('Welcome.checklist.title')}
                     </Text>
-                    <Text
-                      as="span"
-                      size="T200"
-                      priority="300"
-                      style={{ fontVariantNumeric: 'tabular-nums' }}
-                    >
-                      {t('Welcome.checklist.progress', { done: onboarding.completed, total: 4 })}
-                    </Text>
+                    <Box alignItems="Center" gap="200">
+                      <Text
+                        as="span"
+                        size="T200"
+                        priority="300"
+                        style={{ fontVariantNumeric: 'tabular-nums' }}
+                      >
+                        {t('Welcome.checklist.progress', { done: onboarding.completed, total: 4 })}
+                      </Text>
+                      <IconButton
+                        size="300"
+                        radii="300"
+                        variant="Surface"
+                        onClick={onboarding.dismiss}
+                        aria-label={t('Desktop.shell.start.hide_checklist')}
+                        title={t('Desktop.shell.start.hide_checklist')}
+                      >
+                        <Icon size="100" src={Icons.Cross} />
+                      </IconButton>
+                    </Box>
                   </Box>
                   <div
                     className={css.Progress}
@@ -306,108 +386,70 @@ export function WelcomePage() {
               </div>
             )}
 
-            <section aria-labelledby="welcome-features" {...reveal()}>
-              <Text
-                as="h2"
-                id="welcome-features"
-                size="L400"
-                priority="300"
-                style={{ marginBottom: 10 }}
-              >
-                {t('Welcome.features.title')}
-              </Text>
-              <div className={css.FeatureGrid}>
-                <FeatureCard
-                  icon={Icons.Bot}
-                  title={t('Welcome.features.agents_title')}
-                  text={t('Welcome.features.agents_text')}
-                  action={
-                    canManageAgents ? (
-                      <TextAction onClick={openAgents}>
-                        {t('Welcome.features.agents_action')}
-                      </TextAction>
-                    ) : (
-                      <TextAction href={AGENTS_DOCS_URL}>
-                        {t('Welcome.features.agents_docs')}
-                      </TextAction>
-                    )
-                  }
-                />
-                <FeatureCard
-                  icon={Icons.Server}
-                  title={t('Welcome.features.data_title')}
-                  text={t('Welcome.features.data_text')}
-                  action={
-                    <TextAction href={HELP_URL}>{t('Welcome.features.data_action')}</TextAction>
-                  }
-                />
-                <FeatureCard
-                  icon={Icons.ShieldCheck}
-                  title={t('Welcome.features.e2ee_title')}
-                  text={t('Welcome.features.e2ee_text')}
-                  action={
-                    <TextAction onClick={() => setSettingsPage(SettingsPages.DevicesPage)}>
-                      {t('Welcome.features.e2ee_action')}
-                    </TextAction>
-                  }
-                />
-                <FeatureCard
-                  icon={Icons.Devices}
-                  title={t('Welcome.features.apps_title')}
-                  text={t('Welcome.features.apps_text')}
-                  action={
-                    <TextAction href={RELEASES_URL}>{t('Welcome.features.apps_action')}</TextAction>
-                  }
-                />
+            {ready && !newcomer && (
+              <div {...reveal()}>
+                <StartLists />
               </div>
-            </section>
-
-            <section aria-label={t('Welcome.actions.label')} {...reveal()}>
-              <Box gap="200" wrap="Wrap">
-                <Button
-                  size="400"
-                  radii="300"
-                  variant="Primary"
-                  before={<Icon size="100" src={Icons.Plus} />}
-                  onClick={() => navigate(getHomeCreatePath())}
+            )}
+            {newcomer && (
+              <section aria-labelledby="welcome-features" {...reveal()}>
+                <Text
+                  as="h2"
+                  id="welcome-features"
+                  size="L400"
+                  priority="300"
+                  style={{ marginBottom: 10 }}
                 >
-                  <Text as="span" size="B400">
-                    {t('Welcome.actions.create_room')}
-                  </Text>
-                </Button>
-                <Button
-                  size="400"
-                  radii="300"
-                  variant="Secondary"
-                  fill="Soft"
-                  before={<Icon size="100" src={Icons.Link} />}
-                  onClick={() => setJoinPrompt(true)}
-                >
-                  <Text as="span" size="B400">
-                    {t('Welcome.actions.join_address')}
-                  </Text>
-                </Button>
-                <Button
-                  size="400"
-                  radii="300"
-                  variant="Secondary"
-                  fill="Soft"
-                  before={<Icon size="100" src={Icons.Search} />}
-                  onClick={() => navigate(getHomeSearchPath())}
-                >
-                  <Text as="span" size="B400">
-                    {t('Welcome.actions.search')}
-                  </Text>
-                </Button>
-              </Box>
-              <Text size="T200" priority="300" style={{ marginTop: 12 }}>
-                <Trans
-                  i18nKey="Welcome.actions.shortcut_tip"
-                  values={{ shortcut: `${mod}+K` }}
-                  components={{ kbd: <kbd className={css.Kbd} /> }}
-                />
-              </Text>
-            </section>
+                  {t('Welcome.features.title')}
+                </Text>
+                <div className={css.FeatureGrid}>
+                  <FeatureCard
+                    icon={Icons.Bot}
+                    title={t('Welcome.features.agents_title')}
+                    text={t('Welcome.features.agents_text')}
+                    action={
+                      canManageAgents ? (
+                        <TextAction onClick={openAgents}>
+                          {t('Welcome.features.agents_action')}
+                        </TextAction>
+                      ) : (
+                        <TextAction href={AGENTS_DOCS_URL}>
+                          {t('Welcome.features.agents_docs')}
+                        </TextAction>
+                      )
+                    }
+                  />
+                  <FeatureCard
+                    icon={Icons.Server}
+                    title={t('Welcome.features.data_title')}
+                    text={t('Welcome.features.data_text')}
+                    action={
+                      <TextAction href={HELP_URL}>{t('Welcome.features.data_action')}</TextAction>
+                    }
+                  />
+                  <FeatureCard
+                    icon={Icons.ShieldCheck}
+                    title={t('Welcome.features.e2ee_title')}
+                    text={t('Welcome.features.e2ee_text')}
+                    action={
+                      <TextAction onClick={() => setSettingsPage(SettingsPages.DevicesPage)}>
+                        {t('Welcome.features.e2ee_action')}
+                      </TextAction>
+                    }
+                  />
+                  <FeatureCard
+                    icon={Icons.Devices}
+                    title={t('Welcome.features.apps_title')}
+                    text={t('Welcome.features.apps_text')}
+                    action={
+                      <TextAction href={RELEASES_URL}>
+                        {t('Welcome.features.apps_action')}
+                      </TextAction>
+                    }
+                  />
+                </div>
+              </section>
+            )}
 
             <footer {...reveal(css.Footer)}>
               <span>Rimpo {clientVersion}</span>
