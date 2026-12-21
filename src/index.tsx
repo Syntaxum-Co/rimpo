@@ -19,9 +19,15 @@ import App from './app/pages/App';
 // import i18n (needs to be bundled ;))
 import './app/i18n';
 import { pushSessionToSW } from './sw-session';
-import { getFallbackSession } from './app/state/sessions';
+import { getFallbackSession, loadStoredSession } from './app/state/sessions';
+import { isNativeApp } from './app/state/nativeSession';
 
 document.body.classList.add(configClass, varsClass);
+
+const sendSessionToSW = () => {
+  const session = getFallbackSession();
+  pushSessionToSW(session?.baseUrl, session?.accessToken);
+};
 
 // Register Service Worker
 if ('serviceWorker' in navigator) {
@@ -29,11 +35,6 @@ if ('serviceWorker' in navigator) {
     import.meta.env.MODE === 'production'
       ? `${trimTrailingSlash(import.meta.env.BASE_URL)}/sw.js`
       : `/dev-sw.js?dev-sw`;
-
-  const sendSessionToSW = () => {
-    const session = getFallbackSession();
-    pushSessionToSW(session?.baseUrl, session?.accessToken);
-  };
 
   navigator.serviceWorker.register(swUrl).then(sendSessionToSW);
   navigator.serviceWorker.ready.then(sendSessionToSW);
@@ -59,4 +60,21 @@ const mountApp = () => {
   root.render(<App />);
 };
 
-mountApp();
+const startNativeApp = async () => {
+  const { showSessionNotice } = await import('./app/nativeSessionNotice');
+  // The keychain may be waiting for its owner to unlock it.
+  const waiting = setTimeout(() => showSessionNotice('waiting'), 3000);
+  try {
+    await loadStoredSession();
+  } catch {
+    clearTimeout(waiting);
+    showSessionNotice('failed');
+    return;
+  }
+  clearTimeout(waiting);
+  sendSessionToSW();
+  mountApp();
+};
+
+if (isNativeApp()) startNativeApp();
+else mountApp();
