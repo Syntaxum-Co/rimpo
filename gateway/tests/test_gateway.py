@@ -179,6 +179,7 @@ async def test_workspace_admin_uses_matrix_identity_for_list_and_save(
     store = SimpleNamespace(
         list_agents=AsyncMock(return_value=[stored]),
         save_agent=AsyncMock(),
+        audit=AsyncMock(),
         delete_agent=AsyncMock(return_value=True),
         get_agent=AsyncMock(return_value=stored),
         history=AsyncMock(
@@ -674,6 +675,7 @@ async def test_reserved_agent_ids_are_refused_on_save_only(
     store = SimpleNamespace(
         list_agents=AsyncMock(return_value=[Agent.model_validate(data)]),
         save_agent=AsyncMock(),
+        audit=AsyncMock(),
         delete_agent=AsyncMock(return_value=True),
     )
     monkeypatch.setattr(app.state, "admin_token", "admin-test-token", raising=False)
@@ -717,6 +719,8 @@ async def test_store_lists_an_agent_stored_under_a_reserved_id(agent):
         executions=SimpleNamespace(),
         autonomous_tools=SimpleNamespace(),
         autonomous_tool_metrics=SimpleNamespace(),
+        approvals=SimpleNamespace(),
+        audit_log=SimpleNamespace(),
     )
     assert [stored.id for stored in await Store(database).list_agents()] == ["manage"]
 
@@ -728,7 +732,9 @@ async def test_admin_cli_delete_requires_the_administrator_token(monkeypatch):
 
     from rimpo_gateway.app import app
 
-    store = SimpleNamespace(delete_agent=AsyncMock(return_value=True))
+    store = SimpleNamespace(
+        delete_agent=AsyncMock(return_value=True), audit=AsyncMock()
+    )
     monkeypatch.setattr(app.state, "admin_token", "admin-test-token", raising=False)
     monkeypatch.setattr(app.state, "store", store, raising=False)
     async with httpx.AsyncClient(
@@ -762,6 +768,8 @@ async def test_store_delete_agent_removes_the_agent_and_its_cursor():
         executions=SimpleNamespace(),
         autonomous_tools=SimpleNamespace(),
         autonomous_tool_metrics=SimpleNamespace(),
+        approvals=SimpleNamespace(),
+        audit_log=SimpleNamespace(),
     )
     store = Store(database)
     assert await store.delete_agent("helper") is True

@@ -113,7 +113,7 @@ class Gateway:
                 "system_prompt": "Help.",
                 "model": "test/model",
                 "enabled": True,
-                "mcp": {"enabled": True},
+                "mcp": {"enabled": True, "approval": "none"},
                 "rooms": {
                     room: {
                         "share_with_provider": "openrouter",
@@ -204,7 +204,7 @@ async def gateway(tmp_path, monkeypatch):
         for name, value in {
             "store": store,
             "worker": worker,
-            "mcp": McpTools(worker),
+            "mcp": McpTools(worker, lambda: app.state.workspace_admins),
             "admin_token": OPERATOR_TOKEN,
             "workspace_admins": {ADMIN},
         }.items():

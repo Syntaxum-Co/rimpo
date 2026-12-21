@@ -73,6 +73,8 @@ class McpAccess(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     enabled: bool = False
+    # Who decides on each call: an administrator, or the policy checks alone.
+    approval: Literal["each_call", "none"] = "each_call"
 
 
 class Agent(BaseModel):

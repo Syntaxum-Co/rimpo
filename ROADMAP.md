@@ -30,7 +30,9 @@ A box is checked once the behavior has been exercised, not just when the code la
 - [ ] Exercise autonomous tool approval and reuse across real Matrix sessions and live providers.
 - [x] Expose approved tools through MCP and authorize every invocation. Exercised with the official MCP client against Synapse, MongoDB and Redis.
 - [ ] Give tools external capabilities, such as network access, with per-invocation authorization.
-- Permissions, server-checked approvals, audit log, memory and delegation.
+- [x] Server-checked, single-use approvals for tool calls over MCP, and an audit log. Exercised through the API with MongoDB, Redis and Synapse.
+- [ ] Review approvals and the audit log from the client.
+- Permissions, memory and delegation.
 - Test retries, concurrency, expiry, budget limits and approval attempts without permission.
 
 ## 4. Distribution

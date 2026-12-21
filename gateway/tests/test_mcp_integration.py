@@ -39,6 +39,7 @@ async def test_mcp_client_against_real_services(tmp_path, monkeypatch):
         "MONGODB_URI": urlsplit(mongo_uri)._replace(path=f"/{name}").geturl(),
         "REDIS_URL": os.environ["GATEWAY_TEST_REDIS_URL"],
         "RIMPO_REDIS_PREFIX": name,
+        "RIMPO_MATRIX_ADMINS": "@alice:" + urlsplit(base_url).netloc,
     }.items():
         monkeypatch.setenv(key, value)
     (tmp_path / "provider").write_text("unused-test-key")
@@ -125,6 +126,26 @@ async def test_mcp_client_against_real_services(tmp_path, monkeypatch):
                 )
                 assert approved.status_code == 200, approved.text
                 (listed,) = (await client.list_tools()).tools
+                waiting = await client.call_tool(listed.name, {"value": 21})
+                assert waiting.is_error
+                (request,) = (
+                    await http.get(f"{gateway}/v1/approvals", headers=OPERATOR)
+                ).json()
+                assert request["requester"] == alice["user_id"]
+                assert request["parameters"] == {"value": 21}
+                decision = f"{gateway}/v1/workspace/approvals/{request['id']}/decision"
+                own = await http.post(
+                    decision,
+                    headers={"Authorization": f"Bearer {alice['access_token']}"},
+                    json={"decision": "approve"},
+                )
+                assert own.status_code == 403
+                decided = await http.post(
+                    decision.replace("/workspace", ""),
+                    headers=OPERATOR,
+                    json={"decision": "approve"},
+                )
+                assert decided.json()["status"] == "approved"
                 result = await client.call_tool(listed.name, {"value": 21})
                 assert result.structured_content == {"result": 42}
 
@@ -136,7 +157,7 @@ async def test_mcp_client_against_real_services(tmp_path, monkeypatch):
                     await client.call_tool(listed.name, {"value": 21})
         async with Redis.from_url(os.environ["GATEWAY_TEST_REDIS_URL"]) as redis:
             key = f"{name}:requests:{datetime.now(UTC).date()}:{bob['user_id']}"
-            assert await redis.getdel(key) == b"1"
+            assert await redis.getdel(key) == b"2"
     finally:
         server.should_exit = True
         await serving

@@ -4,6 +4,7 @@ from hashlib import sha256
 from pymongo import ReturnDocument
 from pymongo.errors import DuplicateKeyError
 
+from .approvals import Approvals, AuditLog
 from .models import MAX_QUEUE_AGE, Agent, Invocation
 from .tool_storage import MongoToolRegistry
 
@@ -14,9 +15,12 @@ class Store:
         self.cursors = database.sync_cursors
         self.jobs = database.executions
         self.tool_registry = MongoToolRegistry(database)
+        self.approvals = Approvals(database)
+        self.audit = AuditLog(database)
 
     async def initialize(self):
         await self.tool_registry.initialize()
+        await self.approvals.initialize()
         await self.agents.create_index("matrix_user_id", unique=True)
         await self.jobs.create_index([("status", 1), ("created_at", 1)])
         await self.jobs.create_index([("agent_id", 1), ("created_at", -1)])

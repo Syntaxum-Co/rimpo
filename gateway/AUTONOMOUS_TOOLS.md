@@ -112,7 +112,7 @@ workspace administrator API under `/v1/workspace`:
 
 Keep examples synthetic and review the code, description and fixtures before
 publication. The execution history stores action, tool ID and success status.
-Publication and rollback use the Gateway's existing admin audit log.
+Publication and rollback are recorded in the [audit log](#audit-log).
 
 ## Sandbox and library choices
 
@@ -167,6 +167,51 @@ rolling back retires the old name. Clients should list tools again after a
 Each run counts against the agent's `daily_request_limit`, shared with requests
 from the room. Listing and calls with invalid arguments are not counted. At most
 two runs execute at a time per Gateway process.
+
+### Approving calls
+
+By default every call needs an administrator. The first attempt records a
+request and returns an error with its ID. After approval the client repeats the
+same call and it runs once. Set `"approval": "none"` next to `"enabled"` to let
+the policy checks alone decide.
+
+- `GET /approvals` lists the requests waiting for a decision.
+- `POST /approvals/{id}/decision` with `{"decision": "approve"}` or `"deny"`.
+
+Both exist under `/v1` for the operator and `/v1/workspace` for Matrix
+administrators. An approval covers one combination of agent, room, requester,
+tool version and arguments; any difference needs its own request. It expires 15
+minutes after the request, whether or not it was approved, and a denial holds
+for that same time. The Gateway checks the approver's session and administrator
+permission when they decide, and discards the approval if they are no longer an
+administrator when it is used. Room, sender and tool checks are repeated then too.
+
+Administrators can't approve their own calls with a Matrix session, because the
+MCP client making the call holds that session. Another administrator or the
+operator token has to do it. In a deployment with a single administrator, that
+means the operator token.
+
+Asking for an approval counts against the daily limit, and so does the run. A
+run that fails has still used its approval. Restarting the Gateway invalidates
+approvals that were not used yet.
+
+Arguments are stored with likely secrets masked, judging by field name and by
+known token formats. The approver sees the masked version. The approval is tied
+to the original arguments by a keyed digest. Masking is a best effort, so don't
+rely on it for data that must never be stored.
+
+### Audit log
+
+`GET /audit` returns the newest entries; pass the last `id` as `before` for the
+next page and `limit` for up to 200 entries. It records agent changes, tool
+publication and rollback, approval requests and decisions, and the start and
+outcome of each MCP run with who asked for it. A run whose start cannot be
+recorded does not happen. The Gateway never edits or removes entries, and never
+expires them; retention is up to the operator. Refused access goes to the service
+log only, so that people without permission can't fill the database. Costs of
+provider calls stay in each agent's execution history.
+
+### Credentials and dependency
 
 A Matrix access token gives full access to its account, not just to these
 tools. Create a separate Matrix session for an MCP client you trust, and log
