@@ -26,7 +26,7 @@ import { BottomNav, BottomNavItem, Fab, PhoneScreen } from './chrome';
 import { navDock } from './chrome/chrome.css';
 import { cameFromConversations, PhoneTab, PhoneTabState, phoneLocation, tabSwitch } from './tabs';
 import { tabBadges } from './data/conversations';
-import { hasNewActivity } from './data/activity';
+import { hasNewActivity } from '../../../features/activity/data';
 import { useSpaceEntries, useSpaceGraph } from './hooks/useSpaceGraph';
 import { useRoomListReady } from './hooks/useRoomListReady';
 import { usePhoneEntry } from './state';

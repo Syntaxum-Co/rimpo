@@ -22,7 +22,7 @@ type EmptyStateProps = {
 };
 
 /**
- * A list with nothing to show: a mint glyph on a soft tile, a title, one line of text and up
+ * A list with nothing to show: a quiet glyph, a title, one line of text and up
  * to two actions, centered in the free space.
  */
 export function EmptyState({ icon, title, text, action, secondary, compact }: EmptyStateProps) {

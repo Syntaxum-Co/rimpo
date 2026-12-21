@@ -3,11 +3,15 @@ import { join, resolve } from 'path';
 import { describe, expect, it } from 'vitest';
 
 const ROOT = resolve(__dirname, '../../../../..');
-const PHONE_DIRS = ['src/app/pages/client/phone', 'src/app/pages/auth/phone'];
-/** Phone copy kept next to shared code: the password forms' words, the thread summary, the
+const PHONE_DIRS = [
+  'src/app/pages/client/phone',
+  'src/app/pages/auth',
+  'src/app/features/activity',
+  'src/app/pages/client/inbox',
+];
+/** Phone copy kept next to shared code: the thread summary and the
  * reload prompt of a screen that failed to load. */
 const PHONE_FILES = [
-  'src/app/pages/auth/authFormCopy.ts',
   'src/app/features/room/thread/ThreadSummary.tsx',
   'src/app/utils/lazyNamed.tsx',
   // What shows before the app does, and addresses that are no page.
@@ -17,8 +21,6 @@ const PHONE_FILES = [
   // The desktop shell: navigation, the room header and composer, threads, the connection strip.
   'src/app/pages/client/home/Home.tsx',
   'src/app/pages/client/direct/Direct.tsx',
-  'src/app/pages/client/inbox/Inbox.tsx',
-  'src/app/pages/client/inbox/Notifications.tsx',
   'src/app/pages/client/explore/Explore.tsx',
   'src/app/pages/client/explore/Featured.tsx',
   'src/app/pages/client/SyncStatus.tsx',

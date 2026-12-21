@@ -1,18 +1,20 @@
 import { describe, expect, it } from 'vitest';
-import type { RoomToUnread } from '../../../../../types/matrix/room';
+import type { RoomToUnread } from '../../../types/matrix/room';
 import {
   ACTIVITY_FILTERS,
   activityItems,
+  activityUpdates,
   hasNewActivity,
   inviteFailureKey,
+  isHighlight,
   isUnreadMention,
   mentionedRooms,
   mentionKind,
   rawPreviewInput,
   sortInvites,
   stableNotifications,
-} from './activity';
-import { previewParts } from './preview';
+} from './data';
+import { previewParts } from '../../pages/client/phone/data/preview';
 
 const unread: RoomToUnread = new Map([
   ['!quiet', { roomId: '!quiet', total: 3, highlight: 0, from: null }],
@@ -126,51 +128,135 @@ describe('sortInvites', () => {
   });
 });
 
+describe('isHighlight', () => {
+  it('reads the highlight tweak, whose value defaults to true', () => {
+    expect(isHighlight({ actions: ['notify', { set_tweak: 'highlight' }] })).toBe(true);
+    expect(isHighlight({ actions: [{ set_tweak: 'highlight', value: true }] })).toBe(true);
+    expect(isHighlight({ actions: [{ set_tweak: 'highlight', value: false }] })).toBe(false);
+    expect(isHighlight({ actions: ['notify', { set_tweak: 'sound', value: 'x' }] })).toBe(false);
+  });
+});
+
+describe('activityUpdates', () => {
+  const DAY = Date.UTC(2026, 0, 5, 12);
+  const note = (
+    id: string,
+    room: string,
+    over: { ts?: number; mention?: true; thread?: string } = {}
+  ) => ({
+    room_id: room,
+    ts: over.ts ?? DAY,
+    actions: over.mention ? [{ set_tweak: 'highlight' }] : ['notify'],
+    event: {
+      event_id: id,
+      content: over.thread
+        ? { 'm.relates_to': { rel_type: 'm.thread', event_id: over.thread } }
+        : {},
+    },
+  });
+  const none = new Set<string>();
+
+  it('folds the messages of a room into its newest one, with their number', () => {
+    expect(activityUpdates([note('$3', '!a'), note('$2', '!b'), note('$1', '!a')], none)).toEqual([
+      { kind: 'update', eventId: '$3', count: 2 },
+      { kind: 'update', eventId: '$2', count: 1 },
+    ]);
+  });
+
+  it('keeps threads, days and mentions apart', () => {
+    expect(
+      activityUpdates(
+        [
+          note('$5', '!a'),
+          note('$4', '!a', { thread: '$root' }),
+          note('$3', '!a', { mention: true }),
+          note('$2', '!a'),
+          note('$1', '!a', { ts: DAY - 2 * 86400000 }),
+        ],
+        none
+      )
+    ).toEqual([
+      { kind: 'update', eventId: '$5', count: 2 },
+      { kind: 'update', eventId: '$4', count: 1 },
+      { kind: 'mention', eventId: '$3' },
+      { kind: 'update', eventId: '$1', count: 1 },
+    ]);
+  });
+
+  it('leaves out what is listed under Needs you', () => {
+    expect(
+      activityUpdates([note('$2', '!a', { mention: true }), note('$1', '!a')], new Set(['$2']))
+    ).toEqual([{ kind: 'update', eventId: '$1', count: 1 }]);
+  });
+});
+
 describe('activityItems', () => {
   const invites = ['!a', '!b'];
   const mentions = ['$1'];
+  const updates = [{ kind: 'update' as const, eventId: '$9', count: 3 }];
+  const needs = { kind: 'section', section: 'needs_you' };
 
-  it('labels both groups on All, invites first', () => {
-    expect(activityItems('all', invites, mentions)).toEqual([
-      { kind: 'section', section: 'invites' },
+  it('puts what waits on you first, invites before mentions, then the updates', () => {
+    expect(activityItems('all', { invites, mentions, updates })).toEqual([
+      needs,
       { kind: 'invite', roomId: '!a' },
       { kind: 'invite', roomId: '!b' },
-      { kind: 'section', section: 'mentions' },
       { kind: 'mention', eventId: '$1' },
+      { kind: 'section', section: 'updates' },
+      updates[0],
     ]);
   });
 
-  it('drops the labels when All has only one kind', () => {
-    expect(activityItems('all', [], mentions)).toEqual([{ kind: 'mention', eventId: '$1' }]);
+  it('says so when nothing needs you but there are updates', () => {
+    expect(activityItems('all', { invites: [], mentions: [], updates })).toEqual([
+      needs,
+      { kind: 'clear' },
+      { kind: 'section', section: 'updates' },
+      updates[0],
+    ]);
   });
 
-  it('keeps one kind per chip', () => {
-    expect(activityItems('mentions', invites, mentions)).toEqual([
+  it('is empty when there is nothing at all', () => {
+    expect(activityItems('all', { invites: [], mentions: [], updates: [] })).toEqual([]);
+  });
+
+  it('keeps invites off Mentions, and only them, without labels, on Invites', () => {
+    expect(activityItems('mentions', { invites, mentions, updates: [] })).toEqual([
+      needs,
       { kind: 'mention', eventId: '$1' },
     ]);
-    expect(activityItems('invites', invites, mentions)).toEqual([
+    expect(activityItems('invites', { invites, mentions, updates })).toEqual([
       { kind: 'invite', roomId: '!a' },
       { kind: 'invite', roomId: '!b' },
     ]);
   });
 
-  it('folds likely spam into one row after the invites, opened on demand', () => {
+  it('folds likely spam into one last row, opened on demand; it never needs you', () => {
     const spam = { roomIds: ['!s1', '!s2'], open: false };
-    expect(activityItems('invites', ['!a'], mentions, spam)).toEqual([
+    expect(activityItems('invites', { invites: ['!a'], mentions, updates, spam })).toEqual([
       { kind: 'invite', roomId: '!a' },
       { kind: 'spam', count: 2, open: false },
     ]);
-    expect(activityItems('all', [], [], { ...spam, open: true })).toEqual([
+    expect(
+      activityItems('all', {
+        invites: [],
+        mentions: [],
+        updates: [],
+        spam: { ...spam, open: true },
+      })
+    ).toEqual([
       { kind: 'spam', count: 2, open: true },
       { kind: 'invite', roomId: '!s1', spam: true },
       { kind: 'invite', roomId: '!s2', spam: true },
     ]);
-    // Spam counts as an invite group on All.
-    expect(activityItems('all', [], mentions, spam)[0]).toEqual({
-      kind: 'section',
-      section: 'invites',
-    });
-    expect(activityItems('mentions', [], mentions, spam)).toEqual([
+    expect(activityItems('all', { invites: [], mentions, updates, spam }).slice(0, 4)).toEqual([
+      needs,
+      { kind: 'mention', eventId: '$1' },
+      { kind: 'spam', count: 2, open: false },
+      { kind: 'section', section: 'updates' },
+    ]);
+    expect(activityItems('mentions', { invites: [], mentions, updates: [], spam })).toEqual([
+      needs,
       { kind: 'mention', eventId: '$1' },
     ]);
   });

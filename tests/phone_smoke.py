@@ -117,7 +117,7 @@ def login(page, user, password, locale="en-US"):
         choose_name, submit_name = (PT_BR["Auth"]["choose"]["login"],
                                     PT_BR["Phone"]["auth"]["form"]["login"])
     else:
-        choose_name, submit_name = "Sign in", "Login"
+        choose_name, submit_name = "Sign in", "Sign in"
     sign_in = page.get_by_role("button", name=choose_name, exact=True)
     # The server's sign-in choices come first, then the form.
     expect(username.or_(sign_in)).to_be_visible(timeout=30000)
@@ -2114,8 +2114,8 @@ def activity_tab(browser):
     nav.get_by_role("link", name=re.compile("^Activity")).click()
     page.wait_for_url("**/inbox/")
     expect(bar.get_by_role("heading", name="Activity", exact=True)).to_be_visible()
-    # The phone screen, not Cinny's inbox; no FAB on Activity.
-    expect(page.locator("[data-desktop-inbox]")).to_have_count(0)
+    # The phone screen, not the desktop panel; no FAB on Activity.
+    expect(page.locator("[data-desktop-activity]")).to_have_count(0)
     expect(page.get_by_role("button", name="New conversation", exact=True)).to_have_count(0)
     chips = page.get_by_role("group", name="Filter activity")
     chip = {name: chips.get_by_role("button", name=re.compile("^" + name))
@@ -2126,16 +2126,16 @@ def activity_tab(browser):
     thread_row = page.get_by_role("button", name=re.compile(re.escape(thread_text)))
     launch = page.get_by_role("article", name=re.compile(r"^launch\b"))
     offsite = page.get_by_role("article", name=re.compile(r"^offsite\b"))
-    # All: both invites under "Invites", both mentions under "Mentions and replies".
+    # All: invites and unread mentions together under "Needs you".
     expect(mention_row).to_be_visible(timeout=30000)
     expect(thread_row).to_be_visible()
     expect(mention_row).to_contain_text(bob_name)
-    expect(mention_row).to_contain_text("#release")
+    expect(mention_row).to_contain_text("Mention in release")
+    expect(thread_row).to_contain_text("Thread in release")
     expect(mention_row.locator("[data-unread]")).to_be_visible()
     expect(launch).to_be_visible()
     expect(offsite).to_be_visible()
-    expect(page.get_by_role("heading", name="Invites", exact=True)).to_be_visible()
-    expect(page.get_by_role("heading", name="Mentions and replies", exact=True)).to_be_visible()
+    expect(page.get_by_role("heading", name="Needs you", exact=True)).to_be_visible()
     shots_light_and_dark(page, "task-13-all")
 
     chip["Mentions"].click()
@@ -2167,15 +2167,17 @@ def activity_tab(browser):
     expect(launch).to_contain_text(bob_name)
     shots_light_and_dark(page, "task-13-invites")
 
-    # Declining asks first; Cancel keeps the invite.
+    # Declining asks first, in the row; Cancel keeps the invite.
     offsite.get_by_role("button", name="Decline", exact=True).click()
-    confirm = page.get_by_role("dialog", name=re.compile("^Decline"))
+    confirm = offsite.get_by_role("group", name=re.compile("^Decline"))
     expect(confirm).to_be_visible()
     confirm.get_by_role("button", name="Cancel", exact=True).click()
     expect(confirm).to_have_count(0)
     expect(offsite).to_be_visible()
     offsite.get_by_role("button", name="Decline", exact=True).click()
     confirm.get_by_role("button", name="Decline", exact=True).click()
+    # The row says what happened, then leaves.
+    expect(offsite.get_by_role("status")).to_have_text("Invite declined", timeout=30000)
     expect(offsite).to_have_count(0, timeout=30000)
     # Likely spam waits behind one collapsed row; "Ignore sender" asks first, then ignores
     # Bob and declines (restored right after, since every scenario needs Bob).
@@ -2188,7 +2190,7 @@ def activity_tab(browser):
     expect(deals.get_by_role("button", name="Decline", exact=True)).to_be_visible()
     try:
         deals.get_by_role("button", name="Ignore sender", exact=True).click()
-        ignore = page.get_by_role("dialog", name=re.compile("^Ignore"))
+        ignore = deals.get_by_role("group", name=re.compile("^Ignore"))
         ignore.get_by_role("button", name="Ignore", exact=True).click()
         expect(deals).to_have_count(0, timeout=30000)
         expect(spam_row).to_have_count(0)
@@ -2199,6 +2201,8 @@ def activity_tab(browser):
         set_ignored(alice, [])
     # Accepting joins at once.
     launch.get_by_role("button", name="Accept", exact=True).click()
+    expect(launch.get_by_role("status")).to_contain_text("You joined launch", timeout=30000)
+    expect(launch.get_by_role("button", name="Open", exact=True)).to_be_visible()
     expect(launch).to_have_count(0, timeout=30000)
     expect(page.get_by_text("No invites", exact=True)).to_be_visible()
     shots_light_and_dark(page, "task-13-empty")
@@ -2247,15 +2251,46 @@ def activity_tab(browser):
     expect(fresh_nav.locator("[data-activity-dot]")).to_have_count(0, timeout=30000)
     fresh.context.close()
 
-    # Desktop keeps Cinny's inbox.
+    # Desktop: the same list, which stays while a mention is read beside it. Old URLs work.
+    read_id = api(f"/rooms/{room}/send/m.room.message/{stamp}-activity-desktop",
+                  bob["access_token"], {
+                      "msgtype": "m.text", "body": f"{display}: beside the list {stamp}",
+                      "m.mentions": mentions,
+                  }, method="PUT")["event_id"]
+    pending_invite(bob, alice, "phone-smoke-venue", "venue")
     desktop = new_page(browser, DESKTOP)
     login(desktop, user, password)
     desktop.goto(web + "/inbox/")
     desktop.wait_for_url("**/inbox/notifications/")
-    expect(desktop.locator("[data-desktop-inbox]")).to_be_visible(timeout=30000)
+    panel = desktop.get_by_role("region", name="Activity", exact=True)
+    expect(panel.get_by_role("heading", name="Needs you", exact=True)).to_be_visible(timeout=30000)
+    filters = panel.get_by_role("group", name="Filter activity")
+    assert [re.sub(r"[\s\d+]+$", "", text) for text in
+            filters.get_by_role("button").all_inner_texts()] == ["All", "Mentions", "Invites"]
+    row = panel.get_by_role("button", name=re.compile(f"beside the list {stamp}"))
+    expect(row).to_be_visible(timeout=30000)
+    # The arrows walk the rows and Enter opens the focused one.
+    row.focus()
+    desktop.keyboard.press("ArrowUp")
+    expect(row).not_to_be_focused()
+    desktop.keyboard.press("ArrowDown")
+    expect(row).to_be_focused()
+    desktop.keyboard.press("Enter")
+    desktop.wait_for_url(re.compile("/inbox/notifications/.*" + re.escape(quote(read_id, safe=""))))
+    expect(row).to_have_attribute("aria-current", "true")
+    expect(desktop.get_by_text(f"beside the list {stamp}")).to_have_count(2, timeout=30000)
+    expect(desktop.locator("[data-editable-name=RoomInput]")).to_be_visible(timeout=30000)
+    # An invite is read, and answered, in the same place.
+    desktop.goto(web + "/inbox/invites/")
+    venue = panel.get_by_role("article", name=re.compile(r"^venue\b"))
+    venue.locator("[data-activity-row]").click(timeout=30000)
+    expect(desktop.get_by_role("heading", name="venue", exact=True)).to_be_visible()
+    venue.get_by_role("button", name="Accept", exact=True).click()
+    expect(desktop.locator("[data-editable-name=RoomInput]")).to_be_visible(timeout=30000)
+    expect(panel).to_be_visible()
     desktop.context.close()
-    print("Activity: chips, mention and thread rows, invites accepted and declined, empty state, "
-          "mark all as read and the tab dot verified; desktop inbox unchanged.", flush=True)
+    print("Activity: filters, mention and thread rows, invites answered in place, empty state, "
+          "mark all as read and the tab dot; on desktop, reading beside the list.", flush=True)
 
 
 # folds' desktop overlay, dialog, modal and menu classes (stable hashes from folds' build).
@@ -3537,7 +3572,7 @@ def direct_and_people(browser):
     expect(page.get_by_role("button", name=re.compile("^" + re.escape(bob_name)))).to_have_count(0)
     expect(nav.get_by_role("link", name="Rooms", exact=True)).to_be_visible()
 
-    # An empty filter: a designed empty state (icon tile, title, action), not bare text.
+    # An empty filter: a designed empty state (icon, title, action), not bare text.
     filters = page.get_by_role("group", name="Filter conversations")
     # Rooms never lists DMs, so only All and Unread remain (no People or Rooms chip).
     expect(filters.get_by_role("button")).to_have_count(2)
@@ -3548,11 +3583,12 @@ def direct_and_people(browser):
     expect(empty).to_be_visible()
     expect(empty.locator("[data-empty-icon]")).to_be_visible()
     expect(empty.get_by_role("heading", name="You’re all caught up", exact=True)).to_be_visible()
-    expect(empty.get_by_role("button", name="Show all chats", exact=True)).to_be_visible()
-    tile = empty.locator("[data-empty-icon]").bounding_box()
-    assert tile["width"] >= 56 and tile["height"] >= 56, tile
+    expect(empty.get_by_role("button", name="Show all rooms", exact=True)).to_be_visible()
+    # A plain glyph, not a tinted tile.
+    assert empty.locator("[data-empty-icon]").evaluate(
+        "(el) => getComputedStyle(el).backgroundColor") == "rgba(0, 0, 0, 0)"
     shots_light_and_dark(page, "task-23-empty-unread")
-    empty.get_by_role("button", name="Show all chats", exact=True).click()
+    empty.get_by_role("button", name="Show all rooms", exact=True).click()
     page.get_by_role("group", name="Filter conversations").get_by_role(
         "button", name="All", exact=True).click()
 

@@ -105,10 +105,10 @@ import {
   Home,
   HomeCreateRoom,
   HomeSearch,
+  ActivityPane,
+  ActivityStart,
   Inbox,
-  Invites,
   Lobby,
-  Notifications,
   preloadDesktopScreens,
   PublicRooms,
   Room,
@@ -445,13 +445,7 @@ export const createRouter = (clientConfig: ClientConfig, screenSize: ScreenSize)
           <Route
             path={INBOX_PATH}
             element={
-              <PageRoot
-                nav={
-                  <MobileFriendlyPageNav path={INBOX_PATH}>
-                    <Inbox />
-                  </MobileFriendlyPageNav>
-                }
-              >
+              <PageRoot nav={<Inbox />}>
                 <Outlet />
               </PageRoot>
             }
@@ -461,8 +455,19 @@ export const createRouter = (clientConfig: ClientConfig, screenSize: ScreenSize)
               loader={() => redirect(getInboxNotificationsPath())}
               element={<WelcomePage />}
             />
-            <Route path={_NOTIFICATIONS_PATH} element={<Notifications />} />
-            <Route path={_INVITES_PATH} element={<Invites />} />
+            {[_NOTIFICATIONS_PATH, _INVITES_PATH].map((path) => (
+              <Route key={path} path={path}>
+                <Route index element={<ActivityStart />} />
+                <Route
+                  path={_ROOM_PATH}
+                  element={
+                    <ActivityPane>
+                      <Room />
+                    </ActivityPane>
+                  }
+                />
+              </Route>
+            ))}
           </Route>
         )}
         {mobile && <Route path={AGENTS_PATH} element={<AgentsScreen />} />}

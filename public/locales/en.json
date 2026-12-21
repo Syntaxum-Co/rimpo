@@ -145,7 +145,7 @@
       "empty_all_text": "Start a chat or join a room, and it shows up here.",
       "empty_unread_text": "New messages show up here as they arrive.",
       "start_chat": "Start a chat",
-      "show_all": "Show all chats"
+      "show_all": "Show all rooms"
     },
     "preview": {
       "encrypted": "Encrypted message",
@@ -649,16 +649,10 @@
       "filter_all": "All",
       "filter_mentions": "Mentions",
       "filter_invites": "Invites",
-      "section_invites": "Invites",
-      "section_mentions": "Mentions and replies",
-      "in_room": "in {{room}}",
-      "kind_thread": "In a thread",
-      "kind_reply": "Reply",
       "unread": "Unread",
       "deleted": "Message deleted",
       "mark_all_read": "Mark all as read",
       "error_mark_read": "Couldn’t mark everything as read. Try again.",
-      "error_load": "Couldn’t load your mentions.",
       "empty_all": "You’re all caught up",
       "empty_all_hint": "Mentions, replies and invites will show up here.",
       "empty_mentions": "No mentions yet",
@@ -1104,6 +1098,30 @@
       "reset_email_unknown": "No account on this server uses that email.",
       "reset_email_failed": "Couldn't send the email. Try again, or ask your admin.",
       "reset_failed": "Couldn't change the password. Try again."
+    },
+    "activity": {
+      "needs_you": "Needs you",
+      "updates": "Updates",
+      "earlier": "Earlier",
+      "clear": "Nothing needs you right now.",
+      "context_mention": "Mention in {{room}}",
+      "context_reply": "Reply in {{room}}",
+      "context_thread": "Thread in {{room}}",
+      "context_direct_one": "Direct message",
+      "context_direct_other": "{{count}} direct messages",
+      "context_messages_one": "Message in {{room}}",
+      "context_messages_other": "{{count}} messages in {{room}}",
+      "context_invite_room": "Invite to a room",
+      "context_invite_space": "Invite to a space",
+      "context_invite_direct": "Invite to a direct message",
+      "agent": "Agent",
+      "mark_read": "Mark as read",
+      "mark_read_in": "Mark {{room}} as read",
+      "declined": "Invite declined",
+      "error_load": "Couldn’t load your activity.",
+      "pane_hint": "Open something from the list to read and answer it here.",
+      "fact_server": "{{name}} is on another server, {{server}}.",
+      "fact_encrypted": "Messages are encrypted: only people in the room can read them."
     }
   }
 }
