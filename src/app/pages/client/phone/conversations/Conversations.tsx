@@ -17,6 +17,7 @@ import {
   encodeSearchParamValueArray,
   getDirectCreatePath,
   getDirectRoomPath,
+  getExplorePath,
   getHomeCreatePath,
   getHomePath,
   getHomeRoomPath,
@@ -155,6 +156,7 @@ export function Conversations() {
   const handleNew = (action: NewConversationAction) => {
     if (action === 'message') openFromSheet(getDirectCreatePath());
     if (action === 'room') openFromSheet(getHomeCreatePath());
+    if (action === 'explore') openFromSheet(getExplorePath());
     if (action === 'space') openFromSheet(getSpacesPath());
     // One sheet hands over to the other; both back entries unwind together later.
     if (action === 'join') setSheet('join');

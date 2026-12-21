@@ -161,7 +161,7 @@
       "space": "Space",
       "join_or_create": "Join or create a space",
       "screen_title": "Spaces",
-      "create": "Create a space",
+      "create": "Create space",
       "join_address": "Join a space by address",
       "address_label": "Space address or link",
       "yours": "Your spaces",
@@ -175,7 +175,7 @@
     "new": {
       "title": "New conversation",
       "message": "New message",
-      "room": "New room",
+      "room": "Create room",
       "join": "Join a room",
       "message_hint": "Find someone by name or Matrix ID"
     },
@@ -360,9 +360,9 @@
       "unavailable_hint": "Showing the agents set up in this app, without descriptions or models.",
       "manage": "Manage agents",
       "manage_hint": "Add agents and choose their rooms",
-      "manage_unavailable": "Agent management isn’t available on this server.",
+      "manage_unavailable": "Agent management isn’t available here",
       "agent": "Agent",
-      "not_found": "This agent isn’t available to you here.",
+      "not_found": "This agent isn’t available to you",
       "ask": "Ask in a room",
       "choose_room": "Choose a room",
       "available_in": "Available in",
@@ -727,7 +727,7 @@
       "encryption_text": "Can’t be turned off once the room exists.",
       "start_chat": "Start chat",
       "starting": "Starting…",
-      "new_space": "New space",
+      "new_space": "Create space",
       "create_room": "Create room",
       "create_space": "Create space",
       "creating": "Creating…",
@@ -765,7 +765,7 @@
       "empty_title": "No rooms yet",
       "empty_text": "Rooms added to this space show up here.",
       "manage": "Space",
-      "new_room": "New room in this space",
+      "new_room": "Create a room in this space",
       "leave": "Leave space",
       "leave_text": "You leave the space; its rooms you joined stay in your list."
     },
@@ -1036,6 +1036,59 @@
       "copied": "Copied",
       "expand": "Expand",
       "collapse": "Collapse"
+    }
+  },
+  "Pages": {
+    "explore": {
+      "title": "Explore",
+      "change_server": "Rooms on {{server}}. Change server",
+      "search": "Search public rooms",
+      "searching": "Searching public rooms",
+      "filters": "Filter public rooms",
+      "filter_all": "All",
+      "filter_rooms": "Rooms",
+      "filter_spaces": "Spaces",
+      "featured": "Featured",
+      "unnamed": "Unnamed room",
+      "joined": "Joined",
+      "join_address": "Join by address",
+      "join_address_hint": "Use an address or a matrix.to link",
+      "explore_rooms": "Explore public rooms",
+      "explore_rooms_hint": "Find rooms and spaces to join",
+      "error": "Couldn’t load the public rooms of {{server}}.",
+      "empty_title": "No public rooms here",
+      "empty_text": "Rooms anyone can join show up here.",
+      "none_title": "No rooms found",
+      "none_text": "Try other words, or another server.",
+      "server_title": "Servers",
+      "own_server": "Your server",
+      "other_server": "Another server",
+      "server_label": "Server name",
+      "server_helper": "For example, matrix.org",
+      "server_invalid": "That isn’t a server name. Use one like matrix.org.",
+      "show_rooms": "Show rooms",
+      "explore_spaces": "Explore public spaces"
+    },
+    "start": {
+      "opening": "Opening rimpo…",
+      "connecting": "Connecting to your server…",
+      "open_failed": "Couldn’t open rimpo",
+      "open_failed_text": "Your conversations couldn’t be loaded on this device. Try again, or clear the cache from the menu.",
+      "server_failed": "Couldn’t reach your server",
+      "server_failed_text": "Your server or your connection may be down. Check it and try again.",
+      "config_failed": "Couldn’t load the app’s settings",
+      "config_failed_text": "Check your connection and try again.",
+      "storage_failed": "This browser can’t store your messages",
+      "storage_failed_text": "rimpo needs IndexedDB, which is off or missing here. Turn it on, or leave private browsing.",
+      "retry": "Try again",
+      "continue": "Continue anyway",
+      "not_found": "Page not found",
+      "not_found_text": "This link doesn’t lead anywhere in rimpo.",
+      "go_home": "Go to Rooms"
+    },
+    "agents": {
+      "not_found_text": "It may have been removed, or it isn’t in any of your rooms.",
+      "manage_unavailable_text": "Your server’s administrator can turn it on by connecting the Agent Gateway."
     }
   }
 }

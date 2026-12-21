@@ -45,6 +45,7 @@ import {
 import {
   getAppPathFromHref,
   getExploreFeaturedPath,
+  getExplorePath,
   getHomePath,
   getInboxNotificationsPath,
   getLoginPath,
@@ -57,6 +58,7 @@ import { DirectRouteRoomProvider } from './client/direct/RoomProvider';
 import { RouteSpaceProvider } from './client/space/SpaceProvider';
 import { SpaceRouteRoomProvider } from './client/space/RoomProvider';
 import { setAfterLoginRedirectPath } from './afterLoginRedirectPath';
+import { NotFound } from './NotFound';
 import { PageRoot } from '../components/page';
 import { ScreenSize } from '../hooks/useScreenSize';
 import { MobileFriendlyPageNav, MobileFriendlyClientNav } from './MobileFriendly';
@@ -81,6 +83,7 @@ import {
   JoinCreateSpace,
   ManageAgents,
   NewMessage,
+  PhoneExplore,
   PhoneRoom,
   PhoneSearch,
   PhoneSettings,
@@ -240,7 +243,7 @@ export const createRouter = (clientConfig: ClientConfig, screenSize: ScreenSize)
             path={_CREATE_PATH}
             element={mobile ? <CreateRoom kind="room" /> : <HomeCreateRoom />}
           />
-          <Route path={_JOIN_PATH} element={<p>join</p>} />
+          <Route path={_JOIN_PATH} loader={() => redirect(getExplorePath())} element={null} />
           <Route path={_SEARCH_PATH} element={mobile ? <PhoneSearch /> : <HomeSearch />} />
           {mobile && (
             <Route
@@ -401,30 +404,36 @@ export const createRouter = (clientConfig: ClientConfig, screenSize: ScreenSize)
             }
           />
         </Route>
-        <Route
-          path={EXPLORE_PATH}
-          element={
-            <PageRoot
-              nav={
-                <MobileFriendlyPageNav path={EXPLORE_PATH}>
-                  <Explore />
-                </MobileFriendlyPageNav>
-              }
-            >
-              <Outlet />
-            </PageRoot>
-          }
-        >
-          {mobile ? null : (
+        {mobile ? (
+          <Route path={EXPLORE_PATH}>
+            <Route index element={<PhoneExplore />} />
+            <Route path={_FEATURED_PATH} element={<PhoneExplore />} />
+            <Route path={_SERVER_PATH} element={<PhoneExplore />} />
+          </Route>
+        ) : (
+          <Route
+            path={EXPLORE_PATH}
+            element={
+              <PageRoot
+                nav={
+                  <MobileFriendlyPageNav path={EXPLORE_PATH}>
+                    <Explore />
+                  </MobileFriendlyPageNav>
+                }
+              >
+                <Outlet />
+              </PageRoot>
+            }
+          >
             <Route
               index
               loader={() => redirect(getExploreFeaturedPath())}
               element={<WelcomePage />}
             />
-          )}
-          <Route path={_FEATURED_PATH} element={<FeaturedRooms />} />
-          <Route path={_SERVER_PATH} element={<PublicRooms />} />
-        </Route>
+            <Route path={_FEATURED_PATH} element={<FeaturedRooms />} />
+            <Route path={_SERVER_PATH} element={<PublicRooms />} />
+          </Route>
+        )}
         <Route path={CREATE_PATH} element={mobile ? <CreateRoom kind="space" /> : <Create />} />
         {mobile ? (
           <Route path={INBOX_PATH}>
@@ -465,7 +474,15 @@ export const createRouter = (clientConfig: ClientConfig, screenSize: ScreenSize)
         {mobile && <Route path={SETTINGS_SECTION_PATH} element={<PhoneSettings />} />}
         {mobile && <Route path={VERIFY_DEVICE_PATH} element={<ProtectDevice />} />}
       </Route>
-      <Route path="/*" element={<p>Page not found</p>} />
+      <Route
+        path="/*"
+        element={
+          <>
+            <NotFound />
+            <UnAuthRouteThemeManager />
+          </>
+        }
+      />
     </Route>
   );
 

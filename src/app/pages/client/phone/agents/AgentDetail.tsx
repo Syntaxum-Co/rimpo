@@ -7,7 +7,7 @@ import { Icons } from '../../../../icons';
 import { useRoomNavigate } from '../../../../hooks/useRoomNavigate';
 import { PROVIDER_NAMES } from '../../../../features/agents/providers';
 import { getAgentsPath } from '../../../pathUtils';
-import { BottomSheet, ListRow, TopAppBar } from '../chrome';
+import { BottomSheet, EmptyState, ListRow, TopAppBar } from '../chrome';
 import { pendingAskAtom } from '../state';
 import { PhoneAgent } from '../data/agents';
 import { usePhoneBack } from '../hooks/usePhoneBack';
@@ -69,7 +69,13 @@ export function AgentDetail() {
       <div className={css.screen}>
         <TopAppBar title={t('Phone.agents.agent')} onBack={back} />
         <div className={css.detail} aria-busy={loading}>
-          {!loading && <p className={css.groupNote}>{t('Phone.agents.not_found')}</p>}
+          {!loading && (
+            <EmptyState
+              icon={Icons.Bot}
+              title={t('Phone.agents.not_found')}
+              text={t('Pages.agents.not_found_text')}
+            />
+          )}
         </div>
       </div>
     );

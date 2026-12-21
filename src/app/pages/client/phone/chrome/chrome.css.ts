@@ -583,6 +583,8 @@ export const tint = style({
 /* List row */
 
 export const listRow = style({
+  // Rows without a tap are plain blocks, which would add the padding to the full width.
+  boxSizing: 'border-box',
   display: 'flex',
   alignItems: 'center',
   gap: toRem(16),

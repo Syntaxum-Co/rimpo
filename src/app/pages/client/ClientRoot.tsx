@@ -1,20 +1,19 @@
 import {
   Box,
-  Button,
   config,
-  Dialog,
   Icon,
   IconButton,
   Menu,
   MenuItem,
   PopOut,
   RectCords,
-  Spinner,
   Text,
+  toRem,
 } from 'folds';
 import { HttpApiEvent, HttpApiEventHandlerMap, MatrixClient } from 'matrix-js-sdk';
 import FocusTrap from 'focus-trap-react';
 import React, { MouseEventHandler, ReactNode, useCallback, useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Icons } from '../../icons';
 import {
   clearCacheAndReload,
@@ -23,7 +22,7 @@ import {
   logoutClient,
   startClient,
 } from '../../../client/initMatrix';
-import { SplashScreen } from '../../components/splash-screen';
+import { SplashLoading, SplashProblem } from '../../components/splash-screen';
 import { ServerConfigsLoader } from '../../components/ServerConfigsLoader';
 import { CapabilitiesProvider } from '../../hooks/useCapabilities';
 import { MediaConfigProvider } from '../../hooks/useMediaConfig';
@@ -38,18 +37,8 @@ import { getFallbackSession } from '../../state/sessions';
 import { AutoDiscovery } from './AutoDiscovery';
 import { ScreenSize, useScreenSizeContext } from '../../hooks/useScreenSize';
 
-function ClientRootLoading() {
-  return (
-    <SplashScreen>
-      <Box direction="Column" grow="Yes" alignItems="Center" justifyContent="Center" gap="400">
-        <Spinner variant="Secondary" size="600" />
-        <Text>Heating up</Text>
-      </Box>
-    </SplashScreen>
-  );
-}
-
 function ClientRootOptions({ mx }: { mx?: MatrixClient }) {
+  const { t } = useTranslation(undefined, { useSuspense: false });
   const [menuAnchor, setMenuAnchor] = useState<RectCords>();
 
   const handleToggle: MouseEventHandler<HTMLButtonElement> = (evt) => {
@@ -64,9 +53,14 @@ function ClientRootOptions({ mx }: { mx?: MatrixClient }) {
     <IconButton
       style={{
         position: 'absolute',
-        top: config.space.S100,
+        top: `calc(${config.space.S100} + var(--phone-top, 0px))`,
         right: config.space.S100,
+        minWidth: toRem(48),
+        minHeight: toRem(48),
       }}
+      aria-label={t('Desktop.nav.more')}
+      aria-haspopup="menu"
+      aria-expanded={!!menuAnchor}
       variant="Background"
       fill="None"
       onClick={handleToggle}
@@ -94,7 +88,7 @@ function ClientRootOptions({ mx }: { mx?: MatrixClient }) {
                 {mx && (
                   <MenuItem onClick={() => clearCacheAndReload(mx)} size="300" radii="300">
                     <Text as="span" size="T300" truncate>
-                      Clear Cache and Reload
+                      {t('Phone.settings.clear_cache')}
                     </Text>
                   </MenuItem>
                 )}
@@ -112,7 +106,7 @@ function ClientRootOptions({ mx }: { mx?: MatrixClient }) {
                   fill="None"
                 >
                   <Text as="span" size="T300" truncate>
-                    Logout
+                    {t('Phone.settings.sign_out')}
                   </Text>
                 </MenuItem>
               </Box>
@@ -186,41 +180,25 @@ export function ClientRoot({ children }: ClientRootProps) {
     }, [])
   );
 
+  const failure = [loadState, startState].find((state) => state.status === AsyncStatus.Error);
+  const failed = !!failure;
+  useEffect(() => {
+    if (!failure || failure.status !== AsyncStatus.Error) return;
+    // The screen says it in plain words; the reason stays here for a bug report.
+    // eslint-disable-next-line no-console
+    console.error('Could not open the session.', failure.error);
+  }, [failure]);
+
   return (
     <AutoDiscovery userId={userId!} baseUrl={baseUrl!}>
       <SpecVersions baseUrl={baseUrl!}>
         {mx && !phone && <SyncStatus mx={mx} />}
         {loading && <ClientRootOptions mx={mx} />}
-        {(loadState.status === AsyncStatus.Error || startState.status === AsyncStatus.Error) && (
-          <SplashScreen>
-            <Box
-              direction="Column"
-              grow="Yes"
-              alignItems="Center"
-              justifyContent="Center"
-              gap="400"
-            >
-              <Dialog>
-                <Box direction="Column" gap="400" style={{ padding: config.space.S400 }}>
-                  {loadState.status === AsyncStatus.Error && (
-                    <Text>{`Failed to load. ${loadState.error.message}`}</Text>
-                  )}
-                  {startState.status === AsyncStatus.Error && (
-                    <Text>{`Failed to start. ${startState.error.message}`}</Text>
-                  )}
-                  <Button variant="Critical" onClick={mx ? () => startMatrix(mx) : loadMatrix}>
-                    <Text as="span" size="B400">
-                      Retry
-                    </Text>
-                  </Button>
-                </Box>
-              </Dialog>
-            </Box>
-          </SplashScreen>
+        {failed && (
+          <SplashProblem problem="open" onRetry={mx ? () => startMatrix(mx) : loadMatrix} />
         )}
-        {loading || !mx ? (
-          <ClientRootLoading />
-        ) : (
+        {(loading || !mx) && !failed && <SplashLoading />}
+        {!loading && mx && (
           <MatrixClientProvider value={mx}>
             <ServerConfigsLoader>
               {(serverConfigs) => (

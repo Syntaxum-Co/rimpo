@@ -10,6 +10,10 @@ const PHONE_FILES = [
   'src/app/pages/auth/authFormCopy.ts',
   'src/app/features/room/thread/ThreadSummary.tsx',
   'src/app/utils/lazyNamed.tsx',
+  // What shows before the app does, and addresses that are no page.
+  'src/app/components/splash-screen/SplashScreen.tsx',
+  'src/app/pages/NotFound.tsx',
+  'src/app/pages/client/ClientRoot.tsx',
   // The desktop shell: navigation, the room header and composer, threads, the connection strip.
   'src/app/pages/client/home/Home.tsx',
   'src/app/pages/client/direct/Direct.tsx',
@@ -76,7 +80,7 @@ const KEY_PATTERNS = [
   /\bt\(\s*'([^'$]+)'/g,
   /\bt\(\s*"([^"$]+)"/g,
   /\bt\(\s*`([^`$]+)`/g,
-  /'((?:Phone|Desktop|Timeline)\.[A-Za-z0-9_.]+)'/g,
+  /'((?:Phone|Desktop|Timeline|Pages)\.[A-Za-z0-9_.]+)'/g,
   /"(Phone\.[A-Za-z0-9_.]+)"/g,
   /`(Phone\.[A-Za-z0-9_.]+)`/g,
 ];
@@ -128,12 +132,12 @@ describe('phone translations', () => {
     expect(missing).toEqual([]);
   });
 
-  it('translates every English phone string to pt-BR', () => {
+  it.each(['Phone', 'Pages'])('translates every English %s string to pt-BR', (space) => {
     const en = loadLocale('en');
     const pt = loadLocale('pt-BR');
-    const phone = en.Phone as Tree | undefined;
-    expect(phone).toBeDefined();
-    const missing = leafKeys(phone ?? {}, 'Phone.').filter(
+    const branch = en[space] as Tree | undefined;
+    expect(branch).toBeDefined();
+    const missing = leafKeys(branch ?? {}, `${space}.`).filter(
       (key) => typeof lookup(pt, key) !== 'string'
     );
     expect(missing).toEqual([]);

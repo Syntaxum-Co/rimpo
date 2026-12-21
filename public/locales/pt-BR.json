@@ -161,7 +161,7 @@
       "space": "Espaço",
       "join_or_create": "Entrar ou criar um espaço",
       "screen_title": "Espaços",
-      "create": "Criar um espaço",
+      "create": "Criar espaço",
       "join_address": "Entrar em um espaço pelo endereço",
       "address_label": "Endereço ou link do espaço",
       "yours": "Seus espaços",
@@ -175,7 +175,7 @@
     "new": {
       "title": "Nova conversa",
       "message": "Nova mensagem",
-      "room": "Nova sala",
+      "room": "Criar sala",
       "join": "Entrar em uma sala",
       "message_hint": "Encontre alguém pelo nome ou ID Matrix"
     },
@@ -360,9 +360,9 @@
       "unavailable_hint": "Mostrando os agentes configurados neste app, sem descrição nem modelo.",
       "manage": "Gerenciar agentes",
       "manage_hint": "Adicione agentes e escolha as salas deles",
-      "manage_unavailable": "O gerenciamento de agentes não está disponível neste servidor.",
+      "manage_unavailable": "O gerenciamento de agentes não está disponível aqui",
       "agent": "Agente",
-      "not_found": "Este agente não está disponível para você aqui.",
+      "not_found": "Este agente não está disponível para você",
       "ask": "Pedir em uma sala",
       "choose_room": "Escolha uma sala",
       "available_in": "Disponível em",
@@ -727,7 +727,7 @@
       "encryption_text": "Não pode ser desligada depois que a sala existir.",
       "start_chat": "Iniciar conversa",
       "starting": "Iniciando…",
-      "new_space": "Novo espaço",
+      "new_space": "Criar espaço",
       "create_room": "Criar sala",
       "create_space": "Criar espaço",
       "creating": "Criando…",
@@ -765,7 +765,7 @@
       "empty_title": "Nenhuma sala ainda",
       "empty_text": "As salas adicionadas a este espaço aparecem aqui.",
       "manage": "Espaço",
-      "new_room": "Nova sala neste espaço",
+      "new_room": "Criar uma sala neste espaço",
       "leave": "Sair do espaço",
       "leave_text": "Você sai do espaço; as salas dele em que entrou continuam na sua lista."
     },
@@ -1036,6 +1036,59 @@
       "copied": "Copiado",
       "expand": "Expandir",
       "collapse": "Recolher"
+    }
+  },
+  "Pages": {
+    "explore": {
+      "title": "Explorar",
+      "change_server": "Salas em {{server}}. Trocar de servidor",
+      "search": "Buscar salas públicas",
+      "searching": "Buscando salas públicas",
+      "filters": "Filtrar salas públicas",
+      "filter_all": "Tudo",
+      "filter_rooms": "Salas",
+      "filter_spaces": "Espaços",
+      "featured": "Destaques",
+      "unnamed": "Sala sem nome",
+      "joined": "Você participa",
+      "join_address": "Entrar por endereço",
+      "join_address_hint": "Use um endereço ou link matrix.to",
+      "explore_rooms": "Explorar salas públicas",
+      "explore_rooms_hint": "Encontre salas e espaços para entrar",
+      "error": "Não foi possível carregar as salas públicas de {{server}}.",
+      "empty_title": "Nenhuma sala pública aqui",
+      "empty_text": "As salas abertas a qualquer pessoa aparecem aqui.",
+      "none_title": "Nenhuma sala encontrada",
+      "none_text": "Tente outras palavras ou outro servidor.",
+      "server_title": "Servidores",
+      "own_server": "Seu servidor",
+      "other_server": "Outro servidor",
+      "server_label": "Nome do servidor",
+      "server_helper": "Por exemplo, matrix.org",
+      "server_invalid": "Isso não é um nome de servidor. Use algo como matrix.org.",
+      "show_rooms": "Ver salas",
+      "explore_spaces": "Explorar espaços públicos"
+    },
+    "start": {
+      "opening": "Abrindo o rimpo…",
+      "connecting": "Conectando ao seu servidor…",
+      "open_failed": "Não foi possível abrir o rimpo",
+      "open_failed_text": "Não foi possível carregar suas conversas neste dispositivo. Tente de novo ou limpe o cache pelo menu.",
+      "server_failed": "Não foi possível acessar seu servidor",
+      "server_failed_text": "Seu servidor ou sua conexão pode estar fora do ar. Verifique e tente de novo.",
+      "config_failed": "Não foi possível carregar as configurações do app",
+      "config_failed_text": "Verifique sua conexão e tente de novo.",
+      "storage_failed": "Este navegador não pode guardar suas mensagens",
+      "storage_failed_text": "O rimpo precisa do IndexedDB, que está desativado ou não existe aqui. Ative-o ou saia da navegação privada.",
+      "retry": "Tentar de novo",
+      "continue": "Continuar mesmo assim",
+      "not_found": "Página não encontrada",
+      "not_found_text": "Este link não leva a nenhum lugar no rimpo.",
+      "go_home": "Ir para Salas"
+    },
+    "agents": {
+      "not_found_text": "Ele pode ter sido removido ou não está em nenhuma das suas salas.",
+      "manage_unavailable_text": "O administrador do seu servidor pode ativá-lo conectando o Agent Gateway."
     }
   }
 }

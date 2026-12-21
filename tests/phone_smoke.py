@@ -325,7 +325,7 @@ def conversations_and_switcher(browser):
 
     page.get_by_role("button", name="New conversation", exact=True).click()
     new = page.get_by_role("dialog", name="New conversation")
-    for action in ("New message", "New room", "Join a room"):
+    for action in ("New message", "Create room", "Join a room"):
         # "New message" carries a hint after its label.
         expect(new.get_by_role("button", name=re.compile("^" + action + "(?! a)"))).to_be_visible()
     home_index = history_index(page)
@@ -2854,7 +2854,7 @@ def native_screens(browser):
         def option(name):
             # "New message" carries a hint after its label.
             return sheet.get_by_role("button", name=re.compile("^" + re.escape(name) + "($| Find)"))
-        for name in ("New message", "New room", "Join a room", "Join or create a space"):
+        for name in ("New message", "Create room", "Join a room", "Join or create a space"):
             expect(option(name)).to_be_visible()
         option(action).click()
         expect(sheet).to_have_count(0)
@@ -2867,10 +2867,10 @@ def native_screens(browser):
     shot(page, "task-20-new-message.png")
     back_to(r"/home/$", home_index)
 
-    # New room: name, topic, who can join (a picker sheet), and the create button.
-    new_sheet("New room")
+    # Create room: name, topic, who can join (a picker sheet), and the create button.
+    new_sheet("Create room")
     page.wait_for_url("**/home/create/")
-    screen("New room")
+    screen("Create room")
     expect(page.get_by_role("textbox", name="Name", exact=True)).to_be_visible()
     page.get_by_role("button", name=re.compile("^Who can join")).click()
     access = page.get_by_role("dialog", name="Who can join")
@@ -2977,9 +2977,9 @@ def native_screens(browser):
     page.wait_for_url("**/spaces/")
     screen("Spaces")
     spaces_index = history_index(page)
-    page.get_by_role("button", name="Create a space", exact=True).click()
+    page.get_by_role("button", name="Create space", exact=True).click()
     page.wait_for_url(re.compile(r"/create/?$"))
-    screen("New space")
+    screen("Create space")
     back_to(r"/spaces/$", spaces_index)
     page.get_by_role("button", name="Join a space by address", exact=True).click()
     by_address = page.get_by_role("dialog", name="Join a space by address")
