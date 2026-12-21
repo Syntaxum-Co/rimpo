@@ -1,5 +1,6 @@
 import { keyframes, style } from '@vanilla-extract/css';
 import { config, toRem } from 'folds';
+import { MOTION_OK, duration, easing } from '../../styles/Motion.css';
 
 export const MembersDrawer = style({
   width: toRem(266),
@@ -35,7 +36,9 @@ export const DrawerScrollTop = style({
   left: '50%',
   transform: 'translateX(-50%)',
   zIndex: 1,
-  animation: `${ScrollBtnAnime} 100ms`,
+  '@media': {
+    [MOTION_OK]: { animation: `${ScrollBtnAnime} ${duration.Fast} ${easing.Enter}` },
+  },
 });
 
 export const DrawerGroup = style({

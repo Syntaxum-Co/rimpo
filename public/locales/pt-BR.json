@@ -1034,8 +1034,8 @@
       "code": "Código",
       "copy": "Copiar",
       "copied": "Copiado",
-      "expand": "Expandir",
-      "collapse": "Recolher"
+      "expand": "Mostrar tudo",
+      "collapse": "Mostrar menos"
     }
   },
   "Room": {
@@ -1104,6 +1104,8 @@
     "composer": {
       "attach": "Anexar arquivo",
       "format": "Formatação",
+      "mention": "Mencionar alguém",
+      "ask_agent": "Perguntar a um agente",
       "sticker": "Figurinhas",
       "emoji": "Emoji",
       "send": "Enviar mensagem",
@@ -1172,6 +1174,55 @@
       "full": "Você pode salvar até {{count}} mensagens. Remova uma das salvas primeiro.",
       "failed": "Não foi possível atualizar suas mensagens salvas. Tente de novo.",
       "close": "Fechar"
+    },
+    "access": {
+      "anyone": "Qualquer pessoa pode ler",
+      "anyone_joins": "Qualquer pessoa pode entrar e ler",
+      "space_joins": "Quem está no espaço pode entrar e ler",
+      "servers": "Só quem está aqui e os servidores podem ler",
+      "servers_direct": "Só você, {{name}} e os servidores podem ler",
+      "people": "Só quem está aqui pode ler",
+      "people_direct": "Só você e {{name}} podem ler",
+      "join": "Entrada",
+      "join_invite": "Por convite.",
+      "join_public": "Qualquer pessoa pode entrar.",
+      "join_space": "Quem está no espaço pode entrar.",
+      "join_ask": "A pessoa pede para entrar e alguém daqui aprova.",
+      "history": "Mensagens anteriores",
+      "history_shared": "Quem entra vê tudo o que já foi enviado.",
+      "history_invited": "Quem entra vê o que foi enviado desde o convite.",
+      "history_joined": "Quem entra vê só o que for enviado depois.",
+      "history_world": "Qualquer pessoa vê, mesmo sem entrar.",
+      "history_encrypted": "Quem entra normalmente não consegue ler o que foi enviado antes.",
+      "encryption": "Criptografia",
+      "encrypted": "As mensagens são fechadas no aparelho de cada pessoa. Os servidores só guardam.",
+      "not_encrypted": "Desligada. Quem administra os servidores abaixo pode ler as mensagens.",
+      "stored": "Guardada em",
+      "stored_more_one": "{{servers}} e mais {{count}} servidor",
+      "stored_more_other": "{{servers}} e mais {{count}} servidores"
+    },
+    "menu": {
+      "mark_read": "Marcar como lida",
+      "notifications": "Notificações",
+      "invite": "Convidar pessoas",
+      "copy_link": "Copiar link",
+      "settings": "Configurações da sala",
+      "jump_date": "Ir para uma data",
+      "leave": "Sair da sala",
+      "start_call": "Iniciar chamada",
+      "voice": "Voz",
+      "video": "Vídeo",
+      "other_call": "Você está em outra chamada. Encerre-a para ligar aqui."
+    },
+    "members": {
+      "title_one": "{{count}} membro",
+      "title_other": "{{count}} membros",
+      "close": "Fechar",
+      "search": "Buscar membro",
+      "none": "Ninguém para mostrar aqui.",
+      "results_one": "{{count}} resultado",
+      "results_other": "{{count}} resultados",
+      "to_top": "Voltar ao topo"
     },
     "settings": {
       "swipe": "Deslizar para responder",

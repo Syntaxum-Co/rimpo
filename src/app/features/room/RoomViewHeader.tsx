@@ -10,8 +10,6 @@ import {
   OverlayBackdrop,
   IconButton,
   Icon,
-  Tooltip,
-  TooltipProvider,
   Menu,
   MenuItem,
   toRem,
@@ -19,7 +17,6 @@ import {
   Line,
   PopOut,
   RectCords,
-  Badge,
   Spinner,
   Button,
 } from 'folds';
@@ -44,6 +41,10 @@ import { getHomeSearchPath, getSpaceSearchPath, withSearchParam } from '../../pa
 import { getCanonicalAliasOrRoomId, isRoomAlias, mxcUrlToHttp } from '../../utils/matrix';
 import { _SearchPathSearchParams } from '../../pages/paths';
 import * as css from './RoomViewHeader.css';
+import { HeaderAction } from './HeaderAction';
+import { RoomAccessButton } from './RoomAccessButton';
+import { useRoomThreadCount } from './useRoomThreadCount';
+import { useRoomMembers } from '../../hooks/useRoomMembers';
 import { useRoomUnread } from '../../state/hooks/unread';
 import { usePowerLevelsContext } from '../../hooks/usePowerLevels';
 import { markAsRead } from '../../utils/notifications';
@@ -84,6 +85,7 @@ type RoomMenuProps = {
   requestClose: () => void;
 };
 const RoomMenu = forwardRef<HTMLDivElement, RoomMenuProps>(({ room, requestClose }, ref) => {
+  const { t } = useTranslation();
   const mx = useMatrixClient();
   const [hideActivity] = useSetting(settingsAtom, 'hideActivity');
   const unread = useRoomUnread(room.roomId, roomToUnreadAtom);
@@ -122,7 +124,7 @@ const RoomMenu = forwardRef<HTMLDivElement, RoomMenuProps>(({ room, requestClose
   };
 
   return (
-    <Menu ref={ref} style={{ maxWidth: toRem(160), width: '100vw' }}>
+    <Menu ref={ref} style={{ maxWidth: toRem(220), width: '100vw' }}>
       {invitePrompt && (
         <InviteUserPrompt
           room={room}
@@ -141,7 +143,7 @@ const RoomMenu = forwardRef<HTMLDivElement, RoomMenuProps>(({ room, requestClose
           disabled={!unread}
         >
           <Text style={{ flexGrow: 1 }} as="span" size="T300" truncate>
-            Mark as Read
+            {t('Room.menu.mark_read')}
           </Text>
         </MenuItem>
         <RoomNotificationModeSwitcher roomId={room.roomId} value={notificationMode}>
@@ -160,7 +162,7 @@ const RoomMenu = forwardRef<HTMLDivElement, RoomMenuProps>(({ room, requestClose
               onClick={handleOpen}
             >
               <Text style={{ flexGrow: 1 }} as="span" size="T300" truncate>
-                Notifications
+                {t('Room.menu.notifications')}
               </Text>
             </MenuItem>
           )}
@@ -179,7 +181,7 @@ const RoomMenu = forwardRef<HTMLDivElement, RoomMenuProps>(({ room, requestClose
           disabled={!canInvite}
         >
           <Text style={{ flexGrow: 1 }} as="span" size="T300" truncate>
-            Invite
+            {t('Room.menu.invite')}
           </Text>
         </MenuItem>
         <MenuItem
@@ -189,7 +191,7 @@ const RoomMenu = forwardRef<HTMLDivElement, RoomMenuProps>(({ room, requestClose
           radii="300"
         >
           <Text style={{ flexGrow: 1 }} as="span" size="T300" truncate>
-            Copy Link
+            {t('Room.menu.copy_link')}
           </Text>
         </MenuItem>
         <MenuItem
@@ -199,7 +201,7 @@ const RoomMenu = forwardRef<HTMLDivElement, RoomMenuProps>(({ room, requestClose
           radii="300"
         >
           <Text style={{ flexGrow: 1 }} as="span" size="T300" truncate>
-            Room Settings
+            {t('Room.menu.settings')}
           </Text>
         </MenuItem>
         <UseStateProvider initial={false}>
@@ -213,7 +215,7 @@ const RoomMenu = forwardRef<HTMLDivElement, RoomMenuProps>(({ room, requestClose
                 aria-pressed={promptJump}
               >
                 <Text style={{ flexGrow: 1 }} as="span" size="T300" truncate>
-                  Jump to Time
+                  {t('Room.menu.jump_date')}
                 </Text>
               </MenuItem>
               {promptJump && (
@@ -245,7 +247,7 @@ const RoomMenu = forwardRef<HTMLDivElement, RoomMenuProps>(({ room, requestClose
                 aria-pressed={promptLeave}
               >
                 <Text style={{ flexGrow: 1 }} as="span" size="T300" truncate>
-                  Leave Room
+                  {t('Room.menu.leave')}
                 </Text>
               </MenuItem>
               {promptLeave && (
@@ -270,6 +272,7 @@ type CallMenuProps = {
 };
 const CallMenu = forwardRef<HTMLDivElement, CallMenuProps>(
   ({ requestClose, onVoiceCall, onVideoCall }, ref) => {
+    const { t } = useTranslation();
     const handleVoice = () => {
       onVoiceCall();
       requestClose();
@@ -282,27 +285,27 @@ const CallMenu = forwardRef<HTMLDivElement, CallMenuProps>(
     return (
       <Menu ref={ref} style={{ padding: config.space.S200, minWidth: toRem(150) }}>
         <Box direction="Column" gap="200">
-          <Text size="L400">Start Call</Text>
+          <Text size="L400">{t('Room.menu.start_call')}</Text>
           <Box direction="Column" gap="200">
             <Button
               size="300"
-              variant="Success"
+              variant="Primary"
               fill="Soft"
               outlined
               radii="300"
               before={<Icon size="100" src={Icons.Phone} filled />}
               onClick={handleVoice}
             >
-              <Text size="B300">Voice</Text>
+              <Text size="B300">{t('Room.menu.voice')}</Text>
             </Button>
             <Button
               size="300"
-              variant="Success"
+              variant="Primary"
               radii="300"
               before={<Icon size="100" src={Icons.VideoCamera} filled />}
               onClick={handleVideo}
             >
-              <Text size="B300">Video</Text>
+              <Text size="B300">{t('Room.menu.video')}</Text>
             </Button>
           </Box>
         </Box>
@@ -328,41 +331,18 @@ function CallButton() {
 
   return (
     <>
-      <TooltipProvider
-        position="Bottom"
-        offset={4}
-        tooltip={
-          <Tooltip>
-            {inAnotherCall ? (
-              <Text size="L400">Already in another call — End the current call to join!</Text>
-            ) : (
-              <Text>{t('Desktop.room.call')}</Text>
-            )}
-          </Tooltip>
-        }
-      >
-        {(triggerRef) => (
-          <IconButton
-            variant="Surface"
-            fill="None"
-            ref={triggerRef}
-            onClick={handleOpenMenu}
-            onContextMenu={(evt) => {
-              evt.preventDefault();
-              startCall(room, {
-                microphone: true,
-                video: true,
-                sound: true,
-              });
-            }}
-            disabled={inAnotherCall || callStarted}
-            aria-label={t('Desktop.room.call')}
-            aria-pressed={!!menuAnchor}
-          >
-            <Icon size="400" src={Icons.VideoCamera} filled={!!menuAnchor} />
-          </IconButton>
-        )}
-      </TooltipProvider>
+      <HeaderAction
+        icon={Icons.VideoCamera}
+        label={t('Desktop.room.call')}
+        tooltip={inAnotherCall ? t('Room.menu.other_call') : undefined}
+        active={!!menuAnchor}
+        disabled={inAnotherCall || callStarted}
+        onClick={handleOpenMenu}
+        onContextMenu={(evt) => {
+          evt.preventDefault();
+          startCall(room, { microphone: true, video: true, sound: true });
+        }}
+      />
       <PopOut
         anchor={menuAnchor}
         position="Bottom"
@@ -465,6 +445,10 @@ export function RoomViewHeader({ callView }: { callView?: boolean }) {
   if (dmUserId && presence === Presence.Unavailable) presenceLabel = t('Room.header.away');
 
   const pinnedEvents = useRoomPinnedEvents(room);
+  const threadCount = useRoomThreadCount(room);
+  const members = useRoomMembers(mx, room.roomId);
+  const memberCount =
+    members.filter(({ membership }) => membership === 'join').length || room.getJoinedMemberCount();
   const encryptionEvent = useStateEvent(room, StateEvent.RoomEncryption);
   const encryptedRoom = !!encryptionEvent;
   const avatarMxc = useRoomAvatar(room, direct);
@@ -531,118 +515,74 @@ export function RoomViewHeader({ callView }: { callView?: boolean }) {
           {screenSize !== ScreenSize.Mobile && (
             <HeaderAvatar room={room} dmUserId={dmUserId} src={avatarUrl} name={name} />
           )}
-          <Box direction="Column" style={{ minWidth: 0 }}>
+          <Box grow="Yes" direction="Column" style={{ minWidth: 0 }}>
             <Text size="H5" className={css.HeaderName} truncate>
               {name}
             </Text>
-            {!topic && presenceLabel && (
-              <Text size="T200" priority="300" truncate>
-                {presenceLabel}
-              </Text>
-            )}
-            {topic && (
-              <UseStateProvider initial={false}>
-                {(viewTopic, setViewTopic) => (
-                  <>
-                    <Overlay open={viewTopic} backdrop={<OverlayBackdrop />}>
-                      <OverlayCenter>
-                        <FocusTrap
-                          focusTrapOptions={{
-                            initialFocus: false,
-                            clickOutsideDeactivates: true,
-                            onDeactivate: () => setViewTopic(false),
-                            escapeDeactivates: stopPropagation,
-                          }}
-                        >
-                          <RoomTopicViewer
-                            name={name}
-                            topic={topic}
-                            requestClose={() => setViewTopic(false)}
-                          />
-                        </FocusTrap>
-                      </OverlayCenter>
-                    </Overlay>
-                    <Text
-                      as="button"
-                      type="button"
-                      onClick={() => setViewTopic(true)}
-                      className={css.HeaderTopic}
-                      size="T200"
-                      priority="300"
-                      align="Left"
-                      truncate
-                    >
-                      {topic}
-                    </Text>
-                  </>
-                )}
-              </UseStateProvider>
-            )}
+            <Box alignItems="Center" className={css.HeaderFacts}>
+              {presenceLabel && <span className={css.HeaderFact}>{presenceLabel}</span>}
+              <RoomAccessButton
+                room={room}
+                members={members}
+                personName={dmUserId && memberCount <= 2 ? name : undefined}
+              />
+              {topic && (
+                <UseStateProvider initial={false}>
+                  {(viewTopic, setViewTopic) => (
+                    <>
+                      <Overlay open={viewTopic} backdrop={<OverlayBackdrop />}>
+                        <OverlayCenter>
+                          <FocusTrap
+                            focusTrapOptions={{
+                              initialFocus: false,
+                              clickOutsideDeactivates: true,
+                              onDeactivate: () => setViewTopic(false),
+                              escapeDeactivates: stopPropagation,
+                            }}
+                          >
+                            <RoomTopicViewer
+                              name={name}
+                              topic={topic}
+                              requestClose={() => setViewTopic(false)}
+                            />
+                          </FocusTrap>
+                        </OverlayCenter>
+                      </Overlay>
+                      <Text
+                        as="button"
+                        type="button"
+                        onClick={() => setViewTopic(true)}
+                        className={css.HeaderTopic}
+                        size="T200"
+                        priority="300"
+                        align="Left"
+                        truncate
+                      >
+                        {topic}
+                      </Text>
+                    </>
+                  )}
+                </UseStateProvider>
+              )}
+            </Box>
           </Box>
         </Box>
 
-        <Box shrink="No">
+        <Box shrink="No" alignItems="Center" gap="100">
           {!encryptedRoom && (
-            <TooltipProvider
-              position="Bottom"
-              offset={4}
-              tooltip={
-                <Tooltip>
-                  <Text>{t('Desktop.room.search')}</Text>
-                </Tooltip>
-              }
-            >
-              {(triggerRef) => (
-                <IconButton
-                  fill="None"
-                  ref={triggerRef}
-                  aria-label={t('Desktop.room.search')}
-                  onClick={handleSearchClick}
-                >
-                  <Icon size="400" src={Icons.Search} />
-                </IconButton>
-              )}
-            </TooltipProvider>
+            <HeaderAction
+              icon={Icons.Search}
+              label={t('Desktop.room.search')}
+              onClick={handleSearchClick}
+            />
           )}
-          <TooltipProvider
-            position="Bottom"
-            offset={4}
-            tooltip={
-              <Tooltip>
-                <Text>{t('Desktop.room.pinned')}</Text>
-              </Tooltip>
-            }
-          >
-            {(triggerRef) => (
-              <IconButton
-                fill="None"
-                style={{ position: 'relative' }}
-                onClick={handleOpenPinMenu}
-                aria-label={t('Desktop.room.pinned')}
-                ref={triggerRef}
-                aria-pressed={!!pinMenuAnchor}
-              >
-                {pinnedEvents.length > 0 && (
-                  <Badge
-                    style={{
-                      position: 'absolute',
-                      left: toRem(3),
-                      top: toRem(3),
-                    }}
-                    variant="Primary"
-                    size="400"
-                    fill="Solid"
-                    radii="Pill"
-                  >
-                    <Text as="span" size="L400">
-                      {pinnedEvents.length}
-                    </Text>
-                  </Badge>
-                )}
-                <Icon size="400" src={Icons.Pin} filled={!!pinMenuAnchor} />
-              </IconButton>
-            )}
-          </TooltipProvider>
+          <HeaderAction
+            icon={Icons.Pin}
+            label={t('Desktop.room.pinned')}
+            count={pinnedEvents.length}
+            active={!!pinMenuAnchor}
+            onClick={handleOpenPinMenu}
+          />
           <PopOut
             anchor={pinMenuAnchor}
             position="Bottom"
@@ -663,77 +603,33 @@ export function RoomViewHeader({ callView }: { callView?: boolean }) {
             }
           />
           {!callView && (
-            <TooltipProvider
-              position="Bottom"
-              offset={4}
-              tooltip={
-                <Tooltip>
-                  <Text>{t('Desktop.room.threads')}</Text>
-                </Tooltip>
-              }
-            >
-              {(triggerRef) => (
-                <IconButton
-                  fill="None"
-                  ref={triggerRef}
-                  aria-label={t('Desktop.room.threads')}
-                  aria-pressed={!!threadList}
-                  onClick={() => (threadList ? closeThreadPanel() : openThreadList('all'))}
-                >
-                  <Icon size="400" src={Icons.Thread} filled={!!threadList} />
-                </IconButton>
-              )}
-            </TooltipProvider>
+            <HeaderAction
+              icon={Icons.Thread}
+              label={t('Desktop.room.threads')}
+              count={threadCount}
+              active={!!threadList}
+              onClick={() => (threadList ? closeThreadPanel() : openThreadList('all'))}
+            />
+          )}
+          {screenSize === ScreenSize.Desktop && (
+            <HeaderAction
+              icon={Icons.User}
+              label={membersLabel}
+              count={direct ? undefined : memberCount}
+              active={callView ? undefined : peopleDrawer}
+              onClick={handleMemberToggle}
+            />
           )}
           {!room.isCallRoom() && livekitSupported && rtcSupported && hasCallPermission && (
             <CallButton />
           )}
-          {screenSize === ScreenSize.Desktop && (
-            <TooltipProvider
-              position="Bottom"
-              offset={4}
-              tooltip={
-                <Tooltip>
-                  <Text>{membersLabel}</Text>
-                </Tooltip>
-              }
-            >
-              {(triggerRef) => (
-                <IconButton
-                  fill="None"
-                  ref={triggerRef}
-                  aria-label={membersLabel}
-                  aria-pressed={callView ? undefined : peopleDrawer}
-                  onClick={handleMemberToggle}
-                >
-                  <Icon size="400" src={Icons.User} />
-                </IconButton>
-              )}
-            </TooltipProvider>
-          )}
-
-          <TooltipProvider
-            position="Bottom"
+          <HeaderAction
+            icon={Icons.VerticalDots}
+            label={t('Desktop.nav.more')}
             align="End"
-            offset={4}
-            tooltip={
-              <Tooltip>
-                <Text>{t('Desktop.nav.more')}</Text>
-              </Tooltip>
-            }
-          >
-            {(triggerRef) => (
-              <IconButton
-                fill="None"
-                onClick={handleOpenMenu}
-                ref={triggerRef}
-                aria-label={t('Desktop.nav.more')}
-                aria-pressed={!!menuAnchor}
-              >
-                <Icon size="400" src={Icons.VerticalDots} filled={!!menuAnchor} />
-              </IconButton>
-            )}
-          </TooltipProvider>
+            active={!!menuAnchor}
+            onClick={handleOpenMenu}
+          />
           <PopOut
             anchor={menuAnchor}
             position="Bottom"

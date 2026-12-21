@@ -1034,8 +1034,8 @@
       "code": "Code",
       "copy": "Copy",
       "copied": "Copied",
-      "expand": "Expand",
-      "collapse": "Collapse"
+      "expand": "Show all of it",
+      "collapse": "Show less"
     }
   },
   "Room": {
@@ -1104,6 +1104,8 @@
     "composer": {
       "attach": "Attach a file",
       "format": "Formatting",
+      "mention": "Mention someone",
+      "ask_agent": "Ask an agent",
       "sticker": "Stickers",
       "emoji": "Emoji",
       "send": "Send message",
@@ -1172,6 +1174,55 @@
       "full": "You can save up to {{count}} messages. Remove one from Saved messages first.",
       "failed": "Couldn’t update your saved messages. Try again.",
       "close": "Close"
+    },
+    "access": {
+      "anyone": "Anyone can read",
+      "anyone_joins": "Anyone can join and read",
+      "space_joins": "Members of its space can join and read",
+      "servers": "Only people here and their servers can read",
+      "servers_direct": "Only you, {{name}} and your servers can read",
+      "people": "Only people here can read",
+      "people_direct": "Only you and {{name}} can read",
+      "join": "Joining",
+      "join_invite": "By invitation.",
+      "join_public": "Anyone can join.",
+      "join_space": "Members of its space can join.",
+      "join_ask": "People ask to join, and someone here lets them in.",
+      "history": "Earlier messages",
+      "history_shared": "New members see everything sent before.",
+      "history_invited": "New members see what was sent since their invite.",
+      "history_joined": "New members see only what is sent after they join.",
+      "history_world": "Anyone sees them, even without joining.",
+      "history_encrypted": "New members usually can’t read what was sent before they joined.",
+      "encryption": "Encryption",
+      "encrypted": "Messages are locked on each person’s device. Servers only store them.",
+      "not_encrypted": "Off. Whoever runs the servers below can read messages.",
+      "stored": "Kept on",
+      "stored_more_one": "{{servers}} and {{count}} more server",
+      "stored_more_other": "{{servers}} and {{count}} more servers"
+    },
+    "menu": {
+      "mark_read": "Mark as read",
+      "notifications": "Notifications",
+      "invite": "Invite people",
+      "copy_link": "Copy link",
+      "settings": "Room settings",
+      "jump_date": "Go to a date",
+      "leave": "Leave room",
+      "start_call": "Start a call",
+      "voice": "Voice",
+      "video": "Video",
+      "other_call": "You are in another call. End it to call here."
+    },
+    "members": {
+      "title_one": "{{count}} member",
+      "title_other": "{{count}} members",
+      "close": "Close",
+      "search": "Find a member",
+      "none": "No one to show here.",
+      "results_one": "{{count}} result",
+      "results_other": "{{count}} results",
+      "to_top": "Back to top"
     },
     "settings": {
       "swipe": "Swipe to reply",
