@@ -5,22 +5,12 @@ import { Box, Icon, Menu, MenuItem, PopOut, RectCords, Text, config, toRem } fro
 import { useAtomValue } from 'jotai';
 import FocusTrap from 'focus-trap-react';
 import { Icons } from '../../../icons';
-import { useOrphanRooms } from '../../../state/hooks/roomList';
 import { useMatrixClient } from '../../../hooks/useMatrixClient';
-import { mDirectAtom } from '../../../state/mDirectList';
-import { roomToParentsAtom } from '../../../state/room/roomToParents';
-import { allRoomsAtom } from '../../../state/room-list/roomList';
 import { roomToUnreadAtom } from '../../../state/room/roomToUnread';
 import { getHomePath, joinPathComponent } from '../../pathUtils';
 import { useRoomsUnread } from '../../../state/hooks/unread';
-import {
-  SidebarAvatar,
-  SidebarItem,
-  SidebarItemBadge,
-  SidebarItemTooltip,
-} from '../../../components/sidebar';
+import { SidebarItem, SidebarItemTooltip, SidebarNavButton } from '../../../components/sidebar';
 import { useHomeSelected } from '../../../hooks/router/useHomeSelected';
-import { UnreadBadge } from '../../../components/unread-badge';
 import { ScreenSize, useScreenSizeContext } from '../../../hooks/useScreenSize';
 import { useNavToActivePathAtom } from '../../../state/hooks/navToActivePath';
 import { useHomeRooms } from '../home/useHomeRooms';
@@ -34,14 +24,14 @@ type HomeMenuProps = {
 };
 const HomeMenu = forwardRef<HTMLDivElement, HomeMenuProps>(({ requestClose }, ref) => {
   const { t } = useTranslation();
-  const orphanRooms = useHomeRooms();
+  const rooms = useHomeRooms();
   const [hideActivity] = useSetting(settingsAtom, 'hideActivity');
-  const unread = useRoomsUnread(orphanRooms, roomToUnreadAtom);
+  const unread = useRoomsUnread(rooms, roomToUnreadAtom);
   const mx = useMatrixClient();
 
   const handleMarkAsRead = () => {
     if (!unread) return;
-    orphanRooms.forEach((rId) => markAsRead(mx, rId, hideActivity));
+    rooms.forEach((rId) => markAsRead(mx, rId, hideActivity));
     requestClose();
   };
 
@@ -67,14 +57,11 @@ const HomeMenu = forwardRef<HTMLDivElement, HomeMenuProps>(({ requestClose }, re
 export function HomeTab() {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const mx = useMatrixClient();
   const screenSize = useScreenSizeContext();
   const navToActivePath = useAtomValue(useNavToActivePathAtom());
 
-  const mDirects = useAtomValue(mDirectAtom);
-  const roomToParents = useAtomValue(roomToParentsAtom);
-  const orphanRooms = useOrphanRooms(mx, allRoomsAtom, mDirects, roomToParents);
-  const homeUnread = useRoomsUnread(orphanRooms, roomToUnreadAtom);
+  const homeRooms = useHomeRooms();
+  const homeUnread = useRoomsUnread(homeRooms, roomToUnreadAtom);
   const homeSelected = useHomeSelected();
   const [menuAnchor, setMenuAnchor] = useState<RectCords>();
 
@@ -98,25 +85,20 @@ export function HomeTab() {
   };
 
   return (
-    <SidebarItem active={homeSelected}>
+    <SidebarItem>
       <SidebarItemTooltip tooltip={t('Desktop.nav.home')}>
         {(triggerRef) => (
-          <SidebarAvatar
-            as="button"
+          <SidebarNavButton
             ref={triggerRef}
-            outlined
+            icon={Icons.MessageCircle}
+            label={t('Desktop.nav.home')}
+            active={homeSelected}
+            unread={homeUnread}
             onClick={handleHomeClick}
             onContextMenu={handleContextMenu}
-          >
-            <Icon size="400" src={Icons.Home} />
-          </SidebarAvatar>
+          />
         )}
       </SidebarItemTooltip>
-      {homeUnread && (
-        <SidebarItemBadge hasCount={homeUnread.total > 0}>
-          <UnreadBadge highlight={homeUnread.highlight > 0} count={homeUnread.total} />
-        </SidebarItemBadge>
-      )}
       {menuAnchor && (
         <PopOut
           anchor={menuAnchor}

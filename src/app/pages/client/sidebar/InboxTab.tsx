@@ -1,15 +1,9 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
-import { Icon } from 'folds';
 import { useAtomValue } from 'jotai';
 import { Icons } from '../../../icons';
-import {
-  SidebarAvatar,
-  SidebarItem,
-  SidebarItemBadge,
-  SidebarItemTooltip,
-} from '../../../components/sidebar';
+import { SidebarItem, SidebarItemTooltip, SidebarNavButton } from '../../../components/sidebar';
 import { allInvitesAtom } from '../../../state/room-list/inviteList';
 import {
   getInboxInvitesPath,
@@ -18,7 +12,6 @@ import {
   joinPathComponent,
 } from '../../pathUtils';
 import { useInboxSelected } from '../../../hooks/router/useInbox';
-import { UnreadBadge } from '../../../components/unread-badge';
 import { ScreenSize, useScreenSizeContext } from '../../../hooks/useScreenSize';
 import { useNavToActivePathAtom } from '../../../state/hooks/navToActivePath';
 
@@ -47,19 +40,19 @@ export function InboxTab() {
   };
 
   return (
-    <SidebarItem active={inboxSelected}>
+    <SidebarItem>
       <SidebarItemTooltip tooltip={t('Desktop.nav.inbox')}>
         {(triggerRef) => (
-          <SidebarAvatar as="button" ref={triggerRef} outlined onClick={handleInboxClick}>
-            <Icon size="400" src={Icons.Inbox} />
-          </SidebarAvatar>
+          <SidebarNavButton
+            ref={triggerRef}
+            icon={Icons.Bell}
+            label={t('Desktop.nav.inbox')}
+            active={inboxSelected}
+            unread={inviteCount > 0 ? { total: inviteCount, highlight: inviteCount } : undefined}
+            onClick={handleInboxClick}
+          />
         )}
       </SidebarItemTooltip>
-      {inviteCount > 0 && (
-        <SidebarItemBadge hasCount>
-          <UnreadBadge highlight count={inviteCount} />
-        </SidebarItemBadge>
-      )}
     </SidebarItem>
   );
 }

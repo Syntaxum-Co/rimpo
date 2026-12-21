@@ -1,7 +1,5 @@
 import React, { useRef } from 'react';
-import { Icon, Scroll } from 'folds';
-import { Link, useMatch } from 'react-router-dom';
-import { Icons } from '../../icons';
+import { Scroll } from 'folds';
 import { workspaceNavTheme } from '../../../colors.css';
 import rimpoIcon from '../../../../public/rimpo-icon.svg';
 
@@ -10,45 +8,22 @@ import {
   SidebarContent,
   SidebarStackSeparator,
   SidebarStack,
-  SidebarAvatar,
-  SidebarItem,
-  SidebarItemTooltip,
 } from '../../components/sidebar';
 import {
+  AgentsTab,
+  CreateTab,
   DirectTab,
   HomeTab,
   SpaceTabs,
+  SpacesTab,
   InboxTab,
   ExploreTab,
   SettingsTab,
   UnverifiedTab,
   SearchTab,
 } from './sidebar';
-import { CreateTab } from './sidebar/CreateTab';
-import { getSpacesPath } from '../pathUtils';
 
-function SpacesTab() {
-  const path = getSpacesPath();
-  const active = !!useMatch(path);
-  return (
-    <SidebarItem active={active}>
-      <SidebarItemTooltip tooltip="Spaces">
-        {(ref) => (
-          <SidebarAvatar
-            as={Link}
-            to={path}
-            ref={ref}
-            aria-label="Spaces"
-            aria-current={active ? 'page' : undefined}
-          >
-            <Icon src={Icons.Space} filled={active} />
-          </SidebarAvatar>
-        )}
-      </SidebarItemTooltip>
-    </SidebarItem>
-  );
-}
-
+/** The icon rail: the phone tabs' destinations first, then spaces, then Explore and Search. */
 export function SidebarNav() {
   const scrollRef = useRef<HTMLDivElement>(null);
 
@@ -63,12 +38,13 @@ export function SidebarNav() {
             <SidebarStack>
               <HomeTab />
               <DirectTab />
-              <SpacesTab />
+              <InboxTab />
+              <AgentsTab />
             </SidebarStack>
-            <SpaceTabs scrollRef={scrollRef} />
             <SidebarStackSeparator />
             <SidebarStack>
-              <ExploreTab />
+              <SpacesTab />
+              <SpaceTabs scrollRef={scrollRef} />
               <CreateTab />
             </SidebarStack>
           </Scroll>
@@ -77,9 +53,9 @@ export function SidebarNav() {
           <>
             <SidebarStackSeparator />
             <SidebarStack>
+              <ExploreTab />
               <SearchTab />
               <UnverifiedTab />
-              <InboxTab />
               <SettingsTab />
             </SidebarStack>
           </>

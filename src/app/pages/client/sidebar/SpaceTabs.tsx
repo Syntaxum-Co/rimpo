@@ -10,6 +10,7 @@ import React, {
   useState,
 } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import {
   Box,
   Icon,
@@ -53,14 +54,12 @@ import {
   SidebarItem,
   SidebarItemBadge,
   SidebarItemTooltip,
-  SidebarStack,
-  SidebarStackSeparator,
   SidebarFolder,
   SidebarFolderDropTarget,
 } from '../../../components/sidebar';
 import { RoomUnreadProvider, RoomsUnreadProvider } from '../../../components/RoomUnreadProvider';
 import { useSelectedSpace } from '../../../hooks/router/useSelectedSpace';
-import { UnreadBadge } from '../../../components/unread-badge';
+import { UnreadBadge, useUnreadLabel } from '../../../components/unread-badge';
 import { getCanonicalAliasOrRoomId, isRoomAlias } from '../../../utils/matrix';
 import { RoomAvatar } from '../../../components/room-avatar';
 import { nameInitials, randomStr } from '../../../utils/common';
@@ -102,6 +101,7 @@ type SpaceMenuProps = {
 const SpaceMenu = forwardRef<HTMLDivElement, SpaceMenuProps>(
   ({ room, requestClose, onUnpin }, ref) => {
     const mx = useMatrixClient();
+    const { t } = useTranslation();
     const [hideActivity] = useSetting(settingsAtom, 'hideActivity');
     const roomToParents = useAtomValue(roomToParentsAtom);
     const powerLevels = usePowerLevels(room);
@@ -166,7 +166,7 @@ const SpaceMenu = forwardRef<HTMLDivElement, SpaceMenuProps>(
             disabled={!unread}
           >
             <Text style={{ flexGrow: 1 }} as="span" size="T300" truncate>
-              Mark as Read
+              {t('Desktop.nav.mark_read')}
             </Text>
           </MenuItem>
           {onUnpin && (
@@ -177,7 +177,7 @@ const SpaceMenu = forwardRef<HTMLDivElement, SpaceMenuProps>(
               after={<Icon size="100" src={Icons.Pin} />}
             >
               <Text style={{ flexGrow: 1 }} as="span" size="T300" truncate>
-                Unpin
+                {t('Desktop.shell.menu.unpin')}
               </Text>
             </MenuItem>
           )}
@@ -195,7 +195,7 @@ const SpaceMenu = forwardRef<HTMLDivElement, SpaceMenuProps>(
             disabled={!canInvite}
           >
             <Text style={{ flexGrow: 1 }} as="span" size="T300" truncate>
-              Invite
+              {t('Desktop.shell.menu.invite')}
             </Text>
           </MenuItem>
           <MenuItem
@@ -205,7 +205,7 @@ const SpaceMenu = forwardRef<HTMLDivElement, SpaceMenuProps>(
             radii="300"
           >
             <Text style={{ flexGrow: 1 }} as="span" size="T300" truncate>
-              Copy Link
+              {t('Desktop.shell.menu.copy_link')}
             </Text>
           </MenuItem>
           <MenuItem
@@ -215,7 +215,7 @@ const SpaceMenu = forwardRef<HTMLDivElement, SpaceMenuProps>(
             radii="300"
           >
             <Text style={{ flexGrow: 1 }} as="span" size="T300" truncate>
-              Space Settings
+              {t('Desktop.shell.menu.space_settings')}
             </Text>
           </MenuItem>
         </Box>
@@ -401,6 +401,8 @@ function SpaceTab({
   onUnpin,
 }: SpaceTabProps) {
   const mx = useMatrixClient();
+  const { t } = useTranslation();
+  const unreadLabel = useUnreadLabel();
   const useAuthentication = useMediaAuthentication();
   const targetRef = useRef<HTMLDivElement>(null);
 
@@ -447,6 +449,15 @@ function SpaceTab({
               <SidebarAvatar
                 as="button"
                 data-id={space.roomId}
+                aria-label={
+                  unread
+                    ? t('Desktop.shell.with_unread', {
+                        label: space.name,
+                        unread: unreadLabel(unread),
+                      })
+                    : space.name
+                }
+                aria-current={selected ? 'page' : undefined}
                 ref={triggerRef}
                 size={folder ? '300' : '400'}
                 onClick={onClick}
@@ -800,67 +811,64 @@ export function SpaceTabs({ scrollRef }: SpaceTabsProps) {
   if (sidebarItems.length === 0) return null;
   return (
     <>
-      <SidebarStackSeparator />
-      <SidebarStack>
-        {sidebarItems.map((item) => {
-          if (typeof item === 'object') {
-            if (openedFolder.has(item.id)) {
-              return (
-                <OpenedSpaceFolder key={item.id} folder={item} onClose={handleFolderToggle}>
-                  {item.content.map((sId) => {
-                    const space = mx.getRoom(sId);
-                    if (!space) return null;
-                    return (
-                      <SpaceTab
-                        key={space.roomId}
-                        space={space}
-                        selected={space.roomId === selectedSpaceId}
-                        onClick={handleSpaceClick}
-                        folder={item}
-                        onDragging={setDraggingItem}
-                        disabled={
-                          typeof draggingItem === 'object'
-                            ? draggingItem.spaceId === space.roomId
-                            : false
-                        }
-                        onUnpin={orphanSpaces.includes(space.roomId) ? undefined : handleUnpin}
-                      />
-                    );
-                  })}
-                </OpenedSpaceFolder>
-              );
-            }
-
+      {sidebarItems.map((item) => {
+        if (typeof item === 'object') {
+          if (openedFolder.has(item.id)) {
             return (
-              <ClosedSpaceFolder
-                key={item.id}
-                folder={item}
-                selected={!!selectedSpaceId && item.content.includes(selectedSpaceId)}
-                onOpen={handleFolderToggle}
-                onDragging={setDraggingItem}
-                disabled={
-                  typeof draggingItem === 'object' ? draggingItem.folder.id === item.id : false
-                }
-              />
+              <OpenedSpaceFolder key={item.id} folder={item} onClose={handleFolderToggle}>
+                {item.content.map((sId) => {
+                  const space = mx.getRoom(sId);
+                  if (!space) return null;
+                  return (
+                    <SpaceTab
+                      key={space.roomId}
+                      space={space}
+                      selected={space.roomId === selectedSpaceId}
+                      onClick={handleSpaceClick}
+                      folder={item}
+                      onDragging={setDraggingItem}
+                      disabled={
+                        typeof draggingItem === 'object'
+                          ? draggingItem.spaceId === space.roomId
+                          : false
+                      }
+                      onUnpin={orphanSpaces.includes(space.roomId) ? undefined : handleUnpin}
+                    />
+                  );
+                })}
+              </OpenedSpaceFolder>
             );
           }
 
-          const space = mx.getRoom(item);
-          if (!space) return null;
-
           return (
-            <SpaceTab
-              key={space.roomId}
-              space={space}
-              selected={space.roomId === selectedSpaceId}
-              onClick={handleSpaceClick}
+            <ClosedSpaceFolder
+              key={item.id}
+              folder={item}
+              selected={!!selectedSpaceId && item.content.includes(selectedSpaceId)}
+              onOpen={handleFolderToggle}
               onDragging={setDraggingItem}
-              disabled={typeof draggingItem === 'string' ? draggingItem === space.roomId : false}
-              onUnpin={orphanSpaces.includes(space.roomId) ? undefined : handleUnpin}
+              disabled={
+                typeof draggingItem === 'object' ? draggingItem.folder.id === item.id : false
+              }
             />
           );
-        })}
-      </SidebarStack>
+        }
+
+        const space = mx.getRoom(item);
+        if (!space) return null;
+
+        return (
+          <SpaceTab
+            key={space.roomId}
+            space={space}
+            selected={space.roomId === selectedSpaceId}
+            onClick={handleSpaceClick}
+            onDragging={setDraggingItem}
+            disabled={typeof draggingItem === 'string' ? draggingItem === space.roomId : false}
+            onUnpin={orphanSpaces.includes(space.roomId) ? undefined : handleUnpin}
+          />
+        );
+      })}
     </>
   );
 }

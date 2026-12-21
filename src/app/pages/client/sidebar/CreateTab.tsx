@@ -76,9 +76,9 @@ export function CreateTab() {
                       onClick={handleCreateSpace}
                     >
                       <SettingTile before={<Icon size="400" src={Icons.Space} />}>
-                        <Text size="H6">Create Space</Text>
+                        <Text size="H6">{t('Desktop.shell.menu.create_space')}</Text>
                         <Text size="T300" priority="300">
-                          Build a space for your community.
+                          {t('Desktop.shell.menu.create_space_text')}
                         </Text>
                       </SettingTile>
                     </SequenceCard>
@@ -93,9 +93,9 @@ export function CreateTab() {
                       onClick={handleJoinWithAddress}
                     >
                       <SettingTile before={<Icon size="400" src={Icons.Link} />}>
-                        <Text size="H6">Join with Address</Text>
+                        <Text size="H6">{t('Desktop.home.join_address')}</Text>
                         <Text size="T300" priority="300">
-                          Become a part of existing community.
+                          {t('Desktop.shell.menu.join_text')}
                         </Text>
                       </SettingTile>
                     </SequenceCard>
@@ -109,6 +109,9 @@ export function CreateTab() {
               as="button"
               ref={triggerRef}
               outlined
+              aria-label={t('Desktop.nav.add_space')}
+              aria-haspopup="menu"
+              aria-expanded={!!menuCords}
               onClick={handleMenu}
             >
               <Icon size="400" src={Icons.Plus} />

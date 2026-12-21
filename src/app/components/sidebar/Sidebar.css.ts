@@ -1,4 +1,4 @@
-import { createVar, style } from '@vanilla-extract/css';
+import { createVar, globalStyle, style } from '@vanilla-extract/css';
 import { recipe, RecipeVariants } from '@vanilla-extract/recipes';
 import { color, config, DefaultReset, Disabled, FocusOutline, toRem } from 'folds';
 import { ContainerColor } from '../../styles/ContainerColor.css';
@@ -6,7 +6,7 @@ import { ContainerColor } from '../../styles/ContainerColor.css';
 export const Sidebar = style([
   DefaultReset,
   {
-    width: toRem(56),
+    width: toRem(72),
     backgroundColor: color.Background.Container,
     borderRight: `${config.borderWidth.B300} solid ${color.Background.ContainerLine}`,
 
@@ -25,7 +25,7 @@ export const SidebarStack = style([
     justifyContent: 'center',
     alignItems: 'center',
     gap: config.space.S200,
-    padding: `${config.space.S400} 0`,
+    padding: `${config.space.S200} 0`,
   },
 ]);
 
@@ -81,7 +81,8 @@ export const SidebarItem = recipe({
           content: '',
           display: 'none',
           position: 'absolute',
-          left: toRem(-6.5),
+          // The rail's edge: half of what is left of the 71 px beside a 42 px item.
+          left: toRem(-14.5),
           width: toRem(3),
           height: toRem(24),
           borderRadius: `0 ${toRem(3)} ${toRem(3)} 0`,
@@ -109,6 +110,7 @@ export const SidebarItem = recipe({
 });
 export type SidebarItemVariants = RecipeVariants<typeof SidebarItem>;
 
+// Sits on the top-right corner of what it counts, with a ring of the rail's color around it.
 export const SidebarItemBadge = recipe({
   base: [
     DefaultReset,
@@ -116,18 +118,21 @@ export const SidebarItemBadge = recipe({
       pointerEvents: 'none',
       position: 'absolute',
       zIndex: 1,
+      display: 'flex',
       lineHeight: 0,
+      borderRadius: toRem(999),
+      boxShadow: `0 0 0 ${toRem(2)} ${color.Background.Container}`,
     },
   ],
   variants: {
     hasCount: {
       true: {
-        top: toRem(-6),
-        left: toRem(-6),
+        top: toRem(-5),
+        right: toRem(-5),
       },
       false: {
         top: toRem(-2),
-        left: toRem(-2),
+        right: toRem(-2),
       },
     },
   },
@@ -255,3 +260,75 @@ export const SidebarFolderDropTarget = recipe({
   },
 });
 export type SidebarFolderDropTargetVariants = RecipeVariants<typeof SidebarFolderDropTarget>;
+
+/** A main destination: its icon over an always-visible label, as in the phone's bottom bar. */
+export const SidebarNavButton = style([
+  DefaultReset,
+  {
+    width: toRem(64),
+    padding: `${toRem(4)} 0`,
+    display: 'flex',
+    flexDirection: 'column',
+    alignItems: 'center',
+    gap: toRem(3),
+    borderRadius: toRem(8),
+    color: color.Background.OnContainer,
+    textDecoration: 'none',
+    cursor: 'pointer',
+    selectors: {
+      '&:hover, &:focus': { textDecoration: 'none' },
+      '&:focus-visible': {
+        outline: `${toRem(2)} solid ${color.Primary.Main}`,
+        outlineOffset: toRem(-2),
+      },
+    },
+  },
+]);
+
+export const SidebarNavIcon = style({
+  position: 'relative',
+  width: toRem(44),
+  height: toRem(30),
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+  borderRadius: toRem(8),
+  transition: 'background-color 120ms ease-out',
+  selectors: {
+    [`${SidebarNavButton}:hover &`]: { backgroundColor: color.Background.ContainerHover },
+    [`${SidebarNavButton}[data-active=true] &`]: {
+      backgroundColor: color.Primary.Container,
+      color: color.Primary.OnContainer,
+    },
+  },
+  '@media': {
+    '(prefers-reduced-motion: reduce)': { transition: 'none' },
+  },
+});
+
+export const SidebarNavBadge = style({
+  pointerEvents: 'none',
+  position: 'absolute',
+  top: toRem(-4),
+  left: toRem(26),
+  display: 'flex',
+  lineHeight: 0,
+  borderRadius: toRem(999),
+  boxShadow: `0 0 0 ${toRem(2)} ${color.Background.Container}`,
+});
+
+export const SidebarNavLabel = style({
+  maxWidth: '100%',
+  overflow: 'hidden',
+  textOverflow: 'ellipsis',
+  whiteSpace: 'nowrap',
+  fontSize: toRem(11),
+  lineHeight: toRem(14),
+  fontWeight: config.fontWeight.W500,
+  opacity: 0.85,
+});
+
+globalStyle(`${SidebarNavButton}[data-active=true] ${SidebarNavLabel}`, {
+  fontWeight: config.fontWeight.W600,
+  opacity: 1,
+});
