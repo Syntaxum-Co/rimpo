@@ -50,6 +50,7 @@ class FakeMatrix:
         self.revoked = set()
         self.sent = []
         self.fail_sends = 0
+        self.on_failure = lambda: None
 
     def __call__(self, request):
         user = f"@{request.headers['Authorization'].removeprefix('Bearer ')}:test"
@@ -73,6 +74,7 @@ class FakeMatrix:
         if "/send/" in path:
             if self.fail_sends:
                 self.fail_sends -= 1
+                self.on_failure()
                 return httpx.Response(502, json={})
             self.sent.append((room, path.split("/")[4], json.loads(request.content)))
             return httpx.Response(200, json={"event_id": f"$sent{len(self.sent)}"})
@@ -101,8 +103,12 @@ class Gateway:
         self.provider = provider
 
     @property
+    def mcp(self):
+        return app.state.mcp
+
+    @property
     def engine(self):
-        return app.state.mcp.engine
+        return self.mcp.engine
 
     async def configure(self, **changes) -> Agent:
         agent = Agent.model_validate(

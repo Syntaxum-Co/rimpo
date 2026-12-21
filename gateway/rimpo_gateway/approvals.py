@@ -107,6 +107,11 @@ class AuditEntry(BaseModel):
     details: dict[str, JsonValue] = Field(default_factory=dict)
 
 
+def as_text(value: JsonValue) -> str:
+    """JSON text also holds what BSON rejects: large integers and NUL in keys."""
+    return json.dumps(value, allow_nan=False)
+
+
 class AuditLog:
     """Append-only: the Gateway has no code path that edits or deletes entries."""
 
@@ -115,13 +120,17 @@ class AuditLog:
 
     async def add(self, entry: AuditEntry):
         data = entry.model_dump()
-        data["details"] = redact(data["details"])
+        data["details"] = as_text(redact(data["details"]))
         await self.entries.insert_one(data)
 
     async def page(self, before: str | None, limit: int) -> list[dict]:
         query = {"_id": {"$lt": ObjectId(before)}} if before else {}
         return [
-            {"id": str(data.pop("_id")), **data}
+            {
+                "id": str(data.pop("_id")),
+                **data,
+                "details": json.loads(data["details"]),
+            }
             async for data in self.entries.find(query).sort("_id", -1).limit(limit)
         ]
 
@@ -148,6 +157,7 @@ class Approvals:
             return None
         data["id"] = data.pop("_id")
         data.pop("open_key", None)
+        data["parameters"] = json.loads(data["parameters"])
         return Approval.model_validate(data)
 
     async def current(
@@ -178,6 +188,7 @@ class Approvals:
             expires_at=now + APPROVAL_TTL,
         )
         data = approval.model_dump(exclude={"id"})
+        data["parameters"] = as_text(data["parameters"])
         try:
             await self.records.insert_one(
                 {"_id": approval.id, "open_key": self.digest(call), **data}

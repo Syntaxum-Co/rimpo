@@ -33,7 +33,7 @@ A box is checked once the behavior has been exercised, not just when the code la
 - [x] Server-checked, single-use approvals for tool calls over MCP, and an audit log. Exercised through the API with MongoDB, Redis and Synapse.
 - [ ] Review approvals and the audit log from the client.
 - Permissions, memory and delegation.
-- Test retries, concurrency, expiry, budget limits and approval attempts without permission.
+- [x] Test retries, concurrency, expiry, budget limits and approval attempts without permission, with real MongoDB and Redis and a fake homeserver.
 
 ## 4. Distribution
 

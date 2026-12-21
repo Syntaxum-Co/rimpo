@@ -191,7 +191,9 @@ async def test_audit_trail_records_decisions_in_order(gateway, name):
     assert injected.status_code == 422
 
 
-async def test_a_run_that_cannot_be_audited_does_not_happen(gateway, monkeypatch):
+async def test_a_run_that_cannot_be_audited_does_not_happen(
+    gateway, monkeypatch, caplog
+):
     await gateway.configure()
     tool_id = await gateway.publish()
 
@@ -202,7 +204,7 @@ async def test_a_run_that_cannot_be_audited_does_not_happen(gateway, monkeypatch
     response = await gateway.rpc(
         "tools/call", {"name": f"double-v1-{tool_id[:16]}", "arguments": {"value": 4}}
     )
-    assert "internal-host" not in response.text
+    assert "internal-host" not in response.text + caplog.text
     assert "error" in response.json()
     assert (await gateway.engine.registry.metrics(tool_id, 1))["executions"] == 0
 

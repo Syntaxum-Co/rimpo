@@ -1,3 +1,4 @@
+from bson.errors import BSONError
 from pymongo.errors import DuplicateKeyError
 
 from .autonomous_tools.registry import Principal, Tool, matches_query
@@ -46,6 +47,16 @@ class MongoToolRegistry:
         return matches
 
     async def save(self, tool: Tool, expected: int | None) -> bool:
+        try:
+            return await self.write(tool, expected)
+        except (OverflowError, UnicodeEncodeError, BSONError):
+            # JSON examples can hold values BSON cannot, such as very large integers.
+            # The run goes on: the model sees this like any other invalid draft.
+            raise ValueError(
+                "tool definition contains values that cannot be stored"
+            ) from None
+
+    async def write(self, tool: Tool, expected: int | None) -> bool:
         data = tool.model_dump(mode="json")
         data["_id"] = data.pop("id")
         if expected is None:

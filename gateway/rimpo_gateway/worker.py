@@ -1,5 +1,6 @@
 import asyncio
 import logging
+from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -13,6 +14,13 @@ from .models import MAX_QUEUE_AGE, PROVIDER_NAMES, Agent, Completion, Invocation
 from .storage import Store
 
 log = logging.getLogger(__name__)
+
+DELIVERY_ATTEMPTS = 3
+RETRY_DELAY = 2
+
+
+class DeliveryDenied(Exception):
+    pass
 
 
 def invocation_from_event(
@@ -177,6 +185,32 @@ class Worker:
             )
         )
 
+    async def deliver(
+        self,
+        matrix: Matrix,
+        allowed: Callable[[], Awaitable[bool]],
+        *event,
+    ) -> str:
+        """Post to the room, riding out short homeserver failures: the provider has been
+        paid by now. Resending is safe because the transaction ID stays the same."""
+        for attempt in range(1, DELIVERY_ATTEMPTS + 1):
+            try:
+                if not await allowed():
+                    raise DeliveryDenied
+                return await matrix.send(*event)
+            except httpx.HTTPError as error:
+                transient = isinstance(error, httpx.TransportError) or (
+                    isinstance(error, httpx.HTTPStatusError)
+                    and (
+                        error.response.status_code == 429
+                        or error.response.status_code >= 500
+                    )
+                )
+                if not transient or attempt == DELIVERY_ATTEMPTS:
+                    raise
+            await asyncio.sleep(RETRY_DELAY * attempt)
+        raise AssertionError("unreachable")
+
     async def execute(self, job: dict):
         execution_id = job["_id"]
         agent = await self.store.get_agent(job["agent_id"])
@@ -255,28 +289,35 @@ class Worker:
             response = await provider.complete(agent, job["prompt"])
             completion = TurnResult.model_validate(response.model_dump())
             await observe(completion)
-        current = await self.store.get_agent(agent.id)
-        if current != agent or not await self.authorized(agent, matrix, job):
+        try:
+            fallback_id = await self.deliver(
+                matrix,
+                authorized,
+                job["room_id"],
+                "m.room.message",
+                execution_id,
+                {
+                    "msgtype": "m.notice",
+                    "body": f"{completion.text}\n\nGerado com {PROVIDER_NAMES[agent.provider]} ({agent.model}).",
+                    "m.mentions": {},
+                    "m.relates_to": answer_relation(job),
+                },
+            )
+        except DeliveryDenied:
             await self.store.finish(execution_id, "delivery_denied")
             return
-        fallback_id = await matrix.send(
-            job["room_id"],
-            "m.room.message",
-            execution_id,
-            {
-                "msgtype": "m.notice",
-                "body": f"{completion.text}\n\nGerado com {PROVIDER_NAMES[agent.provider]} ({agent.model}).",
-                "m.mentions": {},
-                "m.relates_to": answer_relation(job),
-            },
-        )
         report = Report(
             execution_id=execution_id, model=agent.model, provider=agent.provider
         ).model_dump()
         report["m.relates_to"] = {"rel_type": "m.reference", "event_id": fallback_id}
         try:
-            await matrix.send(
-                job["room_id"], REPORT_EVENT, f"{execution_id}-report", report
+            await self.deliver(
+                matrix,
+                authorized,
+                job["room_id"],
+                REPORT_EVENT,
+                f"{execution_id}-report",
+                report,
             )
         except Exception as error:
             log.warning("Report publication failed (%s)", type(error).__name__)

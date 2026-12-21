@@ -7,6 +7,7 @@ import re
 from collections.abc import Callable
 from collections.abc import Set as AbstractSet
 from dataclasses import dataclass
+from functools import wraps
 from uuid import uuid4
 
 import httpx
@@ -80,6 +81,22 @@ def risk_of(version: Version) -> str:
     return "high" if version.permissions or version.dependencies else "low"
 
 
+def contained(handler):
+    """Keep unexpected errors out of the SDK, which would log them with their text."""
+
+    @wraps(handler)
+    async def call(self, context, params):
+        try:
+            return await handler(self, context, params)
+        except MCPError:
+            raise
+        except Exception as error:
+            log.warning("MCP request failed (%s)", type(error).__name__)
+            raise MCPError(INTERNAL_ERROR, "internal error") from None
+
+    return call
+
+
 def failure(message: str) -> CallToolResult:
     return CallToolResult(
         content=[TextContent(type="text", text=message)], is_error=True
@@ -134,6 +151,7 @@ class McpTools:
             agent=agent.matrix_user_id,
         )
 
+    @contained
     async def list_tools(self, context, params) -> ListToolsResult:
         _, principal = await self.authorize(context.request.state.mcp_caller)
         cursor = params.cursor if params else None
@@ -194,6 +212,7 @@ class McpTools:
             return failure("approval already used or no longer valid")
         return None
 
+    @contained
     async def call_tool(self, context, params) -> CallToolResult:
         caller = context.request.state.mcp_caller
         # Someone without access never holds a slot. The check inside is the one that
