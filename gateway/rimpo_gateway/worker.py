@@ -1,26 +1,45 @@
 import asyncio
 import logging
+import secrets
 from collections.abc import Awaitable, Callable
-from datetime import UTC, datetime
+from dataclasses import dataclass
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import httpx
 from pydantic import ValidationError
 
 from .autonomous_tools import AutonomousToolEngine, Principal
-from .autonomous_tools.loop import TurnResult, run_with_tools
+from .autonomous_tools.loop import Budget, Host, TurnResult, run_with_tools
 from .integrations import REPORT_EVENT, Matrix, Provider, read_secret
 from .models import MAX_QUEUE_AGE, PROVIDER_NAMES, Agent, Completion, Invocation, Report
 from .storage import Store
 
 log = logging.getLogger(__name__)
 
+# Agents in one chain, counting the one that was asked.
+MAX_CHAIN = 3
+DELEGATION_MARGIN = 10
+MAX_DELEGATED_ANSWER = 4000
 DELIVERY_ATTEMPTS = 3
 RETRY_DELAY = 2
 
 
 class DeliveryDenied(Exception):
     pass
+
+
+@dataclass(frozen=True)
+class Run:
+    """One agent's part in answering a request."""
+
+    id: str
+    root_id: str
+    # Agent IDs from the one that was asked down to this one.
+    chain: tuple[str, ...]
+    # The person, room and confirmed provider never change along the chain.
+    job: dict
+    budget: Budget
 
 
 def invocation_from_event(
@@ -211,6 +230,185 @@ class Worker:
             await asyncio.sleep(RETRY_DELAY * attempt)
         raise AssertionError("unreachable")
 
+    async def think(
+        self,
+        agent: Agent,
+        run: Run,
+        prompt: str,
+        authorized: Callable[[], Awaitable[bool]],
+    ) -> TurnResult:
+        """Get the agent's answer. The caller has reserved the first turn."""
+        provider = self.providers[agent.provider]
+        options = agent.autonomous_tools
+
+        async def complete(instructions: str, prompt: str) -> Completion:
+            configured = agent.model_copy(
+                update={
+                    "system_prompt": f"{agent.system_prompt}\n\n{instructions}",
+                }
+            )
+            return await provider.complete(configured, prompt)
+
+        async def observe(result: TurnResult):
+            await self.store.record_usage(
+                run.id,
+                agent.provider,
+                agent.model,
+                result.model_dump(exclude={"text"}),
+            )
+
+        async def audit(action: str, identifier: str | None, success: bool):
+            await self.store.record_tool_call(run.id, action, identifier, success)
+
+        if options is False or not options.enabled:
+            run.budget.turns -= 1
+            response = await provider.complete(agent, prompt)
+            completion = TurnResult.model_validate(response.model_dump())
+            run.budget.spend(completion)
+            await observe(completion)
+            return completion
+
+        first_turn = True
+
+        async def reserve_turn():
+            nonlocal first_turn
+            if first_turn:
+                first_turn = False
+                return True
+            return await self.reserve(agent)
+
+        return await run_with_tools(
+            AutonomousToolEngine(self.store.tool_registry),
+            Principal(
+                workspace=self.tool_workspace,
+                team=run.job["room_id"],
+                user=run.job["sender"],
+                agent=agent.matrix_user_id,
+            ),
+            options,
+            prompt,
+            complete,
+            authorized,
+            reserve_turn,
+            observe,
+            audit,
+            run.budget,
+            await self.host(agent, run, authorized),
+        )
+
+    async def host(
+        self, agent: Agent, run: Run, authorized: Callable[[], Awaitable[bool]]
+    ) -> Host:
+        room_id = run.job["room_id"]
+        options = {}
+        if agent.delegates and len(run.chain) < MAX_CHAIN:
+            candidates = {
+                other.id: other.description
+                for other in await self.store.list_agents()
+                if other.id in agent.delegates
+                and other.id not in run.chain
+                and other.enabled
+                and other.provider == agent.provider
+                and room_id in other.rooms
+            }
+
+            async def delegate(target: str, task: str) -> dict:
+                return await self.delegate(agent, run, target, task, authorized)
+
+            options |= {"delegates": candidates, "delegate": delegate}
+        if agent.room_memory:
+            memory = self.store.memory
+
+            async def remember(text: str) -> dict:
+                note = await memory.remember(agent.id, room_id, run.job["sender"], text)
+                return {"saved": note.id}
+
+            async def forget(note_id: str) -> dict:
+                if not await memory.forget(agent.id, room_id, note_id):
+                    raise ValueError("note unavailable")
+                return {"forgotten": note_id}
+
+            notes = await memory.notes(agent.id, room_id)
+            options |= {
+                "notes": tuple({"id": note.id, "text": note.text} for note in notes),
+                "remember": remember,
+                "forget": forget,
+            }
+        return Host(**options)
+
+    async def delegate(
+        self,
+        agent: Agent,
+        run: Run,
+        target: str,
+        task: str,
+        parent_authorized: Callable[[], Awaitable[bool]],
+    ) -> dict:
+        """Run another agent inside this run, for the same person, room and provider."""
+        if target in run.chain:
+            raise ValueError("that agent is already working on this request")
+        # The parent keeps one turn and some time, or it could not use the answer.
+        deadline = run.budget.deadline - DELEGATION_MARGIN
+        if run.budget.turns < 2 or asyncio.get_running_loop().time() >= deadline:
+            raise ValueError("not enough budget left to delegate")
+        child = await self.store.get_agent(target)
+        if child is None or target not in agent.delegates:
+            raise ValueError("agent unavailable")
+        try:
+            matrix = self.matrix(child.id)
+        except (OSError, ValueError):
+            raise ValueError("agent unavailable") from None
+
+        async def authorized():
+            # Losing access at any level of the chain stops everything below it.
+            return bool(
+                await parent_authorized()
+                and await self.store.get_agent(child.id) == child
+                and await self.authorized(child, matrix, run.job)
+            )
+
+        if not await authorized() or child.provider not in self.providers:
+            raise ValueError("agent unavailable")
+        if not await self.reserve(child):
+            raise ValueError("agent reached its daily limit")
+        execution_id = secrets.token_hex(32)
+        await self.store.start_delegated(
+            execution_id,
+            child.id,
+            parent_id=run.id,
+            root_id=run.root_id,
+            depth=len(run.chain),
+            expires_at=datetime.now(UTC)
+            + timedelta(seconds=deadline - asyncio.get_running_loop().time()),
+            room_id=run.job["room_id"],
+            sender=run.job["sender"],
+            event_id=run.job["event_id"],
+        )
+        nested = Run(
+            execution_id, run.root_id, (*run.chain, child.id), run.job, run.budget
+        )
+        run.budget.turns -= 1
+        run.budget.deadline = deadline
+        try:
+            async with asyncio.timeout_at(deadline):
+                completion = await self.think(child, nested, task, authorized)
+            if asyncio.get_running_loop().time() >= deadline:
+                raise TimeoutError
+        except Exception as error:
+            log.warning("Delegated run failed (%s)", type(error).__name__)
+            timed_out = isinstance(error, TimeoutError)
+            await self.store.finish(execution_id, "expired" if timed_out else "failed")
+            raise ValueError("the other agent could not finish") from None
+        finally:
+            run.budget.turns += 1
+            run.budget.deadline = deadline + DELEGATION_MARGIN
+        await self.store.finish(execution_id, "completed")
+        return {
+            "agent": child.id,
+            "run_id": execution_id,
+            "answer": completion.text[:MAX_DELEGATED_ANSWER],
+        }
+
     async def execute(self, job: dict):
         execution_id = job["_id"]
         agent = await self.store.get_agent(job["agent_id"])
@@ -224,71 +422,23 @@ class Worker:
         if not await self.authorized(agent, matrix, job):
             await self.store.finish(execution_id, "denied")
             return
-        provider = self.providers.get(agent.provider)
-        if not provider:
+        if agent.provider not in self.providers:
             await self.store.finish(execution_id, "provider_unavailable")
             return
-        options = agent.autonomous_tools
-
-        async def reserve():
-            return await self.reserve(agent)
 
         async def authorized():
             current = await self.store.get_agent(agent.id)
             return bool(current == agent and await self.authorized(agent, matrix, job))
 
-        async def complete(instructions: str, prompt: str) -> Completion:
-            configured = agent.model_copy(
-                update={
-                    "system_prompt": f"{agent.system_prompt}\n\n{instructions}",
-                }
-            )
-            return await provider.complete(configured, prompt)
-
-        async def observe(result: TurnResult):
-            await self.store.record_usage(
-                execution_id,
-                agent.provider,
-                agent.model,
-                result.model_dump(exclude={"text"}),
-            )
-
-        async def audit(action: str, identifier: str | None, success: bool):
-            await self.store.record_tool_call(execution_id, action, identifier, success)
-
-        if not await reserve():
+        if not await self.reserve(agent):
             await self.store.finish(execution_id, "rate_limited")
             return
-        if options is not False and options.enabled:
-            first_turn = True
-
-            async def reserve_turn():
-                nonlocal first_turn
-                if first_turn:
-                    first_turn = False
-                    return True
-                return await reserve()
-
-            completion = await run_with_tools(
-                AutonomousToolEngine(self.store.tool_registry),
-                Principal(
-                    workspace=self.tool_workspace,
-                    team=job["room_id"],
-                    user=job["sender"],
-                    agent=agent.matrix_user_id,
-                ),
-                options,
-                job["prompt"],
-                complete,
-                authorized,
-                reserve_turn,
-                observe,
-                audit,
-            )
-        else:
-            response = await provider.complete(agent, job["prompt"])
-            completion = TurnResult.model_validate(response.model_dump())
-            await observe(completion)
+        completion = await self.think(
+            agent,
+            Run(execution_id, execution_id, (agent.id,), job, Budget()),
+            job["prompt"],
+            authorized,
+        )
         try:
             fallback_id = await self.deliver(
                 matrix,

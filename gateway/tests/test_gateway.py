@@ -698,6 +698,7 @@ async def test_reserved_agent_ids_are_refused_on_save_only(
 @pytest.mark.asyncio
 async def test_store_lists_an_agent_stored_under_a_reserved_id(agent):
     from types import SimpleNamespace
+    from unittest.mock import AsyncMock
 
     from rimpo_gateway.storage import Store
 
@@ -721,6 +722,9 @@ async def test_store_lists_an_agent_stored_under_a_reserved_id(agent):
         autonomous_tool_metrics=SimpleNamespace(),
         approvals=SimpleNamespace(),
         audit_log=SimpleNamespace(),
+        agent_memory=SimpleNamespace(
+            delete_many=AsyncMock(return_value=SimpleNamespace(deleted_count=0))
+        ),
     )
     assert [stored.id for stored in await Store(database).list_agents()] == ["manage"]
 
@@ -770,6 +774,9 @@ async def test_store_delete_agent_removes_the_agent_and_its_cursor():
         autonomous_tool_metrics=SimpleNamespace(),
         approvals=SimpleNamespace(),
         audit_log=SimpleNamespace(),
+        agent_memory=SimpleNamespace(
+            delete_many=AsyncMock(return_value=SimpleNamespace(deleted_count=0))
+        ),
     )
     store = Store(database)
     assert await store.delete_agent("helper") is True

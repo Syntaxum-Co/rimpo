@@ -38,6 +38,7 @@ from .autonomous_tools.registry import Publication, Record
 from .cors import WorkspaceCors, allowed_origins_from_env
 from .integrations import Matrix, configured_providers, read_secret
 from .mcp_server import Caller, McpTools
+from .memory import Note
 from .models import (
     Agent,
     AgentDirectoryEntry,
@@ -243,6 +244,8 @@ async def save_agent(agent_id: WritableAgentId, request: Request):
         details={
             "enabled": agent.enabled,
             "mcp": agent.mcp.model_dump(),
+            "delegates": sorted(agent.delegates),
+            "room_memory": agent.room_memory,
             "rooms": sorted(agent.rooms),
         },
     )
@@ -266,6 +269,18 @@ async def history(agent_id: AgentId, request: Request):
     if not await request.app.state.store.get_agent(agent_id):
         raise HTTPException(404, "agent not found")
     return await request.app.state.store.history(agent_id)
+
+
+@agents.get("/agents/{agent_id}/rooms/{room_id}/memory", response_model=list[Note])
+async def room_memory(agent_id: AgentId, room_id: RoomId, request: Request):
+    return await request.app.state.store.memory.notes(agent_id, room_id)
+
+
+@agents.delete("/agents/{agent_id}/rooms/{room_id}/memory", status_code=204)
+async def clear_room_memory(agent_id: AgentId, room_id: RoomId, request: Request):
+    if not await request.app.state.store.memory.clear(agent_id, room_id):
+        raise HTTPException(404, "no notes for this agent and room")
+    await audit(request, "memory.clear", agent_id, details={"room": room_id})
 
 
 @app.get("/v1/workspace/rooms/{room_id}/agents", response_model=list[RoomAgentSummary])

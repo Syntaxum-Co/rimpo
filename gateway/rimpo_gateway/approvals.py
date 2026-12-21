@@ -96,6 +96,7 @@ class AuditEntry(BaseModel):
     action: Literal[
         "agent.save",
         "agent.delete",
+        "memory.clear",
         "tool.publish",
         "tool.rollback",
         "tool.run",

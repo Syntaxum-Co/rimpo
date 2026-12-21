@@ -114,6 +114,46 @@ Keep examples synthetic and review the code, description and fixtures before
 publication. The execution history stores action, tool ID and success status.
 Publication and rollback are recorded in the [audit log](#audit-log).
 
+## Delegation
+
+An agent can hand a task to another registered agent and use its answer. List the
+agents it may call in `"delegates": ["writer"]`; the list is empty by default.
+Delegation goes through the tool loop, so the calling agent needs autonomous tools
+enabled.
+
+The other agent runs inside the same request, for the same person, room and
+provider. It must be enabled and allow that person in that room, and use the
+provider the person confirmed. Its account must be in the room. All of this is
+rechecked on every turn at every level, so losing access anywhere stops the
+agents below it.
+
+- A chain has at most three agents, counting the one that was asked, and no agent
+  appears in it twice.
+- The whole chain shares one budget of eight model turns, 24,000 reported tokens
+  and 75 seconds. A caller keeps one turn and 10 seconds to use the answer.
+- Each turn also counts against the daily limit of the agent that takes it.
+
+Every delegated run has its own entry in the execution history of its agent, with
+`parent_id`, `root_id`, `depth` and `expires_at`. Only the agent that was asked
+posts in the room. Tasks and answers are not stored, and an answer reaches the
+calling agent as untrusted data, up to 4,000 characters. The Gateway does not post
+delegation events to the room.
+
+## Room memory
+
+With `"room_memory": true` an agent can keep notes about a room and gets them back
+with every request there. It is off by default and also needs autonomous tools.
+Notes belong to one agent in one room: up to 20 notes of 500 characters, and the
+oldest goes when a new one doesn't fit. If a request is too long to include them
+all, the oldest are left out of that request.
+
+Everyone allowed to call the agent in that room shares its notes, and one person's
+request can influence later answers to others. The notes are sent to the
+provider with each request, and likely secrets are masked before they are stored.
+Administrators can read them with `GET /agents/{id}/rooms/{room_id}/memory`,
+including whose request led to each note, and erase them with `DELETE`. Deleting
+the agent erases them too. Tell people in the room before turning this on.
+
 ## Sandbox and library choices
 
 - **Pydantic Monty 1.7.0** is MIT-licensed and requires Python 3.11 or newer.

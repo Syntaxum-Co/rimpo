@@ -61,14 +61,15 @@ printf 'header = "Authorization: Bearer %s"\n' "$(cat "$RIMPO_GATEWAY_ADMIN_FILE
     --request PUT --json @agent.json http://127.0.0.1:8010/v1/agents/notes
 ```
 
-`GET /v1/agents` lists configurations, `GET /v1/agents/notes/executions` returns the last 50 runs, and `DELETE /v1/agents/notes` removes the configuration and its sync position. Requests still queued for it are then denied, and its execution history stays. New saves can't use the IDs `manage` and `new`, because the app uses them in links. An agent already stored under one of them still lists and can be deleted. Once the agent has done its first sync, send `!agent notes --openrouter Organize these notes` in the room. You can also start the message with `--openrouter` and mention the agent account with the client's mention picker. The flag is what marks the message as leaving for an external provider, so it's required either way.
+`GET /v1/agents` lists configurations, `GET /v1/agents/notes/executions` returns the last 50 runs, and `DELETE /v1/agents/notes` removes the configuration, its sync position and its room notes. Requests still queued for it are then denied, and its execution history stays. New saves can't use the IDs `manage` and `new`, because the app uses them in links. An agent already stored under one of them still lists and can be deleted. Once the agent has done its first sync, send `!agent notes --openrouter Organize these notes` in the room. You can also start the message with `--openrouter` and mention the agent account with the client's mention picker. The flag is what marks the message as leaving for an external provider, so it's required either way.
 
 ## Autonomous tools
 
 Agents can build and reuse sandboxed Python tools. Set `"autonomous_tools": false`
 to use the single-turn provider path. See the [autonomous tools guide](AUTONOMOUS_TOOLS.md)
 for the standalone SDK example, sharing scopes and approval API, and for
-[calling approved tools from MCP clients](AUTONOMOUS_TOOLS.md#approved-tools-over-mcp).
+[calling approved tools from MCP clients](AUTONOMOUS_TOOLS.md#approved-tools-over-mcp),
+[delegation](AUTONOMOUS_TOOLS.md#delegation) and [room memory](AUTONOMOUS_TOOLS.md#room-memory).
 
 ## Optional static directory
 

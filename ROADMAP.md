@@ -32,7 +32,9 @@ A box is checked once the behavior has been exercised, not just when the code la
 - [ ] Give tools external capabilities, such as network access, with per-invocation authorization.
 - [x] Server-checked, single-use approvals for tool calls over MCP, and an audit log. Exercised through the API with MongoDB, Redis and Synapse.
 - [ ] Review approvals and the audit log from the client.
-- Permissions, memory and delegation.
+- [x] Delegation with linked runs, a depth limit, repeated-agent detection, expiry and a shared budget. Exercised with real MongoDB and Redis, a fake homeserver and a scripted provider.
+- [x] Bounded agent memory per room, off by default. Exercised the same way.
+- [ ] Show delegation, approvals and tool calls of Gateway agents in the room timeline.
 - [x] Test retries, concurrency, expiry, budget limits and approval attempts without permission, with real MongoDB and Redis and a fake homeserver.
 
 ## 4. Distribution
