@@ -109,16 +109,28 @@ export const CodeBlockInternal = style([
   },
 ]);
 
-export const CodeBlockBottomShadow = style({
-  position: 'absolute',
-  bottom: 0,
-  left: 0,
-  right: 0,
-  pointerEvents: 'none',
-
-  height: config.space.S400,
-  background: `linear-gradient(to top, #00000022, #00000000)`,
-});
+/** Under a long code block: says that there is more, and opens it. */
+export const CodeBlockToggle = style([
+  DefaultReset,
+  {
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: config.space.S100,
+    width: '100%',
+    minHeight: toRem(36),
+    borderTop: `${config.borderWidth.B300} solid ${color.SurfaceVariant.ContainerLine}`,
+    color: 'inherit',
+    fontSize: toRem(13),
+    lineHeight: toRem(18),
+    fontWeight: config.fontWeight.W500,
+    cursor: 'pointer',
+    selectors: {
+      '&:hover, &:focus-visible': { backgroundColor: color.SurfaceVariant.ContainerHover },
+      '&:active': { backgroundColor: color.SurfaceVariant.ContainerActive },
+    },
+  },
+]);
 
 const BaseList = style({});
 export const List = style([

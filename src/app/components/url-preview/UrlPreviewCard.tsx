@@ -17,7 +17,7 @@ import { useMediaAuthentication } from '../../hooks/useMediaAuthentication';
 import { ImageViewer } from '../image-viewer';
 import { onEnterOrSpace } from '../../utils/keyboard';
 
-const linkStyles = { color: color.Success.Main };
+const linkStyles = { color: color.Primary.Main };
 
 export const UrlPreviewCard = as<'div', { url: string; ts: number }>(
   ({ url, ts, ...props }, ref) => {
@@ -179,37 +179,31 @@ export const UrlPreviewHolder = as<'div'>(({ children, ...props }, ref) => {
         <Box shrink="No" alignItems="Center">
           <div ref={backAnchorRef} />
           {!backVisible && (
-            <>
-              <div className={css.UrlPreviewHolderGradient({ position: 'Left' })} />
-              <IconButton
-                className={css.UrlPreviewHolderBtn({ position: 'Left' })}
-                variant="Secondary"
-                radii="Pill"
-                size="300"
-                outlined
-                onClick={handleScrollBack}
-              >
-                <Icon size="300" src={Icons.ArrowLeft} />
-              </IconButton>
-            </>
+            <IconButton
+              className={css.UrlPreviewHolderBtn({ position: 'Left' })}
+              variant="Secondary"
+              radii="Pill"
+              size="300"
+              outlined
+              onClick={handleScrollBack}
+            >
+              <Icon size="300" src={Icons.ArrowLeft} />
+            </IconButton>
           )}
           <Box alignItems="Inherit" gap="200">
             {children}
 
             {!frontVisible && (
-              <>
-                <div className={css.UrlPreviewHolderGradient({ position: 'Right' })} />
-                <IconButton
-                  className={css.UrlPreviewHolderBtn({ position: 'Right' })}
-                  variant="Primary"
-                  radii="Pill"
-                  size="300"
-                  outlined
-                  onClick={handleScrollFront}
-                >
-                  <Icon size="300" src={Icons.ArrowRight} />
-                </IconButton>
-              </>
+              <IconButton
+                className={css.UrlPreviewHolderBtn({ position: 'Right' })}
+                variant="Primary"
+                radii="Pill"
+                size="300"
+                outlined
+                onClick={handleScrollFront}
+              >
+                <Icon size="300" src={Icons.ArrowRight} />
+              </IconButton>
             )}
             <div ref={frontAnchorRef} />
           </Box>
