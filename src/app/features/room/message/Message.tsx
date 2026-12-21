@@ -79,6 +79,8 @@ import { getPowerTagIconSrc } from '../../../hooks/useMemberPowerTag';
 import { useLongPress } from '../../../hooks/useLongPress';
 import { isPendingStatus, useEventStatus } from '../../../hooks/useEventStatus';
 import { SendStatus } from './SendStatus';
+import { isJustSent } from './freshEvent';
+import { FadeIn, RiseIn } from '../../../styles/Motion.css';
 
 export type ReactionHandler = (keyOrMxc: string, shortcode: string) => void;
 
@@ -746,6 +748,8 @@ export const Message = as<'div', MessageProps>(
         : undefined
     );
     const compactLayout = messageLayout === MessageLayout.Compact;
+    // Decided once: the row must not lose its entrance when the server confirms the message.
+    const [justSent] = useState(() => isJustSent(mEvent));
     const sendStatus = useEventStatus(mEvent);
 
     const [hover, setHover] = useState(false);
@@ -959,7 +963,7 @@ export const Message = as<'div', MessageProps>(
 
     return (
       <MessageBase
-        className={classNames(css.MessageBase, className, {
+        className={classNames(css.MessageBase, justSent && RiseIn, className, {
           [css.MessageBaseBubbleCollapsed]: messageLayout === MessageLayout.Bubble && collapse,
         })}
         tabIndex={0}
@@ -973,7 +977,7 @@ export const Message = as<'div', MessageProps>(
         ref={ref}
       >
         {!phone && !edit && (hover || !!menuAnchor || !!emojiBoardAnchor) && (
-          <div className={css.MessageOptionsBase}>
+          <div className={classNames(css.MessageOptionsBase, FadeIn)}>
             <Menu className={css.MessageOptionsBar} variant="Surface">
               <Box gap="100">
                 {canSendReaction && (
@@ -1308,7 +1312,7 @@ export const Event = as<'div', EventProps>(
         ref={ref}
       >
         {(hover || !!menuAnchor) && (
-          <div className={css.MessageOptionsBase}>
+          <div className={classNames(css.MessageOptionsBase, FadeIn)}>
             <Menu className={css.MessageOptionsBar} variant="Surface">
               <Box gap="100">
                 <PopOut

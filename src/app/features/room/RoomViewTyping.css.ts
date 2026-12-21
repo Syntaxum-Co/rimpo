@@ -1,5 +1,6 @@
 import { keyframes, style } from '@vanilla-extract/css';
 import { DefaultReset, color, config } from 'folds';
+import { MOTION_OK, duration, easing } from '../../styles/Motion.css';
 
 const SlideUpAnime = keyframes({
   from: {
@@ -19,7 +20,9 @@ export const RoomViewTyping = style([
     color: color.Surface.OnContainer,
     position: 'absolute',
     bottom: 0,
-    animation: `${SlideUpAnime} 100ms ease-in-out`,
+    '@media': {
+      [MOTION_OK]: { animation: `${SlideUpAnime} ${duration.Fast} ${easing.Enter}` },
+    },
   },
 ]);
 export const TypingText = style({

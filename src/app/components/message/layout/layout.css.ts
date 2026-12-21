@@ -1,6 +1,7 @@
-import { createVar, keyframes, style, styleVariants } from '@vanilla-extract/css';
+import { createVar, style, styleVariants } from '@vanilla-extract/css';
 import { recipe, RecipeVariants } from '@vanilla-extract/recipes';
 import { DefaultReset, color, config, toRem } from 'folds';
+import { MOTION_OK, duration, easing } from '../../../styles/Motion.css';
 
 export const StickySection = style({
   position: 'sticky',
@@ -41,27 +42,9 @@ const SpacingVariant = styleVariants({
   },
 });
 
-const highlightAnime = keyframes({
-  '0%': {
-    backgroundColor: color.Primary.Container,
-  },
-  '25%': {
-    backgroundColor: color.Primary.ContainerActive,
-  },
-  '50%': {
-    backgroundColor: color.Primary.Container,
-  },
-  '75%': {
-    backgroundColor: color.Primary.ContainerActive,
-  },
-  '100%': {
-    backgroundColor: color.Primary.Container,
-  },
-});
 const HighlightVariant = styleVariants({
   true: {
-    animation: `${highlightAnime} 2000ms ease-in-out`,
-    animationIterationCount: 'infinite',
+    backgroundColor: color.Primary.Container,
   },
 });
 
@@ -86,6 +69,10 @@ export const MessageBase = recipe({
       marginTop: SpacingVar,
       padding: `${config.space.S100} ${config.space.S200} ${config.space.S100} ${config.space.S400}`,
       borderRadius: config.radii.R400,
+      // The tint of a message you jumped to fades away.
+      '@media': {
+        [MOTION_OK]: { transition: `background-color ${duration.Slow} ${easing.Standard}` },
+      },
     },
   ],
   variants: {

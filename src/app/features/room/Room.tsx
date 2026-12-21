@@ -22,6 +22,7 @@ import { useCallEmbed } from '../../hooks/useCallEmbed';
 import { useCallMembers, useCallSession } from '../../hooks/useCall';
 import { useRoomPeopleDrawer } from '../../state/roomPeopleDrawer';
 import * as css from './Room.css';
+import { SidePanel } from './SidePanel';
 import { ThreadPanel } from './thread/ThreadPanel';
 import { ThreadList } from './thread/ThreadList';
 import { useThreadParams } from './thread/useThreadParams';
@@ -84,6 +85,11 @@ export function Room() {
       />
     ) : null;
   const sidePanel = threadPanel ?? threadListPanel;
+  const membersPanel =
+    !callView && isDrawer && screenSize === ScreenSize.Desktop ? (
+      <MembersDrawer room={room} members={members} />
+    ) : null;
+  const dockPanel = sidePanel ?? membersPanel;
 
   return (
     <PowerLevelsContextProvider value={powerLevels}>
@@ -114,18 +120,7 @@ export function Room() {
             <CallChatView />
           </>
         )}
-        {sidePanel && screenSize !== ScreenSize.Mobile && (
-          <Box className={css.MembersDrawerDock}>
-            <Line variant="Background" direction="Vertical" size="300" />
-            {sidePanel}
-          </Box>
-        )}
-        {!callView && !sidePanel && screenSize === ScreenSize.Desktop && isDrawer && (
-          <Box className={css.MembersDrawerDock}>
-            <Line variant="Background" direction="Vertical" size="300" />
-            <MembersDrawer key={room.roomId} room={room} members={members} />
-          </Box>
-        )}
+        {screenSize !== ScreenSize.Mobile && <SidePanel key={room.roomId}>{dockPanel}</SidePanel>}
       </Box>
     </PowerLevelsContextProvider>
   );

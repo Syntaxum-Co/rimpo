@@ -36,20 +36,7 @@ import { ReactEditor } from 'slate-react';
 import { Editor } from 'slate';
 import to from 'await-to-js';
 import { useAtomValue, useSetAtom } from 'jotai';
-import {
-  Badge,
-  Box,
-  Chip,
-  ContainerColor,
-  Icon,
-  Line,
-  Scroll,
-  Text,
-  as,
-  color,
-  config,
-  toRem,
-} from 'folds';
+import { Badge, Box, Chip, Icon, Scroll, Text, as, config, toRem } from 'folds';
 import { isKeyHotkey } from 'is-hotkey';
 import { Opts as LinkifyOpts } from 'linkifyjs';
 import { useTranslation } from 'react-i18next';
@@ -117,6 +104,7 @@ import { ThreadSummary } from './thread/ThreadSummary';
 import { useDebounce } from '../../hooks/useDebounce';
 import { getResizeObserverEntry, useResizeObserver } from '../../hooks/useResizeObserver';
 import * as css from './RoomTimeline.css';
+import { TimelineMark } from './TimelineMark';
 import { TimelineColumn } from './ContentColumn.css';
 import { findMembershipRuns, TimelineRow } from './membershipRuns';
 import { MembershipSummary } from './MembershipSummary';
@@ -173,16 +161,6 @@ const TimelineFloat = as<'div', css.TimelineFloatVariants>(
       {...props}
       ref={ref}
     />
-  )
-);
-
-const TimelineDivider = as<'div', { variant?: ContainerColor | 'Inherit' }>(
-  ({ variant, children, ...props }, ref) => (
-    <Box gap="100" justifyContent="Center" alignItems="Center" {...props} ref={ref}>
-      <Line style={{ flexGrow: 1 }} variant={variant} size="300" />
-      {children}
-      <Line style={{ flexGrow: 1 }} variant={variant} size="300" />
-    </Box>
   )
 );
 
@@ -901,7 +879,7 @@ export function RoomTimeline({
   // Phones key rows by the local echo's transaction ID, which survives the remote echo,
   // so a long-press that starts before the server confirms a message is not lost.
   const rowKey = (mEvent: MatrixEvent): string =>
-    (phone && (mEvent.getTxnId() ?? mEvent.getUnsigned().transaction_id)) || mEvent.getId() || '';
+    mEvent.getTxnId() || mEvent.getUnsigned().transaction_id || mEvent.getId() || '';
 
   // At the bottom, stay there while the content grows (a message decrypted, an image loaded).
   useEffect(() => {
@@ -2117,24 +2095,7 @@ export function RoomTimeline({
           room.getUnfilteredTimelineSet(),
           false
         )}
-        {phone ? (
-          <div className={css.PhoneDayChipRow}>
-            <span className={css.PhoneDayChip}>{phone.labels.replies(replyCount)}</span>
-          </div>
-        ) : (
-          <MessageBase space={messageSpacing}>
-            <TimelineDivider variant="Surface">
-              <Text
-                as="span"
-                size="T200"
-                priority="300"
-                style={{ padding: `0 ${config.space.S200}`, fontVariantNumeric: 'tabular-nums' }}
-              >
-                {t('Phone.thread.replies', { count: replyCount })}
-              </Text>
-            </TimelineDivider>
-          </MessageBase>
-        )}
+        <TimelineMark label={t('Phone.thread.replies', { count: replyCount })} />
       </>
     );
   };
@@ -2209,69 +2170,30 @@ export function RoomTimeline({
     };
     rows.push(row);
 
-    const phoneNewDividerJSX = phone && (
-      <div className={css.PhoneNewDivider} role="separator">
-        <span>{phone.labels.newMessages}</span>
-      </div>
-    );
-    const newDividerJSX =
-      newDivider && eventJSX && eventSender !== mx.getUserId()
-        ? phoneNewDividerJSX || (
-            <MessageBase space={messageSpacing}>
-              <TimelineDivider style={{ color: color.Success.Main }} variant="Inherit">
-                <Badge as="span" size="500" variant="Success" fill="Solid" radii="300">
-                  <Text size="L400">{t('Room.timeline.new_messages')}</Text>
-                </Badge>
-              </TimelineDivider>
-            </MessageBase>
-          )
-        : null;
-
     const dayLabel = (ts: number): string => {
-      if (today(ts)) return phone?.labels.today ?? t('Room.timeline.today');
-      if (yesterday(ts)) return phone?.labels.yesterday ?? t('Room.timeline.yesterday');
+      if (today(ts)) return t('Room.timeline.today');
+      if (yesterday(ts)) return t('Room.timeline.yesterday');
       return timeDayMonthYear(ts);
     };
-    const phoneDayChipJSX = phone && (
-      <div className={css.PhoneDayChipRow} data-day-chip-row>
-        <span className={css.PhoneDayChip} data-day-chip>
-          {dayLabel(mEvent.getTs())}
-        </span>
-      </div>
-    );
-    const dayDividerJSX =
-      dayDivider && eventJSX
-        ? phoneDayChipJSX || (
-            <MessageBase space={messageSpacing}>
-              <TimelineDivider variant="Surface">
-                <Text
-                  as="span"
-                  size="T200"
-                  priority="300"
-                  style={{ padding: `0 ${config.space.S200}` }}
-                >
-                  {dayLabel(mEvent.getTs())}
-                </Text>
-              </TimelineDivider>
-            </MessageBase>
-          )
-        : null;
+    const newMark = newDivider && !!eventJSX && eventSender !== mx.getUserId();
+    const dayMark = dayDivider && !!eventJSX;
 
-    if (eventJSX && (newDividerJSX || dayDividerJSX)) {
-      if (newDividerJSX) newDivider = false;
-      if (dayDividerJSX) dayDivider = false;
+    if (newMark || dayMark) {
+      if (newMark) newDivider = false;
+      if (dayMark) dayDivider = false;
       row.divider = true;
-      row.dividers = (
-        <React.Fragment key={rowKey(mEvent)}>
-          {newDividerJSX}
-          {dayDividerJSX}
-        </React.Fragment>
+      const markJSX = (
+        <TimelineMark
+          label={dayMark ? dayLabel(mEvent.getTs()) : undefined}
+          isDay={dayMark}
+          unread={newMark ? t('Room.timeline.new_messages') : undefined}
+        />
       );
+      row.dividers = markJSX;
 
       return (
         <React.Fragment key={rowKey(mEvent)}>
-          {newDividerJSX}
-          {dayDividerJSX}
+          {markJSX}
           {eventJSX}
         </React.Fragment>
       );
@@ -2369,7 +2291,7 @@ export function RoomTimeline({
             before={<Icon size="50" src={Icons.MessageUnread} />}
             onClick={handleJumpToUnread}
           >
-            <Text size="L400">{phone?.labels.jumpToUnread ?? t('Room.timeline.jump_unread')}</Text>
+            <Text size="L400">{t('Room.timeline.jump_unread')}</Text>
           </Chip>
 
           <Chip
@@ -2379,7 +2301,7 @@ export function RoomTimeline({
             before={<Icon size="50" src={Icons.CheckTwice} />}
             onClick={handleMarkAsRead}
           >
-            <Text size="L400">{phone?.labels.markAsRead ?? t('Room.timeline.mark_read')}</Text>
+            <Text size="L400">{t('Room.timeline.mark_read')}</Text>
           </Chip>
         </TimelineFloat>
       )}
