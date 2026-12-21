@@ -1,10 +1,13 @@
-import React, { ComponentProps, MutableRefObject, ReactNode } from 'react';
+import React, { ComponentProps, CSSProperties, MutableRefObject, ReactNode } from 'react';
 import { Box, Header, Line, Scroll, Text, as } from 'folds';
 import classNames from 'classnames';
+import { useAtom } from 'jotai';
 import { ContainerColor } from '../../styles/ContainerColor.css';
 import * as css from './style.css';
 import { ScreenSize, useScreenSizeContext } from '../../hooks/useScreenSize';
 import { workspaceNavTheme } from '../../../colors.css';
+import { navWidthAtom } from '../../state/navWidth';
+import { NavResizer } from './NavResizer';
 
 type PageRootProps = {
   nav: ReactNode;
@@ -36,23 +39,36 @@ export function PageNav({
 }: ClientDrawerLayoutProps & css.PageNavVariants) {
   const screenSize = useScreenSizeContext();
   const isMobile = screenSize === ScreenSize.Mobile;
+  const resizable = !!workspace && !isMobile;
+  const [width, setWidth] = useAtom(navWidthAtom);
 
   return (
     <Box
       grow={isMobile ? 'Yes' : undefined}
+      style={
+        resizable && width !== undefined
+          ? ({ [css.NAV_WIDTH_VAR]: `${width}px` } as CSSProperties)
+          : undefined
+      }
       className={classNames(
         css.PageNav({ size }),
         workspace && workspaceNavTheme,
         workspace && ContainerColor({ variant: 'Background' }),
-        workspace && !isMobile && css.WorkspacePageNav
+        resizable && css.WorkspacePageNav
       )}
       shrink={isMobile ? 'Yes' : 'No'}
     >
       <Box grow="Yes" direction="Column">
         {children}
       </Box>
+      {resizable && <NavResizer width={width} onResize={setWidth} />}
     </Box>
   );
+}
+
+/** What stays above a sidebar's scrolling list, such as its filter. */
+export function PageNavFilter({ children }: { children: ReactNode }) {
+  return <div className={css.PageNavFilter}>{children}</div>;
 }
 
 export const PageNavHeader = as<'header', css.PageNavHeaderVariants>(

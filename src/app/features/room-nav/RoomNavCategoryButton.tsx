@@ -20,7 +20,7 @@ export const RoomNavCategoryButton = as<'button', { closed?: boolean }>(
       {...props}
       ref={ref}
     >
-      <Text size="O400" priority="300" truncate>
+      <Text size="L400" priority="400" truncate>
         {children}
       </Text>
     </Chip>

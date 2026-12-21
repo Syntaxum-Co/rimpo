@@ -1,4 +1,4 @@
-import React, { MouseEventHandler, forwardRef, useState } from 'react';
+import React, { MouseEventHandler, forwardRef, useCallback, useState } from 'react';
 import { Room } from 'matrix-js-sdk';
 import {
   Avatar,
@@ -15,7 +15,10 @@ import {
   RectCords,
   Badge,
   Spinner,
+  color,
 } from 'folds';
+import { useTranslation } from 'react-i18next';
+import classNames from 'classnames';
 import { useFocusWithin, useHover } from 'react-aria';
 import FocusTrap from 'focus-trap-react';
 import { useAtom, useAtomValue } from 'jotai';
@@ -61,6 +64,11 @@ import { useAutoDiscoveryInfo } from '../../hooks/useAutoDiscoveryInfo';
 import { livekitSupport } from '../../hooks/useLivekitSupport';
 import { StateEvent } from '../../../types/matrix/room';
 import { webRTCSupported } from '../../utils/rtc';
+import { AsyncStatus, useAsyncCallback } from '../../hooks/useAsyncCallback';
+import { FAVORITE_TAG } from '../../hooks/useFavoriteRooms';
+import { roomIdToMsgDraftAtomFamily } from '../../state/room/roomInputDrafts';
+import { hasDraft } from './draft';
+import * as css from './styles.css';
 
 type RoomNavItemMenuProps = {
   room: Room;
@@ -70,6 +78,7 @@ type RoomNavItemMenuProps = {
 const RoomNavItemMenu = forwardRef<HTMLDivElement, RoomNavItemMenuProps>(
   ({ room, requestClose, notificationMode }, ref) => {
     const mx = useMatrixClient();
+    const { t } = useTranslation();
     const [hideActivity] = useSetting(settingsAtom, 'hideActivity');
     const unread = useRoomUnread(room.roomId, roomToUnreadAtom);
     const powerLevels = usePowerLevels(room);
@@ -86,6 +95,15 @@ const RoomNavItemMenu = forwardRef<HTMLDivElement, RoomNavItemMenuProps>(
       markAsRead(mx, room.roomId, hideActivity);
       requestClose();
     };
+
+    const favorite = room.tags[FAVORITE_TAG] !== undefined;
+    const [favoriteState, toggleFavorite] = useAsyncCallback(
+      useCallback(async () => {
+        if (favorite) await mx.deleteRoomTag(room.roomId, FAVORITE_TAG);
+        else await mx.setRoomTag(room.roomId, FAVORITE_TAG, {});
+        requestClose();
+      }, [mx, room, favorite, requestClose])
+    );
 
     const handleInvite = () => {
       setInvitePrompt(true);
@@ -104,7 +122,7 @@ const RoomNavItemMenu = forwardRef<HTMLDivElement, RoomNavItemMenuProps>(
     };
 
     return (
-      <Menu ref={ref} style={{ maxWidth: toRem(160), width: '100vw' }}>
+      <Menu ref={ref} style={{ maxWidth: toRem(224), width: '100vw' }}>
         {invitePrompt && room && (
           <InviteUserPrompt
             room={room}
@@ -123,9 +141,35 @@ const RoomNavItemMenu = forwardRef<HTMLDivElement, RoomNavItemMenuProps>(
             disabled={!unread}
           >
             <Text style={{ flexGrow: 1 }} as="span" size="T300" truncate>
-              Mark as Read
+              {t('Desktop.nav.mark_read')}
             </Text>
           </MenuItem>
+          <MenuItem
+            onClick={() => toggleFavorite().catch(() => undefined)}
+            size="300"
+            after={
+              favoriteState.status === AsyncStatus.Loading ? (
+                <Spinner size="100" variant="Secondary" />
+              ) : (
+                <Icon size="100" src={Icons.Star} filled={favorite} />
+              )
+            }
+            radii="300"
+            disabled={favoriteState.status === AsyncStatus.Loading}
+          >
+            <Text style={{ flexGrow: 1 }} as="span" size="T300" truncate>
+              {t(favorite ? 'Desktop.shell.menu.unfavorite' : 'Desktop.shell.menu.favorite')}
+            </Text>
+          </MenuItem>
+          {favoriteState.status === AsyncStatus.Error && (
+            <Text
+              role="alert"
+              size="T200"
+              style={{ color: color.Critical.Main, padding: `0 ${config.space.S200}` }}
+            >
+              {t('Desktop.shell.menu.favorite_failed')}
+            </Text>
+          )}
           <RoomNotificationModeSwitcher roomId={room.roomId} value={notificationMode}>
             {(handleOpen, opened, changing) => (
               <MenuItem
@@ -142,7 +186,7 @@ const RoomNavItemMenu = forwardRef<HTMLDivElement, RoomNavItemMenuProps>(
                 onClick={handleOpen}
               >
                 <Text style={{ flexGrow: 1 }} as="span" size="T300" truncate>
-                  Notifications
+                  {t('Desktop.shell.menu.notifications')}
                 </Text>
               </MenuItem>
             )}
@@ -161,7 +205,7 @@ const RoomNavItemMenu = forwardRef<HTMLDivElement, RoomNavItemMenuProps>(
             disabled={!canInvite}
           >
             <Text style={{ flexGrow: 1 }} as="span" size="T300" truncate>
-              Invite
+              {t('Desktop.shell.menu.invite')}
             </Text>
           </MenuItem>
           <MenuItem
@@ -171,7 +215,7 @@ const RoomNavItemMenu = forwardRef<HTMLDivElement, RoomNavItemMenuProps>(
             radii="300"
           >
             <Text style={{ flexGrow: 1 }} as="span" size="T300" truncate>
-              Copy Link
+              {t('Desktop.shell.menu.copy_link')}
             </Text>
           </MenuItem>
           <MenuItem
@@ -181,7 +225,7 @@ const RoomNavItemMenu = forwardRef<HTMLDivElement, RoomNavItemMenuProps>(
             radii="300"
           >
             <Text style={{ flexGrow: 1 }} as="span" size="T300" truncate>
-              Room Settings
+              {t('Desktop.shell.menu.room_settings')}
             </Text>
           </MenuItem>
         </Box>
@@ -200,7 +244,7 @@ const RoomNavItemMenu = forwardRef<HTMLDivElement, RoomNavItemMenuProps>(
                   aria-pressed={promptLeave}
                 >
                   <Text style={{ flexGrow: 1 }} as="span" size="T300" truncate>
-                    Leave Room
+                    {t('Desktop.shell.menu.leave_room')}
                   </Text>
                 </MenuItem>
                 {promptLeave && (
@@ -220,13 +264,14 @@ const RoomNavItemMenu = forwardRef<HTMLDivElement, RoomNavItemMenuProps>(
 );
 
 function CallChatToggle() {
+  const { t } = useTranslation();
   const [chat, setChat] = useAtom(callChatAtom);
 
   return (
     <IconButton
       onClick={() => setChat(!chat)}
       aria-pressed={chat}
-      aria-label="Toggle Chat"
+      aria-label={t('Desktop.shell.menu.call_chat')}
       variant="Background"
       fill="None"
       size="300"
@@ -254,6 +299,7 @@ export function RoomNavItem({
   linkPath,
 }: RoomNavItemProps) {
   const mx = useMatrixClient();
+  const { t } = useTranslation();
   const useAuthentication = useMediaAuthentication();
   const [hover, setHover] = useState(false);
   const { hoverProps } = useHover({ onHoverChange: setHover });
@@ -279,6 +325,10 @@ export function RoomNavItem({
   const handleOpenMenu: MouseEventHandler<HTMLButtonElement> = (evt) => {
     setMenuAnchor(evt.currentTarget.getBoundingClientRect());
   };
+
+  const muted = notificationMode === RoomNotificationMode.Mute;
+  // The open room's draft is in its composer, in plain sight.
+  const draft = hasDraft(useAtomValue(roomIdToMsgDraftAtomFamily(room.roomId))) && !selected;
 
   const optionsVisible = hover || !!menuAnchor;
   const callSession = useCallSession(room);
@@ -329,7 +379,11 @@ export function RoomNavItem({
       <NavLink to={linkPath} onClick={room.isCallRoom() ? handleStartCall : undefined}>
         <NavItemContent>
           <Box as="span" grow="Yes" alignItems="Center" gap="200">
-            <Avatar size="200" radii="400">
+            <Avatar
+              className={classNames(muted && css.Muted)}
+              size="200"
+              radii={direct ? 'Pill' : '400'}
+            >
               {showAvatar ? (
                 <RoomAvatar
                   roomId={room.roomId}
@@ -358,10 +412,22 @@ export function RoomNavItem({
               )}
             </Avatar>
             <Box as="span" grow="Yes">
-              <Text priority={unread ? '500' : '300'} as="span" size="Inherit" truncate>
+              <Text
+                className={classNames(muted && css.Muted)}
+                priority={unread || muted ? '500' : '400'}
+                as="span"
+                size="Inherit"
+                truncate
+              >
                 {roomName}
               </Text>
             </Box>
+            {!optionsVisible && draft && (
+              <span className={css.Draft}>
+                <Icon size="50" src={Icons.Pencil} />
+                {t('Desktop.shell.draft')}
+              </span>
+            )}
             {!optionsVisible && !unread && !selected && typingMember.length > 0 && (
               <Badge size="300" variant="Secondary" fill="Soft" radii="Pill" outlined>
                 <TypingIndicator size="300" disableAnimation />
@@ -376,13 +442,15 @@ export function RoomNavItem({
               <Icon
                 size="50"
                 src={getRoomNotificationModeIcon(notificationMode)}
-                aria-label={notificationMode}
+                className={classNames(muted && css.Muted)}
+                aria-hidden={!muted}
+                aria-label={muted ? t('Desktop.shell.muted') : undefined}
               />
             )}
             {callMembers.length > 0 && (
               <Badge variant="Critical" fill="Solid" size="400">
                 <Text as="span" size="L400" truncate>
-                  {callMembers.length} Live
+                  {t('Desktop.shell.live', { count: callMembers.length })}
                 </Text>
               </Badge>
             )}
@@ -426,7 +494,7 @@ export function RoomNavItem({
               onClick={handleOpenMenu}
               aria-pressed={!!menuAnchor}
               aria-controls={`menu-${room.roomId}`}
-              aria-label="More Options"
+              aria-label={t('Desktop.nav.more')}
               variant="Background"
               fill="None"
               size="300"
