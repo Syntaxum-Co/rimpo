@@ -20,8 +20,8 @@
     "retry": "Try again",
     "no_server_configured": "No workspace server has been configured. Contact your administrator.",
     "server": {
-      "title": "Sign in to your workspace",
-      "subtitle": "Enter your organization's server.",
+      "title": "Sign in",
+      "subtitle": "Your account lives on a server. Enter its address.",
       "label": "Server address",
       "placeholder": "chat.yourcompany.com",
       "suggestions": "Suggested servers",
@@ -38,7 +38,7 @@
       "sso": "Sign in with {{provider}}",
       "register": "Create account",
       "unsupported": "This app can't sign in to this server: it offers neither password nor SSO sign-in.",
-      "data_note": "Your data stays on this server."
+      "data_note": "Your account lives on this server. You can still talk to people on others."
     },
     "login": {
       "no_account": "Don't have an account?",
@@ -602,11 +602,11 @@
       "no_other_sessions_title": "No other sessions"
     },
     "auth": {
-      "headline": "Your team's workspace",
-      "description": "Team chat and AI agents on your own server.",
-      "server_label": "Company server",
+      "headline": "Your rooms, on your server",
+      "description": "For a company, a community or a few friends.",
+      "server_label": "Server address",
       "server_placeholder": "matrix.example.com",
-      "server_hint": "Ask your admin if you don't know it.",
+      "server_hint": "Ask whoever runs it if you don't know it.",
       "register_failed": "Couldn't create the account. Try again, or ask your admin.",
       "form": {
         "hint_title": "Examples",
@@ -617,7 +617,7 @@
         "password": "Password",
         "confirm_password": "Confirm password",
         "forgot_password": "Forgot password?",
-        "login": "Login",
+        "login": "Sign in",
         "register": "Create account",
         "token": "Registration token",
         "token_optional": "Registration token (optional)",
@@ -1089,6 +1089,21 @@
     "agents": {
       "not_found_text": "It may have been removed, or it isn’t in any of your rooms.",
       "manage_unavailable_text": "Your server’s administrator can turn it on by connecting the Agent Gateway."
+    },
+    "auth": {
+      "or": "or",
+      "register_options_failed": "Couldn't load the sign-up options. Try again.",
+      "register_unsupported": "This app can't create accounts on this server.",
+      "sign_in_failed": "Couldn't sign in",
+      "link_expired": "This sign-in link has expired. Start again.",
+      "reset_title": "Reset password",
+      "remember": "Remember your password?",
+      "reset_done": "Your password has been changed. Sign in with the new one.",
+      "reset_note": "{{server}} will email you a link to confirm the new password.",
+      "new_password": "New password",
+      "reset_email_unknown": "No account on this server uses that email.",
+      "reset_email_failed": "Couldn't send the email. Try again, or ask your admin.",
+      "reset_failed": "Couldn't change the password. Try again."
     }
   }
 }

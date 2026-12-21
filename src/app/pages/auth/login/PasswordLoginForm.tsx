@@ -101,6 +101,8 @@ function UsernameHint({ server }: { server: string }) {
         size="300"
         radii="300"
         aria-pressed={!!anchor}
+        aria-label={copy.hintTitle}
+        title={copy.hintTitle}
       >
         <Icon style={{ opacity: config.opacity.P300 }} size="100" src={Icons.Info} />
       </IconButton>
@@ -222,10 +224,10 @@ export function PasswordLoginForm({ defaultUsername, defaultEmail }: PasswordLog
         {loginState.status === AsyncStatus.Error && (
           <>
             {loginState.error.errcode === LoginError.ServerNotAllowed && (
-              <FieldError message={copy.loginServerNotAllowed} alert={copy.isPhone} />
+              <FieldError message={copy.loginServerNotAllowed} />
             )}
             {loginState.error.errcode === LoginError.InvalidServer && (
-              <FieldError message={copy.loginInvalidServer} alert={copy.isPhone} />
+              <FieldError message={copy.loginInvalidServer} />
             )}
           </>
         )}
@@ -239,19 +241,19 @@ export function PasswordLoginForm({ defaultUsername, defaultEmail }: PasswordLog
           {loginState.status === AsyncStatus.Error && (
             <>
               {loginState.error.errcode === LoginError.Forbidden && (
-                <FieldError message={copy.loginForbidden} alert={copy.isPhone} />
+                <FieldError message={copy.loginForbidden} />
               )}
               {loginState.error.errcode === LoginError.UserDeactivated && (
-                <FieldError message={copy.loginDeactivated} alert={copy.isPhone} />
+                <FieldError message={copy.loginDeactivated} />
               )}
               {loginState.error.errcode === LoginError.InvalidRequest && (
-                <FieldError message={copy.loginInvalidRequest} alert={copy.isPhone} />
+                <FieldError message={copy.loginInvalidRequest} />
               )}
               {loginState.error.errcode === LoginError.RateLimited && (
-                <FieldError message={copy.loginRateLimited} alert={copy.isPhone} />
+                <FieldError message={copy.loginRateLimited} />
               )}
               {loginState.error.errcode === LoginError.Unknown && (
-                <FieldError message={copy.loginUnknown} alert={copy.isPhone} />
+                <FieldError message={copy.loginUnknown} />
               )}
             </>
           )}

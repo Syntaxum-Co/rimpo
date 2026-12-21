@@ -25,8 +25,7 @@ type ServerStepProps = {
   serverList: string[];
   allowCustomServer: boolean;
   allowRegistration: boolean;
-  /** Called once a server answered; `onFound` runs right away, `onDone` after the check. */
-  onFound: () => void;
+  /** Called once a server answered, after the check has been shown. */
   onDone: (serverName: string) => void;
   /** Phones put the title above the form and use their own wording; desktop leaves these out. */
   showHeading?: boolean;
@@ -43,7 +42,6 @@ export function ServerStep({
   serverList,
   allowCustomServer,
   allowRegistration,
-  onFound,
   onDone,
   showHeading = true,
   label,
@@ -97,7 +95,6 @@ export function ServerStep({
       const server = await resolveServer(serverName, allowRegistration);
       if (!mountedRef.current) return;
       setStatus({ kind: 'found', server });
-      onFound();
       window.setTimeout(() => {
         if (mountedRef.current) onDone(serverName);
       }, FOUND_DELAY);
@@ -149,7 +146,7 @@ export function ServerStep({
     >
       {showHeading && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-          <h1 className={css.StepTitle}>{t('Auth.server.title')}</h1>
+          <h2 className={css.StepTitle}>{t('Auth.server.title')}</h2>
           <p className={css.StepSubtitle}>{t('Auth.server.subtitle')}</p>
         </div>
       )}

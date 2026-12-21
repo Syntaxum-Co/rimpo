@@ -20,8 +20,8 @@
     "retry": "Tentar de novo",
     "no_server_configured": "Nenhum servidor foi configurado. Fale com o administrador.",
     "server": {
-      "title": "Entre no seu workspace",
-      "subtitle": "Informe o servidor da sua organização.",
+      "title": "Entrar",
+      "subtitle": "Sua conta fica em um servidor. Informe o endereço dele.",
       "label": "Endereço do servidor",
       "placeholder": "chat.suaempresa.com",
       "suggestions": "Servidores sugeridos",
@@ -38,7 +38,7 @@
       "sso": "Entrar com {{provider}}",
       "register": "Criar conta",
       "unsupported": "Este app não consegue entrar neste servidor: ele não oferece login por senha nem por SSO.",
-      "data_note": "Seus dados ficam neste servidor."
+      "data_note": "Sua conta fica neste servidor. Você ainda pode conversar com pessoas de outros."
     },
     "login": {
       "no_account": "Ainda não tem conta?",
@@ -602,11 +602,11 @@
       "no_other_sessions_title": "Nenhuma outra sessão"
     },
     "auth": {
-      "headline": "O workspace da sua equipe",
-      "description": "Chat e agentes de IA no seu servidor.",
-      "server_label": "Servidor da empresa",
+      "headline": "Suas salas, no seu servidor",
+      "description": "Para empresas, comunidades ou amigos.",
+      "server_label": "Endereço do servidor",
       "server_placeholder": "matrix.suaempresa.com",
-      "server_hint": "Pergunte ao administrador se não souber.",
+      "server_hint": "Pergunte a quem cuida dele, se não souber.",
       "register_failed": "Não foi possível criar a conta. Tente de novo ou fale com o administrador.",
       "form": {
         "hint_title": "Exemplos",
@@ -1089,6 +1089,21 @@
     "agents": {
       "not_found_text": "Ele pode ter sido removido ou não está em nenhuma das suas salas.",
       "manage_unavailable_text": "O administrador do seu servidor pode ativá-lo conectando o Agent Gateway."
+    },
+    "auth": {
+      "or": "ou",
+      "register_options_failed": "Não foi possível carregar as opções de cadastro. Tente de novo.",
+      "register_unsupported": "Este app não consegue criar contas neste servidor.",
+      "sign_in_failed": "Não foi possível entrar",
+      "link_expired": "Este link de acesso expirou. Comece de novo.",
+      "reset_title": "Redefinir senha",
+      "remember": "Lembrou a senha?",
+      "reset_done": "Sua senha foi alterada. Entre com a nova.",
+      "reset_note": "{{server}} vai enviar um e-mail com um link para confirmar a nova senha.",
+      "new_password": "Nova senha",
+      "reset_email_unknown": "Nenhuma conta neste servidor usa esse e-mail.",
+      "reset_email_failed": "Não foi possível enviar o e-mail. Tente de novo ou fale com seu administrador.",
+      "reset_failed": "Não foi possível alterar a senha. Tente de novo."
     }
   }
 }

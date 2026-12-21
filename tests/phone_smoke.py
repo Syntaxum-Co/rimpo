@@ -426,21 +426,18 @@ def sign_in_screen(browser):
     offer_registration(page)
     page.goto(web + "/login/")
     expect(page.locator("body")).to_have_class(re.compile(r"\bphone-ui\b"), timeout=30000)
-    server = page.get_by_role("textbox", name="Company server")
+    server = page.get_by_role("textbox", name="Server address")
     expect(server).to_be_visible(timeout=30000)
     expect(page.get_by_role("button", name="Continue", exact=True)).to_be_visible()
-    # Always dark, over main's grid, with no web footer.
+    # Flat petrol in every theme, with no picture behind it and no web footer.
     screen = page.get_by_test_id("phone-auth")
-    assert css_hex(screen.evaluate("(el) => getComputedStyle(el).backgroundColor")) == "#0e171c"
-    grid = page.get_by_test_id("phone-auth-grid")
-    expect(grid).to_have_count(1)
-    assert grid.evaluate("""(el) => [...el.querySelectorAll('div')].some(
-        (d) => getComputedStyle(d).backgroundSize.startsWith('32px 32px'))""")
+    assert css_hex(screen.evaluate("(el) => getComputedStyle(el).backgroundColor")) == "#182c38"
+    assert screen.evaluate("(el) => getComputedStyle(el).backgroundImage") == "none"
     expect(page.locator("footer")).to_have_count(0)
     expect(page.get_by_role("link", name="About")).to_have_count(0)
     expect(page.get_by_text("Built on Matrix")).to_have_count(0)
-    expect(page.get_by_role("heading", name="Your team's workspace", exact=True)).to_be_visible()
-    description = page.get_by_text("Team chat and AI agents on your own server.", exact=True)
+    expect(page.get_by_role("heading", name="Your rooms, on your server", exact=True)).to_be_visible()
+    description = page.get_by_text("For a company, a community or a few friends.", exact=True)
     expect(description).to_be_in_viewport()
     one_line = "(el) => el.getBoundingClientRect().height <= parseFloat(getComputedStyle(el).lineHeight) + 1"
     assert description.evaluate(one_line), description.bounding_box()
@@ -492,7 +489,7 @@ def sign_in_screen(browser):
     expect(page.locator("input[name=usernameInput]")).to_be_visible(timeout=30000)
     expect_step_slide(page)
     expect(page.locator("input[name=passwordInput]")).to_be_visible()
-    login_button = page.get_by_role("button", name="Login", exact=True)
+    login_button = page.locator("form").get_by_role("button", name="Sign in", exact=True)
     expect(login_button).to_be_visible()
     assert login_button.bounding_box()["height"] >= 48
     change = page.get_by_role("button", name=re.compile(r"^Change server"))
@@ -511,17 +508,17 @@ def sign_in_screen(browser):
     expect(sign_in).to_be_visible(timeout=30000)
     expect(page.locator("input[name=usernameInput]")).to_have_count(0)
     page.go_back()
-    expect(page.get_by_role("textbox", name="Company server")).to_be_visible(timeout=30000)
+    expect(page.get_by_role("textbox", name="Server address")).to_be_visible(timeout=30000)
     expect(sign_in).to_have_count(0)
-    page.get_by_role("textbox", name="Company server").fill(hs)
+    page.get_by_role("textbox", name="Server address").fill(hs)
     page.get_by_role("button", name="Continue", exact=True).click()
     sign_in.click(timeout=30000)
     expect(page.locator("input[name=usernameInput]")).to_be_visible(timeout=30000)
     # Change goes back to the server step with the current server filled in.
     change.click()
-    expect(page.get_by_role("textbox", name="Company server")).to_have_value(hs, timeout=30000)
+    expect(page.get_by_role("textbox", name="Server address")).to_have_value(hs, timeout=30000)
     expect(page.locator("input[name=usernameInput]")).to_have_count(0)
-    expect(page.get_by_role("button", name="Login", exact=True)).to_have_count(0)
+    expect(page.locator("input[name=passwordInput]")).to_have_count(0)
     page.get_by_role("button", name="Continue", exact=True).click()
     create.click(timeout=30000)
     expect(page.locator("input[name=confirmPasswordInput]")).to_be_visible(timeout=30000)
@@ -533,20 +530,19 @@ def sign_in_screen(browser):
         const text = el.getBoundingClientRect();
         const sheet = document.querySelector('[data-testid=phone-auth-sheet]').getBoundingClientRect();
         return text.left >= innerWidth || text.bottom <= sheet.top; }""")
-    expect(page.get_by_role("heading", name="Your team's workspace")).to_be_in_viewport()
+    expect(page.get_by_role("heading", name="Your rooms, on your server")).to_be_in_viewport()
     shot(page, "task-18-register.png")
     assert not page_errors, page_errors
     page.context.close()
 
-    # The dark app theme gets the same dark screen.
+    # The dark app theme gets the same screen.
     dark = new_page(browser, PHONE, custom, color_scheme="dark")
     dark.goto(web + "/login/")
-    expect(dark.get_by_role("textbox", name="Company server")).to_be_visible(timeout=30000)
-    for test_id, expected in (("phone-auth", "#0e171c"), ("phone-auth-sheet", "#121f27")):
+    expect(dark.get_by_role("textbox", name="Server address")).to_be_visible(timeout=30000)
+    for test_id, expected in (("phone-auth", "#182c38"), ("phone-auth-sheet", "#121f27")):
         actual = dark.get_by_test_id(test_id).evaluate(
             "(el) => getComputedStyle(el).backgroundColor")
         assert css_hex(actual) == expected, (test_id, actual)
-    expect(dark.get_by_test_id("phone-auth-grid")).to_have_count(1)
     dark.context.close()
 
     # A server fixed by the configuration is never a field: the phone starts on the choose step.
@@ -554,11 +550,11 @@ def sign_in_screen(browser):
     locked.goto(web + "/login/")
     expect(locked.get_by_text(re.sub(r"^https?://", "", hs), exact=True).first).to_be_visible(
         timeout=30000)
-    expect(locked.get_by_role("textbox", name="Company server")).to_have_count(0)
+    expect(locked.get_by_role("textbox", name="Server address")).to_have_count(0)
     expect(locked.get_by_role("button", name="Continue", exact=True)).to_have_count(0)
     expect(locked.get_by_role("button", name="Create account", exact=True)).to_have_count(0)
     locked.get_by_role("button", name="Sign in", exact=True).click()
-    expect(locked.get_by_role("button", name="Login", exact=True)).to_be_visible(timeout=30000)
+    expect(locked.locator("form").get_by_role("button", name="Sign in", exact=True)).to_be_visible(timeout=30000)
     locked.context.close()
 
     # The device language picks the copy.
@@ -582,7 +578,7 @@ def sign_in_screen(browser):
     expect(pt.locator("form").get_by_role("button", name=form["login"], exact=True)).to_be_visible()
     shot(pt, "task-18-sign-in-pt-br.png")
     pt.context.close()
-    print("Phone sign-in: dark sheet over the grid, keyboard, error, steps, register and pt-BR",
+    print("Phone sign-in: dark sheet on flat petrol, keyboard, error, steps, register and pt-BR",
           flush=True)
 
 
@@ -1529,10 +1525,10 @@ def visual_v2(browser):
         assert fab_box["x"] >= nav_box["x"] + nav_box["width"], (scheme, fab_box, nav_box)
         assert abs((fab_box["y"] + fab_box["height"] / 2)
                    - (nav_box["y"] + nav_box["height"] / 2)) <= 2, (fab_box, nav_box)
-        # Large title, and the petrol gradient under the status bar in dark only.
+        # Large title, on a flat header in both themes.
         assert title.evaluate("(el) => getComputedStyle(el).fontSize") == "26px"
         header_image = bar.evaluate("(el) => getComputedStyle(el).backgroundImage")
-        assert ("gradient" in header_image) == (scheme == "dark"), (scheme, header_image)
+        assert header_image == "none", (scheme, header_image)
         # The selected chip stands out from the others.
         selected_bg = bg(chips.locator("[aria-pressed=true]"))
         others = chips.locator("[aria-pressed=false]")

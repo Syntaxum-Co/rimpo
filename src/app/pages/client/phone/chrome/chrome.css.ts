@@ -2,8 +2,6 @@ import { globalStyle, keyframes, style, styleVariants } from '@vanilla-extract/c
 import { color, config, toRem } from 'folds';
 import { rimpoAccent } from '../../../../../colors.css';
 import {
-  phoneFade,
-  phoneHeaderImage,
   phoneMuted,
   phoneNavBg,
   phoneRaised,
@@ -204,8 +202,6 @@ export const largeHeader = style({
   zIndex: 1,
   padding: `calc(var(--phone-top) + ${toRem(6)}) ${toRem(16)} ${toRem(10)}`,
   backgroundColor: color.Background.Container,
-  // Petrol under the status bar, fading into the content (dark themes only).
-  backgroundImage: phoneHeaderImage,
   color: color.Background.OnContainer,
 });
 
@@ -326,7 +322,7 @@ export const searchPillText = style({
   minWidth: 0,
 });
 
-/* Bottom navigation: a floating pill with the FAB beside it, over a fade */
+/* Bottom navigation: a floating pill with the FAB beside it */
 
 export const navDock = style({
   position: 'absolute',
@@ -339,9 +335,7 @@ export const navDock = style({
   justifyContent: 'center',
   gap: toRem(12),
   padding: `${toRem(28)} ${toRem(20)} calc(${toRem(14)} + var(--phone-bottom))`,
-  // Rows scrolling under the bar fade out rather than meeting a hard edge.
-  backgroundImage: `linear-gradient(180deg, transparent 0%, ${phoneFade} 45%)`,
-  // The fade is decoration: taps go through it to the rows, except on the bar and the FAB.
+  // Taps beside the bar and the FAB go through to the rows.
   pointerEvents: 'none',
 });
 

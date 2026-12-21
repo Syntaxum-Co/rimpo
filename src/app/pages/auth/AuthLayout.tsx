@@ -1,4 +1,4 @@
-import React, { ReactNode, Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import React, { ReactNode, Suspense, useCallback, useEffect, useState } from 'react';
 import classNames from 'classnames';
 import {
   generatePath,
@@ -18,7 +18,6 @@ import {
   useClientConfig,
 } from '../../hooks/useClientConfig';
 import { LOGIN_PATH, REGISTER_PATH, RESET_PASSWORD_PATH } from '../paths';
-import { AuthBackground, AuthBackgroundHandle } from '../../components/auth-background';
 import { authTheme } from '../../../colors.css';
 import rimpoIcon from '../../../../public/rimpo-icon.svg';
 import { SpecVersionsProvider } from '../../hooks/useSpecVersions';
@@ -130,8 +129,6 @@ function AuthLayoutContent() {
   const location = useLocation();
   const outlet = useOutlet();
   const { server: urlEncodedServer } = useParams();
-  const backgroundRef = useRef<AuthBackgroundHandle>(null);
-  const cardRef = useRef<HTMLDivElement>(null);
 
   const clientConfig = useClientConfig();
   const isPhone = useScreenSizeContext() === ScreenSize.Mobile;
@@ -185,9 +182,6 @@ function AuthLayoutContent() {
   );
   const changeServer = useCallback(() => goTo('server'), [goTo]);
 
-  const handleFound = useCallback(() => {
-    backgroundRef.current?.pulse(cardRef.current?.getBoundingClientRect());
-  }, []);
   const handleServerDone = useCallback(
     (serverName: string) => {
       setLastServer(serverName);
@@ -206,7 +200,6 @@ function AuthLayoutContent() {
         serverList={serverList}
         allowCustomServer={allowCustomServer}
         allowRegistration={allowRegistration}
-        onFound={handleFound}
         onDone={handleServerDone}
         {...(isPhone ? phoneServerStepProps : undefined)}
       />
@@ -269,12 +262,7 @@ function AuthLayoutContent() {
 
   if (isPhone) {
     return (
-      <PhoneAuthLayout
-        step={step}
-        stepKey={stepKey}
-        backgroundRef={backgroundRef}
-        sheetRef={cardRef}
-      >
+      <PhoneAuthLayout step={step} stepKey={stepKey}>
         {content}
       </PhoneAuthLayout>
     );
@@ -282,14 +270,17 @@ function AuthLayoutContent() {
 
   return (
     <div className={classNames(authTheme, css.AuthLayout)}>
-      <AuthBackground ref={backgroundRef} background={css.authColors.page} />
       <div className={css.AuthScroll}>
         <main className={css.AuthMain}>
-          <div className={css.AuthBrand}>
-            <img src={rimpoIcon} width={28} height={28} alt="" />
-            <span>rimpo</span>
-          </div>
-          <div className={css.AuthCard} ref={cardRef}>
+          <header className={css.AuthIntro}>
+            <div className={css.AuthBrand}>
+              <img src={rimpoIcon} width={32} height={32} alt="" />
+              <span>rimpo</span>
+            </div>
+            <h1 className={css.AuthHeadline}>{t('Phone.auth.headline')}</h1>
+            <p className={css.AuthDescription}>{t('Phone.auth.description')}</p>
+          </header>
+          <div className={css.AuthCard}>
             <div className={css.AuthCardContent}>
               <StepTransition stepKey={stepKey}>{content}</StepTransition>
             </div>

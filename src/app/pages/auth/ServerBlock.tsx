@@ -28,7 +28,9 @@ export function ServerBlock({ serverName, baseUrl, compact, onChange }: ServerBl
       </span>
       <div style={{ minWidth: 0, flexGrow: 1 }}>
         <div className={css.ServerName}>{name}</div>
-        {!compact && address && <div className={css.ServerAddress}>{address}</div>}
+        {!compact && address && address !== name && (
+          <div className={css.ServerAddress}>{address}</div>
+        )}
       </div>
       {compact && onChange && (
         <button
