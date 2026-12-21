@@ -85,9 +85,7 @@ export const MessageBase = recipe({
     {
       marginTop: SpacingVar,
       padding: `${config.space.S100} ${config.space.S200} ${config.space.S100} ${config.space.S400}`,
-      borderRadius: `0 ${config.radii.R400} ${config.radii.R400} 0`,
-      // Keeps lines readable on very wide screens: about 900px of text plus the avatar gutter.
-      maxWidth: toRem(960),
+      borderRadius: config.radii.R400,
     },
   ],
   variants: {
@@ -132,12 +130,14 @@ export const AvatarBase = style({
   },
 });
 
+// A fixed gutter, never grown by what it holds: the hidden time of a grouped message is wider
+// than an avatar, and would push that message's text out of line with the one above.
 export const ModernBefore = style({
-  minWidth: toRem(36),
+  width: toRem(36),
 });
 
 export const BubbleBefore = style({
-  minWidth: toRem(36),
+  width: toRem(36),
 });
 
 export const BubbleContent = style({

@@ -1,10 +1,18 @@
 import React, { ComponentProps } from 'react';
 import { Text, as } from 'folds';
 import { useTranslation } from 'react-i18next';
-import { timeDayMonYear, timeHourMinute, today, yesterday } from '../../utils/time';
+import {
+  timeClockDigits,
+  timeDayMonYear,
+  timeHourMinute,
+  today,
+  yesterday,
+} from '../../utils/time';
 
 export type TimeProps = {
   compact?: boolean;
+  /** Only the clock digits, to fit the avatar gutter; the full time is the tooltip. */
+  digits?: boolean;
   ts: number;
   hour24Clock: boolean;
   dateFormatString: string;
@@ -23,12 +31,14 @@ export type TimeProps = {
  * @returns {React.ReactElement} A <Text as="time"> element with the formatted date/time.
  */
 export const Time = as<'span', TimeProps & ComponentProps<typeof Text>>(
-  ({ compact, hour24Clock, dateFormatString, ts, ...props }, ref) => {
+  ({ compact, digits, hour24Clock, dateFormatString, ts, ...props }, ref) => {
     const { t } = useTranslation();
     const formattedTime = timeHourMinute(ts, hour24Clock);
 
     let time = '';
-    if (compact) {
+    if (digits) {
+      time = timeClockDigits(ts, hour24Clock);
+    } else if (compact) {
       time = formattedTime;
     } else if (today(ts)) {
       time = formattedTime;
@@ -39,7 +49,15 @@ export const Time = as<'span', TimeProps & ComponentProps<typeof Text>>(
     }
 
     return (
-      <Text as="time" style={{ flexShrink: 0 }} size="T200" priority="300" {...props} ref={ref}>
+      <Text
+        as="time"
+        style={{ flexShrink: 0 }}
+        size="T200"
+        priority="300"
+        title={digits ? formattedTime : undefined}
+        {...props}
+        ref={ref}
+      >
         {time}
       </Text>
     );

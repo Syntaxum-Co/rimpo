@@ -31,6 +31,7 @@ import React, {
   useState,
 } from 'react';
 import FocusTrap from 'focus-trap-react';
+import { useTranslation } from 'react-i18next';
 import { useHover, useFocusWithin } from 'react-aria';
 import { MatrixEvent, Room } from 'matrix-js-sdk';
 import { Relations } from 'matrix-js-sdk/lib/models/relations';
@@ -730,6 +731,7 @@ export const Message = as<'div', MessageProps>(
     },
     ref
   ) => {
+    const { t } = useTranslation();
     const mx = useMatrixClient();
     const useAuthentication = useMediaAuthentication();
     const senderId = mEvent.getSender() ?? '';
@@ -828,7 +830,7 @@ export const Message = as<'div', MessageProps>(
       <Time
         className={css.CollapsedTime}
         ts={mEvent.getTs()}
-        compact
+        digits
         hour24Clock={hour24Clock}
         dateFormatString={dateFormatString}
       />
@@ -842,6 +844,8 @@ export const Message = as<'div', MessageProps>(
           className={css.MessageAvatar}
           as="button"
           size="300"
+          radii="Pill"
+          aria-label={t('Room.header.profile', { name: senderDisplayName })}
           data-user-id={senderId}
           onClick={onUserClick}
         >
@@ -1218,6 +1222,7 @@ export const Message = as<'div', MessageProps>(
         {messageLayout === MessageLayout.Bubble && (
           <BubbleLayout
             before={avatarJSX || collapsedTimeJSX}
+            arrow={!!avatarJSX}
             header={headerJSX}
             onContextMenu={handleContextMenu}
           >

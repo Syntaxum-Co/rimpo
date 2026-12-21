@@ -30,9 +30,13 @@ export const MessageOptionsBar = style([
 ]);
 
 export const CollapsedTime = style({
+  display: 'block',
   width: '100%',
   paddingTop: toRem(3),
+  fontSize: toRem(11),
   textAlign: 'center',
+  whiteSpace: 'nowrap',
+  fontVariantNumeric: 'tabular-nums',
   visibility: 'hidden',
   selectors: {
     [`${MessageBase}:hover &, ${MessageBase}:focus-within &`]: {
