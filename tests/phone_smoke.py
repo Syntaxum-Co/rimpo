@@ -6107,7 +6107,7 @@ def reminders(browser):
 
     # A date and time of one's own: not in the past.
     dialog.get_by_role("button", name="Pick a date and time").click()
-    set_button = dialog.get_by_role("button", name="Set reminder", exact=True)
+    set_button = dialog.get_by_role("button", name="Save", exact=True)
     dialog.get_by_label("Date", exact=True).fill("2020-01-01")
     expect(dialog.get_by_role("alert")).to_contain_text("That time has passed")
     expect(set_button).to_have_attribute("aria-disabled", "true")
