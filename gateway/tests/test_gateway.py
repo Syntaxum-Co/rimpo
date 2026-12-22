@@ -59,6 +59,21 @@ def test_command_and_structured_mention_require_acknowledgment(agent):
     )
 
 
+def encryption_collections():
+    from types import SimpleNamespace
+    from unittest.mock import AsyncMock
+
+    names = ("agent_known_identities", "undecrypted_events")
+    return {
+        "agent_devices": SimpleNamespace(
+            delete_one=AsyncMock(return_value=SimpleNamespace(deleted_count=0))
+        ),
+        **{name: SimpleNamespace(delete_many=AsyncMock()) for name in names},
+        "encrypted_rooms": SimpleNamespace(),
+        "unreadable_notices": SimpleNamespace(),
+    }
+
+
 @pytest.mark.parametrize(
     "change",
     [
@@ -211,6 +226,7 @@ async def test_workspace_admin_uses_matrix_identity_for_list_and_save(
             app.state,
             "worker",
             SimpleNamespace(
+                encryption=None,
                 matrix_http=matrix_http,
                 homeserver="https://matrix.example.org",
                 providers={"openrouter": object()},
@@ -680,6 +696,9 @@ async def test_reserved_agent_ids_are_refused_on_save_only(
     )
     monkeypatch.setattr(app.state, "admin_token", "admin-test-token", raising=False)
     monkeypatch.setattr(app.state, "store", store, raising=False)
+    monkeypatch.setattr(
+        app.state, "worker", SimpleNamespace(encryption=None), raising=False
+    )
     headers = {"Authorization": "Bearer admin-test-token"}
     async with httpx.AsyncClient(
         transport=httpx.ASGITransport(app=app), base_url="http://test"
@@ -722,6 +741,7 @@ async def test_store_lists_an_agent_stored_under_a_reserved_id(agent):
         autonomous_tool_metrics=SimpleNamespace(),
         approvals=SimpleNamespace(),
         audit_log=SimpleNamespace(),
+        **encryption_collections(),
         agent_memory=SimpleNamespace(
             delete_many=AsyncMock(return_value=SimpleNamespace(deleted_count=0))
         ),
@@ -741,6 +761,9 @@ async def test_admin_cli_delete_requires_the_administrator_token(monkeypatch):
     )
     monkeypatch.setattr(app.state, "admin_token", "admin-test-token", raising=False)
     monkeypatch.setattr(app.state, "store", store, raising=False)
+    monkeypatch.setattr(
+        app.state, "worker", SimpleNamespace(encryption=None), raising=False
+    )
     async with httpx.AsyncClient(
         transport=httpx.ASGITransport(app=app), base_url="http://test"
     ) as client:
@@ -774,6 +797,7 @@ async def test_store_delete_agent_removes_the_agent_and_its_cursor():
         autonomous_tool_metrics=SimpleNamespace(),
         approvals=SimpleNamespace(),
         audit_log=SimpleNamespace(),
+        **encryption_collections(),
         agent_memory=SimpleNamespace(
             delete_many=AsyncMock(return_value=SimpleNamespace(deleted_count=0))
         ),
@@ -811,7 +835,9 @@ def test_thread_requests_are_answered_in_the_same_thread(agent):
         agent, ROOM, event("--openrouter Summarize", **mention), {AGENT}
     )
     assert plain.thread_root_id is None
-    assert answer_relation(plain.model_dump()) == {"m.in_reply_to": {"event_id": "$msg"}}
+    assert answer_relation(plain.model_dump()) == {
+        "m.in_reply_to": {"event_id": "$msg"}
+    }
 
     bad_root = {"m.relates_to": {"rel_type": "m.thread", "event_id": "not-an-event"}}
     assert (

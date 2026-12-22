@@ -13,6 +13,9 @@ from pydantic import (
 from .autonomous_tools.config import AutonomousTools
 
 MAX_QUEUE_AGE = timedelta(minutes=10)
+# Whose devices an agent reads from and writes to in encrypted rooms: those their owner
+# signed with a cross-signing identity, or any device the homeserver lists.
+DeviceTrust = Literal["cross_signed", "any"]
 ProviderId = Literal["openrouter", "openai", "anthropic", "qwen", "deepseek"]
 PROVIDER_NAMES: dict[ProviderId, str] = {
     "openrouter": "OpenRouter",
@@ -77,6 +80,15 @@ class McpAccess(BaseModel):
     approval: Literal["each_call", "none"] = "each_call"
 
 
+class EncryptedRooms(BaseModel):
+    """Whether the agent keeps its own Matrix device to serve encrypted rooms."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    enabled: bool = False
+    devices: DeviceTrust = "cross_signed"
+
+
 class Agent(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -98,6 +110,7 @@ class Agent(BaseModel):
     delegates: set[AgentId] = Field(default_factory=set, max_length=10)
     room_memory: bool = False
     mcp: McpAccess = Field(default_factory=McpAccess)
+    encryption: EncryptedRooms = Field(default_factory=EncryptedRooms)
     rooms: dict[RoomId, RoomPolicy] = Field(default_factory=dict, max_length=50)
 
 
@@ -105,6 +118,8 @@ class RoomAgentSummary(BaseModel):
     matrixUserId: MatrixId
     name: str
     provider: ProviderId
+    # Reads and answers in encrypted rooms. Left out of the response when false.
+    e2ee: bool = False
 
 
 class AgentDirectoryEntry(BaseModel):
@@ -115,6 +130,7 @@ class AgentDirectoryEntry(BaseModel):
     provider: ProviderId
     model: str
     roomIds: list[RoomId]
+    e2ee: bool = False
 
 
 class Invocation(BaseModel):

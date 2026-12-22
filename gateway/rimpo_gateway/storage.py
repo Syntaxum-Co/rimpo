@@ -1,3 +1,5 @@
+import json
+from base64 import b64decode
 from datetime import UTC, datetime
 from hashlib import sha256
 
@@ -5,9 +7,22 @@ from pymongo import ReturnDocument
 from pymongo.errors import DuplicateKeyError
 
 from .approvals import Approvals, AuditLog
+from .encryption_storage import EncryptionRecords
 from .memory import RoomMemory
 from .models import MAX_QUEUE_AGE, Agent, Invocation
 from .tool_storage import MongoToolRegistry
+
+
+# What only a queued request has. Leaving the queue removes it.
+QUEUED_FIELDS = {"prompt": "", "encrypted_event": "", "pending_until": ""}
+
+
+def message_identity(event: dict) -> str:
+    """The same for one ciphertext under any event ID, so a homeserver cannot have a
+    request run twice by delivering it again as a new event."""
+    content = event["content"]
+    ciphertext = b64decode(content["ciphertext"] + "==")
+    return f"{content['session_id']}\0{sha256(ciphertext).hexdigest()}"
 
 
 class Store:
@@ -19,11 +34,13 @@ class Store:
         self.approvals = Approvals(database)
         self.audit = AuditLog(database)
         self.memory = RoomMemory(database)
+        self.encryption = EncryptionRecords(database)
 
     async def initialize(self):
         await self.tool_registry.initialize()
         await self.approvals.initialize()
         await self.memory.initialize()
+        await self.encryption.initialize()
         await self.agents.create_index("matrix_user_id", unique=True)
         await self.jobs.create_index([("status", 1), ("created_at", 1)])
         await self.jobs.create_index([("agent_id", 1), ("created_at", -1)])
@@ -36,11 +53,13 @@ class Store:
         )
 
     async def delete_agent(self, agent_id: str) -> bool:
-        """Removes the agent, its sync cursor and its room notes. Queued requests are then denied by the
-        worker, which finds no agent; the execution history stays for auditing."""
+        """Removes the agent, its sync cursor, its room notes and its device
+        record. Queued requests are then denied by the worker, which finds no agent; the
+        execution history stays for auditing."""
         result = await self.agents.delete_one({"_id": agent_id})
         await self.cursors.delete_one({"_id": agent_id})
         await self.memory.clear(agent_id)
+        await self.encryption.forget_agent(agent_id)
         return result.deleted_count > 0
 
     async def list_agents(self) -> list[Agent]:
@@ -68,21 +87,41 @@ class Store:
             {"_id": agent_id}, {"$set": {"since": since}}, upsert=True
         )
 
-    async def enqueue(self, agent: Agent, invocation: Invocation) -> bool:
-        identity = "\0".join(
-            (agent.matrix_user_id, invocation.room_id, invocation.event_id)
+    async def enqueue(
+        self,
+        agent: Agent,
+        invocation: Invocation,
+        encrypted_event: dict | None = None,
+        refused: str | None = None,
+    ) -> bool:
+        """Queue a request once. One that came encrypted is queued as it came, without
+        its text, and `refused` only records why it will not run."""
+        origin = (
+            message_identity(encrypted_event)
+            if encrypted_event
+            else invocation.event_id
         )
+        identity = "\0".join((agent.matrix_user_id, invocation.room_id, origin))
         execution_id = sha256(identity.encode()).hexdigest()
         created_at = datetime.now(UTC)
+        request = invocation.model_dump()
+        if encrypted_event:
+            del request["prompt"]
+            request["encrypted"] = True
+            if not refused:
+                # As text: its keys are the sender's choice, and MongoDB refuses some.
+                request["encrypted_event"] = json.dumps(encrypted_event)
         try:
             await self.jobs.insert_one(
                 {
                     "_id": execution_id,
                     "agent_id": agent.id,
-                    "status": "queued",
+                    "status": refused or "queued",
                     "created_at": created_at,
-                    "pending_until": created_at + MAX_QUEUE_AGE,
-                    **invocation.model_dump(),
+                    **(
+                        {} if refused else {"pending_until": created_at + MAX_QUEUE_AGE}
+                    ),
+                    **request,
                 }
             )
         except DuplicateKeyError:
@@ -95,14 +134,14 @@ class Store:
             {"status": "queued", "pending_until": {"$lte": now}},
             {
                 "$set": {"status": "expired", "updated_at": now},
-                "$unset": {"prompt": "", "pending_until": ""},
+                "$unset": QUEUED_FIELDS,
             },
         )
         return await self.jobs.find_one_and_update(
             {"status": "queued", "pending_until": {"$gt": now}},
             {
                 "$set": {"status": "processing", "updated_at": datetime.now(UTC)},
-                "$unset": {"prompt": "", "pending_until": ""},
+                "$unset": QUEUED_FIELDS,
             },
             sort=[("created_at", 1)],
             return_document=ReturnDocument.BEFORE,
@@ -157,7 +196,9 @@ class Store:
     async def history(self, agent_id: str) -> list[dict]:
         return [
             {"execution_id": data.pop("_id"), **data}
-            async for data in self.jobs.find({"agent_id": agent_id}, {"prompt": 0})
+            async for data in self.jobs.find(
+                {"agent_id": agent_id}, {"prompt": 0, "encrypted_event": 0}
+            )
             .sort("created_at", -1)
             .limit(50)
         ]
