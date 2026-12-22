@@ -1618,6 +1618,80 @@
     "settings": {
       "swipe": "滑动回复",
       "swipe_hint": "向右滑动消息即可回复"
+    },
+    "extras": {
+      "add": "添加"
+    },
+    "schedule": {
+      "title": "定时发送",
+      "list_title": "定时消息",
+      "edit_title": "编辑定时消息",
+      "text": "消息",
+      "confirm": "定时发送 · {{when}}",
+      "hint": "即使 rimpo 已关闭，服务器也会在该时间发送。",
+      "hint_limit": "即使 rimpo 已关闭，服务器也会在该时间发送。最多可提前 {{limit}}。",
+      "kept": "你写的内容仍保留在输入框中。",
+      "empty": "请先写消息，再选择发送时间。",
+      "none": "这里没有定时消息。",
+      "encrypted": "加密房间无法定时发送消息，因为服务器必须在发送前以未加密的形式保存内容。",
+      "off": "此服务器未开启定时发送。服务器管理员可以开启。",
+      "too_short": "此服务器只能保存消息 {{limit}}，时间太短，无法定时发送。服务器管理员可以延长。",
+      "unknown": "无法确认此服务器是否支持定时发送。",
+      "retry": "重试",
+      "state_on": "已开启",
+      "state_off": "此服务器未开启",
+      "state_unknown": "无法确认",
+      "state_checking": "正在检查…",
+      "note_encrypted": "加密房间不可用",
+      "setting_hint": "在输入框的“添加”菜单中选择消息的发送时间。",
+      "setting_off": "服务器管理员可以开启此功能。",
+      "no_files": "文件不会定时发送，只发送文字。",
+      "thread_only": "只会发送到话题，不会发送到房间。",
+      "in_thread": "在话题中",
+      "change_time": "更改时间",
+      "save": "保存",
+      "saving": "正在保存…",
+      "delete": "删除",
+      "delete_title": "删除这条定时消息？",
+      "delete_text": "它将不会被发送。",
+      "keep": "取消",
+      "stopped_change": "这条消息已不再定时，也没有发送。",
+      "stopped_encrypted": "此房间现已加密，因此已取消其中的定时消息。",
+      "discard": "丢弃",
+      "put_back": "放回输入框",
+      "error_encrypted": "此房间已加密，无法定时发送消息。",
+      "error_off": "此服务器已关闭定时发送。消息未设为定时发送。",
+      "error_past": "该时间已过，请选择更晚的时间。",
+      "error_too_late": "此服务器不允许这么久之后的定时发送，请选择更早的时间。",
+      "error_busy": "服务器收到的请求过多，或定时消息过多。请稍后重试。",
+      "error_gone": "这条消息已经发送或删除。",
+      "error_failed": "服务器未能确认。请重试，消息不会重复发送。",
+      "count_other": "{{count}} 条定时消息"
+    },
+    "templates": {
+      "title": "模板",
+      "new": "新建模板",
+      "new_from_text": "用你写的内容新建模板",
+      "edit": "编辑模板",
+      "edit_named": "编辑模板：{{name}}",
+      "text": "内容",
+      "text_placeholder": "你经常写的内容",
+      "name": "名称（可选）",
+      "save": "保存",
+      "saving": "正在保存…",
+      "delete": "删除",
+      "delete_title": "删除此模板？",
+      "delete_text": "它将从你的所有设备上消失。",
+      "cancel": "取消",
+      "search": "搜索模板",
+      "no_match": "没有匹配的模板。",
+      "empty_title": "还没有模板",
+      "empty_text": "保存你经常写的文字，一键添加到消息中。",
+      "privacy": "只有你能在自己的所有设备上看到它们。你的服务器也能读取。",
+      "failed": "无法保存模板，请重试。",
+      "error_full": "模板数量已达上限，请先删除一个。",
+      "error_too_long": "这段文字太长，不能作为模板。",
+      "error_newer": "你的模板由更新版本的 rimpo 保存。请更新此应用以使用它们。"
     }
   },
   "Notes": {
@@ -2535,7 +2609,8 @@
     "convert_to_dm": "将此房间转为私聊",
     "convert_to_room": "将此私聊转为房间",
     "delete": "删除成员的消息",
-    "acl": "选择可以参与的服务器"
+    "acl": "选择可以参与的服务器",
+    "template": "插入消息模板"
   },
   "WorkNotices": {
     "title": "工作通知",
@@ -2576,5 +2651,16 @@
       "no_match": "此房间中没有其他匹配的成员。",
       "count_other": "{{count}} 个账号"
     }
+  },
+  "DateTimeChoice": {
+    "in_one_hour": "1 小时后",
+    "this_evening": "今天晚上",
+    "tomorrow_morning": "明天早上",
+    "monday_morning": "周一早上",
+    "pick": "选择日期和时间",
+    "previous_month": "上个月",
+    "next_month": "下个月",
+    "time": "时间",
+    "back": "返回"
   }
 }

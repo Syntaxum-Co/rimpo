@@ -45,6 +45,7 @@ import {
 } from './AndroidRoomFeatures';
 import { ShareSheet } from './phone/share/ShareSheet';
 import { NotesRoomFeature } from '../../features/notes/useNotes';
+import { ScheduledMessagesFeature } from '../../features/room/scheduled/ScheduledMessagesFeature';
 import { ApprovalWatcher } from '../../features/agents/approvals/usePendingApprovals';
 
 function SystemEmojiFeature() {
@@ -429,6 +430,7 @@ export function ClientNonUIFeatures({ children }: ClientNonUIFeaturesProps) {
       <ShareSheet />
       <NotesRoomFeature />
       <ApprovalWatcher />
+      <ScheduledMessagesFeature />
       {children}
     </>
   );

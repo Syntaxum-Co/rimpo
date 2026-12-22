@@ -1670,6 +1670,81 @@
     "settings": {
       "swipe": "Deslizar para responder",
       "swipe_hint": "Deslize uma mensagem para a direita para responder"
+    },
+    "extras": {
+      "add": "Adicionar"
+    },
+    "schedule": {
+      "title": "Programar mensagem",
+      "list_title": "Mensagens programadas",
+      "edit_title": "Editar mensagem programada",
+      "text": "Mensagem",
+      "confirm": "Programar · {{when}}",
+      "hint": "O servidor envia nesse horário, mesmo com o rimpo fechado.",
+      "hint_limit": "O servidor envia nesse horário, mesmo com o rimpo fechado. Ele aceita até {{limit}} de antecedência.",
+      "kept": "O que você escreveu continua no campo de mensagem.",
+      "empty": "Escreva a mensagem primeiro e depois escolha quando enviar.",
+      "none": "Nada programado aqui.",
+      "encrypted": "Não dá para programar mensagens em salas criptografadas. O servidor teria que guardar o texto sem criptografia até a hora do envio.",
+      "off": "A programação de mensagens não está ativada neste servidor. O administrador dele pode ativar.",
+      "too_short": "Este servidor só guarda mensagens por {{limit}}, pouco para programar uma. O administrador dele pode aumentar o limite.",
+      "unknown": "Não foi possível verificar se este servidor programa mensagens.",
+      "retry": "Tentar de novo",
+      "state_on": "Ativado",
+      "state_off": "Desativado neste servidor",
+      "state_unknown": "Não foi possível verificar",
+      "state_checking": "Verificando…",
+      "note_encrypted": "Não em salas criptografadas",
+      "setting_hint": "Escolha quando uma mensagem é enviada, no menu Adicionar do campo de mensagem.",
+      "setting_off": "O administrador do servidor pode ativar.",
+      "no_files": "Os arquivos não são programados, só o texto.",
+      "thread_only": "Vai só para o tópico, não para a sala.",
+      "in_thread": "Em um tópico",
+      "change_time": "Mudar o horário",
+      "save": "Salvar",
+      "saving": "Salvando…",
+      "delete": "Excluir",
+      "delete_title": "Excluir esta mensagem programada?",
+      "delete_text": "Ela não será enviada.",
+      "keep": "Cancelar",
+      "stopped_change": "Esta mensagem não está mais programada e não foi enviada.",
+      "stopped_encrypted": "Esta sala agora é criptografada, então a mensagem programada foi cancelada.",
+      "discard": "Descartar",
+      "put_back": "Devolver ao campo",
+      "error_encrypted": "Esta sala é criptografada, então não dá para programar a mensagem.",
+      "error_off": "A programação foi desativada neste servidor. A mensagem não foi programada.",
+      "error_past": "Esse horário já passou. Escolha um mais tarde.",
+      "error_too_late": "Este servidor não aceita tanta antecedência. Escolha um horário mais próximo.",
+      "error_busy": "O servidor está recebendo pedidos demais, ou há mensagens programadas demais. Tente de novo daqui a pouco.",
+      "error_gone": "Esta mensagem já foi enviada ou excluída.",
+      "error_failed": "Não foi possível confirmar com o servidor. Tente de novo; ela não será enviada duas vezes.",
+      "count_one": "{{count}} mensagem programada",
+      "count_other": "{{count}} mensagens programadas"
+    },
+    "templates": {
+      "title": "Modelos",
+      "new": "Novo modelo",
+      "new_from_text": "Novo modelo com o seu texto",
+      "edit": "Editar modelo",
+      "edit_named": "Editar modelo: {{name}}",
+      "text": "Texto",
+      "text_placeholder": "O que você escreve com frequência",
+      "name": "Nome (opcional)",
+      "save": "Salvar",
+      "saving": "Salvando…",
+      "delete": "Excluir",
+      "delete_title": "Excluir este modelo?",
+      "delete_text": "Ele vai sumir de todos os seus dispositivos.",
+      "cancel": "Cancelar",
+      "search": "Buscar modelos",
+      "no_match": "Nenhum modelo encontrado.",
+      "empty_title": "Nenhum modelo ainda",
+      "empty_text": "Salve textos que você escreve sempre e coloque em uma mensagem com um toque.",
+      "privacy": "Só você vê os modelos, em todos os seus dispositivos. O seu servidor também pode ler.",
+      "failed": "Não foi possível salvar o modelo. Tente de novo.",
+      "error_full": "Não cabem mais modelos. Exclua um antes.",
+      "error_too_long": "Este texto é longo demais para um modelo.",
+      "error_newer": "Seus modelos foram salvos por uma versão mais nova do rimpo. Atualize este app para usá-los."
     }
   },
   "Notes": {
@@ -2605,7 +2680,8 @@
     "convert_to_dm": "Transformar esta sala em conversa direta",
     "convert_to_room": "Transformar esta conversa direta em sala",
     "delete": "Apagar mensagens de pessoas",
-    "acl": "Escolher quais servidores podem participar"
+    "acl": "Escolher quais servidores podem participar",
+    "template": "Inserir um modelo de mensagem"
   },
   "WorkNotices": {
     "title": "Avisos de trabalho",
@@ -2648,5 +2724,16 @@
       "count_one": "{{count}} conta",
       "count_other": "{{count}} contas"
     }
+  },
+  "DateTimeChoice": {
+    "in_one_hour": "Em 1 hora",
+    "this_evening": "Hoje à noite",
+    "tomorrow_morning": "Amanhã de manhã",
+    "monday_morning": "Segunda de manhã",
+    "pick": "Escolher data e hora",
+    "previous_month": "Mês anterior",
+    "next_month": "Próximo mês",
+    "time": "Horário",
+    "back": "Voltar"
   }
 }

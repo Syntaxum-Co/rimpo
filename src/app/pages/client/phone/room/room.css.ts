@@ -411,3 +411,10 @@ export const accessText = style({
 
 /** In line with the field above it. */
 export const inviteFacts = style({ padding: `${toRem(4)} ${toRem(16)}` });
+
+/** Between the files to add and what else can be done with a message. */
+export const attachSeparator = style({
+  height: toRem(1),
+  margin: `${toRem(4)} 0`,
+  backgroundColor: color.Surface.ContainerLine,
+});

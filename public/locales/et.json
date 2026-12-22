@@ -1670,6 +1670,81 @@
     "settings": {
       "swipe": "Vastamiseks libista",
       "swipe_hint": "Sõnumile vastamiseks libista seda paremale"
+    },
+    "extras": {
+      "add": "Lisa"
+    },
+    "schedule": {
+      "title": "Ajasta sõnum",
+      "list_title": "Ajastatud sõnumid",
+      "edit_title": "Muuda ajastatud sõnumit",
+      "text": "Sõnum",
+      "confirm": "Ajasta · {{when}}",
+      "hint": "Server saadab selle valitud ajal, isegi kui rimpo on suletud.",
+      "hint_limit": "Server saadab selle valitud ajal, isegi kui rimpo on suletud. Ette saab ajastada kuni {{limit}}.",
+      "kept": "Sinu kirjutatud tekst jääb sõnumiväljale.",
+      "empty": "Kirjuta kõigepealt sõnum ja vali siis, millal see saata.",
+      "none": "Siin pole midagi ajastatud.",
+      "encrypted": "Krüptitud jututubades ei saa sõnumeid ajastada. Server peaks teksti kuni saatmiseni krüptimata kujul hoidma.",
+      "off": "Sõnumite ajastamine pole selles serveris sisse lülitatud. Serveri haldaja saab selle sisse lülitada.",
+      "too_short": "See server hoiab sõnumeid ainult {{limit}}, mis on ajastamiseks liiga vähe. Serveri haldaja saab lubada rohkem.",
+      "unknown": "Ei õnnestunud kontrollida, kas see server ajastab sõnumeid.",
+      "retry": "Proovi uuesti",
+      "state_on": "Sees",
+      "state_off": "Selles serveris väljas",
+      "state_unknown": "Kontroll ebaõnnestus",
+      "state_checking": "Kontrollin…",
+      "note_encrypted": "Mitte krüptitud jututubades",
+      "setting_hint": "Vali sõnumivälja menüüst „Lisa“, millal sõnum saadetakse.",
+      "setting_off": "Serveri haldaja saab selle sisse lülitada.",
+      "no_files": "Faile ei ajastata, ainult teksti.",
+      "thread_only": "See läheb ainult jutulõnga, mitte jututuppa.",
+      "in_thread": "Jutulõngas",
+      "change_time": "Muuda aega",
+      "save": "Salvesta",
+      "saving": "Salvestan…",
+      "delete": "Kustuta",
+      "delete_title": "Kas kustutada see ajastatud sõnum?",
+      "delete_text": "Seda ei saadeta.",
+      "keep": "Loobu",
+      "stopped_change": "See sõnum pole enam ajastatud ja seda ei saadetud.",
+      "stopped_encrypted": "See jututuba on nüüd krüptitud, seega ajastatud sõnum tühistati.",
+      "discard": "Viska ära",
+      "put_back": "Pane tagasi väljale",
+      "error_encrypted": "See jututuba on krüptitud, seega ei saa sõnumit ajastada.",
+      "error_off": "Ajastamine lülitati selles serveris välja. Sõnumit ei ajastatud.",
+      "error_past": "See aeg on juba möödas. Vali hilisem aeg.",
+      "error_too_late": "See server ei luba nii pikalt ette ajastada. Vali varasem aeg.",
+      "error_busy": "Server saab liiga palju päringuid või on ajastatud liiga palju sõnumeid. Proovi hetke pärast uuesti.",
+      "error_gone": "See sõnum on juba saadetud või kustutatud.",
+      "error_failed": "Server ei kinnitanud seda. Proovi uuesti; sõnumit ei saadeta kaks korda.",
+      "count_one": "{{count}} ajastatud sõnum",
+      "count_other": "{{count}} ajastatud sõnumit"
+    },
+    "templates": {
+      "title": "Mallid",
+      "new": "Uus mall",
+      "new_from_text": "Uus mall sinu tekstist",
+      "edit": "Muuda malli",
+      "edit_named": "Muuda malli: {{name}}",
+      "text": "Tekst",
+      "text_placeholder": "Mida sa sageli kirjutad",
+      "name": "Nimi (valikuline)",
+      "save": "Salvesta",
+      "saving": "Salvestan…",
+      "delete": "Kustuta",
+      "delete_title": "Kas kustutada see mall?",
+      "delete_text": "See kaob kõigist sinu seadmetest.",
+      "cancel": "Loobu",
+      "search": "Otsi malle",
+      "no_match": "Ühtegi sobivat malli pole.",
+      "empty_title": "Malle veel pole",
+      "empty_text": "Salvesta tekstid, mida sageli kirjutad, ja lisa need sõnumisse ühe puudutusega.",
+      "privacy": "Neid näed ainult sina, kõigis oma seadmetes. Ka sinu server saab neid lugeda.",
+      "failed": "Malli salvestamine ebaõnnestus. Proovi uuesti.",
+      "error_full": "Rohkem malle ei mahu. Kustuta enne mõni.",
+      "error_too_long": "See tekst on malli jaoks liiga pikk.",
+      "error_newer": "Sinu mallid on salvestatud rimpo uuema versiooniga. Nende kasutamiseks uuenda seda rakendust."
     }
   },
   "Notes": {
@@ -2605,7 +2680,8 @@
     "convert_to_dm": "Muuda see jututuba otsevestluseks",
     "convert_to_room": "Muuda see otsevestlus jututoaks",
     "delete": "Kustuta inimeste sõnumeid",
-    "acl": "Vali, millised serverid saavad osaleda"
+    "acl": "Vali, millised serverid saavad osaleda",
+    "template": "Lisa sõnumimall"
   },
   "WorkNotices": {
     "title": "Tööteated",
@@ -2648,5 +2724,16 @@
       "count_one": "{{count}} konto",
       "count_other": "{{count}} kontot"
     }
+  },
+  "DateTimeChoice": {
+    "in_one_hour": "1 tunni pärast",
+    "this_evening": "Täna õhtul",
+    "tomorrow_morning": "Homme hommikul",
+    "monday_morning": "Esmaspäeva hommikul",
+    "pick": "Vali kuupäev ja kellaaeg",
+    "previous_month": "Eelmine kuu",
+    "next_month": "Järgmine kuu",
+    "time": "Kellaaeg",
+    "back": "Tagasi"
   }
 }

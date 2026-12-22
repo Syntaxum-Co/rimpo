@@ -1670,6 +1670,81 @@
     "settings": {
       "swipe": "Balayer pour répondre",
       "swipe_hint": "Balayez un message vers la droite pour y répondre"
+    },
+    "extras": {
+      "add": "Ajouter"
+    },
+    "schedule": {
+      "title": "Programmer le message",
+      "list_title": "Messages programmés",
+      "edit_title": "Modifier le message programmé",
+      "text": "Message",
+      "confirm": "Programmer · {{when}}",
+      "hint": "Le serveur l’envoie à cette heure, même si rimpo est fermé.",
+      "hint_limit": "Le serveur l’envoie à cette heure, même si rimpo est fermé. Il accepte jusqu’à {{limit}} à l’avance.",
+      "kept": "Votre texte reste dans le champ de message.",
+      "empty": "Écrivez d’abord un message, puis choisissez quand l’envoyer.",
+      "none": "Rien n’est programmé ici.",
+      "encrypted": "Impossible de programmer des messages dans les salons chiffrés. Le serveur devrait garder le texte non chiffré jusqu’à l’envoi.",
+      "off": "La programmation de messages n’est pas activée sur ce serveur. Son administrateur peut l’activer.",
+      "too_short": "Ce serveur ne garde les messages que {{limit}}, trop peu pour en programmer un. Son administrateur peut autoriser plus.",
+      "unknown": "Impossible de vérifier si ce serveur programme les messages.",
+      "retry": "Réessayer",
+      "state_on": "Activé",
+      "state_off": "Désactivé sur ce serveur",
+      "state_unknown": "Vérification impossible",
+      "state_checking": "Vérification…",
+      "note_encrypted": "Pas dans les salons chiffrés",
+      "setting_hint": "Choisissez quand un message est envoyé, depuis le menu Ajouter du champ de message.",
+      "setting_off": "L’administrateur du serveur peut l’activer.",
+      "no_files": "Les fichiers ne sont pas programmés, seulement le texte.",
+      "thread_only": "Il va seulement dans le fil, pas dans le salon.",
+      "in_thread": "Dans un fil",
+      "change_time": "Changer l’heure",
+      "save": "Enregistrer",
+      "saving": "Enregistrement…",
+      "delete": "Supprimer",
+      "delete_title": "Supprimer ce message programmé ?",
+      "delete_text": "Il ne sera pas envoyé.",
+      "keep": "Annuler",
+      "stopped_change": "Ce message n’est plus programmé et n’a pas été envoyé.",
+      "stopped_encrypted": "Ce salon est maintenant chiffré, son message programmé a donc été annulé.",
+      "discard": "Abandonner",
+      "put_back": "Remettre dans le champ",
+      "error_encrypted": "Ce salon est chiffré, le message ne peut donc pas être programmé.",
+      "error_off": "La programmation a été désactivée sur ce serveur. Le message n’a pas été programmé.",
+      "error_past": "Cette heure est passée. Choisissez-en une plus tardive.",
+      "error_too_late": "Ce serveur n’accepte pas une date si éloignée. Choisissez une heure plus proche.",
+      "error_busy": "Le serveur reçoit trop de demandes, ou trop de messages sont programmés. Réessayez dans un instant.",
+      "error_gone": "Ce message a déjà été envoyé ou supprimé.",
+      "error_failed": "Le serveur n’a pas confirmé. Réessayez ; il ne sera pas envoyé deux fois.",
+      "count_one": "{{count}} message programmé",
+      "count_other": "{{count}} messages programmés"
+    },
+    "templates": {
+      "title": "Modèles",
+      "new": "Nouveau modèle",
+      "new_from_text": "Nouveau modèle avec votre texte",
+      "edit": "Modifier le modèle",
+      "edit_named": "Modifier le modèle : {{name}}",
+      "text": "Texte",
+      "text_placeholder": "Ce que vous écrivez souvent",
+      "name": "Nom (facultatif)",
+      "save": "Enregistrer",
+      "saving": "Enregistrement…",
+      "delete": "Supprimer",
+      "delete_title": "Supprimer ce modèle ?",
+      "delete_text": "Il disparaîtra de tous vos appareils.",
+      "cancel": "Annuler",
+      "search": "Rechercher un modèle",
+      "no_match": "Aucun modèle ne correspond.",
+      "empty_title": "Aucun modèle pour l’instant",
+      "empty_text": "Enregistrez les textes que vous écrivez souvent et ajoutez-les à un message d’un geste.",
+      "privacy": "Vous seul les voyez, sur tous vos appareils. Votre serveur peut aussi les lire.",
+      "failed": "Impossible d’enregistrer le modèle. Réessayez.",
+      "error_full": "Il n’y a plus de place pour d’autres modèles. Supprimez-en un d’abord.",
+      "error_too_long": "Ce texte est trop long pour un modèle.",
+      "error_newer": "Vos modèles ont été enregistrés par une version plus récente de rimpo. Mettez cette application à jour pour les utiliser."
     }
   },
   "Notes": {
@@ -2605,7 +2680,8 @@
     "convert_to_dm": "Transformer ce salon en conversation directe",
     "convert_to_room": "Transformer cette conversation directe en salon",
     "delete": "Supprimer les messages de certaines personnes",
-    "acl": "Choisir les serveurs autorisés à participer"
+    "acl": "Choisir les serveurs autorisés à participer",
+    "template": "Insérer un modèle de message"
   },
   "WorkNotices": {
     "title": "Notifications de travail",
@@ -2648,5 +2724,16 @@
       "count_one": "{{count}} compte",
       "count_other": "{{count}} comptes"
     }
+  },
+  "DateTimeChoice": {
+    "in_one_hour": "Dans 1 heure",
+    "this_evening": "Ce soir",
+    "tomorrow_morning": "Demain matin",
+    "monday_morning": "Lundi matin",
+    "pick": "Choisir une date et une heure",
+    "previous_month": "Mois précédent",
+    "next_month": "Mois suivant",
+    "time": "Heure",
+    "back": "Retour"
   }
 }

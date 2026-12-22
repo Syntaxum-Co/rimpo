@@ -1670,6 +1670,81 @@
     "settings": {
       "swipe": "Deslizar para responder",
       "swipe_hint": "Desliza un mensaje a la derecha para responderlo"
+    },
+    "extras": {
+      "add": "Añadir"
+    },
+    "schedule": {
+      "title": "Programar mensaje",
+      "list_title": "Mensajes programados",
+      "edit_title": "Editar mensaje programado",
+      "text": "Mensaje",
+      "confirm": "Programar · {{when}}",
+      "hint": "El servidor lo envía a esa hora, aunque rimpo esté cerrado.",
+      "hint_limit": "El servidor lo envía a esa hora, aunque rimpo esté cerrado. Admite hasta {{limit}} de antelación.",
+      "kept": "Lo que escribiste sigue en el campo de mensaje.",
+      "empty": "Escribe primero un mensaje y luego elige cuándo enviarlo.",
+      "none": "No hay nada programado aquí.",
+      "encrypted": "No se pueden programar mensajes en salas cifradas. El servidor tendría que guardar el texto sin cifrar hasta enviarlo.",
+      "off": "Este servidor no tiene activada la programación de mensajes. Su administrador puede activarla.",
+      "too_short": "Este servidor solo guarda mensajes durante {{limit}}, muy poco para programar uno. Su administrador puede ampliarlo.",
+      "unknown": "No se pudo comprobar si este servidor programa mensajes.",
+      "retry": "Reintentar",
+      "state_on": "Activado",
+      "state_off": "Desactivado en este servidor",
+      "state_unknown": "No se pudo comprobar",
+      "state_checking": "Comprobando…",
+      "note_encrypted": "No en salas cifradas",
+      "setting_hint": "Elige cuándo se envía un mensaje, en el menú Añadir del campo de mensaje.",
+      "setting_off": "El administrador del servidor puede activarlo.",
+      "no_files": "Los archivos no se programan, solo el texto.",
+      "thread_only": "Va solo al hilo, no a la sala.",
+      "in_thread": "En un hilo",
+      "change_time": "Cambiar la hora",
+      "save": "Guardar",
+      "saving": "Guardando…",
+      "delete": "Eliminar",
+      "delete_title": "¿Eliminar este mensaje programado?",
+      "delete_text": "No se enviará.",
+      "keep": "Cancelar",
+      "stopped_change": "Este mensaje ya no está programado y no se envió.",
+      "stopped_encrypted": "Esta sala ahora está cifrada, así que se canceló su mensaje programado.",
+      "discard": "Descartar",
+      "put_back": "Devolver al campo",
+      "error_encrypted": "Esta sala está cifrada, así que el mensaje no se puede programar.",
+      "error_off": "Se desactivó la programación en este servidor. El mensaje no se programó.",
+      "error_past": "Esa hora ya pasó. Elige una posterior.",
+      "error_too_late": "Este servidor no admite tanta antelación. Elige una hora más cercana.",
+      "error_busy": "El servidor recibe demasiadas solicitudes o hay demasiados mensajes programados. Inténtalo de nuevo en un momento.",
+      "error_gone": "Este mensaje ya se envió o se eliminó.",
+      "error_failed": "No se pudo confirmar con el servidor. Inténtalo de nuevo; no se enviará dos veces.",
+      "count_one": "{{count}} mensaje programado",
+      "count_other": "{{count}} mensajes programados"
+    },
+    "templates": {
+      "title": "Plantillas",
+      "new": "Nueva plantilla",
+      "new_from_text": "Nueva plantilla con tu texto",
+      "edit": "Editar plantilla",
+      "edit_named": "Editar plantilla: {{name}}",
+      "text": "Texto",
+      "text_placeholder": "Lo que escribes a menudo",
+      "name": "Nombre (opcional)",
+      "save": "Guardar",
+      "saving": "Guardando…",
+      "delete": "Eliminar",
+      "delete_title": "¿Eliminar esta plantilla?",
+      "delete_text": "Desaparecerá de todos tus dispositivos.",
+      "cancel": "Cancelar",
+      "search": "Buscar plantillas",
+      "no_match": "Ninguna plantilla coincide.",
+      "empty_title": "Aún no hay plantillas",
+      "empty_text": "Guarda textos que escribes a menudo y añádelos a un mensaje con un toque.",
+      "privacy": "Solo tú las ves, en todos tus dispositivos. Tu servidor también puede leerlas.",
+      "failed": "No se pudo guardar la plantilla. Inténtalo de nuevo.",
+      "error_full": "No caben más plantillas. Elimina una primero.",
+      "error_too_long": "Este texto es demasiado largo para una plantilla.",
+      "error_newer": "Tus plantillas se guardaron con una versión más reciente de rimpo. Actualiza esta aplicación para usarlas."
     }
   },
   "Notes": {
@@ -2605,7 +2680,8 @@
     "convert_to_dm": "Convertir esta sala en un chat directo",
     "convert_to_room": "Convertir este chat directo en una sala",
     "delete": "Eliminar mensajes de personas",
-    "acl": "Elegir qué servidores pueden participar"
+    "acl": "Elegir qué servidores pueden participar",
+    "template": "Insertar una plantilla de mensaje"
   },
   "WorkNotices": {
     "title": "Avisos de trabajo",
@@ -2648,5 +2724,16 @@
       "count_one": "{{count}} cuenta",
       "count_other": "{{count}} cuentas"
     }
+  },
+  "DateTimeChoice": {
+    "in_one_hour": "En 1 hora",
+    "this_evening": "Esta noche",
+    "tomorrow_morning": "Mañana por la mañana",
+    "monday_morning": "El lunes por la mañana",
+    "pick": "Elegir fecha y hora",
+    "previous_month": "Mes anterior",
+    "next_month": "Mes siguiente",
+    "time": "Hora",
+    "back": "Atrás"
   }
 }

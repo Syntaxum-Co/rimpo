@@ -15,6 +15,7 @@ import {
 import { useThemeChoice } from '../../../../features/settings/appearance/useAppearance';
 import { getSettingsPath } from '../../../pathUtils';
 import { FormScreen, PickerSheet, Section, SwitchRow, ValueRow } from '../chrome';
+import { SchedulingRow } from './SchedulingRow';
 import { usePhoneBack } from '../hooks/usePhoneBack';
 
 type Picker = 'language' | 'theme' | 'light' | 'dark' | 'size' | 'spacing';
@@ -108,6 +109,7 @@ export function AppearanceSettings() {
           checked={swipeToReply}
           onChange={setSwipeToReply}
         />
+        <SchedulingRow />
       </Section>
       <PickerSheet
         open={picker === 'language'}

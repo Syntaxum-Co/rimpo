@@ -9,6 +9,7 @@ import { KeySymbol } from '../../../utils/key-symbol';
 import { isMacOS } from '../../../utils/user-agent';
 import { SequenceCardStyle } from '../styles.css';
 import { SettingsPage } from '../SettingsPage';
+import { SchedulingSetting } from '../../room/scheduled/SchedulingSetting';
 
 type ToggleKey =
   | 'enterForNewline'
@@ -68,6 +69,9 @@ export function Messages({ requestClose }: { requestClose: () => void }) {
           title={t('Pages.settings.markdown')}
           description={t('Pages.settings.markdown_hint')}
         />
+        <SequenceCard className={SequenceCardStyle} variant="SurfaceVariant" direction="Column">
+          <SchedulingSetting />
+        </SequenceCard>
       </Box>
       <Box direction="Column" gap="100">
         <Text size="L400">{t('Pages.settings.privacy_section')}</Text>

@@ -1,13 +1,24 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
+import { Icon } from 'folds';
 import { useTranslation } from 'react-i18next';
 import type { PickFiles } from '../../../../features/room/RoomInput';
 import { Icons } from '../../../../icons';
-import { BottomSheet } from '../chrome';
+import type { ComposerAction } from '../../../../features/room/composer/useComposerExtras';
+import { afterLayersClose, BottomSheet, ListRow } from '../chrome';
 import { ActionRow } from '../conversations/RoomActionsSheet';
+import * as sheetCss from '../conversations/conversations.css';
+import * as css from './room.css';
+
+export type AttachChoices = {
+  /** The composer's file picker. */
+  pick: PickFiles;
+  /** What else the composer offers. */
+  actions: ComposerAction[];
+};
 
 type AttachSheetProps = {
-  /** The composer's file picker; the sheet is open while set. */
-  pick?: PickFiles;
+  /** The sheet is open while set. */
+  choices?: AttachChoices;
   onClose: () => void;
 };
 
@@ -15,14 +26,19 @@ type AttachSheetProps = {
  * Attach: Photo & video, Camera and File. The system chooser opens inside the tap, so the
  * browser still counts it as a user gesture; the picked files go to Cinny's upload board.
  */
-export function AttachSheet({ pick, onClose }: AttachSheetProps) {
+export function AttachSheet({ choices, onClose }: AttachSheetProps) {
   const { t } = useTranslation();
+  // Keeps the rows while the sheet slides out.
+  const [shown, setShown] = useState(choices);
+  useEffect(() => {
+    if (choices) setShown(choices);
+  }, [choices]);
   const choose = (accept: string, capture?: 'environment') => {
-    pick?.(accept, capture);
+    choices?.pick(accept, capture);
     onClose();
   };
   return (
-    <BottomSheet open={!!pick} onClose={onClose} label={t('Phone.attach.title')}>
+    <BottomSheet open={!!choices} onClose={onClose} label={t('Phone.attach.title')}>
       <ActionRow
         icon={Icons.Photo}
         label={t('Phone.attach.media')}
@@ -34,6 +50,25 @@ export function AttachSheet({ pick, onClose }: AttachSheetProps) {
         onClick={() => choose('image/*', 'environment')}
       />
       <ActionRow icon={Icons.File} label={t('Phone.attach.file')} onClick={() => choose('*')} />
+      <div className={css.attachSeparator} />
+      {(choices ?? shown)?.actions.map(({ icon, label, note, onClick }) => (
+        <ListRow
+          key={label}
+          height={56}
+          leading={
+            <span className={sheetCss.sheetIcon}>
+              <Icon src={icon} size="200" />
+            </span>
+          }
+          title={label}
+          subtitle={note}
+          onClick={() => {
+            onClose();
+            // What it opens takes the place of this sheet in the history.
+            afterLayersClose(onClick);
+          }}
+        />
+      ))}
     </BottomSheet>
   );
 }

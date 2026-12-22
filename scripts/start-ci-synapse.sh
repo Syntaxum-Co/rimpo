@@ -31,6 +31,9 @@ config["rc_login"] = {
 }
 config["rc_joins"] = {"local": unlimited, "remote": unlimited}
 config["rc_invites"] = {"per_room": unlimited, "per_user": unlimited}
+config["rc_delayed_event_mgmt"] = unlimited
+# Scheduled messages; without it Synapse has them off (docs/scheduled-messages.md).
+config["max_event_delay_duration"] = "30d"
 path.write_text(yaml.safe_dump(config))
 PYTHON
 exec python -m synapse.app.homeserver --config-path homeserver.yaml
