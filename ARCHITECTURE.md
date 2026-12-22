@@ -18,7 +18,36 @@ The client and the code derived from Cinny Desktop are AGPL-3.0-only. Keep LICEN
 
 ## Matrix client and server
 
-The shared UI talks directly to the configured homeserver's Client-Server API. Public configuration comes from `config.json`. PWA routes keep Cinny's navigation. The native wrapper uses hash routing and serves bundled assets through the Tauri protocol, with a CSP and no extra IPC capabilities. The choice of native origin affects the service worker that handles part of authenticated media. In the Android WebView that worker is not expected to register: Wry serves the bundled files to the page through its `WebViewClient` but sets no `ServiceWorkerClient`, so nothing serves the worker script. Where no worker controls the page, the client adds the token itself: `src/app/utils/authenticatedMedia.ts` fetches media with it, only for the homeserver's authenticated media endpoints, and `useAuthenticatedMediaUrl` turns pictures into blob URLs for avatars, timeline images and emoji. With a worker in control, nothing changes. On a first web visit, media requested before the worker claims the page goes through this token fetch as well. Each WebView needs to be checked for secure origin, IndexedDB, WASM, SSO, downloads, notifications and authenticated media. Cinny's current storage keeps Matrix tokens in localStorage. Native distribution depends on integrating Keychain, Credential Manager, Secret Service and Android Keystore, plus migrating existing sessions.
+The shared UI talks directly to the configured homeserver's Client-Server API. Public configuration comes from `config.json`. PWA routes keep Cinny's navigation. The native wrapper uses hash routing and serves bundled assets through the Tauri protocol, with a CSP and a single IPC capability, the session storage described below. The choice of native origin affects the service worker that handles part of authenticated media. In the Android WebView that worker is not expected to register: Wry serves the bundled files to the page through its `WebViewClient` but sets no `ServiceWorkerClient`, so nothing serves the worker script. Where no worker controls the page, the client adds the token itself: `src/app/utils/authenticatedMedia.ts` fetches media with it, only for the homeserver's authenticated media endpoints, and `useAuthenticatedMediaUrl` turns pictures into blob URLs for avatars, timeline images and emoji. With a worker in control, nothing changes. On a first web visit, media requested before the worker claims the page goes through this token fetch as well. Each WebView needs to be checked for secure origin, IndexedDB, WASM, SSO, downloads, notifications and authenticated media.
+
+### Session storage
+
+The web build keeps the Matrix session (homeserver, user, device and access token) in localStorage, as Cinny does. The native apps keep it in the platform's secure storage:
+
+| Platform | Store                                                    | Implementation                                               |
+| -------- | -------------------------------------------------------- | ------------------------------------------------------------ |
+| Windows  | Credential Manager, local persistence (does not roam)    | `windows-native-keyring-store`                               |
+| macOS    | Login keychain                                           | `apple-native-keyring-store`                                 |
+| Linux    | Secret Service (GNOME Keyring, KWallet, KeePassXC)       | `zbus-secret-service-keyring-store`                          |
+| Android  | File encrypted with an AES-256-GCM key from the Keystore | `src-tauri/android-overlay/SecureSessionPlugin.kt`, no crate |
+
+The desktop crates are the stores behind `keyring`, used directly so that the store is opened per operation: a Secret Service that starts or unlocks late is found on the next try. Android uses about a hundred lines of platform API instead of `android-native-keyring-store`, for three reasons: that crate needs an Android context that the current Tauri runtime does not provide, its files take part in Android backups while their key cannot be restored, and its storage format changed between major versions. `EncryptedSharedPreferences` is deprecated.
+
+`src-tauri/src/session` exposes three commands: load, save and clear one session. The page names no service, account or file. `capabilities/session.json` grants them to the bundled `main` window; `build.rs` declares them so that everything else, Tauri's core commands included, stays refused. Errors reach the page as bare codes. The CSP is unchanged: on Linux and macOS it blocks Tauri's `ipc:` fetch, and Tauri falls back to its message channel.
+
+`src/app/state/nativeSession.ts` loads the session before React renders and keeps the in-memory copy that synchronous readers use. The rules:
+
+- **Migration.** A session found in localStorage is written to secure storage, read back and compared. Only then is the plaintext deleted. Signing in follows the same steps.
+- **Fallback.** If any step fails or takes over five seconds (no Secret Service, a locked keyring, a session over Credential Manager's 2560 bytes), the session stays in localStorage **unencrypted**, as on the web. The app logs a warning, `getNativeSessionStorage()` returns `plaintext`, and the move is tried again on the next start. The interface does not show this state yet.
+- **Unreadable storage.** localStorage keeps a marker with the user and device ID, no secret. When the marker is there and the session cannot be read, the app offers to retry instead of showing the sign-in page. Signing in again from there deletes the local encryption keys and asks first.
+- **Leftovers.** A keychain outlives an uninstall. An entry that the marker does not name is ignored, since its device's encryption keys are gone, and the next sign-in replaces it.
+- **Signing out** empties localStorage and secure storage. If secure storage refuses, the user is still signed out and the entry is removed on the next start.
+
+Notifications on Android are raised by the page while its process runs; `MainActivity.kt` receives text and room IDs and never reads the token. A future background sync service would have to read the session through `SessionVault`.
+
+What this does not cover: the token is in the page's memory while the app runs, the Secret Service and an unlocked login keychain are open to other programs of the same user to varying degrees, and WebView databases can keep a deleted plaintext value on disk until they are compacted. Signing out and in again after migrating replaces the old token. The message cache and encryption keys stay in IndexedDB.
+
+When the server ends a session with `soft_logout`, the client drops the access token and keeps the sync and encryption databases. `src/app/state/expiredSession.ts` remembers the server, user and device ID, and the next sign-in asks for the same device. If someone else signs in, or the device ID differs, the old data is deleted first. Any other logout deletes everything, as before.
 
 ## Standalone Gateway
 
@@ -55,10 +84,21 @@ tool. The SDK supports SQLite and the Gateway uses MongoDB. Tests and execution
 run in a Monty subprocess. Shared approvals pin a version independently of
 private revisions.
 
+Approved versions can also be called by external MCP clients through a stateless
+endpoint per agent and room, which is off by default. The caller presents a Matrix
+session, and every request repeats the agent, sender, membership, approval and
+quota checks.
+
 ## Execution and approval
 
 The model proposes actions. A deterministic evaluator checks type, schema, agent, room and permissions. MCP uses authorized servers and runs sandboxed with limited network and resources. Sensitive tools are denied by default. An approval records the action with immutable parameters, risk, expiry and identity. The backend validates the session against the configured homeserver and the approver's current permission. The state transition is atomic and bound to a single run. Audit logs record decisions and costs with secrets redacted. Matrix text, MCP results and attachments are all treated as untrusted data.
 
 Delegation uses run IDs with parent/child links. A chain has a depth limit, repeated-agent detection, an expiry and a shared budget. The Gateway reserves budget before queuing and reconciles it against observed usage.
+
+What exists today: single-use approvals for MCP calls and an audit log, and delegation inside
+the run that asked for it, so a delegated run is never queued. It reserves each model turn
+before it happens and subtracts the tokens the provider reports. The timeline only carries the
+report event so far; approvals and delegation are visible through the admin API. See
+[the tools guide](gateway/AUTONOMOUS_TOOLS.md).
 
 Timeline events `com.rimpo.agent.{task,status,tool_call,tool_result,approval,report,delegation}` carry a schema version, a run ID and a typed payload. The client renders them after decryption and checks that the sender is the account bound to the agent. The Gateway also posts an `m.room.message` with a related summary for regular clients, and keeps sensitive data out of those fallbacks.

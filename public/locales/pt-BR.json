@@ -8,6 +8,36 @@
       "reload": "Recarregar"
     }
   },
+  "RoomFacts": {
+    "invite": {
+      "title": "Convidar",
+      "close": "Fechar",
+      "user": "ID de usuário",
+      "reason": "Motivo (opcional)",
+      "send": "Convidar",
+      "history_all": "A pessoa vai ver também as mensagens anteriores.",
+      "history_some": "A pessoa pode ver também mensagens anteriores.",
+      "history_invited": "A pessoa vai ver as mensagens a partir deste convite.",
+      "history_joined": "A pessoa vai ver as mensagens a partir de quando entrar.",
+      "history_limited_later": "A pessoa vai ver as mensagens novas e talvez algumas de antes da mudança no histórico.",
+      "history_world": "Qualquer pessoa pode ler esta sala, mesmo sem convite.",
+      "server_room": "{{server}} é outro servidor. Ele vai guardar a própria cópia desta sala.",
+      "server_space": "{{server}} é outro servidor. Ele vai guardar a própria cópia deste espaço.",
+      "server_refused": "Só pessoas de {{server}} podem entrar.",
+      "space_rooms_one": "A pessoa também pode entrar nas salas abertas aos membros deste espaço, incluindo {{count}} em que você está.",
+      "space_rooms_other": "A pessoa também pode entrar nas salas abertas aos membros deste espaço, incluindo {{count}} em que você está."
+    },
+    "leave_space": {
+      "title": "Sair do espaço",
+      "close": "Fechar",
+      "question": "Sair de {{name}}?",
+      "rooms_one": "Você continua em {{count}} sala dele. Saia dela à parte se quiser parar de receber as mensagens.",
+      "rooms_other": "Você continua em {{count}} salas dele. Saia de cada uma se quiser parar de receber as mensagens.",
+      "action": "Sair do espaço",
+      "leaving": "Saindo…",
+      "failed": "Não foi possível sair do espaço. Tente de novo."
+    }
+  },
   "Auth": {
     "footer": {
       "about": "Sobre",
@@ -1037,5 +1067,57 @@
       "expand": "Expandir",
       "collapse": "Recolher"
     }
+  },
+  "Voice": {
+    "message": "Mensagem de voz",
+    "message_length": "Mensagem de voz, {{length}}",
+    "record": "Gravar mensagem de voz",
+    "play": "Reproduzir",
+    "pause_playback": "Pausar",
+    "position": "Posição",
+    "position_of": "{{position}} de {{length}}",
+    "speed": "Velocidade {{speed}}×",
+    "play_failed": "Não foi possível reproduzir esta gravação.",
+    "download": "Baixar",
+    "waiting": "Aguardando o microfone…",
+    "slide_to_cancel": "Deslize para cancelar",
+    "time_left": "Restam {{time}}",
+    "discard": "Descartar gravação",
+    "pause": "Pausar e ouvir",
+    "resume": "Continuar gravando",
+    "send": "Enviar mensagem de voz",
+    "sending": "Enviando…",
+    "stop_sending": "Parar o envio",
+    "try_again": "Tentar de novo",
+    "close": "Fechar",
+    "replying_to": "Respondendo a {{name}}",
+    "send_failed": "Não foi possível enviar. Sua gravação continua aqui.",
+    "too_large": "Este servidor não aceita arquivos deste tamanho.",
+    "stopped_limit": "Este é o tamanho máximo de uma mensagem de voz.",
+    "stopped_interrupted": "O microfone foi desconectado. O que você já gravou está aqui.",
+    "problem": {
+      "denied": "O microfone está bloqueado. Permita o acesso nas configurações do navegador ou do sistema.",
+      "no_microphone": "Nenhum microfone encontrado. Conecte um e tente de novo.",
+      "busy": "Outro app está usando o microfone.",
+      "unsupported": "Este aparelho não grava mensagens de voz.",
+      "broken": "A gravação falhou."
+    },
+    "said": {
+      "recording": "Gravando",
+      "locked": "Gravando sem segurar",
+      "paused": "Gravação pausada",
+      "sent": "Mensagem de voz enviada",
+      "discarded": "Gravação descartada"
+    }
+  },
+  "SecureSession": {
+    "waiting_title": "Aguardando o cofre de senhas",
+    "waiting_body": "O Rimpo guarda sua sessão no armazenamento seguro deste aparelho. Desbloqueie-o se o sistema pedir.",
+    "failed_title": "Não foi possível ler sua sessão",
+    "failed_body": "O Rimpo a guarda no armazenamento seguro deste aparelho, que não a devolveu. Nada foi apagado: desbloqueie o armazenamento e tente de novo.",
+    "retry": "Tentar de novo",
+    "sign_in": "Entrar novamente",
+    "sign_in_warning": "Isso remove as chaves de criptografia deste aparelho. Mensagens sem backup podem ficar ilegíveis.",
+    "sign_in_confirm": "Remover chaves e entrar"
   }
 }

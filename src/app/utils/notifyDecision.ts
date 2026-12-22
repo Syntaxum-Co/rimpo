@@ -1,3 +1,5 @@
+import { voiceLength, voicePreview } from '../features/voice-message/voiceContent';
+
 /**
  * Whether a new event should raise a system notification on this device.
  *
@@ -44,7 +46,13 @@ export const replyTarget = (content: Record<string, unknown>): string | undefine
   return typeof id === 'string' ? id : undefined;
 };
 
-export type PreviewLabels = { image: string; video: string; audio: string; file: string };
+export type PreviewLabels = {
+  image: string;
+  video: string;
+  audio: string;
+  voice: string;
+  file: string;
+};
 
 const MEDIA: Record<string, keyof PreviewLabels> = {
   'm.image': 'image',
@@ -66,6 +74,8 @@ export const notificationPreview = (
   plainText: (content: Record<string, unknown>) => string | undefined
 ): string | undefined => {
   if (type === 'm.sticker') return labels.image;
+  const voiceMs = voiceLength(content);
+  if (voiceMs !== undefined) return voicePreview(voiceMs, labels.voice);
   const media = typeof content.msgtype === 'string' ? MEDIA[content.msgtype] : undefined;
   if (media) return labels[media];
   const text = plainText(content)?.replace(/\s+/g, ' ').trim();

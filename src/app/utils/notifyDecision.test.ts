@@ -39,7 +39,13 @@ describe('content helpers', () => {
 });
 
 describe('notificationPreview', () => {
-  const labels = { image: 'Foto', video: 'Vídeo', audio: 'Áudio', file: 'Arquivo' };
+  const labels = {
+    image: 'Foto',
+    video: 'Vídeo',
+    audio: 'Áudio',
+    voice: 'Mensagem de voz',
+    file: 'Arquivo',
+  };
   const plain = (content: Record<string, unknown>) =>
     typeof content.body === 'string' ? content.body : undefined;
 
@@ -67,6 +73,20 @@ describe('notificationPreview', () => {
     expect(
       notificationPreview('m.room.message', { msgtype: 'm.emote', body: 'acena' }, labels, plain)
     ).toBe('* acena');
+  });
+
+  it('names a voice message with its length', () => {
+    const voice = {
+      msgtype: 'm.audio',
+      body: 'Voice message',
+      'org.matrix.msc3245.voice': {},
+      'org.matrix.msc1767.audio': { duration: 5_000 },
+    };
+    expect(notificationPreview('m.room.message', voice, labels, plain)).toBe(
+      'Mensagem de voz (0:05)'
+    );
+    const audio = { msgtype: 'm.audio', body: 'song.mp3', info: { duration: 5_000 } };
+    expect(notificationPreview('m.room.message', audio, labels, plain)).toBe('Áudio');
   });
 
   it('cuts long text and gives nothing for an empty body', () => {

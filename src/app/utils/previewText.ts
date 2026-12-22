@@ -1,3 +1,5 @@
+import i18next from 'i18next';
+import { voiceLength, voicePreview } from '../features/voice-message/voiceContent';
 import { trimReplyFromBody } from './room';
 
 const ENTITIES: Record<string, string> = {
@@ -40,6 +42,10 @@ export const htmlToPreviewText = (html: string): string =>
  * read from its HTML, so markdown typed by the sender (`**bold**`) does not show as symbols.
  */
 export const messagePreviewText = (content: Record<string, unknown>): string | undefined => {
+  const voiceMs = voiceLength(content);
+  if (voiceMs !== undefined) {
+    return voicePreview(voiceMs, i18next.t('Voice.message') || 'Voice message');
+  }
   const { body, format, formatted_body: formattedBody } = content;
   if (format === 'org.matrix.custom.html' && typeof formattedBody === 'string') {
     const text = htmlToPreviewText(formattedBody);

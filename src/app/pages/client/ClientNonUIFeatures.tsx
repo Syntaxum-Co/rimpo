@@ -259,6 +259,7 @@ function MessageNotifications() {
                   image: t('Desktop.notifications.image'),
                   video: t('Desktop.notifications.video'),
                   audio: t('Desktop.notifications.audio'),
+                  voice: t('Voice.message'),
                   file: t('Desktop.notifications.file'),
                 },
                 messagePreviewText

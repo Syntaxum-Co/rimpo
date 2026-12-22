@@ -17,6 +17,14 @@ describe('messagePreviewText', () => {
     expect(messagePreviewText({})).toBeUndefined();
   });
 
+  it('names a voice message with its length', () => {
+    const voice = { msgtype: 'm.audio', body: 'Voice message', 'org.matrix.msc3245.voice': {} };
+    expect(messagePreviewText(voice)).toBe('Voice message');
+    expect(messagePreviewText({ ...voice, info: { duration: 61_000 } })).toBe(
+      'Voice message (1:01)'
+    );
+  });
+
   it('uses the body when the HTML has no text', () => {
     expect(
       messagePreviewText({

@@ -12,6 +12,7 @@ import React, {
 } from 'react';
 import { useAtom, useAtomValue } from 'jotai';
 import { isKeyHotkey } from 'is-hotkey';
+import classNames from 'classnames';
 import { EventType, IContent, MsgType, RelationType, Room } from 'matrix-js-sdk';
 import { ReactEditor } from 'slate-react';
 import { Transforms, Editor } from 'slate';
@@ -127,6 +128,7 @@ import { RoomAgentControl } from '../agents/RoomAgentControl';
 import { useRoomAgentDirectory } from '../agents/RoomAgentDirectory';
 import { AGENT_UI_CAPABILITIES_KEY, agentUiCapabilities } from '../agents/agentUi';
 import { haptic } from '../../plugins/android/ui';
+import { useVoiceMessage, VoiceBar, VoiceHost, VoiceMicButton } from '../voice-message';
 import * as css from './RoomInput.css';
 
 /** Opens the system file chooser, or the camera when `capture` is set. */
@@ -223,6 +225,19 @@ export const RoomInput = forwardRef<HTMLDivElement, RoomInputProps>(
       },
       [room, threadRootId]
     );
+    const voice = useVoiceMessage({
+      room,
+      draftKey,
+      phone: !!phone,
+      getTarget: () => ({
+        ownUserId: mx.getSafeUserId(),
+        replyDraft,
+        threadRootId,
+        threadRelation: getThreadRelation(replyDraft?.eventId),
+        alsoSendToRoom,
+      }),
+      onSent: () => setReplyDraft(undefined),
+    });
     const uploadFamilyObserverAtom = createUploadFamilyObserverAtom(
       roomUploadAtomFamily,
       selectedFiles.map((f) => f.file)
@@ -646,7 +661,7 @@ export const RoomInput = forwardRef<HTMLDivElement, RoomInputProps>(
           />
         )}
         <div
-          className={phone ? css.PhoneComposerRow : undefined}
+          className={classNames(VoiceHost, phone && css.PhoneComposerRow)}
           data-phone-row={phone ? '' : undefined}
         >
           <CustomEditor
@@ -662,7 +677,7 @@ export const RoomInput = forwardRef<HTMLDivElement, RoomInputProps>(
                     name: roomName,
                   }))
             }
-            onChange={phone ? handleChange : undefined}
+            onChange={handleChange}
             onKeyDown={handleKeyDown}
             onKeyUp={handleKeyUp}
             onPaste={handlePaste}
@@ -828,6 +843,7 @@ export const RoomInput = forwardRef<HTMLDivElement, RoomInputProps>(
                       </PopOut>
                     )}
                   </UseStateProvider>
+                  {!hasText && <VoiceMicButton voice={voice} />}
                   <IconButton onClick={submit} variant="Primary" size="300" radii="300">
                     <Icon src={Icons.Send} />
                   </IconButton>
@@ -844,6 +860,7 @@ export const RoomInput = forwardRef<HTMLDivElement, RoomInputProps>(
               )
             }
           />
+          {phone && !hasText && <VoiceMicButton voice={voice} />}
           {phone && hasText && (
             <button
               type="button"
@@ -856,6 +873,7 @@ export const RoomInput = forwardRef<HTMLDivElement, RoomInputProps>(
               <Icon src={Icons.SendHorizontal} size="400" />
             </button>
           )}
+          <VoiceBar voice={voice} />
         </div>
         {threadRootId && phone && (
           // Phones: a 48 dp row with a switch, the phone's way to set a choice.

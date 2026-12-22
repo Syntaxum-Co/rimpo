@@ -94,7 +94,8 @@ account's keys and skips the prompt when it appears.
 ## Security smoke test
 
 `tests/security_smoke.py` checks encryption and media access with the same setup and environment
-as the phone test. CI runs it last. It also needs `signedjson`, which comes with Synapse
+as the phone test. CI runs it after
+the voice test. It also needs `signedjson`, which comes with Synapse
 (`python -m pip install signedjson` when Synapse runs in Docker). Scenarios:
 
 - `emoji_verification`: two sessions of one user compare emoji. Both must show the same emoji
@@ -111,6 +112,40 @@ as the phone test. CI runs it last. It also needs `signedjson`, which comes with
 `SECURITY_SMOKE_ONLY=<scenario>` runs a single one. `MATRIX_TEST_CHROMIUM=<path>` picks the
 browser executable. The test signs the second user out of every other session and resets that
 user's cross-signing, so use disposable accounts.
+
+## Voice message smoke test
+
+`tests/voice_smoke.py` records voice messages with Chromium's fake microphone (a beep every
+second) on desktop and phone, and plays them as the other person: a plain and an encrypted room,
+pause and listen back, a reply, the phone's hold, slide and tap gestures, a denied microphone, and
+an upload that fails, is stopped and is tried again. It also checks that every way out lets go of
+the microphone. CI runs it after `tests/phone_smoke.py`; the environment, `PHONE_SMOKE_ONLY` and
+`PHONE_SMOKE_SHOTS` are the same:
+
+```sh
+python tests/voice_smoke.py
+```
+
+It cannot stand in for real devices. Check these by hand: the Android app (permission prompt,
+going to the background while recording), the macOS app (permission prompt, playback) and the
+Windows app.
+
+### Voice message format and other clients
+
+Messages are `m.audio` with `org.matrix.msc3245.voice` and `org.matrix.msc1767.audio` (length and
+waveform), as Element sends them. The code is in `src/app/features/voice-message`.
+
+- Firefox records Ogg/Opus. Chromium (also the Android and Windows apps) records WebM/Opus, which
+  `oggOpus.ts` rewraps as Ogg/Opus without encoding it again. Safari and the macOS app record what
+  the system offers, usually MP4/AAC.
+- Ogg/Opus is what Element's clients send, so they are expected to play it. This was checked by
+  decoding rimpo's files with FFmpeg, not in Element itself.
+- Safari and the macOS app play Ogg/Opus from version 18.4 on. Older ones show an error and offer
+  the file as a download.
+- The Linux app's WebKitGTK view does not give pages the microphone, so recording there says it is
+  not supported. Playing depends on the GStreamer plugins installed. Browsers on Linux are fine.
+- A signed macOS build with the hardened runtime also needs the
+  `com.apple.security.device.audio-input` entitlement; today's builds are not signed that way.
 
 ## Phone call smoke test
 

@@ -158,6 +158,9 @@ class DryRun(unittest.TestCase):
             self.assertEqual(first, second)
             self.assertTrue((app / "proguard-rimpo.pro").is_file())
             self.assertTrue((main / "res/values/rimpo_splash.xml").is_file())
+            # src-tauri/src/session/android.rs loads this class by name.
+            self.assertIn("class SecureSessionPlugin(",
+                          (main / "java/com/rimpo/workspace/SecureSessionPlugin.kt").read_text())
             self.assertIn("installSplashScreen",
                           (main / "java/com/rimpo/workspace/MainActivity.kt").read_text())
             self.assertIn('android:windowSoftInputMode="adjustResize"',

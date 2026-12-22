@@ -318,7 +318,9 @@ async def test_admin_approval_is_authenticated_and_version_specific(
         },
     )
     store = SimpleNamespace(
-        tool_registry=engine.registry, list_agents=AsyncMock(return_value=[agent])
+        tool_registry=engine.registry,
+        list_agents=AsyncMock(return_value=[agent]),
+        audit=AsyncMock(),
     )
     monkeypatch.setattr(app.state, "store", store, raising=False)
     monkeypatch.setattr(

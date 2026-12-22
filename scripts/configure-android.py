@@ -107,8 +107,8 @@ def with_release_shrinking(gradle_text: str) -> str:
     return text
 
 
-# Notifications, and calls: the WebView asks for the camera and microphone at run time when a
-# call starts, which Android grants only to permissions the manifest declares. A camera is not
+# Notifications, calls and voice messages: the WebView asks for the camera and microphone at run
+# time when a call or a recording starts, which Android grants only to permissions the manifest declares. A camera is not
 # required to install the app.
 PERMISSIONS = (
     '<uses-permission android:name="android.permission.POST_NOTIFICATIONS" />',
@@ -137,7 +137,8 @@ def configure(root: Path) -> None:
     activity = main / "java/com/rimpo/workspace/MainActivity.kt"
     if not activity.is_file():
         raise SystemExit("Generate the Android project with npm run tauri -- android init --ci first.")
-    copy2(overlay / "MainActivity.kt", activity)
+    for source in overlay.glob("*.kt"):
+        copy2(source, activity.parent)
     for drawable in overlay.glob("*.xml"):
         copy2(drawable, main / "res/drawable")
     copy2(overlay / "proguard-rimpo.pro", android / "proguard-rimpo.pro")

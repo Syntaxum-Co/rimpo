@@ -150,5 +150,57 @@
       "expand": "Ausklappen",
       "collapse": "Einklappen"
     }
+  },
+  "Voice": {
+    "message": "Sprachnachricht",
+    "message_length": "Sprachnachricht, {{length}}",
+    "record": "Sprachnachricht aufnehmen",
+    "play": "Abspielen",
+    "pause_playback": "Pause",
+    "position": "Position",
+    "position_of": "{{position}} von {{length}}",
+    "speed": "Tempo {{speed}}×",
+    "play_failed": "Diese Aufnahme konnte nicht abgespielt werden.",
+    "download": "Herunterladen",
+    "waiting": "Warte auf das Mikrofon…",
+    "slide_to_cancel": "Zum Abbrechen wischen",
+    "time_left": "Noch {{time}}",
+    "discard": "Aufnahme verwerfen",
+    "pause": "Anhalten und anhören",
+    "resume": "Weiter aufnehmen",
+    "send": "Sprachnachricht senden",
+    "sending": "Wird gesendet…",
+    "stop_sending": "Senden abbrechen",
+    "try_again": "Erneut versuchen",
+    "close": "Schließen",
+    "replying_to": "Antwort an {{name}}",
+    "send_failed": "Senden fehlgeschlagen. Deine Aufnahme ist noch hier.",
+    "too_large": "Dieser Server nimmt keine so großen Dateien an.",
+    "stopped_limit": "Länger kann eine Sprachnachricht nicht sein.",
+    "stopped_interrupted": "Das Mikrofon wurde getrennt. Das bisher Gesagte ist hier.",
+    "problem": {
+      "denied": "Das Mikrofon ist gesperrt. Erlaube es in den Browser- oder Systemeinstellungen.",
+      "no_microphone": "Kein Mikrofon gefunden. Schließe eines an und versuche es erneut.",
+      "busy": "Eine andere App verwendet das Mikrofon.",
+      "unsupported": "Auf diesem Gerät lassen sich keine Sprachnachrichten aufnehmen.",
+      "broken": "Die Aufnahme ist fehlgeschlagen."
+    },
+    "said": {
+      "recording": "Aufnahme läuft",
+      "locked": "Aufnahme läuft freihändig",
+      "paused": "Aufnahme angehalten",
+      "sent": "Sprachnachricht gesendet",
+      "discarded": "Aufnahme verworfen"
+    }
+  },
+  "SecureSession": {
+    "waiting_title": "Warten auf den Schlüsselbund",
+    "waiting_body": "Rimpo bewahrt deine Anmeldung im sicheren Speicher dieses Geräts auf. Entsperre ihn, wenn das System danach fragt.",
+    "failed_title": "Deine Anmeldung konnte nicht gelesen werden",
+    "failed_body": "Rimpo bewahrt sie im sicheren Speicher dieses Geräts auf, der sie nicht herausgegeben hat. Es wurde nichts gelöscht: Entsperre den Speicher und versuche es erneut.",
+    "retry": "Erneut versuchen",
+    "sign_in": "Neu anmelden",
+    "sign_in_warning": "Dadurch werden die Verschlüsselungsschlüssel auf diesem Gerät entfernt. Nachrichten ohne Backup können unlesbar werden.",
+    "sign_in_confirm": "Schlüssel entfernen und anmelden"
   }
 }

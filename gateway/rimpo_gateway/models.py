@@ -67,6 +67,16 @@ class RoomPolicy(BaseModel):
         return value
 
 
+class McpAccess(BaseModel):
+    """Whether the agent's approved tools can be called by external MCP clients."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    enabled: bool = False
+    # Who decides on each call: an administrator, or the policy checks alone.
+    approval: Literal["each_call", "none"] = "each_call"
+
+
 class Agent(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -84,6 +94,10 @@ class Agent(BaseModel):
     autonomous_tools: AutonomousTools | Literal[False] = Field(
         default_factory=AutonomousTools
     )
+    # Agents this one may hand work to, in the rooms and for the senders both allow.
+    delegates: set[AgentId] = Field(default_factory=set, max_length=10)
+    room_memory: bool = False
+    mcp: McpAccess = Field(default_factory=McpAccess)
     rooms: dict[RoomId, RoomPolicy] = Field(default_factory=dict, max_length=50)
 
 

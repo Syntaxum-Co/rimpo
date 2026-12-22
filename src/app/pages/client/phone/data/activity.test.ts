@@ -105,6 +105,21 @@ describe('rawPreviewInput', () => {
       own
     );
     expect(image).toMatchObject({ kind: 'image' });
+    const voice = rawPreviewInput(
+      {
+        ...base,
+        type: 'm.room.message',
+        content: {
+          msgtype: 'm.audio',
+          body: 'Voice message',
+          'org.matrix.msc3245.voice': {},
+          info: { duration: 12_400 },
+        },
+      },
+      'Bob',
+      own
+    );
+    expect(voice !== 'deleted' && previewParts(voice).text).toBe('Voice message (0:12)');
     expect(
       rawPreviewInput(
         { ...base, type: 'm.room.message', unsigned: { redacted_because: {} } },

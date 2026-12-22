@@ -3,7 +3,11 @@ import { join, resolve } from 'path';
 import { describe, expect, it } from 'vitest';
 
 const ROOT = resolve(__dirname, '../../../../..');
-const PHONE_DIRS = ['src/app/pages/client/phone', 'src/app/pages/auth/phone'];
+const PHONE_DIRS = [
+  'src/app/pages/client/phone',
+  'src/app/pages/auth/phone',
+  'src/app/features/voice-message',
+];
 /** Phone copy kept next to shared code: the password forms' words, the thread summary, the
  * reload prompt of a screen that failed to load. */
 const PHONE_FILES = [
@@ -118,7 +122,7 @@ describe('phone translations', () => {
   it.each(['pt-BR', 'de'])('translates every English desktop and timeline string to %s', (lng) => {
     const tree = loadLocale(lng);
     const en = loadLocale('en');
-    const missing = ['Desktop', 'Timeline'].flatMap((space) => {
+    const missing = ['Desktop', 'Timeline', 'Voice'].flatMap((space) => {
       const branch = en[space] as Tree | undefined;
       expect(branch).toBeDefined();
       return leafKeys(branch ?? {}, `${space}.`).filter(
