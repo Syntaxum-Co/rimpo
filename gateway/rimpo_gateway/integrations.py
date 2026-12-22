@@ -36,9 +36,21 @@ class Matrix:
             **kwargs,
         )
 
-    async def whoami(self) -> str:
+    async def session(self) -> dict:
         response = await self.request("GET", "/account/whoami")
-        return response.raise_for_status().json()["user_id"]
+        return response.raise_for_status().json()
+
+    async def whoami(self) -> str:
+        return (await self.session())["user_id"]
+
+    async def device_key(self, user_id: str, device_id: str) -> str | None:
+        """The identity key the homeserver has published for a device, if any."""
+        response = await self.request(
+            "POST", "/keys/query", json={"device_keys": {user_id: [device_id]}}
+        )
+        devices = response.raise_for_status().json().get("device_keys", {})
+        keys = devices.get(user_id, {}).get(device_id, {}).get("keys", {})
+        return keys.get(f"ed25519:{device_id}")
 
     async def sync(self, since: str | None) -> dict:
         params = {
@@ -82,6 +94,18 @@ class Matrix:
             return False
         response.raise_for_status()
         return False
+
+    async def encryption(self, room_id: str) -> dict | None:
+        """The room's encryption settings, or None only if it certainly has none."""
+        response = await self.request(
+            "GET", f"/rooms/{quote(room_id, safe='')}/state/m.room.encryption"
+        )
+        if (
+            response.status_code == 404
+            and response.json().get("errcode") == "M_NOT_FOUND"
+        ):
+            return None
+        return response.raise_for_status().json()
 
     async def send(
         self, room_id: str, event_type: str, txn_id: str, content: dict

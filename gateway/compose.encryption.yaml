@@ -1,0 +1,18 @@
+# Lets agents serve encrypted rooms. Add it after compose.agents.yaml:
+#   docker compose -f compose.agents.yaml -f gateway/compose.encryption.yaml up --build -d
+services:
+  agent-gateway:
+    environment:
+      RIMPO_CRYPTO_DIR: /var/lib/rimpo-crypto
+      RIMPO_CRYPTO_KEY_FILE: /run/secrets/gateway_crypto
+    volumes:
+      - agents-crypto:/var/lib/rimpo-crypto
+    secrets:
+      - gateway_crypto
+
+secrets:
+  gateway_crypto:
+    file: ${RIMPO_CRYPTO_KEY_FILE:?set RIMPO_CRYPTO_KEY_FILE}
+
+volumes:
+  agents-crypto: {}

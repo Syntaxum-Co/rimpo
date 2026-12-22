@@ -5,3 +5,10 @@
 !rimpo_gateway/*.py
 !rimpo_gateway/autonomous_tools/
 !rimpo_gateway/autonomous_tools/*.py
+!crypto/
+crypto/*
+!crypto/package.json
+!crypto/package-lock.json
+!crypto/native.sha256
+!crypto/install.sh
+!crypto/sidecar.mjs

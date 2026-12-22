@@ -1,6 +1,6 @@
 # Agents outside the Gateway (contract version 1)
 
-The Gateway only serves unencrypted rooms. A bot that runs on its own and handles end-to-end
+The Gateway serves encrypted rooms only for agents with [encryption enabled](../gateway/ENCRYPTED_ROOMS.md). A bot that runs on its own and handles end-to-end
 encryption itself (for example a bot that triages a team's mailbox) can still appear in rimpo as an
 agent, get the AI badge on its answers and put buttons under its messages. Everything below
 is plain Matrix events, so other clients keep working: they ignore the extra keys and show
@@ -31,7 +31,9 @@ The bot sends a state event whose state key is its own Matrix ID:
 - Sending state needs the room's state power level (50, Moderator, in a private room). That is
   what stops a member from declaring themselves an agent: a room admin has to promote the bot.
 - Declared agents join the room's agent directory (the Agents tab, "Ask an agent"). In an
-  encrypted room only agents with `"e2ee": true` are listed and callable.
+  encrypted room only agents with `"e2ee": true` are listed and callable. The Gateway's
+  directory answers with the same `e2ee` flag for its own agents, so they need no declaration.
+  The client does not ask the Gateway for agents in encrypted rooms yet (`RoomAgentDirectory.tsx`).
 - "Ask an agent" sends an ordinary `m.text` with `--<provider> <prompt>` and `m.mentions`
   naming the bot, encrypted like any other message in an encrypted room.
 

@@ -137,6 +137,8 @@ class McpTools:
                         "sender": caller.user_id,
                         "provider": agent.provider,
                     },
+                    # Approvals and the audit log store arguments in the clear.
+                    plaintext_only=True,
                 )
             )
         except (httpx.HTTPError, OSError, ValueError, KeyError):

@@ -22,7 +22,8 @@ A box is checked once the behavior has been exercised, not just when the code la
 - [x] Web Agent Manager: create, edit, view history, authorize through the Matrix session.
 - [x] Serve the per-room agent directory from the Gateway, authorized per user and room.
 - [ ] Agent management in the native apps.
-- [ ] A durable agent session for encrypted rooms.
+- [x] A durable agent session for encrypted rooms, off by default. Exercised against Synapse, MongoDB and Redis with matrix-js-sdk clients, across restarts and crashes, with a scripted provider.
+- [ ] List Gateway agents in encrypted rooms in the client, and manage their encryption from it.
 
 ## 3. Orchestration
 
