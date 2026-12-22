@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import classNames from 'classnames';
 import { useAtomValue } from 'jotai';
+import { Icon } from 'folds';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { Icons } from '../../../../icons';
@@ -8,6 +9,8 @@ import { useMatrixClient } from '../../../../hooks/useMatrixClient';
 import { useSelectedSpace } from '../../../../hooks/router/useSelectedSpace';
 import { mDirectAtom } from '../../../../state/mDirectList';
 import { roomToUnreadAtom } from '../../../../state/room/roomToUnread';
+import { allRoomsAtom } from '../../../../state/room-list/roomList';
+import { mentionedRooms } from '../../../../features/activity';
 import { roomToParentsAtom } from '../../../../state/room/roomToParents';
 import { getCanonicalAliasOrRoomId } from '../../../../utils/matrix';
 import { getOrphanParents } from '../../../../utils/room';
@@ -17,10 +20,12 @@ import {
   encodeSearchParamValueArray,
   getDirectCreatePath,
   getDirectRoomPath,
+  getExplorePath,
   getHomeCreatePath,
   getHomePath,
   getHomeRoomPath,
   getHomeSearchPath,
+  getInboxFilterPath,
   getSpaceLobbyPath,
   getSpaceRoomPath,
   getSpacesPath,
@@ -120,6 +125,7 @@ export function Conversations() {
   const { roomsFor } = useSpaceEntries();
   const directs = useAtomValue(mDirectAtom);
   const unread = useAtomValue(roomToUnreadAtom);
+  const allRooms = useAtomValue(allRoomsAtom);
   useRoomListRevision();
   const ready = useRoomListReady();
   const [filter, setFilter] = useState<ConversationFilter>('all');
@@ -143,6 +149,9 @@ export function Conversations() {
   );
   const unreadBadge = unreadChipBadge(entryRooms, unread);
 
+  // Every room, as the Activity screen this opens lists them.
+  const mentioned = mentionedRooms(allRooms, unread).length;
+
   const closeSheet = useCallback(() => setSheet(undefined), []);
   const closeActions = useCallback(() => setActionsRoom(undefined), []);
 
@@ -155,6 +164,7 @@ export function Conversations() {
   const handleNew = (action: NewConversationAction) => {
     if (action === 'message') openFromSheet(getDirectCreatePath());
     if (action === 'room') openFromSheet(getHomeCreatePath());
+    if (action === 'explore') openFromSheet(getExplorePath());
     if (action === 'space') openFromSheet(getSpacesPath());
     // One sheet hands over to the other; both back entries unwind together later.
     if (action === 'join') setSheet('join');
@@ -227,6 +237,19 @@ export function Conversations() {
             )}
           </button>
         ))}
+        <button
+          type="button"
+          className={classNames(css.chip, css.chipLink)}
+          onClick={() => navigate(getInboxFilterPath('mentions'))}
+        >
+          <Icon size="100" src={Icons.Mention} aria-hidden />
+          {t('Phone.activity.filter_mentions')}
+          {mentioned > 0 && (
+            <span data-count className={classNames(css.chipCount, css.chipCountMention)}>
+              {mentioned > 99 ? '99+' : mentioned}
+            </span>
+          )}
+        </button>
       </div>
       <ConversationList
         // A new entry or filter starts at the top.

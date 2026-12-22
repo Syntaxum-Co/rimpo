@@ -6,6 +6,7 @@ import React, {
   useRef,
   useState,
 } from 'react';
+import { useTranslation } from 'react-i18next';
 import { MatrixError } from 'matrix-js-sdk';
 import { Box, color, Icon, Input, Spinner, Text, toRem } from 'folds';
 import { isKeyHotkey } from 'is-hotkey';
@@ -17,6 +18,7 @@ import { AsyncState, AsyncStatus, useAsync } from '../../hooks/useAsyncCallback'
 import { useDebounce } from '../../hooks/useDebounce';
 
 export function CreateRoomAliasInput({ disabled }: { disabled?: boolean }) {
+  const { t } = useTranslation();
   const mx = useMatrixClient();
   const aliasInputRef = useRef<HTMLInputElement>(null);
   const [aliasAvail, setAliasAvail] = useState<AsyncState<boolean, Error>>({
@@ -79,16 +81,16 @@ export function CreateRoomAliasInput({ disabled }: { disabled?: boolean }) {
 
   return (
     <Box shrink="No" direction="Column" gap="100">
-      <Text size="L400">Address (Optional)</Text>
+      <Text size="L400">{t('Pages.create.address_optional')}</Text>
       <Text size="T200" priority="300">
-        Pick an unique address to make it discoverable.
+        {t('Pages.create.address_hint')}
       </Text>
       <Input
         ref={aliasInputRef}
         onChange={handleAliasChange}
         before={
           aliasAvail.status === AsyncStatus.Loading ? (
-            <Spinner size="100" variant="Secondary" />
+            <Spinner size="100" variant="Primary" />
           ) : (
             <Icon size="100" src={Icons.Hash} />
           )
@@ -100,8 +102,9 @@ export function CreateRoomAliasInput({ disabled }: { disabled?: boolean }) {
         }
         onKeyDown={handleAliasKeyDown}
         name="aliasInput"
+        aria-label={t('Pages.create.address_optional')}
         size="500"
-        variant={aliasAvailable === true ? 'Success' : 'SurfaceVariant'}
+        variant={aliasAvailable === true ? 'Primary' : 'SurfaceVariant'}
         radii="400"
         autoComplete="off"
         disabled={disabled}
@@ -109,9 +112,7 @@ export function CreateRoomAliasInput({ disabled }: { disabled?: boolean }) {
       {aliasAvailable === false && (
         <Box style={{ color: color.Critical.Main }} alignItems="Center" gap="100">
           <Icon src={Icons.Warning} filled size="50" />
-          <Text size="T200">
-            <b>This address is already taken. Please select a different one.</b>
-          </Text>
+          <Text size="T200">{t('Pages.create.address_taken')}</Text>
         </Box>
       )}
     </Box>

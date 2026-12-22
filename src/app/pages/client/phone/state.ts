@@ -7,7 +7,7 @@ import { allRoomsAtom } from '../../../state/room-list/roomList';
 import { entryKey, listEntries, resolveEntry, roomsInSpace, SpaceEntry } from './data/spaces';
 import { useSpaceGraph } from './hooks/useSpaceGraph';
 import type { PendingAsk } from './data/agents';
-import type { ActivityFilter } from './data/activity';
+import type { ActivityFilter } from '../../../features/activity/data';
 import { addRecentSearch, parseRecentSearches } from './data/search';
 
 /**

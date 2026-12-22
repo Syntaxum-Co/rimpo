@@ -33,8 +33,9 @@ DESKTOP, PHONE = smoke.DESKTOP, smoke.PHONE
 stamp = uuid.uuid4().hex[:6]
 ENCRYPTED = [{"type": "m.room.encryption", "state_key": "",
               "content": {"algorithm": "m.megolm.v1.aes-sha2"}}]
-UNREADABLE = re.compile("unable to decrypt", re.I)
-VERIFIED = re.compile("device is verified|session verified", re.I)
+UNREADABLE = re.compile("unable to decrypt|can.t open this message", re.I)
+UNVERIFIED = re.compile("^(unverified|not verified)$", re.I)
+VERIFIED = re.compile("your device is verified|(device|session) verified", re.I)
 CANCELLED = re.compile("verification .*cancell?ed", re.I)
 BASE58 = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz"
 
@@ -142,7 +143,7 @@ def send_text(page, text):
 
 def open_devices(page):
     button(page, "Settings").click(timeout=60000)
-    button(page, "Devices").click()
+    button(page, "Devices(?: & security)?").click()
 
 
 def desktop_session(browser, user, password):
@@ -204,7 +205,7 @@ def emoji_verification(browser):
     open_room(second, room)
     expect(second.get_by_text(UNREADABLE)).to_be_visible(timeout=30000)
     open_devices(second)
-    expect(second.get_by_text("Unverified", exact=True).first).to_be_visible(timeout=30000)
+    expect(second.get_by_text(UNVERIFIED).first).to_be_visible(timeout=30000)
     assert not device_is_cross_signed(auth, device_id_of(second))
 
     ask_to_verify(first, auth, second)
@@ -221,7 +222,7 @@ def emoji_verification(browser):
         button(page, "Okay|OK|Done").click()
         # The account's badge: this session is verified and so is every other one.
         expect(page.get_by_text("Verified", exact=True)).to_be_visible(timeout=30000)
-        expect(page.get_by_text("Unverified", exact=False)).to_have_count(0)
+        expect(page.get_by_text(re.compile("unverified|not verified", re.I))).to_have_count(0)
     for page in (first, second):
         assert device_is_cross_signed(auth, device_id_of(page))
     # The first session hands over the backup key, so the open room behind Settings becomes
@@ -254,7 +255,7 @@ def verification_refused(browser):
     button(first, "Close|Done|Okay|OK").click()
     second.reload()
     open_devices(second)
-    expect(second.get_by_text("Unverified", exact=True).first).to_be_visible(timeout=30000)
+    expect(second.get_by_text(UNVERIFIED).first).to_be_visible(timeout=30000)
     assert not device_is_cross_signed(auth, device_id_of(second))
     second.context.close()
 
@@ -305,7 +306,7 @@ def recover_on(browser, viewport, room, messages, recovery_key):
         rejected = page.get_by_text(re.compile("invalid recovery key|doesn.t match", re.I))
     else:
         open_devices(page)
-        button(page, "Verify Manually").click(timeout=30000)
+        button(page, "Verify Manually|Use recovery key").click(timeout=30000)
         field = page.locator("input[name=recoveryKeyInput]")
         submit = button(page, "Verify")
         rejected = page.get_by_text(re.compile("invalid recovery key|doesn.t match", re.I))
@@ -321,7 +322,7 @@ def recover_on(browser, viewport, room, messages, recovery_key):
         button(page, "Use recovery key").click(timeout=60000)
     else:
         open_devices(page)
-        button(page, "Verify Manually").click(timeout=30000)
+        button(page, "Verify Manually|Use recovery key").click(timeout=30000)
     field.fill(recovery_key)
     submit.click()
     if phone:

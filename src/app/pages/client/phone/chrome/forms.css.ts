@@ -1,5 +1,6 @@
 import { style } from '@vanilla-extract/css';
 import { color, toRem } from 'folds';
+import { duration, easing } from '../../../../styles/Motion.css';
 import { phoneFieldLine, phoneMuted, phoneRaised, sheetActionButton } from './chrome.css';
 
 /*
@@ -27,6 +28,7 @@ const resetButton = {
 export const screen = style({
   position: 'relative',
   flexGrow: 1,
+  minWidth: 0,
   minHeight: 0,
   display: 'flex',
   flexDirection: 'column',
@@ -241,7 +243,7 @@ export const switchTrack = style({
   height: toRem(32),
   borderRadius: toRem(16),
   border: `${toRem(2)} solid ${phoneFieldLine}`,
-  transition: 'background-color 150ms, border-color 150ms',
+  transition: `background-color ${duration.Fast} ${easing.Standard}, border-color ${duration.Fast} ${easing.Standard}`,
   selectors: {
     '&::after': {
       content: '""',
@@ -253,7 +255,7 @@ export const switchTrack = style({
       borderRadius: '50%',
       backgroundColor: phoneFieldLine,
       transform: 'translateY(-50%)',
-      transition: 'left 150ms, width 150ms, height 150ms, background-color 150ms',
+      transition: `left ${duration.Base} ${easing.Standard}, width ${duration.Fast} ${easing.Standard}, height ${duration.Fast} ${easing.Standard}, background-color ${duration.Fast} ${easing.Standard}`,
     },
     [`${switchRow}[aria-checked="true"] &`]: {
       borderColor: color.Primary.Main,

@@ -1,6 +1,6 @@
 import React, { FormEventHandler, useCallback, useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Box, Button, color, Icon, Spinner, Text, toRem } from 'folds';
-import FileSaver from 'file-saver';
 import { Icons } from '../../../icons';
 import { SequenceCard } from '../../../components/sequence-card';
 import { SettingTile } from '../../../components/setting-tile';
@@ -12,8 +12,10 @@ import { AsyncStatus, useAsyncCallback } from '../../../hooks/useAsyncCallback';
 import { decryptMegolmKeyFile, encryptMegolmKeyFile } from '../../../../util/cryptE2ERoomKeys';
 import { useAlive } from '../../../hooks/useAlive';
 import { useFilePicker } from '../../../hooks/useFilePicker';
+import { saveFile } from '../../../utils/saveFile';
 
 function ExportKeys() {
+  const { t } = useTranslation();
   const mx = useMatrixClient();
   const alive = useAlive();
 
@@ -29,7 +31,7 @@ function ExportKeys() {
         const blob = new Blob([encKeys], {
           type: 'text/plain;charset=us-ascii',
         });
-        FileSaver.saveAs(blob, 'cinny-keys.txt');
+        await saveFile(blob, 'rimpo-keys.txt');
       },
       [mx]
     )
@@ -67,12 +69,12 @@ function ExportKeys() {
             {(match, doMatch, passRef, confPassRef) => (
               <>
                 <Box grow="Yes" direction="Column" gap="100">
-                  <Text size="L400">New Password</Text>
+                  <Text size="L400">{t('Pages.settings.new_password')}</Text>
                   <PasswordInput
                     ref={passRef}
                     name="passwordInput"
                     size="400"
-                    variant="Secondary"
+                    variant="Surface"
                     radii="300"
                     required
                     onChange={doMatch}
@@ -81,13 +83,13 @@ function ExportKeys() {
                   />
                 </Box>
                 <Box grow="Yes" direction="Column" gap="100">
-                  <Text size="L400">Confirm Password</Text>
+                  <Text size="L400">{t('Pages.settings.confirm_password')}</Text>
                   <PasswordInput
                     ref={confPassRef}
                     style={{ color: match ? undefined : color.Critical.Main }}
                     name="confirmPasswordInput"
                     size="400"
-                    variant="Secondary"
+                    variant="Surface"
                     radii="300"
                     required
                     onChange={doMatch}
@@ -100,15 +102,15 @@ function ExportKeys() {
           <Button
             type="submit"
             size="400"
-            variant="Secondary"
+            variant="Primary"
             fill="Soft"
             outlined
             radii="300"
             disabled={exporting}
-            before={exporting ? <Spinner size="200" variant="Secondary" fill="Soft" /> : undefined}
+            before={exporting ? <Spinner size="200" variant="Primary" fill="Soft" /> : undefined}
           >
             <Text as="span" size="B400">
-              Export
+              {t('Pages.settings.export')}
             </Text>
           </Button>
         </Box>
@@ -123,29 +125,27 @@ function ExportKeys() {
 }
 
 function ExportKeysTile() {
+  const { t } = useTranslation();
   const [expand, setExpand] = useState(false);
 
   return (
     <>
       <SettingTile
-        title="Export Messages Data"
-        description="Save password protected copy of encryption data on your device to decrypt messages later."
+        title={t('Pages.settings.export_keys')}
+        description={t('Pages.settings.export_keys_hint')}
         after={
           <Box>
             <Button
               type="button"
               onClick={() => setExpand(!expand)}
               size="300"
-              variant="Secondary"
+              variant="Primary"
               fill="Soft"
               outlined
               radii="300"
-              before={
-                <Icon size="100" src={expand ? Icons.ChevronTop : Icons.ChevronBottom} filled />
-              }
             >
               <Text as="span" size="B300" truncate>
-                {expand ? 'Collapse' : 'Expand'}
+                {expand ? t('Pages.settings.cancel') : t('Pages.settings.export')}
               </Text>
             </Button>
           </Box>
@@ -161,6 +161,7 @@ type ImportKeysProps = {
   onDone?: () => void;
 };
 function ImportKeys({ file, onDone }: ImportKeysProps) {
+  const { t } = useTranslation();
   const mx = useMatrixClient();
   const alive = useAlive();
 
@@ -210,11 +211,11 @@ function ImportKeys({ file, onDone }: ImportKeysProps) {
       <Box as="form" onSubmit={handleSubmit} direction="Column" gap="100">
         <Box gap="200" alignItems="End">
           <Box grow="Yes" direction="Column" gap="100">
-            <Text size="L400">Password</Text>
+            <Text size="L400">{t('Phone.settings.password')}</Text>
             <PasswordInput
               name="passwordInput"
               size="400"
-              variant="Secondary"
+              variant="Surface"
               radii="300"
               required
               autoFocus
@@ -224,15 +225,15 @@ function ImportKeys({ file, onDone }: ImportKeysProps) {
           <Button
             type="submit"
             size="400"
-            variant="Secondary"
+            variant="Primary"
             fill="Soft"
             outlined
             radii="300"
             disabled={decrypting}
-            before={decrypting ? <Spinner size="200" variant="Secondary" fill="Soft" /> : undefined}
+            before={decrypting ? <Spinner size="200" variant="Primary" fill="Soft" /> : undefined}
           >
             <Text as="span" size="B400">
-              Decrypt
+              {t('Pages.settings.import')}
             </Text>
           </Button>
         </Box>
@@ -247,6 +248,7 @@ function ImportKeys({ file, onDone }: ImportKeysProps) {
 }
 
 function ImportKeysTile() {
+  const { t } = useTranslation();
   const [file, setFile] = useState<File>();
   const pickFile = useFilePicker(setFile);
 
@@ -257,8 +259,8 @@ function ImportKeysTile() {
   return (
     <>
       <SettingTile
-        title="Import Messages Data"
-        description="Load password protected copy of encryption data from device to decrypt your messages."
+        title={t('Pages.settings.import_keys')}
+        description={t('Pages.settings.import_keys_hint')}
         after={
           <Box>
             {file ? (
@@ -282,14 +284,13 @@ function ImportKeysTile() {
                 type="button"
                 onClick={() => pickFile('text/plain')}
                 size="300"
-                variant="Secondary"
+                variant="Primary"
                 fill="Soft"
                 outlined
                 radii="300"
-                before={<Icon size="100" src={Icons.ArrowRight} />}
               >
                 <Text as="span" size="B300">
-                  Import
+                  {t('Pages.settings.import')}
                 </Text>
               </Button>
             )}
@@ -302,9 +303,10 @@ function ImportKeysTile() {
 }
 
 export function LocalBackup() {
+  const { t } = useTranslation();
   return (
     <Box direction="Column" gap="100">
-      <Text size="L400">Local Backup</Text>
+      <Text size="L400">{t('Pages.settings.keys_section')}</Text>
       <SequenceCard
         className={SequenceCardStyle}
         variant="SurfaceVariant"

@@ -4,6 +4,8 @@ import { rimpoAccent } from '../../../../colors.css';
 
 export const ThreadSummary = style({
   marginTop: config.space.S200,
+  // Its avatars line up with the message text; the hover surface reaches past them.
+  marginLeft: `calc(${config.space.S200} * -1)`,
   padding: `${config.space.S100} ${config.space.S200}`,
   borderRadius: toRem(6),
   cursor: 'pointer',
@@ -86,7 +88,7 @@ export const PhoneThreadFace = style({
   display: 'flex',
   width: toRem(20),
   height: toRem(20),
-  borderRadius: toRem(6),
+  borderRadius: '50%',
   overflow: 'hidden',
   // A ring in the room screen's color separates the stacked faces.
   boxShadow: `0 0 0 ${toRem(2)} ${color.Surface.Container}`,

@@ -1,0 +1,72 @@
+import type { MatrixClient } from 'matrix-js-sdk';
+import { directName } from '../../../utils/matrix';
+
+/** A tool call that waits for an administrator, as the Gateway describes it (`Approval`). */
+export type ToolApproval = {
+  id: string;
+  agent_id: string;
+  room_id: string;
+  requester: string;
+  tool_name: string;
+  tool_version: number;
+  risk: 'low' | 'high';
+  parameters: Record<string, unknown>;
+  expires_at: string;
+};
+
+/** A line of the Gateway's append-only audit log (`AuditEntry`). */
+export type AuditLine = {
+  id: string;
+  created_at: string;
+  actor: string;
+  action: string;
+  outcome: 'ok' | 'approved' | 'denied' | 'refused' | 'started' | 'failed';
+  target: string;
+  details: Record<string, unknown>;
+};
+
+const ACTIONS: Record<string, string> = {
+  'agent.save': 'Pages.approvals.action.agent_save',
+  'agent.delete': 'Pages.approvals.action.agent_delete',
+  'encryption.reset': 'Pages.approvals.action.encryption_reset',
+  'encryption.cross_sign': 'Pages.approvals.action.encryption_cross_sign',
+  'encryption.accept_identity': 'Pages.approvals.action.encryption_accept_identity',
+  'memory.clear': 'Pages.approvals.action.memory_clear',
+  'tool.publish': 'Pages.approvals.action.tool_publish',
+  'tool.rollback': 'Pages.approvals.action.tool_rollback',
+  'tool.run': 'Pages.approvals.action.tool_run',
+  'approval.request': 'Pages.approvals.action.approval_request',
+  'approval.decide': 'Pages.approvals.action.approval_decide',
+};
+
+/** The copy for what came of an action; a plain 'ok' goes without saying. */
+export const OUTCOMES: Record<Exclude<AuditLine['outcome'], 'ok'>, string> = {
+  approved: 'Pages.approvals.outcome.approved',
+  denied: 'Pages.approvals.outcome.denied',
+  refused: 'Pages.approvals.outcome.refused',
+  started: 'Pages.approvals.outcome.started',
+  failed: 'Pages.approvals.outcome.failed',
+};
+
+/** The copy for an action; a newer Gateway's unknown actions are shown as they came. */
+export const actionKey = (action: string): string | undefined => ACTIONS[action];
+
+/** What the line is about: the tool's name where the target is only an opaque ID. */
+export const auditSubject = ({ target, details }: AuditLine): string | undefined => {
+  if (typeof details.tool_name === 'string') return details.tool_name;
+  return /^[0-9a-f]{32}$/.test(target) ? undefined : target;
+};
+
+export const minutesLeft = (expiresAt: string, now: number): number =>
+  Math.max(0, Math.ceil((Date.parse(expiresAt) - now) / 60_000));
+
+/** One "name: value" per argument; text without quotes, anything else as JSON. */
+export const parameterLines = (parameters: Record<string, unknown>): [string, string][] =>
+  Object.entries(parameters).map(([name, value]) => [
+    name,
+    typeof value === 'string' ? value : JSON.stringify(value, null, 2),
+  ]);
+
+/** The person's name as this client knows it, else the local part of their address. */
+export const personName = (mx: MatrixClient, userId: string): string =>
+  directName(mx.getUser(userId)?.displayName || userId);

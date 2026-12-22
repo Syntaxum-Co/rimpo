@@ -1,15 +1,25 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { MatrixEvent, MsgType } from 'matrix-js-sdk';
+import { useSetAtom } from 'jotai';
 import { useTranslation } from 'react-i18next';
-import { Icons } from '../../../../icons';
 import { useMatrixClient } from '../../../../hooks/useMatrixClient';
 import { useRecentEmoji } from '../../../../hooks/useRecentEmoji';
 import { useRoomPinnedEvents } from '../../../../hooks/useRoomPinnedEvents';
-import { canEditEvent, getEditedEvent, trimReplyFromBody } from '../../../../utils/room';
+import { canEditEvent } from '../../../../utils/room';
 import { copyToClipboard } from '../../../../utils/dom';
 import { haptic } from '../../../../plugins/android/ui';
 import { StateEvent } from '../../../../../types/matrix/room';
 import type { PhoneMessageActionsProps } from '../../../../features/room/RoomTimeline';
+import { forwardMessageAtom } from '../../../../features/room/forward/forwardMessageAtom';
+import { useDownloadMessage } from '../../../../features/room/message/messageFile';
+import { useSaveMessage } from '../../../../features/room/saved/useSaveMessage';
+import {
+  getEventFacts,
+  getMessageActionLabels,
+  getMessageActions,
+  getMessageText,
+  MESSAGE_ACTION_ICONS,
+  MessageAction,
+} from '../../../../features/room/message/messageActions';
 import { BottomSheet } from '../chrome';
 import { ActionRow } from '../conversations/RoomActionsSheet';
 import * as listCss from '../conversations/conversations.css';
@@ -20,19 +30,6 @@ const QUICK_REACTION_COUNT = 6;
 const DEFAULT_REACTIONS = ['👍', '❤️', '😂', '🎉', '👀', '✅'];
 
 type Confirm = 'delete' | 'report';
-
-const TEXT_TYPES: string[] = [MsgType.Text, MsgType.Notice, MsgType.Emote];
-
-/**
- * The text a message shows, after edits and without the reply fallback. Only text messages
- * have one: media bodies are file names, and failed decryptions carry an error string.
- */
-const messageText = (mEvent: MatrixEvent, edited?: MatrixEvent): string | undefined => {
-  if (mEvent.isRedacted() || mEvent.isDecryptionFailure()) return undefined;
-  const content = edited?.getContent()['m.new_content'] ?? mEvent.getContent();
-  if (!TEXT_TYPES.includes(content.msgtype) || typeof content.body !== 'string') return undefined;
-  return trimReplyFromBody(content.body);
-};
 
 function QuickReactions({ onReact }: { onReact: (key: string) => void }) {
   const { t } = useTranslation();
@@ -63,7 +60,7 @@ function QuickReactions({ onReact }: { onReact: (key: string) => void }) {
 }
 
 /**
- * Long-press actions on a message: quick reactions, Reply, Copy, Edit, Pin, Delete and Report.
+ * Long-press actions on a message: quick reactions, then the same list as the desktop menu.
  * The timeline owns the actions (reply draft, inline editor, reactions); this is their phone face.
  */
 export function MessageActionsSheet({
@@ -82,6 +79,7 @@ export function MessageActionsSheet({
   const mx = useMatrixClient();
   const { t } = useTranslation();
   const pinnedEvents = useRoomPinnedEvents(room);
+  const setForward = useSetAtom(forwardMessageAtom);
   const [confirm, setConfirm] = useState<Confirm>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
@@ -98,16 +96,24 @@ export function MessageActionsSheet({
 
   const mEvent = openEvent ?? shownEvent;
   const id = mEvent?.getId();
+  const { saved, toggleSaved, error: saveError } = useSaveMessage(room.roomId, id ?? '');
+  const { download, error: downloadError } = useDownloadMessage(mEvent);
   if (!mEvent || !id) return null;
 
-  const own = mEvent.getSender() === mx.getUserId();
-  const redacted = mEvent.isRedacted();
-  const canDelete = !redacted && (canRedact || (canDeleteOwn && own));
   const pinned = pinnedEvents.includes(id);
-  // A thread root can be answered in its thread; a reply inside a thread cannot start another.
-  const inThread = mEvent.threadRootId !== undefined && mEvent.threadRootId !== id;
-  const edited = getEditedEvent(id, mEvent, room.getUnfilteredTimelineSet());
-  const text = messageText(mEvent, edited);
+  const facts = getEventFacts(room, mEvent, mx.getSafeUserId());
+  const text = getMessageText(room, mEvent);
+  // The reactions row is this sheet's "React".
+  const actions = getMessageActions({
+    ...facts,
+    canReact: !!canSendReaction,
+    canPin: !!canPinEvent,
+    canEdit: canEditEvent(mx, mEvent),
+    canDelete: !!(canRedact || (canDeleteOwn && facts.own)),
+  }).filter((action) => action !== 'reply_thread' || onReplyInThread);
+  const labels = getMessageActionLabels(t, { saved, pinned });
+
+  const shownError = error ?? saveError ?? downloadError;
 
   const act = (action: () => void) => {
     action();
@@ -136,6 +142,36 @@ export function MessageActionsSheet({
       () => mx.sendStateEvent(room.roomId, StateEvent.RoomPinnedEvents as any, { pinned: next }),
       t('Phone.message.error_pin')
     );
+  };
+
+  const handleSave = async () => {
+    if (busy) return;
+    haptic('tick');
+    setBusy(true);
+    if (await toggleSaved()) onClose();
+    setBusy(false);
+  };
+
+  const handleDownload = async () => {
+    if (busy) return;
+    setBusy(true);
+    if (await download()) onClose();
+    setBusy(false);
+  };
+
+  const handlers: Record<MessageAction, () => void> = {
+    // The row of reactions stands in for this one.
+    react: () => undefined,
+    reply: () => act(() => onReply(id)),
+    reply_thread: () => act(() => onReplyInThread?.(id)),
+    copy_text: () => act(() => text && copyToClipboard(text)),
+    download: handleDownload,
+    forward: () => act(() => setForward({ room, mEvent })),
+    save: handleSave,
+    pin: handlePin,
+    edit: () => act(() => onEdit(id)),
+    delete: () => setConfirm('delete'),
+    report: () => setConfirm('report'),
   };
 
   const confirmText: Record<Confirm, string> = {
@@ -180,13 +216,13 @@ export function MessageActionsSheet({
               aria-disabled={busy}
               onClick={handleConfirm}
             >
-              {confirm === 'delete' ? t('Phone.message.delete') : t('Phone.message.report')}
+              {labels[confirm]}
             </button>
           </div>
         </div>
       ) : (
         <>
-          {canSendReaction && !redacted && (
+          {actions.includes('react') && (
             <QuickReactions
               onReact={(key) => {
                 haptic('tick');
@@ -195,60 +231,20 @@ export function MessageActionsSheet({
             />
           )}
           {text && <div className={css.preview}>{text}</div>}
-          {!redacted && (
-            <ActionRow
-              icon={Icons.ReplyArrow}
-              label={t('Phone.message.reply')}
-              onClick={() => act(() => onReply(id))}
-            />
-          )}
-          {onReplyInThread && !redacted && !inThread && (
-            <ActionRow
-              icon={Icons.ThreadPlus}
-              label={t('Phone.message.reply_thread')}
-              onClick={() => act(() => onReplyInThread(id))}
-            />
-          )}
-          {text && (
-            <ActionRow
-              icon={Icons.Copy}
-              label={t('Phone.message.copy')}
-              onClick={() => act(() => copyToClipboard(text))}
-            />
-          )}
-          {canEditEvent(mx, mEvent) && (
-            <ActionRow
-              icon={Icons.Pencil}
-              label={t('Phone.message.edit')}
-              onClick={() => act(() => onEdit(id))}
-            />
-          )}
-          {canPinEvent && !redacted && (
-            <ActionRow
-              icon={Icons.Pin}
-              label={pinned ? t('Phone.message.unpin') : t('Phone.message.pin')}
-              onClick={handlePin}
-            />
-          )}
-          {canDelete && (
-            <ActionRow
-              icon={Icons.Delete}
-              label={t('Phone.message.delete')}
-              critical
-              onClick={() => setConfirm('delete')}
-            />
-          )}
-          {!own && (
-            <ActionRow
-              icon={Icons.Flag}
-              label={t('Phone.message.report')}
-              critical
-              onClick={() => setConfirm('report')}
-            />
-          )}
-          {error && (
+          {actions
+            .filter((action) => action !== 'react')
+            .map((action) => (
+              <ActionRow
+                key={action}
+                icon={MESSAGE_ACTION_ICONS[action]}
+                label={labels[action]}
+                critical={action === 'delete' || action === 'report'}
+                onClick={handlers[action]}
+              />
+            ))}
+          {shownError && (
             <div className={`${listCss.confirm} ${listCss.error}`} role="alert">
-              {error}
+              {shownError}
             </div>
           )}
         </>

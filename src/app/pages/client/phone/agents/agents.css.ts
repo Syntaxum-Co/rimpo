@@ -153,6 +153,7 @@ export const manageIcon = style({
 export const screen = style({
   position: 'relative',
   flexGrow: 1,
+  minWidth: 0,
   minHeight: 0,
   display: 'flex',
   flexDirection: 'column',

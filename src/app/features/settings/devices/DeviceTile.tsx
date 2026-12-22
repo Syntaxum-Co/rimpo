@@ -1,4 +1,5 @@
 import React, { FormEventHandler, ReactNode, useCallback, useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   Box,
   Text,
@@ -43,17 +44,18 @@ export function DeviceTilePlaceholder() {
 }
 
 function DeviceActiveTime({ ts }: { ts: number }) {
+  const { t } = useTranslation();
   const [hour24Clock] = useSetting(settingsAtom, 'hour24Clock');
   const [dateFormatString] = useSetting(settingsAtom, 'dateFormatString');
 
   return (
-    <Text className={BreakWord} size="T200">
-      <Text size="Inherit" as="span" priority="300">
-        {'Last activity: '}
+    <Text className={BreakWord} size="T200" priority="300">
+      <Text size="Inherit" as="span">
+        {t('Pages.settings.last_active')}{' '}
       </Text>
       <>
-        {today(ts) && 'Today'}
-        {yesterday(ts) && 'Yesterday'}
+        {today(ts) && t('Pages.settings.today')}
+        {yesterday(ts) && t('Pages.settings.yesterday')}
         {!today(ts) && !yesterday(ts) && timeDayMonYear(ts, dateFormatString)}{' '}
         {timeHourMinute(ts, hour24Clock)}
       </>
@@ -62,16 +64,17 @@ function DeviceActiveTime({ ts }: { ts: number }) {
 }
 
 function DeviceDetails({ device }: { device: IMyDevice }) {
+  const { t } = useTranslation();
   return (
     <>
       {typeof device.device_id === 'string' && (
         <Text className={BreakWord} size="T200" priority="300">
-          Device ID: <i>{device.device_id}</i>
+          {t('Pages.settings.device_id')}: <i>{device.device_id}</i>
         </Text>
       )}
       {typeof device.last_seen_ip === 'string' && (
         <Text className={BreakWord} size="T200" priority="300">
-          IP Address: <i>{device.last_seen_ip}</i>
+          {t('Pages.settings.ip')}: <i>{device.last_seen_ip}</i>
         </Text>
       )}
     </>
@@ -82,6 +85,7 @@ type DeviceKeyDetailsProps = {
   crypto: CryptoApi;
 };
 export function DeviceKeyDetails({ crypto }: DeviceKeyDetailsProps) {
+  const { t } = useTranslation();
   const [keysState, loadKeys] = useAsyncCallback(
     useCallback(() => {
       const keys = crypto.getOwnDeviceKeys();
@@ -97,8 +101,8 @@ export function DeviceKeyDetails({ crypto }: DeviceKeyDetailsProps) {
 
   return (
     <Text className={BreakWord} size="T200" priority="300">
-      Device Key:{' '}
-      <i>{keysState.status === AsyncStatus.Success ? keysState.data.ed25519 : 'loading...'}</i>
+      {t('Pages.settings.device_key')}:{' '}
+      <i>{keysState.status === AsyncStatus.Success ? keysState.data.ed25519 : '…'}</i>
     </Text>
   );
 }
@@ -110,6 +114,7 @@ type DeviceRenameProps = {
   refreshDeviceList: () => Promise<void>;
 };
 function DeviceRename({ device, onCancel, onRename, refreshDeviceList }: DeviceRenameProps) {
+  const { t } = useTranslation();
   const mx = useMatrixClient();
 
   const [renameState, rename] = useAsyncCallback<void, MatrixError, [string]>(
@@ -145,13 +150,14 @@ function DeviceRename({ device, onCancel, onRename, refreshDeviceList }: DeviceR
 
   return (
     <Box as="form" onSubmit={handleSubmit} direction="Column" gap="100">
-      <Text size="L400">Device Name</Text>
+      <Text size="L400">{t('Pages.settings.device_name')}</Text>
       <Box gap="200">
         <Box grow="Yes" direction="Column">
           <Input
             name="nameInput"
+            aria-label={t('Pages.settings.device_name')}
             size="300"
-            variant="Secondary"
+            variant="Surface"
             radii="300"
             defaultValue={device.display_name}
             autoFocus
@@ -163,24 +169,24 @@ function DeviceRename({ device, onCancel, onRename, refreshDeviceList }: DeviceR
           <Button
             type="submit"
             size="300"
-            variant="Success"
+            variant="Primary"
             radii="300"
             fill="Solid"
             disabled={renaming}
-            before={renaming && <Spinner size="100" variant="Success" fill="Solid" />}
+            before={renaming && <Spinner size="100" variant="Primary" fill="Solid" />}
           >
-            <Text size="B300">Save</Text>
+            <Text size="B300">{t('Phone.settings.save')}</Text>
           </Button>
           <Button
             type="button"
             size="300"
-            variant="Secondary"
+            variant="Primary"
             radii="300"
             fill="Soft"
             onClick={onCancel}
             disabled={renaming}
           >
-            <Text size="B300">Cancel</Text>
+            <Text size="B300">{t('Pages.settings.cancel')}</Text>
           </Button>
         </Box>
       </Box>
@@ -189,21 +195,22 @@ function DeviceRename({ device, onCancel, onRename, refreshDeviceList }: DeviceR
           {renameState.error.message}
         </Text>
       ) : (
-        <Text size="T200">Device names are visible to public.</Text>
+        <Text size="T200">{t('Pages.settings.device_name_hint')}</Text>
       )}
     </Box>
   );
 }
 
 export function DeviceLogoutBtn() {
+  const { t } = useTranslation();
   const [prompt, setPrompt] = useState(false);
 
   const handleClose = () => setPrompt(false);
 
   return (
     <>
-      <Chip variant="Secondary" fill="Soft" radii="Pill" onClick={() => setPrompt(true)}>
-        <Text size="B300">Logout</Text>
+      <Chip variant="Primary" fill="Soft" radii="300" onClick={() => setPrompt(true)}>
+        <Text size="B300">{t('Phone.settings.sign_out')}</Text>
       </Chip>
       {prompt && (
         <Overlay open backdrop={<OverlayBackdrop />}>
@@ -236,6 +243,7 @@ export function DeviceDeleteBtn({
   onDeleteToggle,
   disabled,
 }: DeviceDeleteBtnProps) {
+  const { t } = useTranslation();
   return deleted ? (
     <Chip
       variant="Critical"
@@ -244,17 +252,17 @@ export function DeviceDeleteBtn({
       onClick={() => onDeleteToggle(deviceId)}
       disabled={disabled}
     >
-      <Text size="B300">Undo</Text>
+      <Text size="B300">{t('Pages.settings.undo')}</Text>
     </Chip>
   ) : (
     <Chip
-      variant="Secondary"
+      variant="Critical"
       fill="None"
       radii="Pill"
       onClick={() => onDeleteToggle(deviceId)}
       disabled={disabled}
     >
-      <Icon size="50" src={Icons.Delete} />
+      <Text size="B300">{t('Phone.settings.sign_out')}</Text>
     </Chip>
   );
 }
@@ -275,6 +283,7 @@ export function DeviceTile({
   options,
   children,
 }: DeviceTileProps) {
+  const { t } = useTranslation();
   const activeTs = device.last_seen_ts;
   const [details, setDetails] = useState(false);
   const [edit, setEdit] = useState(false);
@@ -288,10 +297,12 @@ export function DeviceTile({
       <SettingTile
         before={
           <IconButton
-            variant={deleted ? 'Critical' : 'Secondary'}
+            variant={deleted ? 'Critical' : 'SurfaceVariant'}
             outlined={deleted}
             radii="300"
             onClick={() => setDetails(!details)}
+            aria-label={t('Pages.settings.device_details')}
+            aria-expanded={details}
           >
             <Icon size="50" src={details ? Icons.ChevronBottom : Icons.ChevronRight} />
           </IconButton>
@@ -302,12 +313,12 @@ export function DeviceTile({
               {options}
               {!deleted && (
                 <Chip
-                  variant="Secondary"
+                  variant="Primary"
                   radii="Pill"
                   onClick={() => setEdit(true)}
                   disabled={disabled}
                 >
-                  <Text size="B300">Edit</Text>
+                  <Text size="B300">{t('Phone.settings.rename')}</Text>
                 </Chip>
               )}
             </Box>

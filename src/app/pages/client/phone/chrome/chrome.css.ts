@@ -1,9 +1,8 @@
 import { globalStyle, keyframes, style, styleVariants } from '@vanilla-extract/css';
 import { color, config, toRem } from 'folds';
 import { rimpoAccent } from '../../../../../colors.css';
+import { MOTION_OK, duration, easing } from '../../../../styles/Motion.css';
 import {
-  phoneFade,
-  phoneHeaderImage,
   phoneMuted,
   phoneNavBg,
   phoneRaised,
@@ -11,9 +10,9 @@ import {
   phoneSelectedOn,
 } from '../../../../styles/phoneTokens.css';
 
-// Motion: ~250 ms with the standard easing; reduced motion drops slides and ripples.
-const DURATION = '250ms';
-const EASING = 'cubic-bezier(0.2, 0, 0, 1)';
+// Panels and screens move at one pace; reduced motion drops slides and ripples.
+const DURATION = duration.Slow;
+const EASING = easing.Standard;
 const REDUCED_MOTION = '(prefers-reduced-motion: reduce)';
 
 const ellipsis = {
@@ -66,7 +65,7 @@ export const rippleFlat = style({
   backgroundColor: 'currentColor',
   pointerEvents: 'none',
   opacity: 0,
-  animation: `${rippleFade} 250ms linear forwards`,
+  animation: `${rippleFade} ${duration.Slow} linear forwards`,
 });
 
 /* Shared icon button (48 dp target, 24 dp icon) */
@@ -204,8 +203,7 @@ export const largeHeader = style({
   zIndex: 1,
   padding: `calc(var(--phone-top) + ${toRem(6)}) ${toRem(16)} ${toRem(10)}`,
   backgroundColor: color.Background.Container,
-  // Petrol under the status bar, fading into the content (dark themes only).
-  backgroundImage: phoneHeaderImage,
+  // The status bar takes this same color (PhoneShell).
   color: color.Background.OnContainer,
 });
 
@@ -326,7 +324,7 @@ export const searchPillText = style({
   minWidth: 0,
 });
 
-/* Bottom navigation: a floating pill with the FAB beside it, over a fade */
+/* Bottom navigation: a floating pill with the FAB beside it */
 
 export const navDock = style({
   position: 'absolute',
@@ -339,9 +337,7 @@ export const navDock = style({
   justifyContent: 'center',
   gap: toRem(12),
   padding: `${toRem(28)} ${toRem(20)} calc(${toRem(14)} + var(--phone-bottom))`,
-  // Rows scrolling under the bar fade out rather than meeting a hard edge.
-  backgroundImage: `linear-gradient(180deg, transparent 0%, ${phoneFade} 45%)`,
-  // The fade is decoration: taps go through it to the rows, except on the bar and the FAB.
+  // Taps beside the bar and the FAB go through to the rows.
   pointerEvents: 'none',
 });
 
@@ -373,7 +369,8 @@ export const bottomNav = style({
 
 export const bottomNavItem = style({
   position: 'relative',
-  width: toRem(76),
+  // Narrower only when a large text size needs the room.
+  width: `min(${toRem(76)}, 20vw)`,
   display: 'flex',
   flexDirection: 'column',
   alignItems: 'center',
@@ -383,7 +380,7 @@ export const bottomNavItem = style({
   color: 'inherit',
   textDecoration: 'none',
   cursor: 'default',
-  transition: `background-color ${DURATION} ${EASING}, color ${DURATION} ${EASING}`,
+  transition: `background-color ${duration.Base} ${EASING}, color ${duration.Base} ${EASING}`,
   selectors: {
     '&:focus-visible': focusRing,
     '&[aria-current="page"]': {
@@ -400,7 +397,38 @@ export const bottomNavIcon = style({
   justifyContent: 'center',
 });
 
+/*
+ * Tab icons answer being chosen, once: touch has no hover. Each moves as what it shows would:
+ * the bubble pops, the person lifts, the bell rings (also once when something new needs you).
+ */
+const iconPop = keyframes({ '40%': { transform: 'scale(1.16)' } });
+const iconLift = keyframes({ '40%': { transform: `translateY(${toRem(-3)})` } });
+const iconRing = keyframes({
+  '25%': { transform: 'rotate(12deg)' },
+  '55%': { transform: 'rotate(-9deg)' },
+  '80%': { transform: 'rotate(4deg)' },
+});
+export const bottomNavGesture = styleVariants({
+  pop: {},
+  lift: {},
+  ring: {},
+});
+const gesture = (className: string, name: string, time: string) =>
+  globalStyle(`${className} svg`, {
+    transformOrigin: name === iconRing ? '50% 10%' : undefined,
+    '@media': { [MOTION_OK]: { animation: `${name} ${time} ${easing.Standard}` } },
+  });
+gesture(bottomNavGesture.pop, iconPop, duration.Slow);
+gesture(bottomNavGesture.lift, iconLift, duration.Slow);
+gesture(bottomNavGesture.ring, iconRing, '450ms');
+
+const badgePop = keyframes({ from: { opacity: 0, transform: 'scale(0.6)' } });
+const poppingIn = {
+  [MOTION_OK]: { animation: `${badgePop} ${duration.Base} ${easing.Soft} backwards` },
+};
+
 export const bottomNavBadge = style({
+  '@media': poppingIn,
   position: 'absolute',
   top: toRem(-5),
   left: `calc(50% + ${toRem(6)})`,
@@ -421,9 +449,10 @@ export const bottomNavBadge = style({
 
 /** Coral: something new on the tab needs attention (mentions, invites). */
 export const bottomNavDot = style({
+  '@media': poppingIn,
   position: 'absolute',
   top: toRem(7),
-  left: toRem(44),
+  left: `calc(50% + ${toRem(6)})`,
   width: toRem(8),
   height: toRem(8),
   borderRadius: toRem(4),
@@ -453,9 +482,7 @@ export const fab = style({
   borderRadius: toRem(22),
   backgroundColor: color.Primary.Main,
   color: color.Primary.OnMain,
-  boxShadow: `0 ${toRem(8)} ${toRem(24)} color-mix(in srgb, ${
-    color.Primary.Main
-  } 32%, transparent)`,
+  boxShadow: `0 ${toRem(8)} ${toRem(24)} ${color.Other.Shadow}`,
   cursor: 'default',
   selectors: {
     '&:focus-visible': {
@@ -583,6 +610,8 @@ export const tint = style({
 /* List row */
 
 export const listRow = style({
+  // Rows without a tap are plain blocks, which would add the padding to the full width.
+  boxSizing: 'border-box',
   display: 'flex',
   alignItems: 'center',
   gap: toRem(16),
@@ -641,7 +670,7 @@ export const listRowSubtitle = style({
   ...ellipsis,
   fontSize: toRem(14),
   lineHeight: toRem(20),
-  opacity: 0.72,
+  color: phoneMuted,
 });
 
 export const listRowTrailing = style({
@@ -757,4 +786,15 @@ export const actionListItem = style({
 export const actionListRow = style({
   flexGrow: 1,
   minWidth: 0,
+});
+
+/** On an app bar icon: what it opens needs you. */
+export const actionDot = style({
+  position: 'absolute',
+  top: toRem(11),
+  right: toRem(11),
+  width: toRem(8),
+  height: toRem(8),
+  borderRadius: '50%',
+  backgroundColor: rimpoAccent.Main,
 });

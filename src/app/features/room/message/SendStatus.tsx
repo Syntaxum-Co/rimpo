@@ -64,7 +64,7 @@ export function SendStatus({ room, mEvent, status }: SendStatusProps) {
       <Button
         size="300"
         radii="Pill"
-        variant="Secondary"
+        variant="Primary"
         fill="Soft"
         onClick={() => mx.cancelPendingEvent(mEvent)}
       >

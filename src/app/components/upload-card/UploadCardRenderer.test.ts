@@ -13,7 +13,7 @@ vi.mock('./UploadCard', () => ({
 }));
 
 it('does not upload while rendering, which React may repeat', () => {
-  const uploadContent = vi.fn(() => new Promise(() => undefined));
+  const uploadContent = vi.fn().mockReturnValue(new Promise<never>(vi.fn()));
   const mx = { uploadContent } as unknown as MatrixClient;
   const file = new File(['x'], 'x.bin');
   const card = createElement(UploadCardRenderer, {

@@ -1,4 +1,5 @@
 import React, { useCallback } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Box, Text, Switch, Button, color, Spinner } from 'folds';
 import { IPusherRequest } from 'matrix-js-sdk';
 import { SequenceCard } from '../../../components/sequence-card';
@@ -12,6 +13,7 @@ import { useMatrixClient } from '../../../hooks/useMatrixClient';
 import { useSystemNotificationPermission } from './useSystemNotificationPermission';
 
 function EmailNotification() {
+  const { t } = useTranslation();
   const mx = useMatrixClient();
   const [result, refreshResult] = useEmailNotifications();
 
@@ -53,30 +55,34 @@ function EmailNotification() {
 
   return (
     <SettingTile
-      title="Email Notification"
+      title={t('Pages.settings.email_notifications')}
       description={
         <>
           {result && !result.email && (
             <Text as="span" style={{ color: color.Critical.Main }} size="T200">
-              Your account does not have any email attached.
+              {t('Pages.settings.email_none')}
             </Text>
           )}
-          {result && result.email && <>Send notification to your email. {`("${result.email}")`}</>}
+          {result &&
+            result.email &&
+            t('Pages.settings.email_notifications_to', { email: result.email })}
           {result === null && (
             <Text as="span" style={{ color: color.Critical.Main }} size="T200">
-              Unexpected Error!
+              {t('Phone.settings.error_generic')}
             </Text>
           )}
-          {result === undefined && 'Send notification to your email.'}
+          {result === undefined && t('Pages.settings.email_notifications_hint')}
         </>
       }
       after={
         <>
           {setState.status !== AsyncStatus.Loading &&
             typeof result === 'object' &&
-            result?.email && <Switch value={result.enabled} onChange={handleChange} />}
+            result?.email && (
+              <Switch variant="Primary" value={result.enabled} onChange={handleChange} />
+            )}
           {(setState.status === AsyncStatus.Loading || result === undefined) && (
-            <Spinner variant="Secondary" />
+            <Spinner variant="Primary" />
           )}
         </>
       }
@@ -85,6 +91,7 @@ function EmailNotification() {
 }
 
 export function SystemNotification() {
+  const { t } = useTranslation();
   const {
     android,
     permission: notifPermission,
@@ -98,7 +105,7 @@ export function SystemNotification() {
 
   return (
     <Box direction="Column" gap="100">
-      <Text size="L400">System</Text>
+      <Text size="L400">{t('Phone.settings.this_device')}</Text>
       <SequenceCard
         className={SequenceCardStyle}
         variant="SurfaceVariant"
@@ -106,29 +113,26 @@ export function SystemNotification() {
         gap="400"
       >
         <SettingTile
-          title={android ? 'Android Notifications' : 'Desktop Notifications'}
+          title={t('Phone.settings.show_notifications')}
           description={
             notifPermission === 'denied' ? (
               <Text as="span" style={{ color: color.Critical.Main }} size="T200">
                 {android
-                  ? 'Allow Rimpo notifications in Android settings.'
-                  : 'Notification permission is unavailable. Check your browser settings.'}
+                  ? t('Phone.settings.notifications_blocked_android')
+                  : t('Phone.settings.notifications_blocked')}
               </Text>
             ) : (
-              <span>
-                {android
-                  ? 'Show notifications while Rimpo is connected to Matrix.'
-                  : 'Show desktop notifications when messages arrive.'}
-              </span>
+              <span>{t('Phone.settings.show_notifications_hint')}</span>
             )
           }
           after={
             notifPermission === 'prompt' ? (
               <Button size="300" radii="300" onClick={requestNotificationPermission}>
-                <Text size="B300">Enable</Text>
+                <Text size="B300">{t('Pages.settings.allow')}</Text>
               </Button>
             ) : (
               <Switch
+                variant="Primary"
                 disabled={notifPermission !== 'granted'}
                 value={showNotifications}
                 onChange={setShowNotifications}
@@ -144,9 +148,15 @@ export function SystemNotification() {
         gap="400"
       >
         <SettingTile
-          title="Notification Sound"
-          description="Play sound when new message arrive."
-          after={<Switch value={isNotificationSounds} onChange={setIsNotificationSounds} />}
+          title={t('Phone.settings.sound')}
+          description={t('Phone.settings.sound_hint')}
+          after={
+            <Switch
+              variant="Primary"
+              value={isNotificationSounds}
+              onChange={setIsNotificationSounds}
+            />
+          }
         />
       </SequenceCard>
       <SequenceCard

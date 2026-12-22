@@ -1,0 +1,12 @@
+{
+  "name": "rimpo-gateway-crypto",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "dependencies": {
+    "@matrix-org/matrix-sdk-crypto-nodejs": "0.8.0"
+  }
+}

@@ -9,12 +9,7 @@ import {
 } from '../../components/message/layout/layout.css';
 import { MessageAvatar } from './message/styles.css';
 import { Emoticon, EmoticonBase, Heading, TableScroll } from '../../styles/CustomHtml.css';
-import {
-  phoneMentionBg,
-  phoneMentionOn,
-  phoneMuted,
-  phoneRaised,
-} from '../../styles/phoneTokens.css';
+import { phoneMentionBg, phoneMentionOn } from '../../styles/phoneTokens.css';
 
 export const TimelineFloat = recipe({
   base: [
@@ -72,9 +67,12 @@ export const PhoneJumpLatest = style([
 
 export type TimelineFloatVariants = RecipeVariants<typeof TimelineFloat>;
 
-/* Phones (RoomTimeline `phone`): Slack-style rows sized for touch. */
+/* Phones (RoomTimeline `phone`): rows sized for touch. */
 
 export const PhoneTimeline = style({});
+
+// Sideways movement on a message is a swipe to reply, not a scroll.
+globalStyle(`${PhoneTimeline} [data-swipe-reply]`, { touchAction: 'pan-y' });
 
 // Rows are tapped and long-pressed, not selected: Copy is in the actions sheet.
 globalStyle(`${PhoneTimeline} [data-message-id]`, {
@@ -108,11 +106,10 @@ globalStyle(`${PhoneTimeline} .${emoticon} img`, {
   verticalAlign: '-0.25em',
 });
 
-// 36 dp rounded-square avatars.
+// 36 dp avatars.
 globalStyle(`${PhoneTimeline} ${MessageAvatar}`, {
   width: toRem(36),
   height: toRem(36),
-  borderRadius: toRem(9),
 });
 
 globalStyle(`${PhoneTimeline} ${AvatarBase}`, { transform: 'none' });
@@ -173,24 +170,6 @@ globalStyle(`${PhoneTimeline} ${TableScroll} td:first-child`, {
   fontWeight: 600,
 });
 
-/** Day separators: a centered chip on the raised surface. */
-export const PhoneDayChipRow = style({
-  display: 'flex',
-  justifyContent: 'center',
-  padding: `${toRem(10)} ${toRem(16)} ${toRem(6)}`,
-});
-
-export const PhoneDayChip = style({
-  padding: `${toRem(5)} ${toRem(12)}`,
-  borderRadius: toRem(12),
-  backgroundColor: phoneRaised,
-  color: phoneMuted,
-  fontSize: toRem(12),
-  lineHeight: toRem(16),
-  fontWeight: 600,
-  fontVariantNumeric: 'tabular-nums',
-});
-
 // A mention of the user: coral text on a coral tint. Other mentions keep main's neutral style.
 globalStyle(`${PhoneTimeline} [data-mention-self]`, {
   backgroundColor: phoneMentionBg,
@@ -199,25 +178,4 @@ globalStyle(`${PhoneTimeline} [data-mention-self]`, {
   padding: `0 ${toRem(4)}`,
   borderRadius: toRem(5),
   fontWeight: 600,
-});
-
-/** "New messages": a quiet mint rule with its label, not a solid badge. */
-export const PhoneNewDivider = style({
-  display: 'flex',
-  alignItems: 'center',
-  gap: toRem(12),
-  padding: `${toRem(10)} ${toRem(16)}`,
-  color: color.Primary.Main,
-  fontSize: toRem(12),
-  lineHeight: toRem(16),
-  fontWeight: 600,
-  selectors: {
-    '&::before, &::after': {
-      content: '""',
-      flexGrow: 1,
-      height: toRem(1),
-      backgroundColor: 'currentColor',
-      opacity: 0.4,
-    },
-  },
 });

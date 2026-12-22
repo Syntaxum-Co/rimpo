@@ -1,6 +1,7 @@
 import React, { ReactNode } from 'react';
 import { Box } from 'folds';
 import { ScreenSize, useScreenSizeContext } from '../../hooks/useScreenSize';
+import * as css from '../../components/page/style.css';
 import { PhoneShell } from './phone/PhoneShell';
 
 type ClientLayoutProps = {
@@ -12,9 +13,9 @@ export function ClientLayout({ nav, children }: ClientLayoutProps) {
   // Phones get their own frame and bottom navigation instead of the sidebar.
   if (mobile) return <PhoneShell>{children}</PhoneShell>;
   return (
-    <Box grow="Yes">
+    <Box grow="Yes" className={css.Workspace}>
       <Box shrink="No">{nav}</Box>
-      <Box grow="Yes">{children}</Box>
+      <div className={css.ContentPanel}>{children}</div>
     </Box>
   );
 }

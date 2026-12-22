@@ -1,6 +1,6 @@
 import React from 'react';
 import { Navigate, useParams } from 'react-router-dom';
-import { getSettingsPath } from '../../../pathUtils';
+import { getSettingsPath, getSettingsSectionPath } from '../../../pathUtils';
 import { isSettingsSection } from '../data/settings';
 import { SettingsList } from './SettingsList';
 import { AccountSettings } from './AccountSettings';
@@ -16,6 +16,10 @@ import { AboutSettings } from './AboutSettings';
 export function PhoneSettings() {
   const { section } = useParams();
   if (section === undefined) return <SettingsList />;
+  // The section's name before desktop and phone shared one.
+  if (section === 'general') {
+    return <Navigate to={getSettingsSectionPath('appearance')} replace />;
+  }
   if (!isSettingsSection(section)) return <Navigate to={getSettingsPath()} replace />;
   switch (section) {
     case 'account':

@@ -1,6 +1,7 @@
 import React, { MouseEventHandler, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Box, config, Icon, Menu, PopOut, RectCords, Text } from 'folds';
+import classNames from 'classnames';
 import FocusTrap from 'focus-trap-react';
 import { useNavigate } from 'react-router-dom';
 import { Icons } from '../../../icons';
@@ -8,6 +9,7 @@ import { SidebarAvatar, SidebarItem, SidebarItemTooltip } from '../../../compone
 import { stopPropagation } from '../../../utils/keyboard';
 import { SequenceCard } from '../../../components/sequence-card';
 import { SettingTile } from '../../../components/setting-tile';
+import { IconTurn } from '../../../styles/Motion.css';
 import { ContainerColor } from '../../../styles/ContainerColor.css';
 import {
   encodeSearchParamValueArray,
@@ -76,9 +78,9 @@ export function CreateTab() {
                       onClick={handleCreateSpace}
                     >
                       <SettingTile before={<Icon size="400" src={Icons.Space} />}>
-                        <Text size="H6">Create Space</Text>
+                        <Text size="H6">{t('Desktop.shell.menu.create_space')}</Text>
                         <Text size="T300" priority="300">
-                          Build a space for your community.
+                          {t('Desktop.shell.menu.create_space_text')}
                         </Text>
                       </SettingTile>
                     </SequenceCard>
@@ -93,9 +95,9 @@ export function CreateTab() {
                       onClick={handleJoinWithAddress}
                     >
                       <SettingTile before={<Icon size="400" src={Icons.Link} />}>
-                        <Text size="H6">Join with Address</Text>
+                        <Text size="H6">{t('Desktop.home.join_address')}</Text>
                         <Text size="T300" priority="300">
-                          Become a part of existing community.
+                          {t('Desktop.shell.menu.join_text')}
                         </Text>
                       </SettingTile>
                     </SequenceCard>
@@ -105,10 +107,13 @@ export function CreateTab() {
             }
           >
             <SidebarAvatar
-              className={menuCords ? ContainerColor({ variant: 'Surface' }) : undefined}
+              className={classNames(IconTurn, menuCords && ContainerColor({ variant: 'Surface' }))}
               as="button"
               ref={triggerRef}
               outlined
+              aria-label={t('Desktop.nav.add_space')}
+              aria-haspopup="menu"
+              aria-expanded={!!menuCords}
               onClick={handleMenu}
             >
               <Icon size="400" src={Icons.Plus} />

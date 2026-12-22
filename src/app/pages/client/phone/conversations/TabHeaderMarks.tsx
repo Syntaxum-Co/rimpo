@@ -13,6 +13,7 @@ import { mxcUrlToHttp } from '../../../../utils/matrix';
 import { getRoomAvatarUrl } from '../../../../utils/room';
 import { nameInitials } from '../../../../utils/common';
 import { UserAvatar } from '../../../../components/user-avatar';
+import { usePendingApprovals } from '../../../../features/agents/approvals/usePendingApprovals';
 import { getAgentsPath, getSettingsPath } from '../../../pathUtils';
 import { TopAppBarAction, useRipple } from '../chrome';
 import { phoneLocation, PhoneTabState } from '../tabs';
@@ -61,11 +62,23 @@ export function AgentsShortcut() {
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const { t } = useTranslation();
+  const waiting = usePendingApprovals()?.length ?? 0;
   const open = () => {
     const state: PhoneTabState = { phoneOpenedFrom: phoneLocation(pathname).tab };
     navigate(getAgentsPath(), { state });
   };
-  return <TopAppBarAction icon={Icons.Bot} label={t('Phone.agents.open')} onClick={open} />;
+  return (
+    <TopAppBarAction
+      icon={Icons.Bot}
+      label={
+        waiting > 0
+          ? `${t('Phone.agents.open')}, ${t('Pages.approvals.waiting', { count: waiting })}`
+          : t('Phone.agents.open')
+      }
+      dot={waiting > 0}
+      onClick={open}
+    />
+  );
 }
 
 /** The right side of every tab-root header: Agents, then the account. */

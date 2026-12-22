@@ -32,6 +32,12 @@ export const getMxIdServer = (userId: string): string | undefined => matchMxId(u
 
 export const getMxIdLocalPart = (userId: string): string | undefined => matchMxId(userId)?.[2];
 
+/**
+ * A direct message's name to show. The SDK names one after the person's full Matrix ID until
+ * they join, or when they have no display name; the local part reads as a name.
+ */
+export const directName = (name: string): string => getMxIdLocalPart(name) ?? name;
+
 export const isUserId = (id: string): boolean => validMxId(id) && id.startsWith('@');
 
 export const isRoomId = (id: string): boolean => id.startsWith('!');
@@ -300,8 +306,8 @@ export const mxcUrlToHttp = (
 export const downloadMedia = async (src: string): Promise<Blob> => {
   // The service worker adds the access token; without one, fetchMedia adds it.
   const res = await fetchMedia(src, { method: 'GET' });
-  // Otherwise the server's JSON error would be saved or shown as if it were the file.
-  if (!res.ok) throw new Error(`Media request failed (${res.status})`);
+  // Otherwise the server's error text would be shown or saved as the file.
+  if (!res.ok) throw new Error(`Media request failed: ${res.status}`);
   const blob = await res.blob();
   return blob;
 };

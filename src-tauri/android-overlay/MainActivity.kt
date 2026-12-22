@@ -41,6 +41,7 @@ class MainActivity : TauriActivity() {
     private val channelId = "messages"
     private val oldChannelId = "matrix_messages"
     private var webView: WebView? = null
+    private val fileExport = FileExport(this)
     // A room tapped in a notification before the page could take it.
     private var pendingRoom: String? = null
     private val barColorPattern = Regex("^#[0-9A-Fa-f]{6}$")
@@ -167,6 +168,13 @@ class MainActivity : TauriActivity() {
             _, message, source, mainFrame, _ ->
             if (mainFrame && source.toString().trimEnd('/') == origin) {
                 handleUiMessage(webView, message.data)
+            }
+        }
+
+        WebViewCompat.addWebMessageListener(webView, "rimpoAndroidFiles", setOf(origin)) {
+            _, message, source, mainFrame, reply ->
+            if (mainFrame && source.toString().trimEnd('/') == origin) {
+                fileExport.handle(message.data, reply)
             }
         }
     }

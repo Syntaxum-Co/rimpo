@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
-import { Box, Text, IconButton, Icon, Scroll } from 'folds';
-import { Icons } from '../../../icons';
-import { Page, PageContent, PageHeader } from '../../../components/page';
+import { useTranslation } from 'react-i18next';
+import { SettingsPage } from '../SettingsPage';
 import { GlobalPacks } from './GlobalPacks';
 import { UserPack } from './UserPack';
 import { ImagePack } from '../../../plugins/custom-emoji';
@@ -11,6 +10,7 @@ type EmojisStickersProps = {
   requestClose: () => void;
 };
 export function EmojisStickers({ requestClose }: EmojisStickersProps) {
+  const { t } = useTranslation();
   const [imagePack, setImagePack] = useState<ImagePack>();
 
   const handleImagePackViewClose = () => {
@@ -22,31 +22,9 @@ export function EmojisStickers({ requestClose }: EmojisStickersProps) {
   }
 
   return (
-    <Page>
-      <PageHeader outlined={false}>
-        <Box grow="Yes" gap="200">
-          <Box grow="Yes" alignItems="Center" gap="200">
-            <Text size="H3" truncate>
-              Emojis & Stickers
-            </Text>
-          </Box>
-          <Box shrink="No">
-            <IconButton onClick={requestClose} variant="Surface">
-              <Icon src={Icons.Cross} />
-            </IconButton>
-          </Box>
-        </Box>
-      </PageHeader>
-      <Box grow="Yes">
-        <Scroll hideTrack visibility="Hover">
-          <PageContent>
-            <Box direction="Column" gap="700">
-              <UserPack onViewPack={setImagePack} />
-              <GlobalPacks onViewPack={setImagePack} />
-            </Box>
-          </PageContent>
-        </Scroll>
-      </Box>
-    </Page>
+    <SettingsPage title={t('Pages.settings.emojis')} requestClose={requestClose}>
+      <UserPack onViewPack={setImagePack} />
+      <GlobalPacks onViewPack={setImagePack} />
+    </SettingsPage>
   );
 }

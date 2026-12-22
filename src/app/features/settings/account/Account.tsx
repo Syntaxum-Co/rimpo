@@ -1,7 +1,6 @@
 import React from 'react';
-import { Box, Text, IconButton, Icon, Scroll } from 'folds';
-import { Icons } from '../../../icons';
-import { Page, PageContent, PageHeader } from '../../../components/page';
+import { useTranslation } from 'react-i18next';
+import { SettingsPage } from '../SettingsPage';
 import { MatrixId } from './MatrixId';
 import { Profile } from './Profile';
 import { ContactInformation } from './ContactInfo';
@@ -11,34 +10,13 @@ type AccountProps = {
   requestClose: () => void;
 };
 export function Account({ requestClose }: AccountProps) {
+  const { t } = useTranslation();
   return (
-    <Page>
-      <PageHeader outlined={false}>
-        <Box grow="Yes" gap="200">
-          <Box grow="Yes" alignItems="Center" gap="200">
-            <Text size="H3" truncate>
-              Account
-            </Text>
-          </Box>
-          <Box shrink="No">
-            <IconButton onClick={requestClose} variant="Surface">
-              <Icon src={Icons.Cross} />
-            </IconButton>
-          </Box>
-        </Box>
-      </PageHeader>
-      <Box grow="Yes">
-        <Scroll hideTrack visibility="Hover">
-          <PageContent>
-            <Box direction="Column" gap="700">
-              <Profile />
-              <MatrixId />
-              <ContactInformation />
-              <IgnoredUserList />
-            </Box>
-          </PageContent>
-        </Scroll>
-      </Box>
-    </Page>
+    <SettingsPage title={t('Phone.settings.account')} requestClose={requestClose}>
+      <Profile />
+      <MatrixId />
+      <ContactInformation />
+      <IgnoredUserList />
+    </SettingsPage>
   );
 }

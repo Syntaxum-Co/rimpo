@@ -1,6 +1,7 @@
-import { createVar, keyframes, style, styleVariants } from '@vanilla-extract/css';
+import { createVar, style, styleVariants } from '@vanilla-extract/css';
 import { recipe, RecipeVariants } from '@vanilla-extract/recipes';
 import { DefaultReset, color, config, toRem } from 'folds';
+import { MOTION_OK, duration, easing } from '../../../styles/Motion.css';
 
 export const StickySection = style({
   position: 'sticky',
@@ -41,27 +42,9 @@ const SpacingVariant = styleVariants({
   },
 });
 
-const highlightAnime = keyframes({
-  '0%': {
-    backgroundColor: color.Primary.Container,
-  },
-  '25%': {
-    backgroundColor: color.Primary.ContainerActive,
-  },
-  '50%': {
-    backgroundColor: color.Primary.Container,
-  },
-  '75%': {
-    backgroundColor: color.Primary.ContainerActive,
-  },
-  '100%': {
-    backgroundColor: color.Primary.Container,
-  },
-});
 const HighlightVariant = styleVariants({
   true: {
-    animation: `${highlightAnime} 2000ms ease-in-out`,
-    animationIterationCount: 'infinite',
+    backgroundColor: color.Primary.Container,
   },
 });
 
@@ -85,9 +68,11 @@ export const MessageBase = recipe({
     {
       marginTop: SpacingVar,
       padding: `${config.space.S100} ${config.space.S200} ${config.space.S100} ${config.space.S400}`,
-      borderRadius: `0 ${config.radii.R400} ${config.radii.R400} 0`,
-      // Keeps lines readable on very wide screens: about 900px of text plus the avatar gutter.
-      maxWidth: toRem(960),
+      borderRadius: config.radii.R400,
+      // The tint of a message you jumped to fades away.
+      '@media': {
+        [MOTION_OK]: { transition: `background-color ${duration.Slow} ${easing.Standard}` },
+      },
     },
   ],
   variants: {
@@ -132,12 +117,14 @@ export const AvatarBase = style({
   },
 });
 
+// A fixed gutter, never grown by what it holds: the hidden time of a grouped message is wider
+// than an avatar, and would push that message's text out of line with the one above.
 export const ModernBefore = style({
-  minWidth: toRem(36),
+  width: toRem(36),
 });
 
 export const BubbleBefore = style({
-  minWidth: toRem(36),
+  width: toRem(36),
 });
 
 export const BubbleContent = style({

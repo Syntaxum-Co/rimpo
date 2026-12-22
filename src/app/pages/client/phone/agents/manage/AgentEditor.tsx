@@ -653,7 +653,11 @@ export function AgentEditor() {
   if (!agentManager || !agentManagerAvailable(mx, agentManager)) {
     return (
       <FormScreen title={t('Phone.agents.manage')} onBack={back}>
-        <p className={css.state}>{t('Phone.agents.manage_unavailable')}</p>
+        <EmptyState
+          icon={Icons.Bot}
+          title={t('Phone.agents.manage_unavailable')}
+          text={t('Pages.agents.manage_unavailable_text')}
+        />
       </FormScreen>
     );
   }

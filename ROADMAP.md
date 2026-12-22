@@ -22,7 +22,8 @@ A box is checked once the behavior has been exercised, not just when the code la
 - [x] Web Agent Manager: create, edit, view history, authorize through the Matrix session.
 - [x] Serve the per-room agent directory from the Gateway, authorized per user and room.
 - [ ] Agent management in the native apps.
-- [ ] A durable agent session for encrypted rooms.
+- [x] A durable agent session for encrypted rooms, off by default. Exercised against Synapse, MongoDB and Redis with matrix-js-sdk clients, across restarts and crashes, with a scripted provider.
+- [ ] List Gateway agents in encrypted rooms in the client, and manage their encryption from it.
 
 ## 3. Orchestration
 
@@ -31,7 +32,7 @@ A box is checked once the behavior has been exercised, not just when the code la
 - [x] Expose approved tools through MCP and authorize every invocation. Exercised with the official MCP client against Synapse, MongoDB and Redis.
 - [ ] Give tools external capabilities, such as network access, with per-invocation authorization.
 - [x] Server-checked, single-use approvals for tool calls over MCP, and an audit log. Exercised through the API with MongoDB, Redis and Synapse.
-- [ ] Review approvals and the audit log from the client.
+- [x] Review approvals and the audit log from the client. Exercised on phone and desktop layouts in Chromium with a simulated Gateway.
 - [x] Delegation with linked runs, a depth limit, repeated-agent detection, expiry and a shared budget. Exercised with real MongoDB and Redis, a fake homeserver and a scripted provider.
 - [x] Bounded agent memory per room, off by default. Exercised the same way.
 - [ ] Show delegation, approvals and tool calls of Gateway agents in the room timeline.

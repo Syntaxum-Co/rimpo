@@ -8,6 +8,7 @@ import React, {
   useRef,
   useState,
 } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   Box,
   Button,
@@ -59,27 +60,14 @@ const useServerSearchParams = (searchParams: URLSearchParams): ExploreServerPath
   );
 
 type RoomTypeFilter = {
-  title: string;
+  label: string;
   value: string | undefined;
 };
-const useRoomTypeFilters = (): RoomTypeFilter[] =>
-  useMemo(
-    () => [
-      {
-        title: 'All',
-        value: undefined,
-      },
-      {
-        title: 'Spaces',
-        value: RoomType.Space,
-      },
-      {
-        title: 'Rooms',
-        value: 'null',
-      },
-    ],
-    []
-  );
+const ROOM_TYPE_FILTERS: RoomTypeFilter[] = [
+  { label: 'Pages.explore.filter_all', value: undefined },
+  { label: 'Pages.explore.filter_rooms', value: 'null' },
+  { label: 'Pages.explore.filter_spaces', value: RoomType.Space },
+];
 
 const FALLBACK_ROOMS_LIMIT = 24;
 
@@ -91,6 +79,7 @@ type SearchProps = {
   onReset: () => void;
 };
 function Search({ active, loading, searchInputRef, onSearch, onReset }: SearchProps) {
+  const { t } = useTranslation();
   const handleSearchSubmit: FormEventHandler<HTMLFormElement> = (evt) => {
     evt.preventDefault();
     const { searchInput } = evt.target as HTMLFormElement & {
@@ -105,18 +94,17 @@ function Search({ active, loading, searchInputRef, onSearch, onReset }: SearchPr
 
   return (
     <Box as="form" direction="Column" gap="100" onSubmit={handleSearchSubmit}>
-      <span data-spacing-node />
-      <Text size="L400">Search</Text>
       <Input
         ref={searchInputRef}
         style={{ paddingRight: config.space.S300 }}
         name="searchInput"
         size="500"
-        variant="Background"
-        placeholder="Search for keyword"
+        variant="SurfaceVariant"
+        placeholder={t('Pages.explore.search')}
+        aria-label={t('Pages.explore.search')}
         before={
           active && loading ? (
-            <Spinner variant="Secondary" size="200" />
+            <Spinner variant="Primary" size="200" />
           ) : (
             <Icon size="200" src={Icons.Search} />
           )
@@ -125,18 +113,18 @@ function Search({ active, loading, searchInputRef, onSearch, onReset }: SearchPr
           active ? (
             <Chip
               type="button"
-              variant="Secondary"
+              variant="Primary"
+              fill="None"
               size="400"
-              radii="Pill"
-              outlined
+              radii="300"
               after={<Icon size="50" src={Icons.Cross} />}
               onClick={onReset}
             >
-              <Text size="B300">Clear</Text>
+              <Text size="B300">{t('Pages.settings.clear')}</Text>
             </Chip>
           ) : (
-            <Chip type="submit" variant="Primary" size="400" radii="Pill" outlined>
-              <Text size="B300">Enter</Text>
+            <Chip type="submit" variant="Primary" fill="None" size="400" radii="300">
+              <Text size="B300">{t('Desktop.nav.search')}</Text>
             </Chip>
           )
         }
@@ -153,6 +141,7 @@ function ThirdPartyProtocolsSelector({
   instanceId?: string;
   onChange: (instanceId?: string) => void;
 }) {
+  const { t } = useTranslation();
   const mx = useMatrixClient();
   const [menuAnchor, setMenuAnchor] = useState<RectCords>();
 
@@ -196,7 +185,7 @@ function ThirdPartyProtocolsSelector({
               style={{ padding: config.space.S100, minWidth: toRem(100) }}
             >
               <Text style={{ padding: config.space.S100 }} size="L400" truncate>
-                Protocols
+                {t('Pages.explore.networks')}
               </Text>
               <Box direction="Column">
                 <MenuItem
@@ -234,9 +223,9 @@ function ThirdPartyProtocolsSelector({
       <Chip
         onClick={handleOpenMenu}
         aria-pressed={!!menuAnchor}
-        radii="Pill"
+        radii="300"
         size="400"
-        variant={instanceId ? 'Success' : 'SurfaceVariant'}
+        variant={instanceId ? 'Primary' : 'Surface'}
         after={<Icon size="100" src={Icons.ChevronBottom} />}
       >
         <Text size="T200" truncate>
@@ -247,26 +236,16 @@ function ThirdPartyProtocolsSelector({
   );
 }
 
+const ROOMS_LIMITS = ['24', '48', '96'];
+
 type LimitButtonProps = {
   limit: number;
   onLimitChange: (limit: string) => void;
 };
 function LimitButton({ limit, onLimitChange }: LimitButtonProps) {
+  const { t } = useTranslation();
   const [menuAnchor, setMenuAnchor] = useState<RectCords>();
 
-  const handleLimitSubmit: FormEventHandler<HTMLFormElement> = (evt) => {
-    evt.preventDefault();
-    const limitInput = evt.currentTarget.limitInput as HTMLInputElement;
-    if (!limitInput) return;
-    const newLimit = limitInput.value.trim();
-    if (!newLimit) return;
-    onLimitChange(newLimit);
-  };
-
-  const setLimit = (l: string) => {
-    setMenuAnchor(undefined);
-    onLimitChange(l);
-  };
   const handleOpenMenu: MouseEventHandler<HTMLElement> = (evt) => {
     setMenuAnchor(evt.currentTarget.getBoundingClientRect());
   };
@@ -285,43 +264,22 @@ function LimitButton({ limit, onLimitChange }: LimitButtonProps) {
             escapeDeactivates: stopPropagation,
           }}
         >
-          <Menu variant="Surface">
-            <Box direction="Column" gap="400" style={{ padding: config.space.S300 }}>
-              <Box direction="Column" gap="100">
-                <Text size="L400">Presets</Text>
-                <Box gap="100" wrap="Wrap">
-                  <Chip variant="SurfaceVariant" onClick={() => setLimit('24')} radii="Pill">
-                    <Text size="T200">24</Text>
-                  </Chip>
-                  <Chip variant="SurfaceVariant" onClick={() => setLimit('48')} radii="Pill">
-                    <Text size="T200">48</Text>
-                  </Chip>
-                  <Chip variant="SurfaceVariant" onClick={() => setLimit('96')} radii="Pill">
-                    <Text size="T200">96</Text>
-                  </Chip>
-                </Box>
-              </Box>
-              <Box as="form" onSubmit={handleLimitSubmit} direction="Column" gap="300">
-                <Box direction="Column" gap="100">
-                  <Text size="L400">Custom Limit</Text>
-                  <Input
-                    name="limitInput"
-                    size="300"
-                    variant="Background"
-                    defaultValue={limit}
-                    min={1}
-                    step={1}
-                    outlined
-                    type="number"
-                    radii="400"
-                    aria-label="Per Page Item Limit"
-                  />
-                </Box>
-                <Button type="submit" size="300" variant="Primary" radii="400">
-                  <Text size="B300">Change Limit</Text>
-                </Button>
-              </Box>
-            </Box>
+          <Menu variant="Surface" style={{ padding: config.space.S100 }}>
+            {ROOMS_LIMITS.map((option) => (
+              <MenuItem
+                key={option}
+                size="300"
+                variant="Surface"
+                radii="300"
+                aria-pressed={option === String(limit)}
+                onClick={() => {
+                  setMenuAnchor(undefined);
+                  onLimitChange(option);
+                }}
+              >
+                <Text size="T300">{t('Pages.explore.per_page', { count: Number(option) })}</Text>
+              </MenuItem>
+            ))}
           </Menu>
         </FocusTrap>
       }
@@ -329,18 +287,21 @@ function LimitButton({ limit, onLimitChange }: LimitButtonProps) {
       <Chip
         onClick={handleOpenMenu}
         aria-pressed={!!menuAnchor}
-        radii="Pill"
+        radii="300"
         size="400"
-        variant="SurfaceVariant"
+        variant="Surface"
         after={<Icon size="100" src={Icons.ChevronBottom} />}
       >
-        <Text size="T200" truncate>{`Page Limit: ${limit}`}</Text>
+        <Text size="T200" truncate>
+          {t('Pages.explore.per_page', { count: limit })}
+        </Text>
       </Chip>
     </PopOut>
   );
 }
 
 export function PublicRooms() {
+  const { t } = useTranslation();
   const { server } = useParams();
   const mx = useMatrixClient();
   const userId = mx.getUserId();
@@ -355,7 +316,6 @@ export function PublicRooms() {
   const scrollRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const navigate = useNavigate();
-  const roomTypeFilters = useRoomTypeFilters();
 
   const currentLimit: number = useMemo(() => {
     const limitParam = serverSearchParams.limit;
@@ -477,7 +437,7 @@ export function PublicRooms() {
               <Chip
                 size="500"
                 variant="Surface"
-                radii="Pill"
+                radii="300"
                 before={<Icon size="100" src={Icons.ArrowLeft} />}
                 onClick={handleSearchClear}
               >
@@ -487,8 +447,8 @@ export function PublicRooms() {
 
             <Box grow="No" justifyContent="Center" alignItems="Center" gap="200">
               {screenSize !== ScreenSize.Mobile && <Icon size="400" src={Icons.Search} />}
-              <Text size="H3" truncate>
-                Search
+              <Text size="H4" truncate>
+                {t('Desktop.nav.search')}
               </Text>
             </Box>
             <Box grow="Yes" basis="No" />
@@ -499,7 +459,7 @@ export function PublicRooms() {
               {screenSize === ScreenSize.Mobile && (
                 <BackRouteHandler>
                   {(onBack) => (
-                    <IconButton onClick={onBack}>
+                    <IconButton aria-label={t('Phone.common.back')} onClick={onBack}>
                       <Icon src={Icons.ArrowLeft} />
                     </IconButton>
                   )}
@@ -508,7 +468,7 @@ export function PublicRooms() {
             </Box>
             <Box grow="Yes" justifyContent="Center" alignItems="Center" gap="200">
               {screenSize !== ScreenSize.Mobile && <Icon size="400" src={Icons.Server} />}
-              <Text size="H3" truncate>
+              <Text size="H4" truncate>
                 {server}
               </Text>
             </Box>
@@ -532,17 +492,19 @@ export function PublicRooms() {
                 <Box direction="Column" gap="400">
                   <Box direction="Column" gap="300">
                     {isSearch ? (
-                      <Text size="H4">{`Results for "${serverSearchParams.term}"`}</Text>
+                      <Text size="H4">
+                        {t('Pages.explore.results', { query: serverSearchParams.term })}
+                      </Text>
                     ) : (
-                      <Text size="H4">Popular Communities</Text>
+                      <Text size="H4">{t('Pages.explore.public_title')}</Text>
                     )}
                     <Box gap="200">
-                      {roomTypeFilters.map((filter) => (
+                      {ROOM_TYPE_FILTERS.map((filter) => (
                         <Chip
-                          key={filter.title}
+                          key={filter.label}
                           onClick={handleRoomFilterClick}
                           data-room-filter={filter.value}
-                          variant={filter.value === serverSearchParams.type ? 'Success' : 'Surface'}
+                          variant={filter.value === serverSearchParams.type ? 'Primary' : 'Surface'}
                           aria-pressed={filter.value === serverSearchParams.type}
                           before={
                             filter.value === serverSearchParams.type && (
@@ -551,7 +513,7 @@ export function PublicRooms() {
                           }
                           outlined
                         >
-                          <Text size="T200">{filter.title}</Text>
+                          <Text size="T200">{t(filter.label)}</Text>
                         </Chip>
                       ))}
                       {userServer === server && (
@@ -575,14 +537,13 @@ export function PublicRooms() {
                   {isLoading && (
                     <RoomCardGrid>
                       {[...Array(currentLimit).keys()].map((item) => (
-                        <RoomCardBase key={item} style={{ minHeight: toRem(260) }} />
+                        <RoomCardBase key={item} style={{ minHeight: toRem(196) }} />
                       ))}
                     </RoomCardGrid>
                   )}
                   {error && (
                     <Box direction="Column" className={css.PublicRoomsError} gap="200">
-                      <Text size="L400">{error.name}</Text>
-                      <Text size="T300">{error.message}</Text>
+                      <Text size="T300">{t('Pages.explore.error', { server })}</Text>
                     </Box>
                   )}
                   {data &&
@@ -620,22 +581,24 @@ export function PublicRooms() {
                             <Button
                               onClick={paginateBack}
                               size="300"
+                              variant="Primary"
                               fill="Soft"
                               disabled={!data.prev_batch}
                             >
                               <Text size="B300" truncate>
-                                Previous Page
+                                {t('Pages.explore.previous')}
                               </Text>
                             </Button>
                             <Box data-spacing-node grow="Yes" />
                             <Button
                               onClick={paginateFront}
                               size="300"
-                              fill="Solid"
+                              variant="Primary"
+                              fill="Soft"
                               disabled={!data.next_batch}
                             >
                               <Text size="B300" truncate>
-                                Next Page
+                                {t('Pages.explore.next')}
                               </Text>
                             </Button>
                           </Box>
@@ -649,9 +612,10 @@ export function PublicRooms() {
                         alignItems="Center"
                         gap="200"
                       >
-                        <Icon size="400" src={Icons.Info} />
                         <Text size="T300" align="Center">
-                          No communities found!
+                          {isSearch
+                            ? t('Pages.explore.none_title')
+                            : t('Pages.explore.empty_title')}
                         </Text>
                       </Box>
                     ))}

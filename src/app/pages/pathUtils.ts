@@ -27,8 +27,10 @@ import {
   AGENTS_PATH,
   AGENTS_MANAGE_PATH,
   AGENTS_MANAGE_NEW_PATH,
+  SAVED_PATH,
   SETTINGS_PATH,
   VERIFY_DEVICE_PATH,
+  _ROOM_PATH,
 } from './paths';
 import { trimLeadingSlash, trimTrailingSlash } from '../utils/common';
 import { HashRouterConfig } from '../hooks/useClientConfig';
@@ -166,6 +168,33 @@ export const getCreatePath = (): string => CREATE_PATH;
 export const getInboxPath = (): string => INBOX_PATH;
 export const getInboxNotificationsPath = (): string => INBOX_NOTIFICATIONS_PATH;
 export const getInboxInvitesPath = (): string => INBOX_INVITES_PATH;
+
+export const getSavedPath = (): string => SAVED_PATH;
+/** Desktop Activity with one of its filters, and nothing open. */
+export const getInboxFilterPath = (filter: 'all' | 'mentions' | 'invites'): string => {
+  if (filter === 'invites') return INBOX_INVITES_PATH;
+  return filter === 'mentions'
+    ? withSearchParam(INBOX_NOTIFICATIONS_PATH, { only: 'highlight' })
+    : INBOX_NOTIFICATIONS_PATH;
+};
+
+/** Desktop Activity with a room, a message or a thread open beside the list. */
+export const getInboxItemPath = (
+  filter: 'all' | 'mentions' | 'invites',
+  roomIdOrAlias: string,
+  eventId?: string,
+  threadRootId?: string
+): string => {
+  const base = filter === 'invites' ? INBOX_INVITES_PATH : INBOX_NOTIFICATIONS_PATH;
+  const search = new URLSearchParams();
+  if (filter === 'mentions') search.set('only', 'highlight');
+  if (threadRootId) search.set('thread', threadRootId);
+  const path = generatePath(`${base}${_ROOM_PATH}`, {
+    roomIdOrAlias: encodeURIComponent(roomIdOrAlias),
+    eventId: eventId ? encodeURIComponent(eventId) : null,
+  });
+  return search.size > 0 ? `${path}?${search}` : path;
+};
 
 export const getAgentsPath = (): string => AGENTS_PATH;
 export const getAgentsManagePath = (): string => AGENTS_MANAGE_PATH;

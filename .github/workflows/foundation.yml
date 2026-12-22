@@ -64,6 +64,7 @@ jobs:
           python tests/matrix_smoke.py
           python tests/phone_smoke.py
           python tests/voice_smoke.py
+          python tests/offboarding_smoke.py
           python tests/security_smoke.py
       - name: Export the tested Docker image
         shell: bash

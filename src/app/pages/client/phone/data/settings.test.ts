@@ -25,9 +25,6 @@ import {
   signOutWarning,
   sortSessions,
   sessionName,
-  THEME_LABELS,
-  themeChoice,
-  themeSettings,
   thisDeviceSecurity,
 } from './settings';
 
@@ -41,25 +38,6 @@ describe('isSettingsSection', () => {
 
   it.each([undefined, '', 'agents', 'general', 'Account'])('rejects %s', (s) => {
     expect(isSettingsSection(s)).toBe(false);
-  });
-});
-
-describe('theme', () => {
-  it('follows the system while the system theme is on', () => {
-    expect(themeChoice({ useSystemTheme: true, themeId: 'dark-theme' })).toBe('system');
-  });
-
-  it('maps each fixed theme to its kind', () => {
-    expect(themeChoice({ useSystemTheme: false, themeId: 'dark-theme' })).toBe('dark');
-    expect(themeChoice({ useSystemTheme: false, themeId: 'butter-theme' })).toBe('dark');
-    expect(themeChoice({ useSystemTheme: false, themeId: 'silver-theme' })).toBe('light');
-    expect(themeChoice({ useSystemTheme: false, themeId: undefined })).toBe('light');
-  });
-
-  it('turns a choice into settings', () => {
-    expect(themeSettings('system')).toEqual({ useSystemTheme: true });
-    expect(themeSettings('light')).toEqual({ useSystemTheme: false, themeId: 'light-theme' });
-    expect(themeSettings('dark')).toEqual({ useSystemTheme: false, themeId: 'dark-theme' });
   });
 });
 
@@ -252,12 +230,6 @@ describe('recoveryRow', () => {
       state: 'checking',
       action: undefined,
     });
-  });
-});
-
-describe('THEME_LABELS', () => {
-  it('labels every theme choice', () => {
-    expect(Object.keys(THEME_LABELS).sort()).toEqual(['dark', 'light', 'system']);
   });
 });
 

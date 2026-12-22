@@ -1,5 +1,6 @@
 import React from 'react';
-import { Avatar, Overlay, OverlayBackdrop, OverlayCenter, Text } from 'folds';
+import { useTranslation } from 'react-i18next';
+import { Avatar, Box, Overlay, OverlayBackdrop, OverlayCenter, Text } from 'folds';
 import FocusTrap from 'focus-trap-react';
 import { useRoomAvatar, useRoomName, useRoomTopic } from '../../hooks/useRoomMeta';
 import { useSpace } from '../../hooks/useSpace';
@@ -9,12 +10,12 @@ import { nameInitials } from '../../utils/common';
 import { UseStateProvider } from '../../components/UseStateProvider';
 import { RoomTopicViewer } from '../../components/room-topic-viewer';
 import * as css from './LobbyHero.css';
-import { PageHero } from '../../components/page';
 import { onEnterOrSpace, stopPropagation } from '../../utils/keyboard';
 import { mxcUrlToHttp } from '../../utils/matrix';
 import { useMediaAuthentication } from '../../hooks/useMediaAuthentication';
 
 export function LobbyHero() {
+  const { t } = useTranslation();
   const mx = useMatrixClient();
   const useAuthentication = useMediaAuthentication();
   const space = useSpace();
@@ -27,20 +28,23 @@ export function LobbyHero() {
     : undefined;
 
   return (
-    <PageHero
-      icon={
-        <Avatar size="500">
-          <RoomAvatar
-            roomId={space.roomId}
-            src={avatarUrl}
-            alt={name}
-            renderFallback={() => <Text size="H4">{nameInitials(name)}</Text>}
-          />
-        </Avatar>
-      }
-      title={name}
-      subTitle={
-        topic && (
+    <Box gap="400" alignItems="Center">
+      <Avatar size="500" radii="400">
+        <RoomAvatar
+          roomId={space.roomId}
+          src={avatarUrl}
+          alt={name}
+          renderFallback={() => <Text size="H4">{nameInitials(name)}</Text>}
+        />
+      </Avatar>
+      <Box grow="Yes" direction="Column" gap="100">
+        <Text as="h1" size="H2" truncate>
+          {name}
+        </Text>
+        <Text size="T200" priority="300">
+          {t('Phone.room.members', { count: space.getJoinedMemberCount() })}
+        </Text>
+        {topic && (
           <UseStateProvider initial={false}>
             {(viewTopic, setViewTopic) => (
               <>
@@ -63,12 +67,12 @@ export function LobbyHero() {
                   </OverlayCenter>
                 </Overlay>
                 <Text
-                  as="span"
+                  as="p"
                   onClick={() => setViewTopic(true)}
                   onKeyDown={onEnterOrSpace(() => setViewTopic(true))}
                   tabIndex={0}
                   className={css.LobbyHeroTopic}
-                  size="Inherit"
+                  size="T300"
                   priority="300"
                 >
                   {topic}
@@ -76,8 +80,8 @@ export function LobbyHero() {
               </>
             )}
           </UseStateProvider>
-        )
-      }
-    />
+        )}
+      </Box>
+    </Box>
   );
 }

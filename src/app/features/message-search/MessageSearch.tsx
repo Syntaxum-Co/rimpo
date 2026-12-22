@@ -1,12 +1,13 @@
 import React, { RefObject, useEffect, useMemo, useRef } from 'react';
-import { Text, Box, Button, Icon, config, Spinner, IconButton, Line, toRem } from 'folds';
+import { useTranslation } from 'react-i18next';
+import { Text, Box, Icon, config, Spinner, IconButton, Line, toRem } from 'folds';
 import { useAtomValue } from 'jotai';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { useSearchParams } from 'react-router-dom';
 import { SearchOrderBy } from 'matrix-js-sdk';
 import { Icons } from '../../icons';
-import { PageHero, PageHeroEmpty, PageHeroSection } from '../../components/page';
+import { EmptyPage } from '../../components/empty-page';
 import { useMatrixClient } from '../../hooks/useMatrixClient';
 import { _SearchPathSearchParams } from '../../pages/paths';
 import { useSetting } from '../../state/hooks/settings';
@@ -51,6 +52,7 @@ export function MessageSearch({
   senders,
   scrollRef,
 }: MessageSearchProps) {
+  const { t } = useTranslation();
   const mx = useMatrixClient();
   const mDirects = useAtomValue(mDirectAtom);
   const allRooms = useRooms(mx, allRoomsAtom, mDirects);
@@ -94,6 +96,11 @@ export function MessageSearch({
       senders: searchParamsSenders ?? senders,
     };
   }, [searchPathSearchParams, searchParamRooms, searchParamsSenders, rooms, senders]);
+
+  // The field follows the address, so a reload, Back or a link shows what was searched.
+  useEffect(() => {
+    if (searchInputRef.current) searchInputRef.current.value = msgSearchParams.term ?? '';
+  }, [msgSearchParams.term]);
 
   const searchMessages = useMessageSearch(msgSearchParams);
 
@@ -199,7 +206,7 @@ export function MessageSearch({
           radii="Pill"
           outlined
           size="300"
-          aria-label="Scroll to Top"
+          aria-label={t('Room.members.to_top')}
         >
           <Icon src={Icons.ChevronTop} size="300" />
         </IconButton>
@@ -226,33 +233,19 @@ export function MessageSearch({
       </Box>
 
       {!msgSearchParams.term && status === 'pending' && (
-        <PageHeroEmpty>
-          <PageHeroSection>
-            <PageHero
-              icon={<Icon size="600" src={Icons.Message} />}
-              title="Search Messages"
-              subTitle="Find helpful messages in your community by searching with related keywords."
-            />
-          </PageHeroSection>
-        </PageHeroEmpty>
+        <EmptyPage
+          icon={Icons.Search}
+          title={t('Room.search.empty')}
+          text={t('Room.search.text')}
+        />
       )}
 
       {msgSearchParams.term && groups.length === 0 && status === 'success' && (
-        <PageHeroEmpty>
-          <PageHeroSection>
-            <PageHero
-              icon={<Icon size="600" src={Icons.Search} />}
-              title="No Results"
-              subTitle={`Nothing matched "${msgSearchParams.term}". Try other keywords or filters.`}
-            >
-              <Box justifyContent="Center">
-                <Button variant="Secondary" size="300" onClick={handleSearchClear}>
-                  <Text size="B300">Clear Search</Text>
-                </Button>
-              </Box>
-            </PageHero>
-          </PageHeroSection>
-        </PageHeroEmpty>
+        <EmptyPage
+          icon={Icons.Search}
+          title={t('Room.search.none')}
+          text={t('Room.search.none_text', { term: msgSearchParams.term })}
+        />
       )}
 
       {((msgSearchParams.term && status === 'pending') ||
@@ -267,7 +260,7 @@ export function MessageSearch({
       {vItems.length > 0 && (
         <Box direction="Column" gap="300">
           <Box direction="Column" gap="200">
-            <Text size="H5">{`Results for "${msgSearchParams.term}"`}</Text>
+            <Text size="H5">{t('Room.search.results', { term: msgSearchParams.term })}</Text>
             <Line size="300" variant="Surface" />
           </Box>
           <div
@@ -322,8 +315,7 @@ export function MessageSearch({
           direction="Column"
           gap="200"
         >
-          <Text size="L400">{error.name}</Text>
-          <Text size="T300">{error.message}</Text>
+          <Text size="T300">{t('Room.search.failed')}</Text>
         </Box>
       )}
     </Box>

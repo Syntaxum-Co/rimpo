@@ -20,6 +20,7 @@ const resetButton = {
 
 export const screen = style({
   flexGrow: 1,
+  minWidth: 0,
   minHeight: 0,
   display: 'flex',
   flexDirection: 'column',

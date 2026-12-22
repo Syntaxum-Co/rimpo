@@ -1,6 +1,7 @@
 import { ComplexStyleRule, createVar, style } from '@vanilla-extract/css';
 import { RecipeVariants, recipe } from '@vanilla-extract/recipes';
 import { ContainerColor, DefaultReset, Disabled, RadiiVariant, color, config, toRem } from 'folds';
+import { duration, easing, MOTION_OK } from '../../styles/Motion.css';
 
 export const NavCategory = style([
   DefaultReset,
@@ -53,7 +54,7 @@ const NavItemBase = style({
   color: OnContainer,
   outline: 'none',
   minHeight: toRem(36),
-  borderRadius: toRem(6),
+  borderRadius: toRem(8),
 
   selectors: {
     '&:hover, &:focus-visible': {
@@ -66,13 +67,16 @@ const NavItemBase = style({
       backgroundColor: ContainerActive,
     },
     '&[aria-selected=true]': {
-      backgroundColor: ContainerActive,
-      boxShadow: `inset ${toRem(3)} 0 0 ${color.Primary.Main}`,
+      backgroundColor: color.Primary.Container,
+      color: color.Primary.OnContainer,
     },
     [`&:has(.${NavLink}:focus-visible)`]: {
       outline: `${toRem(2)} solid ${color.Primary.Main}`,
       outlineOffset: `calc(-1 * ${toRem(2)})`,
     },
+  },
+  '@media': {
+    [MOTION_OK]: { transition: `background-color ${duration.Fast} ${easing.Standard}` },
   },
   '@supports': {
     [`not selector(:has(.${NavLink}:focus-visible))`]: {

@@ -1,6 +1,7 @@
 import { style } from '@vanilla-extract/css';
 import { recipe, RecipeVariants } from '@vanilla-extract/recipes';
 import { DefaultReset, color, config, toRem } from 'folds';
+import { rimpoSidebar } from '../../../colors.css';
 import { TABLET_BREAKPOINT } from '../../hooks/useScreenSize';
 
 export const PageNav = recipe({
@@ -20,11 +21,68 @@ export const PageNav = recipe({
 });
 export type PageNavVariants = RecipeVariants<typeof PageNav>;
 
+/** Set on a workspace sidebar once its width was dragged; without it the defaults below rule. */
+export const NAV_WIDTH_VAR = '--rimpo-nav-width';
+
 export const WorkspacePageNav = style({
-  width: toRem(216),
+  position: 'relative',
+  width: `var(${NAV_WIDTH_VAR}, ${toRem(248)})`,
+  // However wide it was dragged, the conversation keeps most of a small window.
+  maxWidth: '38vw',
   '@media': {
-    [`(max-width: ${TABLET_BREAKPOINT}px)`]: { width: toRem(192) },
+    [`(max-width: ${TABLET_BREAKPOINT}px)`]: { width: `var(${NAV_WIDTH_VAR}, ${toRem(224)})` },
   },
+});
+
+/** Straddles the sidebar's right edge; the line shows on hover, focus and while dragging. */
+export const NavResizer = style({
+  position: 'absolute',
+  top: 0,
+  bottom: 0,
+  right: toRem(-5),
+  zIndex: 2,
+  width: toRem(9),
+  cursor: 'col-resize',
+  touchAction: 'none',
+  outline: 'none',
+  '::after': {
+    content: '',
+    position: 'absolute',
+    top: 0,
+    bottom: 0,
+    left: toRem(3),
+    width: toRem(3),
+    backgroundColor: color.Primary.Main,
+    opacity: 0,
+    transition: 'opacity 120ms ease-out',
+  },
+  selectors: {
+    '&:hover::after, &:focus-visible::after, &[data-dragging=true]::after': { opacity: 1 },
+  },
+});
+
+/** The content beside the petrol navigation: a panel with soft corners on that side. */
+export const ContentPanel = style({
+  display: 'flex',
+  flexGrow: 1,
+  minWidth: 0,
+  minHeight: 0,
+  overflow: 'hidden',
+  borderRadius: `${toRem(14)} 0 0 ${toRem(14)}`,
+});
+
+/** In the light theme the list and the content are one panel: a hairline parts them. */
+export const JoinedPanel = style({ borderRadius: 0 });
+export const LightPageNav = style({
+  borderRight: `1px solid ${color.Background.ContainerLine}`,
+});
+
+/** What shows behind the panel's corners. */
+export const Workspace = style({ backgroundColor: rimpoSidebar });
+
+export const PageNavFilter = style({
+  flexShrink: 0,
+  padding: `${config.space.S200} ${config.space.S200} 0 ${config.space.S300}`,
 });
 
 export const PageNavHeader = recipe({

@@ -23,6 +23,7 @@ import React, {
   useMemo,
   useState,
 } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Icons } from '../../icons';
 import { getMxIdLocalPart, getMxIdServer, isUserId } from '../../utils/matrix';
 import { useDirectUsers } from '../../hooks/useDirectUsers';
@@ -83,6 +84,7 @@ export function AdditionalCreatorInput({
   onRemove,
   disabled,
 }: AdditionalCreatorInputProps) {
+  const { t } = useTranslation();
   const mx = useMatrixClient();
   const [menuCords, setMenuCords] = useState<RectCords>();
   const directUsers = useDirectUsers();
@@ -149,10 +151,7 @@ export function AdditionalCreatorInput({
   };
 
   return (
-    <SettingTile
-      title="Founders"
-      description="Special privileged users can be assigned during creation. These users have elevated control and can only be modified during a upgrade."
-    >
+    <SettingTile title={t('Pages.create.founders')} description={t('Pages.create.founders_hint')}>
       <Box shrink="No" direction="Column" gap="100">
         <Box gap="200" wrap="Wrap">
           <Chip type="button" variant="Primary" radii="Pill" outlined>
@@ -162,7 +161,8 @@ export function AdditionalCreatorInput({
             <Chip
               type="button"
               key={creator}
-              variant="Secondary"
+              variant="SurfaceVariant"
+              outlined
               radii="Pill"
               after={<Icon size="50" src={Icons.Cross} />}
               onClick={() => onRemove(creator)}
@@ -201,19 +201,19 @@ export function AdditionalCreatorInput({
                           variant="Background"
                           radii="300"
                           outlined
-                          placeholder="@username:server"
+                          placeholder={t('Pages.settings.address_example')}
                           onChange={handleCreatorChange}
                           onKeyDown={handleCreatorKeyDown}
                         />
                       </Box>
                       <Button
                         type="button"
-                        variant="Success"
+                        variant="Primary"
                         radii="300"
                         onClick={handleEnterClick}
                         disabled={!validUserId}
                       >
-                        <Text size="B400">Enter</Text>
+                        <Text size="B400">{t('Phone.settings.add')}</Text>
                       </Button>
                     </Box>
                     <Line size="300" />
@@ -263,10 +263,10 @@ export function AdditionalCreatorInput({
                           gap="100"
                         >
                           <Text size="H6" align="Center">
-                            No Suggestions
+                            {t('Pages.create.no_people')}
                           </Text>
                           <Text size="T200" align="Center">
-                            Please provide the user ID and hit Enter.
+                            {t('Pages.create.no_people_hint')}
                           </Text>
                         </Box>
                       )}
@@ -278,9 +278,11 @@ export function AdditionalCreatorInput({
           >
             <Chip
               type="button"
-              variant="Secondary"
+              variant="SurfaceVariant"
+              outlined
               radii="Pill"
               onClick={handleOpenMenu}
+              aria-label={t('Pages.create.add_founder')}
               aria-pressed={!!menuCords}
               disabled={disabled}
             >

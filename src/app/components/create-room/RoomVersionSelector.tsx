@@ -1,9 +1,11 @@
 import React, { MouseEventHandler, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Box, Button, Chip, config, Icon, Menu, PopOut, RectCords, Text, toRem } from 'folds';
 import FocusTrap from 'focus-trap-react';
 import { Icons } from '../../icons';
 import { SettingTile } from '../setting-tile';
 import { SequenceCard } from '../sequence-card';
+import { GroupedCard } from '../sequence-card/grouped.css';
 import { stopPropagation } from '../../utils/keyboard';
 
 export function RoomVersionSelector({
@@ -17,6 +19,7 @@ export function RoomVersionSelector({
   onChange: (value: string) => void;
   disabled?: boolean;
 }) {
+  const { t } = useTranslation();
   const [menuCords, setMenuCords] = useState<RectCords>();
 
   const handleMenu: MouseEventHandler<HTMLButtonElement> = (evt) => {
@@ -29,14 +32,10 @@ export function RoomVersionSelector({
   };
 
   return (
-    <SequenceCard
-      style={{ padding: config.space.S300 }}
-      variant="SurfaceVariant"
-      direction="Column"
-      gap="500"
-    >
+    <SequenceCard className={GroupedCard} variant="SurfaceVariant" direction="Column">
       <SettingTile
-        title="Version"
+        title={t('Pages.create.version')}
+        description={t('Pages.create.version_hint')}
         after={
           <PopOut
             anchor={menuCords}
@@ -62,7 +61,7 @@ export function RoomVersionSelector({
                     gap="200"
                     style={{ padding: config.space.S200, maxWidth: toRem(300) }}
                   >
-                    <Text size="L400">Versions</Text>
+                    <Text size="L400">{t('Pages.create.version')}</Text>
                     <Box wrap="Wrap" gap="100">
                       {versions.map((version) => (
                         <Chip
@@ -89,7 +88,7 @@ export function RoomVersionSelector({
               type="button"
               onClick={handleMenu}
               size="300"
-              variant="Secondary"
+              variant="Primary"
               fill="Soft"
               radii="300"
               aria-pressed={!!menuCords}

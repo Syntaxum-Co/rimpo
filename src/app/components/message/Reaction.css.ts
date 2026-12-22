@@ -1,5 +1,6 @@
 import { createVar, style } from '@vanilla-extract/css';
 import { DefaultReset, FocusOutline, color, config, toRem } from 'folds';
+import { Pressable } from '../../styles/Motion.css';
 
 const Container = createVar();
 const ContainerHover = createVar();
@@ -9,6 +10,7 @@ const OnContainer = createVar();
 
 export const Reaction = style([
   FocusOutline,
+  Pressable,
   {
     vars: {
       [Container]: color.SurfaceVariant.Container,
@@ -20,7 +22,8 @@ export const Reaction = style([
     padding: `${toRem(2)} ${config.space.S200} ${toRem(2)} ${config.space.S100}`,
     backgroundColor: Container,
     border: `${config.borderWidth.B300} solid ${ContainerLine}`,
-    borderRadius: config.radii.R300,
+    borderRadius: toRem(8),
+    fontVariantNumeric: 'tabular-nums',
 
     selectors: {
       'button&': {

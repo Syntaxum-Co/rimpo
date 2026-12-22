@@ -12,14 +12,9 @@ import { allRoomsAtom } from '../../../state/room-list/roomList';
 import { roomToUnreadAtom } from '../../../state/room/roomToUnread';
 import { getDirectPath, joinPathComponent } from '../../pathUtils';
 import { useRoomsUnread } from '../../../state/hooks/unread';
-import {
-  SidebarAvatar,
-  SidebarItem,
-  SidebarItemBadge,
-  SidebarItemTooltip,
-} from '../../../components/sidebar';
+import { unreadConversations } from '../../../utils/unreadConversations';
+import { SidebarItem, SidebarItemTooltip, SidebarNavButton } from '../../../components/sidebar';
 import { useDirectSelected } from '../../../hooks/router/useDirectSelected';
-import { UnreadBadge } from '../../../components/unread-badge';
 import { ScreenSize, useScreenSizeContext } from '../../../hooks/useScreenSize';
 import { useNavToActivePathAtom } from '../../../state/hooks/navToActivePath';
 import { useDirectRooms } from '../direct/useDirectRooms';
@@ -96,25 +91,20 @@ export function DirectTab() {
     });
   };
   return (
-    <SidebarItem active={directSelected}>
+    <SidebarItem>
       <SidebarItemTooltip tooltip={t('Desktop.nav.direct')}>
         {(triggerRef) => (
-          <SidebarAvatar
-            as="button"
+          <SidebarNavButton
             ref={triggerRef}
-            outlined
+            icon={Icons.User}
+            label={t('Desktop.nav.direct')}
+            active={directSelected}
+            unread={directUnread && unreadConversations(directUnread)}
             onClick={handleDirectClick}
             onContextMenu={handleContextMenu}
-          >
-            <Icon size="400" src={Icons.User} />
-          </SidebarAvatar>
+          />
         )}
       </SidebarItemTooltip>
-      {directUnread && (
-        <SidebarItemBadge hasCount={directUnread.total > 0}>
-          <UnreadBadge highlight={directUnread.highlight > 0} count={directUnread.total} />
-        </SidebarItemBadge>
-      )}
       {menuAnchor && (
         <PopOut
           anchor={menuAnchor}

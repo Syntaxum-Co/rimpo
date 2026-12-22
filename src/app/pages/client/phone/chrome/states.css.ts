@@ -53,27 +53,12 @@ export const emptyCompact = style({
   padding: `${toRem(24)} ${toRem(24)} ${toRem(20)}`,
 });
 
-/** A soft mint tile with a fainter halo around it, in both themes. */
+/** A plain, quiet glyph: the words carry the state. */
 export const emptyIcon = style({
   display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  width: toRem(72),
-  height: toRem(72),
-  marginBottom: toRem(14),
-  borderRadius: toRem(24),
-  backgroundColor: `color-mix(in srgb, ${color.Primary.Main} 15%, transparent)`,
-  boxShadow: `0 0 0 ${toRem(8)} color-mix(in srgb, ${color.Primary.Main} 6%, transparent)`,
-  color: color.Primary.Main,
-  selectors: {
-    [`${emptyCompact} &`]: {
-      width: toRem(56),
-      height: toRem(56),
-      marginBottom: toRem(10),
-      borderRadius: toRem(18),
-      boxShadow: 'none',
-    },
-  },
+  marginBottom: toRem(8),
+  color: phoneMuted,
+  selectors: { [`${emptyCompact} &`]: { marginBottom: toRem(4) } },
 });
 
 export const emptyTitle = style({

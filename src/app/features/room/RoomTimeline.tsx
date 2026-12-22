@@ -36,20 +36,7 @@ import { ReactEditor } from 'slate-react';
 import { Editor } from 'slate';
 import to from 'await-to-js';
 import { useAtomValue, useSetAtom } from 'jotai';
-import {
-  Badge,
-  Box,
-  Chip,
-  ContainerColor,
-  Icon,
-  Line,
-  Scroll,
-  Text,
-  as,
-  color,
-  config,
-  toRem,
-} from 'folds';
+import { Badge, Box, Chip, Icon, Scroll, Text, as, config, toRem } from 'folds';
 import { isKeyHotkey } from 'is-hotkey';
 import { Opts as LinkifyOpts } from 'linkifyjs';
 import { useTranslation } from 'react-i18next';
@@ -117,10 +104,16 @@ import { markAsRead, markThreadAsRead } from '../../utils/notifications';
 import { ThreadSummary } from './thread/ThreadSummary';
 import { useDebounce } from '../../hooks/useDebounce';
 import { getResizeObserverEntry, useResizeObserver } from '../../hooks/useResizeObserver';
+import { SwipeToReply } from './SwipeToReply';
 import * as css from './RoomTimeline.css';
+import { TimelineMark } from './TimelineMark';
+import { TimelineColumn } from './ContentColumn.css';
+import { findMembershipRuns, TimelineRow } from './membershipRuns';
+import { MembershipSummary } from './MembershipSummary';
+import { fillSlots, slot } from '../../utils/fillSlots';
 import * as messageCss from './message/styles.css';
 import { haptic } from '../../plugins/android/ui';
-import { inSameDay, minuteDifference, timeDayMonthYear, today, yesterday } from '../../utils/time';
+import { inSameDay, minuteDifference, today, yesterday } from '../../utils/time';
 import { createMentionElement, isEmptyEditor, moveCursor } from '../../components/editor';
 import {
   getComposerDraftKey,
@@ -170,16 +163,6 @@ const TimelineFloat = as<'div', css.TimelineFloatVariants>(
       {...props}
       ref={ref}
     />
-  )
-);
-
-const TimelineDivider = as<'div', { variant?: ContainerColor | 'Inherit' }>(
-  ({ variant, children, ...props }, ref) => (
-    <Box gap="100" justifyContent="Center" alignItems="Center" {...props} ref={ref}>
-      <Line style={{ flexGrow: 1 }} variant={variant} size="300" />
-      {children}
-      <Line style={{ flexGrow: 1 }} variant={variant} size="300" />
-    </Box>
   )
 );
 
@@ -561,6 +544,7 @@ export function RoomTimeline({
   const [layoutSetting] = useSetting(settingsAtom, 'messageLayout');
   // Phones always use Slack-style rows.
   const messageLayout = phone ? MessageLayout.Modern : layoutSetting;
+  const [swipeToReply] = useSetting(settingsAtom, 'swipeToReply');
   const [phoneActionsEvent, setPhoneActionsEvent] = useState<MatrixEvent>();
   const openPhoneActions = useCallback(
     (id: string) => {
@@ -614,6 +598,8 @@ export function RoomTimeline({
   const canSendReaction = permissions.event(MessageEvent.Reaction, mx.getSafeUserId());
   const canPinEvent = permissions.stateEvent(StateEvent.RoomPinnedEvents, mx.getSafeUserId());
   const [editId, setEditId] = useState<string>();
+  /** Membership events whose run is unfolded; IDs, so a run keeps its state as it grows. */
+  const [openMembershipRuns, setOpenMembershipRuns] = useState<ReadonlySet<string>>(new Set());
 
   const roomToParents = useAtomValue(roomToParentsAtom);
   const unread = useRoomUnread(room.roomId, roomToUnreadAtom);
@@ -896,7 +882,7 @@ export function RoomTimeline({
   // Phones key rows by the local echo's transaction ID, which survives the remote echo,
   // so a long-press that starts before the server confirms a message is not lost.
   const rowKey = (mEvent: MatrixEvent): string =>
-    (phone && (mEvent.getTxnId() ?? mEvent.getUnsigned().transaction_id)) || mEvent.getId() || '';
+    mEvent.getTxnId() || mEvent.getUnsigned().transaction_id || mEvent.getId() || '';
 
   // At the bottom, stay there while the content grows (a message decrypted, an image loaded).
   useEffect(() => {
@@ -1052,6 +1038,19 @@ export function RoomTimeline({
       }
     }
   }, [room, unreadInfo, scrollToItem]);
+
+  // A jump to a membership event unfolds the run that holds it.
+  const { linkedTimelines } = timeline;
+  useEffect(() => {
+    if (!focusItem?.highlight) return;
+    const [focusTimeline, baseIndex] = getTimelineAndBaseIndex(linkedTimelines, focusItem.index);
+    const focusEvent =
+      focusTimeline && getTimelineEvent(focusTimeline, focusItem.index - baseIndex);
+    const focusId = focusEvent?.getId();
+    if (focusId && focusEvent?.getType() === StateEvent.RoomMember) {
+      setOpenMembershipRuns((current) => new Set(current).add(focusId));
+    }
+  }, [focusItem, linkedTimelines]);
 
   // scroll to focused message
   useLayoutEffect(() => {
@@ -1254,7 +1253,7 @@ export function RoomTimeline({
     },
     [editor]
   );
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
 
   const roomAgents = useRoomAgentDirectory();
 
@@ -1787,7 +1786,7 @@ export function RoomTimeline({
               time={timeJSX}
               iconSrc={parsed.icon}
               content={
-                <Box grow="Yes" direction="Column">
+                <Box direction="Column" style={{ minWidth: 0 }}>
                   <Text size="T300" priority="300">
                     {parsed.body}
                   </Text>
@@ -1829,10 +1828,11 @@ export function RoomTimeline({
               time={timeJSX}
               iconSrc={Icons.Hash}
               content={
-                <Box grow="Yes" direction="Column">
+                <Box direction="Column" style={{ minWidth: 0 }}>
                   <Text size="T300" priority="300">
-                    <b>{senderName}</b>
-                    {t('Organisms.RoomCommon.changed_room_name')}
+                    {fillSlots(t('Room.timeline.name_changed', { user: slot('user') }), {
+                      user: <b>{senderName}</b>,
+                    })}
                   </Text>
                 </Box>
               }
@@ -1872,10 +1872,11 @@ export function RoomTimeline({
               time={timeJSX}
               iconSrc={Icons.Hash}
               content={
-                <Box grow="Yes" direction="Column">
+                <Box direction="Column" style={{ minWidth: 0 }}>
                   <Text size="T300" priority="300">
-                    <b>{senderName}</b>
-                    {' changed room topic'}
+                    {fillSlots(t('Room.timeline.topic_changed', { user: slot('user') }), {
+                      user: <b>{senderName}</b>,
+                    })}
                   </Text>
                 </Box>
               }
@@ -1915,10 +1916,11 @@ export function RoomTimeline({
               time={timeJSX}
               iconSrc={Icons.Hash}
               content={
-                <Box grow="Yes" direction="Column">
+                <Box direction="Column" style={{ minWidth: 0 }}>
                   <Text size="T300" priority="300">
-                    <b>{senderName}</b>
-                    {' changed room avatar'}
+                    {fillSlots(t('Room.timeline.avatar_changed', { user: slot('user') }), {
+                      user: <b>{senderName}</b>,
+                    })}
                   </Text>
                 </Box>
               }
@@ -1966,10 +1968,14 @@ export function RoomTimeline({
               time={timeJSX}
               iconSrc={callJoined ? Icons.Phone : Icons.PhoneDown}
               content={
-                <Box grow="Yes" direction="Column">
+                <Box direction="Column" style={{ minWidth: 0 }}>
                   <Text size="T300" priority="300">
-                    <b>{senderName}</b>
-                    {callJoined ? ' joined the call' : ' ended the call'}
+                    {fillSlots(
+                      callJoined
+                        ? t('Room.timeline.call_joined', { user: slot('user') })
+                        : t('Room.timeline.call_left', { user: slot('user') }),
+                      { user: <b>{senderName}</b> }
+                    )}
                   </Text>
                 </Box>
               }
@@ -2011,7 +2017,7 @@ export function RoomTimeline({
             time={timeJSX}
             iconSrc={Icons.Code}
             content={
-              <Box grow="Yes" direction="Column">
+              <Box direction="Column" style={{ minWidth: 0 }}>
                 <Text size="T300" priority="300">
                   <b>{senderName}</b>
                   {' sent '}
@@ -2061,7 +2067,7 @@ export function RoomTimeline({
             time={timeJSX}
             iconSrc={Icons.Code}
             content={
-              <Box grow="Yes" direction="Column">
+              <Box direction="Column" style={{ minWidth: 0 }}>
                 <Text size="T300" priority="300">
                   <b>{senderName}</b>
                   {' sent '}
@@ -2092,24 +2098,7 @@ export function RoomTimeline({
           room.getUnfilteredTimelineSet(),
           false
         )}
-        {phone ? (
-          <div className={css.PhoneDayChipRow}>
-            <span className={css.PhoneDayChip}>{phone.labels.replies(replyCount)}</span>
-          </div>
-        ) : (
-          <MessageBase space={messageSpacing}>
-            <TimelineDivider variant="Surface">
-              <Text
-                as="span"
-                size="T200"
-                priority="300"
-                style={{ padding: `0 ${config.space.S200}`, fontVariantNumeric: 'tabular-nums' }}
-              >
-                {replyCount} {replyCount === 1 ? 'reply' : 'replies'}
-              </Text>
-            </TimelineDivider>
-          </MessageBase>
-        )}
+        <TimelineMark label={t('Phone.thread.replies', { count: replyCount })} />
       </>
     );
   };
@@ -2118,6 +2107,10 @@ export function RoomTimeline({
   let isPrevRendered = false;
   let newDivider = false;
   let dayDivider = false;
+  // What each rendered row is, in order, for folding runs of membership events.
+  const rows: Array<
+    TimelineRow & { item: number; mEvent: MatrixEvent; row: ReactNode; dividers: ReactNode }
+  > = [];
   const eventRenderer = (item: number) => {
     const [eventTimeline, baseIndex] = getTimelineAndBaseIndex(timeline.linkedTimelines, item);
     if (!eventTimeline) return null;
@@ -2169,69 +2162,108 @@ export function RoomTimeline({
         );
     prevEvent = mEvent;
     isPrevRendered = !!eventJSX;
-
-    const phoneNewDividerJSX = phone && (
-      <div className={css.PhoneNewDivider} role="separator">
-        <span>{phone.labels.newMessages}</span>
-      </div>
-    );
-    const newDividerJSX =
-      newDivider && eventJSX && eventSender !== mx.getUserId()
-        ? phoneNewDividerJSX || (
-            <MessageBase space={messageSpacing}>
-              <TimelineDivider style={{ color: color.Success.Main }} variant="Inherit">
-                <Badge as="span" size="500" variant="Success" fill="Solid" radii="300">
-                  <Text size="L400">New Messages</Text>
-                </Badge>
-              </TimelineDivider>
-            </MessageBase>
-          )
-        : null;
+    const row = {
+      item,
+      mEvent,
+      member: mEvent.getType() === StateEvent.RoomMember && isMembershipChanged(mEvent),
+      shown: !!eventJSX,
+      divider: false,
+      dividers: undefined as ReactNode,
+      row: eventJSX,
+    };
+    rows.push(row);
 
     const dayLabel = (ts: number): string => {
-      if (today(ts)) return phone?.labels.today ?? 'Today';
-      if (yesterday(ts)) return phone?.labels.yesterday ?? 'Yesterday';
-      return timeDayMonthYear(ts);
+      if (today(ts)) return t('Room.timeline.today');
+      if (yesterday(ts)) return t('Room.timeline.yesterday');
+      return new Intl.DateTimeFormat(i18n.language, { dateStyle: 'long' }).format(ts);
     };
-    const phoneDayChipJSX = phone && (
-      <div className={css.PhoneDayChipRow} data-day-chip-row>
-        <span className={css.PhoneDayChip} data-day-chip>
-          {dayLabel(mEvent.getTs())}
-        </span>
-      </div>
-    );
-    const dayDividerJSX =
-      dayDivider && eventJSX
-        ? phoneDayChipJSX || (
-            <MessageBase space={messageSpacing}>
-              <TimelineDivider variant="Surface">
-                <Text
-                  as="span"
-                  size="T200"
-                  priority="300"
-                  style={{ padding: `0 ${config.space.S200}` }}
-                >
-                  {dayLabel(mEvent.getTs())}
-                </Text>
-              </TimelineDivider>
-            </MessageBase>
-          )
-        : null;
+    const newMark = newDivider && !!eventJSX && eventSender !== mx.getUserId();
+    const dayMark = dayDivider && !!eventJSX;
 
-    if (eventJSX && (newDividerJSX || dayDividerJSX)) {
-      if (newDividerJSX) newDivider = false;
-      if (dayDividerJSX) dayDivider = false;
+    if (newMark || dayMark) {
+      if (newMark) newDivider = false;
+      if (dayMark) dayDivider = false;
+      row.divider = true;
+      const markJSX = (
+        <TimelineMark
+          label={dayMark ? dayLabel(mEvent.getTs()) : undefined}
+          isDay={dayMark}
+          unread={newMark ? t('Room.timeline.new_messages') : undefined}
+        />
+      );
+      row.dividers = markJSX;
 
       return (
         <React.Fragment key={rowKey(mEvent)}>
-          {newDividerJSX}
-          {dayDividerJSX}
+          {markJSX}
           {eventJSX}
         </React.Fragment>
       );
     }
 
     return eventJSX;
+  };
+
+  /** The timeline's rows, with each run of membership events folded into one line. */
+  const renderItems = (): ReactNode[] => {
+    // An item that renders nothing leaves no entry in `rows`, so match them by item.
+    const nodes = new Map(getItems().map((item) => [item, eventRenderer(item)]));
+    findMembershipRuns(rows).forEach((indexes) => {
+      const run = indexes.map((index) => rows[index]);
+      const events = run.map(({ mEvent }) => mEvent);
+      const ids = events.flatMap((mEvent) => mEvent.getId() ?? []);
+      const open = ids.some((id) => openMembershipRuns.has(id));
+      const [first] = run;
+      const last = events[events.length - 1];
+      const summary = (
+        <React.Fragment key={`run-${rowKey(events[0])}`}>
+          {first.dividers}
+          <MessageBase
+            className={messageCss.MessageBase}
+            space={messageSpacing}
+            // Stands in for its events when the paginator looks for them.
+            data-message-item={open ? undefined : first.item}
+            data-membership-run=""
+          >
+            <EventContent
+              messageLayout={messageLayout}
+              time={
+                <Time
+                  ts={last.getTs()}
+                  compact={messageLayout === MessageLayout.Compact}
+                  hour24Clock={hour24Clock}
+                  dateFormatString={dateFormatString}
+                />
+              }
+              iconSrc={Icons.User}
+              content={
+                <MembershipSummary
+                  room={room}
+                  events={events}
+                  open={open}
+                  onToggle={() =>
+                    setOpenMembershipRuns((current) => {
+                      const next = new Set(current);
+                      if (open) ids.forEach((id) => next.delete(id));
+                      else ids.forEach((id) => next.add(id));
+                      return next;
+                    })
+                  }
+                />
+              }
+            />
+          </MessageBase>
+          {/* The first event's own node would repeat its dividers. */}
+          {open && first.row}
+        </React.Fragment>
+      );
+      run.forEach(({ item }, index) => {
+        if (index === 0) nodes.set(item, summary);
+        else if (!open) nodes.set(item, null);
+      });
+    });
+    return Array.from(nodes.values());
   };
 
   return (
@@ -2262,7 +2294,7 @@ export function RoomTimeline({
             before={<Icon size="50" src={Icons.MessageUnread} />}
             onClick={handleJumpToUnread}
           >
-            <Text size="L400">{phone?.labels.jumpToUnread ?? 'Jump to Unread'}</Text>
+            <Text size="L400">{t('Room.timeline.jump_unread')}</Text>
           </Chip>
 
           <Chip
@@ -2272,7 +2304,7 @@ export function RoomTimeline({
             before={<Icon size="50" src={Icons.CheckTwice} />}
             onClick={handleMarkAsRead}
           >
-            <Text size="L400">{phone?.labels.markAsRead ?? 'Mark as Read'}</Text>
+            <Text size="L400">{t('Room.timeline.mark_read')}</Text>
           </Chip>
         </TimelineFloat>
       )}
@@ -2284,6 +2316,7 @@ export function RoomTimeline({
         data-timeline-scroll=""
       >
         <Box
+          className={TimelineColumn}
           direction="Column"
           justifyContent="End"
           style={{ minHeight: '100%', padding: `${config.space.S600} 0` }}
@@ -2297,7 +2330,7 @@ export function RoomTimeline({
           {!phone && !thread && !canPaginateBack && rangeAtStart && getItems().length > 0 && (
             <div
               style={{
-                padding: `${config.space.S700} ${config.space.S400} ${config.space.S600} ${
+                padding: `${config.space.S700} ${config.space.S400} ${config.space.S500} ${
                   messageLayout === MessageLayout.Compact ? config.space.S400 : toRem(64)
                 }`,
               }}
@@ -2338,7 +2371,7 @@ export function RoomTimeline({
               </>
             ))}
 
-          {getItems().map(eventRenderer)}
+          {renderItems()}
 
           {(!liveTimelineLinked || !rangeAtEnd) &&
             (messageLayout === MessageLayout.Compact ? (
@@ -2375,6 +2408,7 @@ export function RoomTimeline({
           <span ref={atBottomAnchorRef} />
         </Box>
       </Scroll>
+      {phone && swipeToReply && <SwipeToReply scrollRef={scrollRef} onReply={replyTo} />}
       {!atBottom && phone && (
         <button
           type="button"
@@ -2395,7 +2429,7 @@ export function RoomTimeline({
             before={<Icon size="50" src={Icons.ArrowBottom} />}
             onClick={handleJumpToLatest}
           >
-            <Text size="L400">Jump to Latest</Text>
+            <Text size="L400">{t('Room.timeline.jump_latest')}</Text>
           </Chip>
         </TimelineFloat>
       )}

@@ -18,7 +18,7 @@ from fastapi import (
     Request,
     Response,
 )
-from pydantic import Field
+from pydantic import BaseModel, Field, SecretStr
 from pymongo import AsyncMongoClient
 from pymongo.errors import DuplicateKeyError
 from redis.asyncio import Redis
@@ -36,6 +36,7 @@ from .autonomous_tools.engine import Conflict, ToolUnavailable
 from .autonomous_tools.loop import ToolId
 from .autonomous_tools.registry import Publication, Record
 from .cors import WorkspaceCors, allowed_origins_from_env
+from .encryption import Encryption, EncryptionUnavailable
 from .integrations import Matrix, configured_providers, read_secret
 from .mcp_server import Caller, McpTools
 from .memory import Note
@@ -105,6 +106,7 @@ async def lifespan(app: FastAPI):
             configured_providers(provider_http),
             redis_prefix=os.environ.get("RIMPO_REDIS_PREFIX", "rimpo"),
             tool_workspace=os.environ.get("RIMPO_TOOL_WORKSPACE", "default"),
+            encryption=Encryption.from_env(store.encryption),
         )
         app.state.store = store
         app.state.worker = worker
@@ -222,6 +224,8 @@ async def save_agent(agent_id: WritableAgentId, request: Request):
         raise HTTPException(422, "room authorization must match the selected provider")
     if agent.provider == "anthropic" and agent.temperature > 1:
         raise HTTPException(422, "Anthropic temperature cannot exceed 1")
+    if agent.encryption.enabled and request.app.state.worker.encryption is None:
+        raise HTTPException(422, "encrypted rooms are not configured on this Gateway")
     if agent.enabled:
         if agent.provider not in request.app.state.worker.providers:
             raise HTTPException(422, "selected provider is not configured")
@@ -246,6 +250,7 @@ async def save_agent(agent_id: WritableAgentId, request: Request):
             "mcp": agent.mcp.model_dump(),
             "delegates": sorted(agent.delegates),
             "room_memory": agent.room_memory,
+            "encryption": agent.encryption.model_dump(),
             "rooms": sorted(agent.rooms),
         },
     )
@@ -256,6 +261,9 @@ async def save_agent(agent_id: WritableAgentId, request: Request):
 async def delete_agent(agent_id: AgentId, request: Request):
     if not await request.app.state.store.delete_agent(agent_id):
         raise HTTPException(404, "agent not found")
+    encryption = request.app.state.worker.encryption
+    if encryption is not None:
+        await encryption.erase(agent_id)
     await audit(request, "agent.delete", agent_id)
 
 
@@ -283,7 +291,123 @@ async def clear_room_memory(agent_id: AgentId, room_id: RoomId, request: Request
     await audit(request, "memory.clear", agent_id, details={"room": room_id})
 
 
-@app.get("/v1/workspace/rooms/{room_id}/agents", response_model=list[RoomAgentSummary])
+class EncryptionStatus(BaseModel):
+    """`state` is `off`, `ready`, `starting` or what keeps the device from working."""
+
+    state: str
+    device_id: str | None = None
+    fingerprint: str | None = None
+    cross_signed: bool = False
+    # Cross-signing keys seen for people whose identity changed.
+    changed_identities: dict[MatrixId, list[str]] = Field(default_factory=dict)
+
+
+class AcceptedIdentity(BaseModel):
+    key: str = Field(min_length=1, max_length=100)
+
+
+@agents.get("/agents/{agent_id}/encryption", response_model=EncryptionStatus)
+async def encryption_status(agent_id: AgentId, request: Request):
+    store = request.app.state.store
+    agent = await store.get_agent(agent_id)
+    if agent is None:
+        raise HTTPException(404, "agent not found")
+    record = await store.encryption.device(agent_id)
+    encryption = request.app.state.worker.encryption
+    if not agent.enabled or not agent.encryption.enabled:
+        state = "off"
+    elif encryption is None:
+        state = "not_configured"
+    else:
+        state = encryption.state(agent_id)
+    return EncryptionStatus(
+        state=state,
+        device_id=record.device_id if record else None,
+        fingerprint=record.ed25519 if record else None,
+        cross_signed=record.cross_signed if record else False,
+        changed_identities=await store.encryption.changed_identities(agent_id),
+    )
+
+
+@agents.post("/agents/{agent_id}/encryption/reset", status_code=204)
+async def reset_encryption(agent_id: AgentId, request: Request):
+    """Let the agent start over on a new Matrix session after losing its keys."""
+    store, worker = request.app.state.store, request.app.state.worker
+    if worker.encryption is None or await store.get_agent(agent_id) is None:
+        raise HTTPException(404, "agent not found")
+    record = await store.encryption.device(agent_id)
+    try:
+        session = await worker.matrix(agent_id).session()
+        device_id = session["device_id"]
+        published = await worker.matrix(agent_id).device_key(
+            session["user_id"], device_id
+        )
+    except (OSError, ValueError, httpx.HTTPError, KeyError):
+        raise HTTPException(422, "could not verify Matrix credentials") from None
+    # Others already know the keys of this device, and would reject different ones.
+    if published or (record and record.device_id == device_id):
+        raise HTTPException(409, "sign the agent in again and replace its token first")
+    await worker.encryption.release(agent_id)
+    await store.encryption.remove_device(agent_id)
+    await audit(request, "encryption.reset", agent_id, details={"device": device_id})
+
+
+class AccountProof(BaseModel):
+    password: SecretStr = Field(min_length=1, max_length=1000)
+
+
+@agents.post("/agents/{agent_id}/encryption/cross-signing", status_code=204)
+async def replace_cross_signing(
+    agent_id: AgentId, body: AccountProof, request: Request
+):
+    """Replace the agent account's cross-signing identity with one the Gateway holds.
+    The password proves the account to the homeserver now and is not kept."""
+    worker = request.app.state.worker
+    agent = await request.app.state.store.get_agent(agent_id)
+    if worker.encryption is None or agent is None or not agent.encryption.enabled:
+        raise HTTPException(404, "agent not found")
+    if worker.encryption.state(agent_id) != "cross_signing_refused":
+        raise HTTPException(409, "the homeserver has not refused this agent's identity")
+    try:
+        await worker.encryption.device(
+            agent, worker.matrix(agent_id), body.password.get_secret_value()
+        )
+    except EncryptionUnavailable as error:
+        raise HTTPException(409, f"still not ready: {error.state}") from None
+    except (OSError, ValueError, httpx.HTTPError, KeyError):
+        raise HTTPException(502, "homeserver unavailable") from None
+    await audit(request, "encryption.cross_sign", agent_id)
+
+
+@agents.post(
+    "/agents/{agent_id}/encryption/identities/{user_id}/accept", status_code=204
+)
+async def accept_identity(
+    agent_id: AgentId, user_id: MatrixId, body: AcceptedIdentity, request: Request
+):
+    records = request.app.state.store.encryption
+    if not await records.accept_identity(agent_id, user_id, body.key):
+        raise HTTPException(409, "not the only new identity seen for this person")
+    await audit(
+        request,
+        "encryption.accept_identity",
+        agent_id,
+        details={"user": user_id, "key": body.key},
+    )
+
+
+def serves_encrypted_rooms(request: Request, agent: Agent) -> bool:
+    if not agent.encryption.enabled:
+        return False
+    encryption = request.app.state.worker.encryption
+    return encryption is not None and encryption.state(agent.id) == "ready"
+
+
+@app.get(
+    "/v1/workspace/rooms/{room_id}/agents",
+    response_model=list[RoomAgentSummary],
+    response_model_exclude_defaults=True,
+)
 async def room_agents(
     room_id: RoomId,
     request: Request,
@@ -294,9 +418,8 @@ async def room_agents(
     try:
         if not await matrix.is_joined(room_id, identity):
             raise HTTPException(403, "room membership required")
-        if not await matrix.is_plaintext(room_id) or await store.is_agent_account(
-            identity
-        ):
+        plaintext = await matrix.is_plaintext(room_id)
+        if await store.is_agent_account(identity):
             return []
         candidates = [
             agent
@@ -306,6 +429,7 @@ async def room_agents(
             and room_id in agent.rooms
             and agent.rooms[room_id].share_with_provider == agent.provider
             and identity in agent.rooms[room_id].allowed_senders
+            and (plaintext or serves_encrypted_rooms(request, agent))
         ]
         if not candidates:
             return []
@@ -315,7 +439,10 @@ async def room_agents(
 
     return [
         RoomAgentSummary(
-            matrixUserId=agent.matrix_user_id, name=agent.name, provider=agent.provider
+            matrixUserId=agent.matrix_user_id,
+            name=agent.name,
+            provider=agent.provider,
+            e2ee=serves_encrypted_rooms(request, agent),
         )
         for agent in candidates
         if agent.matrix_user_id in members
@@ -487,7 +614,11 @@ async def audit_entries(
     return await request.app.state.store.audit.page(before, limit)
 
 
-@app.get("/v1/workspace/directory/agents", response_model=list[AgentDirectoryEntry])
+@app.get(
+    "/v1/workspace/directory/agents",
+    response_model=list[AgentDirectoryEntry],
+    response_model_exclude_defaults=True,
+)
 async def user_agents(
     request: Request,
     authorization: Annotated[str | None, Header()] = None,
@@ -510,11 +641,17 @@ async def user_agents(
         ]
         if not candidates:
             return []
+        e2ee = {a.id for a in candidates if serves_encrypted_rooms(request, a)}
         wanted = {room for agent in candidates for room in agent.rooms}
         rooms = sorted(wanted & await matrix.joined_rooms())
         callable_rooms: dict[str, set[str]] = {}
+        encrypted_rooms = set()
         for room_id in rooms:
-            if await matrix.is_plaintext(room_id):
+            if not await matrix.is_plaintext(room_id):
+                encrypted_rooms.add(room_id)
+            if room_id not in encrypted_rooms or any(
+                room_id in agent.rooms and agent.id in e2ee for agent in candidates
+            ):
                 callable_rooms[room_id] = await matrix.joined_members(room_id)
     except (httpx.HTTPError, ValueError, KeyError):
         raise HTTPException(502, "Matrix room verification unavailable") from None
@@ -528,6 +665,7 @@ async def user_agents(
             and agent.rooms[room_id].share_with_provider == agent.provider
             and identity in agent.rooms[room_id].allowed_senders
             and agent.matrix_user_id in members
+            and (room_id not in encrypted_rooms or agent.id in e2ee)
         ]
         if room_ids:
             entries.append(
@@ -539,6 +677,7 @@ async def user_agents(
                     provider=agent.provider,
                     model=agent.model,
                     roomIds=room_ids,
+                    e2ee=agent.id in e2ee,
                 )
             )
     return entries

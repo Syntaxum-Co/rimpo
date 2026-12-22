@@ -1,4 +1,5 @@
 import React, { MouseEventHandler, useCallback, useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import FocusTrap from 'focus-trap-react';
 import {
   Box,
@@ -42,6 +43,7 @@ function SuggestMenuItem({
   item: HierarchyItemWithParent;
   requestClose: () => void;
 }) {
+  const { t } = useTranslation();
   const mx = useMatrixClient();
   const { roomId, parentId, content } = item;
 
@@ -67,7 +69,7 @@ function SuggestMenuItem({
       disabled={toggleState.status === AsyncStatus.Loading}
     >
       <Text as="span" size="T300" truncate>
-        {content.suggested ? 'Unset Suggested' : 'Set Suggested'}
+        {content.suggested ? t('Pages.lobby.unsuggest') : t('Pages.lobby.suggest')}
       </Text>
     </MenuItem>
   );
@@ -80,6 +82,7 @@ function RemoveMenuItem({
   item: HierarchyItemWithParent;
   requestClose: () => void;
 }) {
+  const { t } = useTranslation();
   const mx = useMatrixClient();
   const { roomId, parentId } = item;
 
@@ -111,7 +114,7 @@ function RemoveMenuItem({
       disabled={removeState.status === AsyncStatus.Loading}
     >
       <Text as="span" size="T300" truncate>
-        Remove
+        {t('Pages.lobby.remove')}
       </Text>
     </MenuItem>
   );
@@ -126,6 +129,7 @@ function InviteMenuItem({
   requestClose: () => void;
   disabled?: boolean;
 }) {
+  const { t } = useTranslation();
   const mx = useMatrixClient();
   const room = mx.getRoom(item.roomId);
   const [invitePrompt, setInvitePrompt] = useState(false);
@@ -146,7 +150,7 @@ function InviteMenuItem({
         disabled={disabled || !room}
       >
         <Text as="span" size="T300" truncate>
-          Invite
+          {t('Pages.lobby.invite')}
         </Text>
       </MenuItem>
       {invitePrompt && room && (
@@ -171,6 +175,7 @@ function SettingsMenuItem({
   requestClose: () => void;
   disabled?: boolean;
 }) {
+  const { t } = useTranslation();
   const openRoomSettings = useOpenRoomSettings();
   const openSpaceSettings = useOpenSpaceSettings();
   const space = useSpaceOptionally();
@@ -187,7 +192,7 @@ function SettingsMenuItem({
   return (
     <MenuItem onClick={handleSettings} size="300" radii="300" disabled={disabled}>
       <Text as="span" size="T300" truncate>
-        Settings
+        {t('Phone.settings.title')}
       </Text>
     </MenuItem>
   );
@@ -211,6 +216,7 @@ export function HierarchyItemMenu({
   pinned,
   onTogglePin,
 }: HierarchyItemMenuProps) {
+  const { t } = useTranslation();
   const mx = useMatrixClient();
   const [menuAnchor, setMenuAnchor] = useState<RectCords>();
 
@@ -237,10 +243,11 @@ export function HierarchyItemMenu({
       <IconButton
         onClick={handleOpenMenu}
         size="300"
-        variant="SurfaceVariant"
+        variant="Surface"
         fill="None"
         radii="300"
         aria-pressed={!!menuAnchor}
+        aria-label={t('Desktop.nav.more')}
       >
         <Icon size="50" src={Icons.VerticalDots} />
       </IconButton>
@@ -261,7 +268,7 @@ export function HierarchyItemMenu({
                 escapeDeactivates: stopPropagation,
               }}
             >
-              <Menu style={{ maxWidth: toRem(150), width: '100vw' }}>
+              <Menu style={{ maxWidth: toRem(220), width: '100vw' }}>
                 {joined && (
                   <Box direction="Column" gap="100" style={{ padding: config.space.S100 }}>
                     {onTogglePin && (
@@ -274,7 +281,7 @@ export function HierarchyItemMenu({
                         }}
                       >
                         <Text as="span" size="T300" truncate>
-                          {pinned ? 'Unpin from Sidebar' : 'Pin to Sidebar'}
+                          {pinned ? t('Pages.lobby.unpin') : t('Pages.lobby.pin')}
                         </Text>
                       </MenuItem>
                     )}
@@ -297,7 +304,7 @@ export function HierarchyItemMenu({
                             aria-pressed={promptLeave}
                           >
                             <Text style={{ flexGrow: 1 }} as="span" size="T300" truncate>
-                              Leave
+                              {'space' in item ? t('Phone.lobby.leave') : t('Phone.roomInfo.leave')}
                             </Text>
                           </MenuItem>
                           {promptLeave &&

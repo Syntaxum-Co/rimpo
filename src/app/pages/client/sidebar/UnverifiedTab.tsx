@@ -51,7 +51,7 @@ function UnverifiedIndicator() {
   return (
     <>
       {hasUnverified && (
-        <SidebarItem active={settings} className={css.UnverifiedTab}>
+        <SidebarItem active={settings}>
           <SidebarItemTooltip
             tooltip={t(unverified ? 'Desktop.nav.unverified_one' : 'Desktop.nav.unverified_other')}
           >
@@ -61,6 +61,9 @@ function UnverifiedIndicator() {
                 as="button"
                 ref={triggerRef}
                 outlined
+                aria-label={t(
+                  unverified ? 'Desktop.nav.unverified_one' : 'Desktop.nav.unverified_other'
+                )}
                 onClick={() => setSettings(true)}
               >
                 <Icon

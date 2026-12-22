@@ -1,4 +1,5 @@
-import React, { useMemo, useState } from 'react';
+import React, { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   Avatar,
   Box,
@@ -15,7 +16,8 @@ import {
 } from 'folds';
 import FocusTrap from 'focus-trap-react';
 import { Icons } from '../../icons';
-import { General } from './general';
+import { Appearance } from './appearance';
+import { Messages } from './messages';
 import { PageNav, PageNavContent, PageNavHeader, PageRoot } from '../../components/page';
 import { ScreenSize, useScreenSizeContext } from '../../hooks/useScreenSize';
 import { Account } from './account';
@@ -38,69 +40,60 @@ import { AgentManager } from '../agents/AgentManager';
 import { agentManagerAvailable } from '../agents/agentManagerApi';
 
 export enum SettingsPages {
-  GeneralPage,
-  AccountPage,
-  NotificationPage,
-  DevicesPage,
-  EmojisStickersPage,
-  DeveloperToolsPage,
-  AboutPage,
-  AgentsPage,
+  AccountPage = 'account',
+  NotificationPage = 'notifications',
+  AppearancePage = 'appearance',
+  DevicesPage = 'devices',
+  AboutPage = 'about',
+  MessagesPage = 'messages',
+  EmojisStickersPage = 'emojis',
+  AgentsPage = 'agents',
+  DeveloperToolsPage = 'developer',
 }
 
 type SettingsMenuItem = {
   page: SettingsPages;
+  /** A translation key. */
   name: string;
   icon: IconSrc;
 };
 
-const useSettingsMenuItems = (): SettingsMenuItem[] =>
-  useMemo(
-    () => [
-      {
-        page: SettingsPages.GeneralPage,
-        name: 'General',
-        icon: Icons.Setting,
-      },
-      {
-        page: SettingsPages.AccountPage,
-        name: 'Account',
-        icon: Icons.User,
-      },
-      {
-        page: SettingsPages.NotificationPage,
-        name: 'Notifications',
-        icon: Icons.Bell,
-      },
-      {
-        page: SettingsPages.DevicesPage,
-        name: 'Devices',
-        icon: Icons.Monitor,
-      },
-      {
-        page: SettingsPages.EmojisStickersPage,
-        name: 'Emojis & Stickers',
-        icon: Icons.Smile,
-      },
-      {
-        page: SettingsPages.DeveloperToolsPage,
-        name: 'Developer Tools',
-        icon: Icons.Terminal,
-      },
-      {
-        page: SettingsPages.AboutPage,
-        name: 'About',
-        icon: Icons.Info,
-      },
-    ],
-    []
-  );
+/** The sections the phone has too, with the same names, icons and order. */
+const SHARED_ITEMS: SettingsMenuItem[] = [
+  { page: SettingsPages.AccountPage, name: 'Phone.settings.account', icon: Icons.User },
+  { page: SettingsPages.NotificationPage, name: 'Phone.settings.notifications', icon: Icons.Bell },
+  { page: SettingsPages.AppearancePage, name: 'Phone.settings.appearance', icon: Icons.Palette },
+  { page: SettingsPages.DevicesPage, name: 'Phone.settings.devices', icon: Icons.ShieldCheck },
+  { page: SettingsPages.AboutPage, name: 'Phone.settings.about', icon: Icons.Info },
+];
+
+const AGENTS_ITEM: SettingsMenuItem = {
+  page: SettingsPages.AgentsPage,
+  name: 'Phone.settings.agents',
+  icon: Icons.Bot,
+};
+
+/** What only a desktop needs, after the shared sections. */
+const DESKTOP_ITEMS: SettingsMenuItem[] = [
+  {
+    page: SettingsPages.MessagesPage,
+    name: 'Phone.settings.messages_section',
+    icon: Icons.MessageCircle,
+  },
+  { page: SettingsPages.EmojisStickersPage, name: 'Pages.settings.emojis', icon: Icons.Smile },
+  {
+    page: SettingsPages.DeveloperToolsPage,
+    name: 'Pages.settings.developer',
+    icon: Icons.Terminal,
+  },
+];
 
 type SettingsProps = {
   initialPage?: SettingsPages;
   requestClose: () => void;
 };
 export function Settings({ initialPage, requestClose }: SettingsProps) {
+  const { t } = useTranslation();
   const mx = useMatrixClient();
   const useAuthentication = useMediaAuthentication();
   const userId = mx.getUserId()!;
@@ -111,16 +104,12 @@ export function Settings({ initialPage, requestClose }: SettingsProps) {
     : undefined;
 
   const screenSize = useScreenSizeContext();
-  const [activePage, setActivePage] = useState<SettingsPages | undefined>(() => {
-    if (initialPage) return initialPage;
-    return screenSize === ScreenSize.Mobile ? undefined : SettingsPages.GeneralPage;
-  });
-  const menuItems = useSettingsMenuItems();
+  const [activePage, setActivePage] = useState<SettingsPages | undefined>(
+    initialPage ?? (screenSize === ScreenSize.Mobile ? undefined : SettingsPages.AccountPage)
+  );
   const { agentManager } = useClientConfig();
   const showAgentManager = agentManager && agentManagerAvailable(mx, agentManager);
-  const items = showAgentManager
-    ? [...menuItems, { page: SettingsPages.AgentsPage, name: 'Agents', icon: Icons.Code }]
-    : menuItems;
+  const groups = [SHARED_ITEMS, showAgentManager ? [AGENTS_ITEM, ...DESKTOP_ITEMS] : DESKTOP_ITEMS];
 
   const handlePageRequestClose = () => {
     if (screenSize === ScreenSize.Mobile) {
@@ -137,7 +126,7 @@ export function Settings({ initialPage, requestClose }: SettingsProps) {
           <PageNav size="300">
             <PageNavHeader outlined={false}>
               <Box grow="Yes" gap="200">
-                <Avatar size="200" radii="300">
+                <Avatar size="200" radii="Pill">
                   <UserAvatar
                     userId={userId}
                     src={avatarUrl}
@@ -145,7 +134,7 @@ export function Settings({ initialPage, requestClose }: SettingsProps) {
                   />
                 </Avatar>
                 <Text size="H4" truncate>
-                  Settings
+                  {t('Phone.settings.title')}
                 </Text>
               </Box>
               <Box shrink="No">
@@ -158,28 +147,33 @@ export function Settings({ initialPage, requestClose }: SettingsProps) {
             </PageNavHeader>
             <Box grow="Yes" direction="Column">
               <PageNavContent>
-                <div style={{ flexGrow: 1 }}>
-                  {items.map((item) => (
-                    <MenuItem
-                      key={item.name}
-                      variant="Background"
-                      radii="400"
-                      aria-pressed={activePage === item.page}
-                      before={<Icon src={item.icon} size="100" filled={activePage === item.page} />}
-                      onClick={() => setActivePage(item.page)}
-                    >
-                      <Text
-                        style={{
-                          fontWeight: activePage === item.page ? config.fontWeight.W600 : undefined,
-                        }}
-                        size="T300"
-                        truncate
-                      >
-                        {item.name}
-                      </Text>
-                    </MenuItem>
+                <Box grow="Yes" direction="Column" gap="400">
+                  {groups.map((items) => (
+                    <div key={items[0].page}>
+                      {items.map((item) => (
+                        <MenuItem
+                          key={item.page}
+                          variant="Background"
+                          radii="300"
+                          aria-pressed={activePage === item.page}
+                          before={<Icon src={item.icon} size="100" />}
+                          onClick={() => setActivePage(item.page)}
+                        >
+                          <Text
+                            style={{
+                              fontWeight:
+                                activePage === item.page ? config.fontWeight.W600 : undefined,
+                            }}
+                            size="T300"
+                            truncate
+                          >
+                            {t(item.name)}
+                          </Text>
+                        </MenuItem>
+                      ))}
+                    </div>
                   ))}
-                </div>
+                </Box>
               </PageNavContent>
               <Box style={{ padding: config.space.S200 }} shrink="No" direction="Column">
                 <UseStateProvider initial={false}>
@@ -189,11 +183,11 @@ export function Settings({ initialPage, requestClose }: SettingsProps) {
                         size="300"
                         variant="Critical"
                         fill="None"
-                        radii="Pill"
-                        before={<Icon src={Icons.Power} size="100" />}
+                        radii="300"
+                        before={<Icon src={Icons.LogOut} size="100" />}
                         onClick={() => setLogout(true)}
                       >
-                        <Text size="B400">Logout</Text>
+                        <Text size="B400">{t('Phone.settings.sign_out')}</Text>
                       </Button>
                       {logout && (
                         <Overlay open backdrop={<OverlayBackdrop />}>
@@ -219,8 +213,11 @@ export function Settings({ initialPage, requestClose }: SettingsProps) {
         )
       }
     >
-      {activePage === SettingsPages.GeneralPage && (
-        <General requestClose={handlePageRequestClose} />
+      {activePage === SettingsPages.AppearancePage && (
+        <Appearance requestClose={handlePageRequestClose} />
+      )}
+      {activePage === SettingsPages.MessagesPage && (
+        <Messages requestClose={handlePageRequestClose} />
       )}
       {activePage === SettingsPages.AccountPage && (
         <Account requestClose={handlePageRequestClose} />

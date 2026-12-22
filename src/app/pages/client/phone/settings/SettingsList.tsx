@@ -17,8 +17,6 @@ import {
   settingsFailureKey,
   SettingsSection,
   signOutWarning,
-  THEME_LABELS,
-  themeChoice,
   thisDeviceSecurity,
 } from '../data/settings';
 import {
@@ -29,6 +27,7 @@ import {
   useOwnProfile,
   WarningSummary,
 } from './common';
+import { THEME_LABELS, themeChoice } from '../../../../features/settings/appearance/options';
 import * as css from './settings.css';
 
 const SECURITY_SUMMARY = {
@@ -173,7 +172,7 @@ export function SettingsList() {
       <Section>
         {canManageAgents && (
           <SettingsRow
-            icon={Icons.Sparkles}
+            icon={Icons.Bot}
             title={t('Phone.settings.agents')}
             summary={t('Phone.settings.agents_summary')}
             onClick={() => navigate(getAgentsManagePath())}

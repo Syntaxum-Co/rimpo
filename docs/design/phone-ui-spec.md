@@ -22,7 +22,6 @@ The goal is an app that feels like it belongs on Android, in the way WhatsApp an
 - The native Kotlin/Compose app itself.
 - Tablet and desktop layouts. They stay as they are.
 - Chat bubbles. Messages are rows (decided).
-- A Portuguese translation. UI copy stays in English, the app's only complete locale.
 
 ## Anti-goals
 
@@ -54,7 +53,7 @@ The user chose A, with B possibly later, and asked for it to be "as native as po
 
 ## Design decisions (made with the user)
 
-1. **Home layout: workspace switcher (Slack style).** The top app bar shows the current space; tapping it opens a bottom sheet to switch. Bottom navigation has three destinations: Conversations, Agents, Activity. (Changed after the first device test: the destinations are Chats, Direct and Activity, and Agents opens from a Bot button in each tab root's header.)
+1. **Home layout: workspace switcher (Slack style).** The top app bar shows the current space; tapping it opens a bottom sheet to switch. Bottom navigation has three destinations: Conversations, Agents, Activity. (Changed after the first device test: the destinations are Rooms, Direct and Activity, and Agents opens from a Bot button in each tab root's header.)
 2. **Timeline: rows, not bubbles.** Every message is left-aligned with avatar, name and time, Slack style.
 3. **Login, device verification, space switcher and Agents tab** as shown in the approved mockups.
 
@@ -238,15 +237,15 @@ This section changes the earlier visual rules after main moved to a new palette,
 
 ### App chrome
 
-- **Tab-root header.** The tab-root screens are Chats, Agents and Activity.
+- **Tab-root header.** The tab-root screens are Rooms, Direct and Activity.
   - The header has a 26 sp large title with the workspace name and a chevron under it. Tapping either opens the space switcher.
   - The workspace tile sits on the left. The user avatar sits on the right and opens Settings.
   - Under the title is a full-width search pill, 46 dp tall and fully rounded, that opens Search.
-  - In the dark theme the header background is a gradient from petrol `#182C38` under the status bar down to the content background. In the light theme it is flat.
+  - The header is flat, in both themes. A barely visible petrol-on-petrol depth would be allowed; mint or any second hue is not.
 - **Filter chips.** Chips are 34 dp tall, fully rounded and filled with no outline. The selected chip uses a mint tint. A chip count uses the coral badge only for "Unread" when it contains mentions; otherwise the badge is mint.
 - **Bottom navigation.** It replaces the full-width Material bar.
-  - It is a floating pill holding the three tabs: 64 dp tall, radius 32, padding 6. Each tab is 76 dp wide with its icon above its label. The active tab gets a mint-tinted pill behind it.
-  - It is centered, with the FAB beside it as a separate 64 × 64 dp button with radius 22, mint in the dark theme and `#287D67` in the light theme. The FAB uses `PenSquare` (new message) on Chats, and is hidden on Agents and Activity unless a screen defines an action.
+  - It is a floating pill holding the three tabs: 64 dp tall, radius 32, padding 6. Each tab is up to 76 dp wide, narrower when large text needs the room, with its icon above its label. The active tab gets a mint-tinted pill behind it.
+  - It is centered, with the FAB beside it as a separate 64 × 64 dp button with radius 22, mint in the dark theme and `#287D67` in the light theme. The FAB uses `PenSquare` (new message) on Rooms and Direct, and is hidden on Activity.
   - A fade from transparent to the background, behind the bar, keeps list content readable as it scrolls under.
   - The bar sits above `--phone-bottom`, and it hides on pushed screens.
 - **Lists.**
@@ -267,7 +266,7 @@ This section changes the earlier visual rules after main moved to a new palette,
 ### Sign in
 
 - It follows main's new flow: server, then the choose step, then sign in or register, through the same `serverResolve` and step components. The phone presentation differs from desktop:
-  - The screen is always dark, using `authTheme`, with main's animated petrol grid fading from the top.
+  - The screen is always dark, using `authTheme`, on flat petrol.
   - The upper part holds the 64 dp app tile, a 30 sp headline "Your team's workspace", and a muted one-line description.
   - The form lives in a bottom sheet with a 28 dp top radius, anchored to the keyboard (`--rimpo-inset-ime`). It has no centered card and no footer.
   - Step changes slide horizontally, reusing main's `StepTransition`.
@@ -302,4 +301,16 @@ This section changes the earlier visual rules after main moved to a new palette,
   - R8 minify and resource shrinking for release.
   - Per-ABI splits (`arm64-v8a`, `armeabi-v7a`, `x86_64`) plus a universal APK for the rolling release.
   - The AAB keeps all ABIs.
-- **Bundle.** Desktop-only heavy paths (desktop settings modal, call UI, devtools) are lazy-loaded so they don't block phone first paint. The target is first contentful paint of the Chats screen under 1.5 s on a mid-range device from a warm start, recorded in the device checklist.
+- **Bundle.** Desktop-only heavy paths (desktop settings modal, call UI, devtools) are lazy-loaded so they don't block phone first paint. The target is first contentful paint of the Rooms screen under 1.5 s on a mid-range device from a warm start, recorded in the device checklist.
+
+## Shared with desktop (2026-12-22)
+
+This section wins over everything above it. The names, colors, motion and gradient rules are in the [design guide](rimpo-design-guide.md) and hold for both platforms.
+
+- **Names.** The tabs are Rooms, Direct and Activity. Where this document says Chats, Conversations, session or Matrix ID, the app says Rooms, device and address. `Sparkles` is not used; agents have the `Bot` icon.
+- **Rooms.** Beside the All and Unread chips, a Mentions chip opens Activity on its mentions. It is the only shortcut there, because threads across rooms and saved messages have no list to lead to.
+- **Direct.** A person without a picture has the color of their messages.
+- **Activity.** "Needs you", "Updates" and "Earlier", the same as on desktop. The chips are All, Mentions and Invites. An invite says who sent it and what it is for, and is answered in the row.
+- **Explore.** A phone screen: a search field, All, Rooms and Spaces chips, the server it looks at (tap to change it), and rows that open a preview before joining.
+- **Settings.** Account, Notifications, Appearance, Devices & security and About, as on desktop. Appearance has theme, the colors of the light and dark themes, text size and message spacing. The layout holds at 125% text.
+- **Shared screens.** Loading, connection errors, unknown pages and the start screen look the same on both platforms.

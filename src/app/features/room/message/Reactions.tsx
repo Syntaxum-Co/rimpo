@@ -20,6 +20,8 @@ import { factoryEventSentBy } from '../../../utils/matrix';
 import { Reaction, ReactionTooltipMsg } from '../../../components/message';
 import { useRelations } from '../../../hooks/useRelations';
 import * as css from './styles.css';
+import { isFreshEvent } from './freshEvent';
+import { PopIn } from '../../../styles/Motion.css';
 import { ReactionViewer } from '../reaction-viewer';
 import { stopPropagation } from '../../../utils/keyboard';
 import { useMediaAuthentication } from '../../../hooks/useMediaAuthentication';
@@ -93,6 +95,7 @@ export const Reactions = as<'div', ReactionsProps>(
               {(targetRef) => (
                 <Reaction
                   ref={targetRef}
+                  className={rEvents.some((event) => isFreshEvent(event)) ? PopIn : undefined}
                   data-reaction-key={key}
                   aria-pressed={isPressed}
                   key={key}

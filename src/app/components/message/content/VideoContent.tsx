@@ -1,4 +1,5 @@
 import React, { ReactNode, useCallback, useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Badge, Box, Button, Chip, Icon, Spinner, Text, Tooltip, TooltipProvider, as } from 'folds';
 import classNames from 'classnames';
 import { BlurhashCanvas } from 'react-blurhash';
@@ -60,6 +61,7 @@ export const VideoContent = as<'div', VideoContentProps>(
     },
     ref
   ) => {
+    const { t } = useTranslation();
     const mx = useMatrixClient();
     const useAuthentication = useMediaAuthentication();
     const blurHash = validBlurHash(info.thumbnail_info?.[MATRIX_BLUR_HASH_PROPERTY_NAME]);
@@ -121,14 +123,14 @@ export const VideoContent = as<'div', VideoContentProps>(
         {!autoPlay && !blurred && srcState.status === AsyncStatus.Idle && (
           <Box className={css.AbsoluteContainer} alignItems="Center" justifyContent="Center">
             <Button
-              variant="Secondary"
+              variant="Primary"
               fill="Solid"
               radii="300"
               size="300"
               onClick={loadSrc}
               before={<Icon size="Inherit" src={Icons.Play} filled />}
             >
-              <Text size="B300">Watch</Text>
+              <Text size="B300">{t('Room.media.watch')}</Text>
             </Button>
           </Box>
         )}
@@ -149,7 +151,7 @@ export const VideoContent = as<'div', VideoContentProps>(
             <TooltipProvider
               tooltip={
                 typeof spoilerReason === 'string' && (
-                  <Tooltip variant="Secondary">
+                  <Tooltip>
                     <Text>{spoilerReason}</Text>
                   </Tooltip>
                 )
@@ -160,7 +162,7 @@ export const VideoContent = as<'div', VideoContentProps>(
               {(triggerRef) => (
                 <Chip
                   ref={triggerRef}
-                  variant="Secondary"
+                  variant="Primary"
                   radii="Pill"
                   size="500"
                   outlined
@@ -168,7 +170,7 @@ export const VideoContent = as<'div', VideoContentProps>(
                     setBlurred(false);
                   }}
                 >
-                  <Text size="B300">Spoiler</Text>
+                  <Text size="B300">{t('Room.media.spoiler')}</Text>
                 </Chip>
               )}
             </TooltipProvider>
@@ -178,7 +180,7 @@ export const VideoContent = as<'div', VideoContentProps>(
           !load &&
           !blurred && (
             <Box className={css.AbsoluteContainer} alignItems="Center" justifyContent="Center">
-              <Spinner variant="Secondary" />
+              <Spinner variant="Primary" />
             </Box>
           )}
         {(error || srcState.status === AsyncStatus.Error) && (
@@ -186,7 +188,7 @@ export const VideoContent = as<'div', VideoContentProps>(
             <TooltipProvider
               tooltip={
                 <Tooltip variant="Critical">
-                  <Text>Failed to load video!</Text>
+                  <Text>{t('Room.media.video_failed')}</Text>
                 </Tooltip>
               }
               position="Top"
@@ -203,7 +205,7 @@ export const VideoContent = as<'div', VideoContentProps>(
                   onClick={handleRetry}
                   before={<Icon size="Inherit" src={Icons.Warning} filled />}
                 >
-                  <Text size="B300">Retry</Text>
+                  <Text size="B300">{t('Room.info.retry')}</Text>
                 </Button>
               )}
             </TooltipProvider>

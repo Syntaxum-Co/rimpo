@@ -1,5 +1,6 @@
 import { style } from '@vanilla-extract/css';
 import { DefaultReset, color, config, toRem } from 'folds';
+import { MOTION_OK, duration, easing } from '../../../styles/Motion.css';
 
 export const MessageBase = style({
   position: 'relative',
@@ -24,15 +25,19 @@ export const MessageOptionsBar = style([
     backgroundColor: color.Surface.Container,
     color: color.Surface.OnContainer,
     border: `${config.borderWidth.B300} solid ${color.Surface.ContainerLine}`,
-    borderRadius: toRem(8),
-    boxShadow: `0 ${toRem(2)} ${toRem(8)} rgba(0, 0, 0, 0.12)`,
+    borderRadius: toRem(12),
+    boxShadow: `0 ${toRem(2)} ${toRem(10)} rgba(0, 0, 0, 0.1)`,
   },
 ]);
 
 export const CollapsedTime = style({
+  display: 'block',
   width: '100%',
   paddingTop: toRem(3),
+  fontSize: toRem(11),
   textAlign: 'center',
+  whiteSpace: 'nowrap',
+  fontVariantNumeric: 'tabular-nums',
   visibility: 'hidden',
   selectors: {
     [`${MessageBase}:hover &, ${MessageBase}:focus-within &`]: {
@@ -53,12 +58,27 @@ export const MessageQuickReaction = style({
   minWidth: toRem(32),
 });
 
+export const MessageMenu = style({
+  minWidth: toRem(208),
+  borderRadius: toRem(12),
+});
+
 export const MessageMenuGroup = style({
+  gap: toRem(2),
   padding: config.space.S100,
 });
 
 export const MessageMenuItemText = style({
   flexGrow: 1,
+});
+
+/** Said to screen readers, not shown. */
+export const SrOnly = style({
+  position: 'absolute',
+  width: 1,
+  height: 1,
+  overflow: 'hidden',
+  clipPath: 'inset(50%)',
 });
 
 export const ReactionsContainer = style({
@@ -105,7 +125,9 @@ export const PhoneAgentCardTitle = style({
 /** The body of a message the server has not accepted yet: faded until it is. */
 export const MessagePending = style({
   opacity: 0.6,
-  transition: 'opacity 150ms ease',
+  '@media': {
+    [MOTION_OK]: { transition: `opacity ${duration.Fast} ${easing.Standard}` },
+  },
 });
 
 export const SendStatus = style({

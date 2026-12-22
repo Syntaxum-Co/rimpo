@@ -1,7 +1,5 @@
 import { globalStyle, style } from '@vanilla-extract/css';
 import { toRem } from 'folds';
-import { rimpoSidebar } from '../../../../colors.css';
-import { CellArea } from '../../../components/auth-background';
 import { phoneFieldLine } from '../../client/phone/chrome/chrome.css';
 import {
   CardNote,
@@ -18,7 +16,7 @@ import {
 } from '../styles.css';
 
 /** The sheet's fill, also given to the Android navigation bar under it. */
-export const sheetColor = authColors.field;
+export const sheetColor = authColors.card;
 
 const IME = 'var(--rimpo-inset-ime, 0px)';
 const TOP = 'var(--phone-top, 0px)';
@@ -26,11 +24,7 @@ const BOTTOM = 'var(--phone-bottom, 0px)';
 const TOUCH = toRem(48);
 const HERO_SIDE = toRem(28);
 
-/** The grid fades out from the top; its cells only light up where it shows. */
-export const gridMask = 'linear-gradient(180deg, #000 0%, transparent 70%)';
-export const gridCells: CellArea = { top: 0, left: 0, width: 1, height: 0.5 };
-
-/** The whole screen, always dark: a petrol glow at the top over main's page color. */
+/** The whole screen: flat petrol in every theme. */
 export const screen = style({
   position: 'relative',
   isolation: 'isolate',
@@ -39,15 +33,7 @@ export const screen = style({
   flexDirection: 'column',
   overflow: 'hidden',
   backgroundColor: authColors.page,
-  backgroundImage: `radial-gradient(120% 70% at 50% 0%, ${rimpoSidebar} 0%, ${authColors.page} 60%)`,
   color: authColors.text,
-});
-
-export const grid = style({
-  position: 'absolute',
-  inset: 0,
-  zIndex: 0,
-  pointerEvents: 'none',
 });
 
 /**
@@ -75,11 +61,8 @@ export const appTile = style({
   flexShrink: 0,
   width: toRem(64),
   height: toRem(64),
-  borderRadius: toRem(18),
-  // An inset shadow would paint under the image, so the mint edge is an outline.
-  outline: `${toRem(1)} solid ${authColors.accentRing}`,
-  outlineOffset: toRem(-1),
-  boxShadow: `0 ${toRem(10)} ${toRem(30)} rgba(0, 0, 0, 0.4)`,
+  // The mark is centered in its file: pull it over so it lines up with the text.
+  marginLeft: toRem(-15),
 });
 
 export const headline = style({
@@ -136,7 +119,7 @@ export const sheet = style({
 const field = {
   minHeight: toRem(56),
   borderRadius: toRem(14),
-  backgroundColor: authColors.page,
+  backgroundColor: authColors.field,
   boxShadow: `inset 0 0 0 ${toRem(1.5)} ${phoneFieldLine}`,
 };
 const fieldFocus = { boxShadow: `inset 0 0 0 ${toRem(2)} ${authColors.accent}` };

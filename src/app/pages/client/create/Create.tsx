@@ -1,17 +1,12 @@
 import React from 'react';
-import { Box, Icon, Scroll } from 'folds';
-import { Icons } from '../../../icons';
-import {
-  Page,
-  PageContent,
-  PageContentCenter,
-  PageHero,
-  PageHeroSection,
-} from '../../../components/page';
+import { useTranslation } from 'react-i18next';
+import { Box, Text, Scroll } from 'folds';
+import { Page, PageContent, PageContentCenter, PageHeroSection } from '../../../components/page';
 import { CreateSpaceForm } from '../../../features/create-space';
 import { useRoomNavigate } from '../../../hooks/useRoomNavigate';
 
 export function Create() {
+  const { t } = useTranslation();
   const { navigateSpace } = useRoomNavigate();
 
   return (
@@ -22,11 +17,14 @@ export function Create() {
             <PageContentCenter>
               <PageHeroSection>
                 <Box direction="Column" gap="700">
-                  <PageHero
-                    icon={<Icon size="600" src={Icons.Space} />}
-                    title="Create Space"
-                    subTitle="Build a space for your community."
-                  />
+                  <Box direction="Column" gap="100">
+                    <Text as="h1" size="H2">
+                      {t('Phone.create.create_space')}
+                    </Text>
+                    <Text size="T300" priority="300">
+                      {t('Pages.create.space_hint')}
+                    </Text>
+                  </Box>
                   <CreateSpaceForm onCreate={navigateSpace} />
                 </Box>
               </PageHeroSection>

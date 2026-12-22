@@ -11,11 +11,13 @@ type TopAppBarActionProps = {
   icon: IconSrc;
   /** Accessible name; phones have no hover, so there is no tooltip. */
   label: string;
+  /** Something behind it needs you. */
+  dot?: boolean;
   onClick: () => void;
 };
 
 /** A 48 dp icon button for the app bar (back, search, overflow). */
-export function TopAppBarAction({ icon, label, onClick }: TopAppBarActionProps) {
+export function TopAppBarAction({ icon, label, dot, onClick }: TopAppBarActionProps) {
   const { ref, onPointerDown } = useRipple<HTMLButtonElement>();
   return (
     <button
@@ -27,6 +29,7 @@ export function TopAppBarAction({ icon, label, onClick }: TopAppBarActionProps) 
       onClick={onClick}
     >
       <Icon src={icon} size="400" />
+      {dot && <span className={css.actionDot} aria-hidden />}
     </button>
   );
 }

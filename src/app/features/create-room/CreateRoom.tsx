@@ -1,21 +1,10 @@
 import React, { FormEventHandler, useCallback, useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { MatrixError, Room, JoinRule } from 'matrix-js-sdk';
-import {
-  Box,
-  Button,
-  Chip,
-  color,
-  config,
-  Icon,
-  Input,
-  Spinner,
-  Switch,
-  Text,
-  TextArea,
-} from 'folds';
+import { Box } from 'folds';
 import { Icons } from '../../icons';
-import { SettingTile } from '../../components/setting-tile';
 import { SequenceCard } from '../../components/sequence-card';
+import { GroupedCard } from '../../components/sequence-card/grouped.css';
 import {
   creatorsSupported,
   knockRestrictedSupported,
@@ -23,13 +12,16 @@ import {
   restrictedSupported,
 } from '../../utils/matrix';
 import { useMatrixClient } from '../../hooks/useMatrixClient';
-import { millisecondsToMinutes, replaceSpaceWithDash } from '../../utils/common';
+import { replaceSpaceWithDash } from '../../utils/common';
 import { AsyncStatus, useAsyncCallback } from '../../hooks/useAsyncCallback';
 import { useCapabilities } from '../../hooks/useCapabilities';
 import { useAlive } from '../../hooks/useAlive';
-import { ErrorCode } from '../../cs-errorcode';
 import {
   AdditionalCreatorInput,
+  AdvancedOptions,
+  CreateSubmit,
+  NameAndTopic,
+  SwitchCard,
   createRoom,
   CreateRoomAliasInput,
   CreateRoomData,
@@ -70,6 +62,7 @@ export function CreateRoomForm({
   space,
   onCreate,
 }: CreateRoomFormProps) {
+  const { t } = useTranslation();
   const mx = useMatrixClient();
   const alive = useAlive();
 
@@ -93,7 +86,6 @@ export function CreateRoomForm({
   const [federation, setFederation] = useState(true);
   const [encryption, setEncryption] = useState(false);
   const [knock, setKnock] = useState(false);
-  const [advance, setAdvance] = useState(false);
 
   const allowKnock = access === CreateRoomAccess.Private && knockSupported(selectedRoomVersion);
   const allowKnockRestricted =
@@ -160,75 +152,51 @@ export function CreateRoomForm({
 
   return (
     <Box as="form" onSubmit={handleSubmit} grow="Yes" direction="Column" gap="500">
+      <NameAndTopic icon={getCreateRoomAccessToIcon(access, type)} disabled={disabled} />
       {!space && (
-        <Box direction="Column" gap="100">
-          <Text size="L400">Type</Text>
-          <CreateRoomTypeSelector
-            value={type}
-            onSelect={setType}
-            disabled={disabled}
-            getIcon={getCreateRoomTypeToIcon}
-          />
-        </Box>
+        <CreateRoomTypeSelector
+          value={type}
+          onSelect={setType}
+          disabled={disabled}
+          getIcon={getCreateRoomTypeToIcon}
+        />
       )}
-      <Box direction="Column" gap="100">
-        <Text size="L400">Access</Text>
-        <CreateRoomAccessSelector
-          value={access}
-          onSelect={setAccess}
-          canRestrict={allowRestricted}
-          disabled={disabled}
-          getIcon={(roomAccess) => getCreateRoomAccessToIcon(roomAccess, type)}
-        />
-      </Box>
-      <Box shrink="No" direction="Column" gap="100">
-        <Text size="L400">Name</Text>
-        <Input
-          required
-          before={<Icon size="100" src={getCreateRoomAccessToIcon(access, type)} />}
-          name="nameInput"
-          autoFocus
-          size="500"
-          variant="SurfaceVariant"
-          radii="400"
-          autoComplete="off"
-          disabled={disabled}
-        />
-      </Box>
-      <Box shrink="No" direction="Column" gap="100">
-        <Text size="L400">Topic (Optional)</Text>
-        <TextArea
-          name="topicTextAria"
-          size="500"
-          variant="SurfaceVariant"
-          radii="400"
-          disabled={disabled}
-        />
-      </Box>
-
+      <CreateRoomAccessSelector
+        value={access}
+        onSelect={setAccess}
+        canRestrict={allowRestricted}
+        disabled={disabled}
+        getIcon={(roomAccess) => getCreateRoomAccessToIcon(roomAccess, type)}
+      />
       {access === CreateRoomAccess.Public && <CreateRoomAliasInput disabled={disabled} />}
-
-      <Box shrink="No" direction="Column" gap="100">
-        <Box gap="200" alignItems="End">
-          <Text size="L400">Options</Text>
-          <Box grow="Yes" justifyContent="End">
-            <Chip
-              radii="Pill"
-              before={<Icon src={advance ? Icons.ChevronTop : Icons.ChevronBottom} size="50" />}
-              onClick={() => setAdvance(!advance)}
-              type="button"
-            >
-              <Text size="T200">Advanced Options</Text>
-            </Chip>
-          </Box>
-        </Box>
+      {access !== CreateRoomAccess.Public && (
+        <SwitchCard
+          title={t('Phone.create.encryption')}
+          description={t('Phone.create.encryption_text')}
+          value={encryption}
+          onChange={setEncryption}
+          disabled={disabled}
+        />
+      )}
+      <AdvancedOptions>
+        {(allowKnock || allowKnockRestricted) && (
+          <SwitchCard
+            title={t('Pages.create.knock')}
+            description={t('Pages.create.knock_hint')}
+            value={knock}
+            onChange={setKnock}
+            disabled={disabled}
+          />
+        )}
+        <SwitchCard
+          title={t('Pages.create.federation')}
+          description={t('Pages.create.federation_hint')}
+          value={federation}
+          onChange={setFederation}
+          disabled={disabled}
+        />
         {allowAdditionalCreators && (
-          <SequenceCard
-            style={{ padding: config.space.S300 }}
-            variant="SurfaceVariant"
-            direction="Column"
-            gap="500"
-          >
+          <SequenceCard className={GroupedCard} variant="SurfaceVariant" direction="Column">
             <AdditionalCreatorInput
               additionalCreators={additionalCreators}
               onSelect={addAdditionalCreator}
@@ -236,106 +204,14 @@ export function CreateRoomForm({
             />
           </SequenceCard>
         )}
-        {access !== CreateRoomAccess.Public && (
-          <>
-            <SequenceCard
-              style={{ padding: config.space.S300 }}
-              variant="SurfaceVariant"
-              direction="Column"
-              gap="500"
-            >
-              <SettingTile
-                title="End-to-End Encryption"
-                description="Once this feature is enabled, it can't be disabled after the room is created."
-                after={
-                  <Switch
-                    variant="Primary"
-                    value={encryption}
-                    onChange={setEncryption}
-                    disabled={disabled}
-                  />
-                }
-              />
-            </SequenceCard>
-            {advance && (allowKnock || allowKnockRestricted) && (
-              <SequenceCard
-                style={{ padding: config.space.S300 }}
-                variant="SurfaceVariant"
-                direction="Column"
-                gap="500"
-              >
-                <SettingTile
-                  title="Knock to Join"
-                  description="Anyone can send request to join this room."
-                  after={
-                    <Switch
-                      variant="Primary"
-                      value={knock}
-                      onChange={setKnock}
-                      disabled={disabled}
-                    />
-                  }
-                />
-              </SequenceCard>
-            )}
-          </>
-        )}
-
-        <SequenceCard
-          style={{ padding: config.space.S300 }}
-          variant="SurfaceVariant"
-          direction="Column"
-          gap="500"
-        >
-          <SettingTile
-            title="Allow Federation"
-            description="Users from other servers can join."
-            after={
-              <Switch
-                variant="Primary"
-                value={federation}
-                onChange={setFederation}
-                disabled={disabled}
-              />
-            }
-          />
-        </SequenceCard>
-        {advance && (
-          <RoomVersionSelector
-            versions={roomVersions?.available ? Object.keys(roomVersions.available) : ['1']}
-            value={selectedRoomVersion}
-            onChange={handleRoomVersionChange}
-            disabled={disabled}
-          />
-        )}
-      </Box>
-
-      {error && (
-        <Box style={{ color: color.Critical.Main }} alignItems="Center" gap="200">
-          <Icon src={Icons.Warning} filled size="100" />
-          <Text size="T300" style={{ color: color.Critical.Main }}>
-            <b>
-              {error instanceof MatrixError && error.name === ErrorCode.M_LIMIT_EXCEEDED
-                ? `Server rate-limited your request for ${millisecondsToMinutes(
-                    (error.data.retry_after_ms as number | undefined) ?? 0
-                  )} minutes!`
-                : error.message}
-            </b>
-          </Text>
-        </Box>
-      )}
-      <Box shrink="No" direction="Column" gap="200">
-        <Button
-          type="submit"
-          size="500"
-          variant="Primary"
-          radii="400"
+        <RoomVersionSelector
+          versions={roomVersions?.available ? Object.keys(roomVersions.available) : ['1']}
+          value={selectedRoomVersion}
+          onChange={handleRoomVersionChange}
           disabled={disabled}
-          before={loading && <Spinner variant="Primary" fill="Solid" size="200" />}
-        >
-          <Text size="B500">Create</Text>
-        </Button>
-      </Box>
+        />
+      </AdvancedOptions>
+      <CreateSubmit action={t('Phone.create.create_room')} busy={loading} error={error} />
     </Box>
   );
 }

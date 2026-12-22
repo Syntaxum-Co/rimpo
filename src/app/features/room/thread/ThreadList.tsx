@@ -106,12 +106,12 @@ function ThreadListItem({ room, thread, onOpen }: ThreadListItemProps) {
             className={ThreadUnreadDot}
             data-thread-unread
             role="img"
-            aria-label="Unread replies"
+            aria-label={t('Room.thread.unread')}
           />
         )}
       </Box>
       <Text as="span" size="T300" className={css.ThreadListExcerpt}>
-        {body ?? 'Message unavailable'}
+        {body ?? t('Room.saved.unavailable')}
       </Text>
       <Text as="span" size="T200" priority="300" className={css.ThreadListMeta}>
         {t('Phone.thread.replies', { count: replyCount })}
@@ -166,12 +166,12 @@ export function ThreadList({
       direction="Column"
       shrink="No"
       role="complementary"
-      aria-label="Threads"
+      aria-label={t('Desktop.room.threads')}
     >
       <Header className={panelCss.ThreadPanelHeader} variant="Background" size="600">
         <Box grow="Yes" alignItems="Center" gap="200">
           {fullScreen && (
-            <IconButton variant="Background" onClick={onClose} aria-label="Back">
+            <IconButton variant="Background" onClick={onClose} aria-label={t('Room.thread.back')}>
               <Icon src={Icons.ArrowLeft} />
             </IconButton>
           )}
@@ -199,7 +199,7 @@ export function ThreadList({
                   ref={triggerRef}
                   variant="Background"
                   onClick={onClose}
-                  aria-label="Close threads"
+                  aria-label={t('Room.info.close')}
                 >
                   <Icon src={Icons.Cross} />
                 </IconButton>

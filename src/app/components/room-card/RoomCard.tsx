@@ -1,12 +1,11 @@
 import React, { ReactNode, useCallback, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { MatrixError, Room } from 'matrix-js-sdk';
 import {
   Avatar,
   Badge,
   Box,
   Button,
-  Dialog,
-  Icon,
   Overlay,
   OverlayBackdrop,
   OverlayCenter,
@@ -14,16 +13,13 @@ import {
   Text,
   as,
   color,
-  config,
 } from 'folds';
 import classNames from 'classnames';
 import FocusTrap from 'focus-trap-react';
-import { Icons } from '../../icons';
 import * as css from './style.css';
 import { RoomAvatar } from '../room-avatar';
 import { getMxIdLocalPart, mxcUrlToHttp } from '../../utils/matrix';
 import { nameInitials } from '../../utils/common';
-import { millify } from '../../plugins/millify';
 import { useMatrixClient } from '../../hooks/useMatrixClient';
 import { AsyncStatus, useAsyncCallback } from '../../hooks/useAsyncCallback';
 import { onEnterOrSpace, stopPropagation } from '../../utils/keyboard';
@@ -85,52 +81,6 @@ export const RoomCardTopic = as<'p'>(({ className, ...props }, ref) => (
   />
 ));
 
-function ErrorDialog({
-  title,
-  message,
-  children,
-}: {
-  title: string;
-  message: string;
-  children: (openError: () => void) => ReactNode;
-}) {
-  const [viewError, setViewError] = useState(false);
-  const closeError = () => setViewError(false);
-  const openError = () => setViewError(true);
-
-  return (
-    <>
-      {children(openError)}
-      <Overlay open={viewError} backdrop={<OverlayBackdrop />}>
-        <OverlayCenter>
-          <FocusTrap
-            focusTrapOptions={{
-              initialFocus: false,
-              clickOutsideDeactivates: true,
-              onDeactivate: closeError,
-              escapeDeactivates: stopPropagation,
-            }}
-          >
-            <Dialog variant="Surface">
-              <Box style={{ padding: config.space.S400 }} direction="Column" gap="400">
-                <Box direction="Column" gap="100">
-                  <Text>{title}</Text>
-                  <Text style={{ color: color.Critical.Main }} size="T300" priority="400">
-                    {message}
-                  </Text>
-                </Box>
-                <Button size="400" variant="Secondary" fill="Soft" onClick={closeError}>
-                  <Text size="B400">Cancel</Text>
-                </Button>
-              </Box>
-            </Dialog>
-          </FocusTrap>
-        </OverlayCenter>
-      </Overlay>
-    </>
-  );
-}
-
 type RoomCardProps = {
   roomIdOrAlias: string;
   allRooms: string[];
@@ -161,6 +111,7 @@ export const RoomCard = as<'div', RoomCardProps>(
     },
     ref
   ) => {
+    const { t } = useTranslation();
     const mx = useMatrixClient();
     const useAuthentication = useMediaAuthentication();
     const joinedRoomId = useJoinedRoomId(allRooms, roomIdOrAlias);
@@ -170,7 +121,7 @@ export const RoomCard = as<'div', RoomCardProps>(
     );
 
     const fallbackName = getMxIdLocalPart(roomIdOrAlias) ?? roomIdOrAlias;
-    const fallbackTopic = roomIdOrAlias;
+    const fallbackTopic = roomIdOrAlias.startsWith('#') ? roomIdOrAlias : '';
 
     const avatar = joinedRoom
       ? getRoomAvatarUrl(mx, joinedRoom, 96, useAuthentication)
@@ -223,16 +174,18 @@ export const RoomCard = as<'div', RoomCardProps>(
             />
           </Avatar>
           {(roomType === RoomType.Space || joinedRoom?.isSpaceRoom()) && (
-            <Badge variant="Secondary" fill="Soft" outlined>
-              <Text size="L400">Space</Text>
+            <Badge variant="Primary" fill="Soft" radii="300">
+              <Text size="L400">{t('Phone.spaces.space')}</Text>
             </Badge>
           )}
         </Box>
         <Box grow="Yes" direction="Column" gap="100">
           <RoomCardName>{roomName}</RoomCardName>
-          <RoomCardTopic onClick={openTopic} onKeyDown={onEnterOrSpace(openTopic)} tabIndex={0}>
-            {roomTopic}
-          </RoomCardTopic>
+          {roomTopic && (
+            <RoomCardTopic onClick={openTopic} onKeyDown={onEnterOrSpace(openTopic)} tabIndex={0}>
+              {roomTopic}
+            </RoomCardTopic>
+          )}
 
           <Overlay open={viewTopic} backdrop={<OverlayBackdrop />}>
             <OverlayCenter>
@@ -251,67 +204,48 @@ export const RoomCard = as<'div', RoomCardProps>(
         </Box>
         {typeof joinedMemberCount === 'number' && (
           <Box gap="100">
-            <Icon size="50" src={Icons.User} />
-            <Text size="T200">{`${millify(joinedMemberCount)} Members`}</Text>
+            <Text size="T200" priority="300">
+              {t('Phone.room.members', { count: joinedMemberCount })}
+            </Text>
           </Box>
         )}
         {typeof joinedRoomId === 'string' && (
           <Button
             onClick={onView ? () => onView(joinedRoomId) : undefined}
-            variant="Secondary"
-            fill="Soft"
+            variant="Primary"
+            fill="None"
+            outlined
             size="300"
           >
             <Text size="B300" truncate>
-              View
+              {t('Pages.settings.open')}
             </Text>
           </Button>
         )}
         {typeof joinedRoomId !== 'string' && joinState.status !== AsyncStatus.Error && (
           <Button
             onClick={join}
-            variant="Secondary"
+            variant="Primary"
+            fill="Soft"
             size="300"
             disabled={joining}
-            before={joining && <Spinner size="50" variant="Secondary" fill="Soft" />}
+            before={joining && <Spinner size="50" variant="Primary" fill="Soft" />}
           >
             <Text size="B300" truncate>
-              {joining ? 'Joining' : 'Join'}
+              {joining ? t('Pages.explore.joining') : t('Pages.lobby.join')}
             </Text>
           </Button>
         )}
         {typeof joinedRoomId !== 'string' && joinState.status === AsyncStatus.Error && (
-          <Box gap="200">
-            <Button
-              onClick={join}
-              className={css.ActionButton}
-              variant="Critical"
-              fill="Solid"
-              size="300"
-            >
+          <Box direction="Column" gap="200">
+            <Text role="alert" size="T200" style={{ color: color.Critical.Main }}>
+              {joinState.error.data?.error || t('Pages.lobby.join_failed')}
+            </Text>
+            <Button onClick={join} variant="Primary" fill="Soft" size="300">
               <Text size="B300" truncate>
-                Retry
+                {t('Pages.start.retry')}
               </Text>
             </Button>
-            <ErrorDialog
-              title="Join Error"
-              message={joinState.error.message || 'Failed to join. Unknown Error.'}
-            >
-              {(openError) => (
-                <Button
-                  onClick={openError}
-                  className={css.ActionButton}
-                  variant="Critical"
-                  fill="Soft"
-                  outlined
-                  size="300"
-                >
-                  <Text size="B300" truncate>
-                    View Error
-                  </Text>
-                </Button>
-              )}
-            </ErrorDialog>
           </Box>
         )}
       </RoomCardBase>

@@ -1,4 +1,5 @@
 import React, { MouseEventHandler, useCallback, useEffect, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   Box,
   Text,
@@ -254,6 +255,7 @@ type GlobalPacksProps = {
   onViewPack: (imagePack: ImagePack) => void;
 };
 export function GlobalPacks({ onViewPack }: GlobalPacksProps) {
+  const { t } = useTranslation();
   const mx = useMatrixClient();
   const useAuthentication = useMediaAuthentication();
   const globalPacks = useGlobalImagePacks();
@@ -383,7 +385,7 @@ export function GlobalPacks({ onViewPack }: GlobalPacksProps) {
                 <IconButton
                   size="300"
                   radii="Pill"
-                  variant="Secondary"
+                  variant="SurfaceVariant"
                   onClick={() => handleRemove(address)}
                   disabled={applyingChanges}
                 >
@@ -404,14 +406,14 @@ export function GlobalPacks({ onViewPack }: GlobalPacksProps) {
           after={
             !removed && (
               <Button
-                variant="Secondary"
+                variant="Primary"
                 fill="Soft"
                 size="300"
                 radii="300"
                 outlined
                 onClick={() => onViewPack(pack)}
               >
-                <Text size="B300">View</Text>
+                <Text size="B300">{t('Pages.settings.view')}</Text>
               </Button>
             )
           }
@@ -423,7 +425,7 @@ export function GlobalPacks({ onViewPack }: GlobalPacksProps) {
   return (
     <>
       <Box direction="Column" gap="100">
-        <Text size="L400">Favorite Packs</Text>
+        <Text size="L400">{t('Pages.settings.favorite_packs')}</Text>
         <SequenceCard
           className={SequenceCardStyle}
           variant="SurfaceVariant"
@@ -437,13 +439,13 @@ export function GlobalPacks({ onViewPack }: GlobalPacksProps) {
               <>
                 <Button
                   onClick={handleSelectMenu}
-                  variant="Secondary"
+                  variant="Primary"
                   fill="Soft"
                   size="300"
                   radii="300"
                   outlined
                 >
-                  <Text size="B300">Select</Text>
+                  <Text size="B300">{t('Pages.settings.choose')}</Text>
                 </Button>
                 <PopOut
                   anchor={menuCords}

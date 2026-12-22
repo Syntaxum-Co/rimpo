@@ -1,5 +1,6 @@
 import { keyframes, style, styleVariants } from '@vanilla-extract/css';
 import { color, toRem } from 'folds';
+import { duration, easing } from '../../../../styles/Motion.css';
 import { rimpoSidebar } from '../../../../../colors.css';
 
 const resetButton = {
@@ -197,7 +198,7 @@ export const personFace = style({
   borderRadius: '50%',
   position: 'relative',
   overflow: 'hidden',
-  transition: 'box-shadow 150ms ease-out',
+  transition: `box-shadow ${duration.Fast} ${easing.Standard}`,
   boxShadow: `0 0 0 ${toRem(3)} transparent`,
 });
 
@@ -247,7 +248,7 @@ export const controlButton = style({
   justifyContent: 'center',
   color: onPetrol,
   backgroundColor: 'rgba(255, 255, 255, 0.14)',
-  transition: 'background-color 150ms ease-out, transform 100ms ease-out',
+  transition: `background-color ${duration.Fast} ${easing.Standard}, transform ${duration.Fast} ${easing.Standard}`,
   selectors: {
     '&:focus-visible': focusRing,
     '&:active': { transform: 'scale(0.94)' },

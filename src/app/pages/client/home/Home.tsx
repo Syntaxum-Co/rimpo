@@ -1,90 +1,63 @@
-import React, { MouseEventHandler, forwardRef, useMemo, useRef, useState } from 'react';
+import React, { forwardRef, useMemo, useRef, useState } from 'react';
+import { useAtomValue } from 'jotai';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
-import {
-  Avatar,
-  Box,
-  Button,
-  Icon,
-  IconButton,
-  Menu,
-  MenuItem,
-  PopOut,
-  RectCords,
-  Text,
-  config,
-  toRem,
-} from 'folds';
-import { useVirtualizer } from '@tanstack/react-virtual';
-import { useAtom, useAtomValue } from 'jotai';
-import FocusTrap from 'focus-trap-react';
+import { Box, Button, Icon, IconButton, Menu, MenuItem, Text, config, toRem } from 'folds';
 import { Icons } from '../../../icons';
-import { factoryRoomIdByActivity, factoryRoomIdByAtoZ } from '../../../utils/sort';
 import {
-  NavButton,
-  NavCategory,
-  NavCategoryHeader,
+  NavActionButton,
   NavEmptyCenter,
   NavEmptyLayout,
-  NavItem,
-  NavItemContent,
-  NavLink,
+  NavMenuButton,
 } from '../../../components/nav';
 import {
   encodeSearchParamValueArray,
+  getDirectPath,
   getExplorePath,
   getHomeCreatePath,
   getHomeRoomPath,
   getHomeSearchPath,
+  getSpaceLobbyPath,
   withSearchParam,
 } from '../../pathUtils';
 import { getCanonicalAliasOrRoomId } from '../../../utils/matrix';
-import { useSelectedRoom } from '../../../hooks/router/useSelectedRoom';
-import {
-  useHomeCreateSelected,
-  useHomeSearchSelected,
-} from '../../../hooks/router/useHomeSelected';
+import { useHomeSearchSelected } from '../../../hooks/router/useHomeSelected';
 import { useHomeRooms } from './useHomeRooms';
+import { DIRECT_SECTION, OTHER_ROOMS_SECTION, useHomeSections } from './useHomeSections';
 import { useMatrixClient } from '../../../hooks/useMatrixClient';
-import { VirtualTile } from '../../../components/virtualizer';
-import { RoomNavCategoryButton, RoomNavItem } from '../../../features/room-nav';
-import { makeNavCategoryId } from '../../../state/closedNavCategories';
+import { NavFilterChips, RoomNavList } from '../../../features/room-nav';
+import { mDirectAtom } from '../../../state/mDirectList';
 import { roomToUnreadAtom } from '../../../state/room/roomToUnread';
-import { useCategoryHandler } from '../../../hooks/useCategoryHandler';
 import { useNavToActivePathMapper } from '../../../hooks/useNavToActivePathMapper';
-import { PageNav, PageNavHeader, PageNavContent } from '../../../components/page';
+import { PageNav, PageNavHeader, PageNavContent, PageNavFilter } from '../../../components/page';
 import { useRoomsUnread } from '../../../state/hooks/unread';
 import { markAsRead } from '../../../utils/notifications';
-import { useClosedNavCategoriesAtom } from '../../../state/hooks/closedNavCategories';
-import { stopPropagation } from '../../../utils/keyboard';
 import { useSetting } from '../../../state/hooks/settings';
 import { settingsAtom } from '../../../state/settings';
-import {
-  getRoomNotificationMode,
-  useRoomsNotificationPreferencesContext,
-} from '../../../hooks/useRoomsNotificationPreferences';
-import { UseStateProvider } from '../../../components/UseStateProvider';
 import { JoinAddressPrompt } from '../../../components/join-address-prompt';
+import { useRoomListReady } from '../phone/hooks/useRoomListReady';
 import { _RoomSearchParams } from '../../paths';
+
+const NAV_ID = 'home';
 
 type HomeMenuProps = {
   requestClose: () => void;
 };
 const HomeMenu = forwardRef<HTMLDivElement, HomeMenuProps>(({ requestClose }, ref) => {
   const { t } = useTranslation();
-  const orphanRooms = useHomeRooms();
+  const rooms = useHomeRooms();
   const [hideActivity] = useSetting(settingsAtom, 'hideActivity');
-  const unread = useRoomsUnread(orphanRooms, roomToUnreadAtom);
+  const unread = useRoomsUnread(rooms, roomToUnreadAtom);
   const mx = useMatrixClient();
 
   const handleMarkAsRead = () => {
     if (!unread) return;
-    orphanRooms.forEach((rId) => markAsRead(mx, rId, hideActivity));
+    rooms.forEach((rId) => markAsRead(mx, rId, hideActivity));
     requestClose();
   };
 
   return (
-    <Menu ref={ref} style={{ maxWidth: toRem(160), width: '100vw' }}>
+    <Menu ref={ref} style={{ maxWidth: toRem(200), width: '100vw' }}>
       <Box direction="Column" gap="100" style={{ padding: config.space.S100 }}>
         <MenuItem
           onClick={handleMarkAsRead}
@@ -102,56 +75,93 @@ const HomeMenu = forwardRef<HTMLDivElement, HomeMenuProps>(({ requestClose }, re
   );
 });
 
+/** Create a room, or join one by its address. */
+const AddMenu = forwardRef<HTMLDivElement, HomeMenuProps & { onJoin: () => void }>(
+  ({ requestClose, onJoin }, ref) => {
+    const { t } = useTranslation();
+    const navigate = useNavigate();
+
+    return (
+      <Menu ref={ref} style={{ maxWidth: toRem(200), width: '100vw' }}>
+        <Box direction="Column" gap="100" style={{ padding: config.space.S100 }}>
+          <MenuItem
+            onClick={() => {
+              requestClose();
+              navigate(getHomeCreatePath());
+            }}
+            size="300"
+            after={<Icon size="100" src={Icons.Plus} />}
+            radii="300"
+          >
+            <Text style={{ flexGrow: 1 }} as="span" size="T300" truncate>
+              {t('Desktop.home.create_room')}
+            </Text>
+          </MenuItem>
+          <MenuItem
+            onClick={() => {
+              requestClose();
+              onJoin();
+            }}
+            size="300"
+            after={<Icon size="100" src={Icons.Link} />}
+            radii="300"
+          >
+            <Text style={{ flexGrow: 1 }} as="span" size="T300" truncate>
+              {t('Desktop.home.join_address')}
+            </Text>
+          </MenuItem>
+        </Box>
+      </Menu>
+    );
+  }
+);
+
 function HomeHeader() {
   const { t } = useTranslation();
-  const [menuAnchor, setMenuAnchor] = useState<RectCords>();
-
-  const handleOpenMenu: MouseEventHandler<HTMLButtonElement> = (evt) => {
-    const cords = evt.currentTarget.getBoundingClientRect();
-    setMenuAnchor((currentState) => {
-      if (currentState) return undefined;
-      return cords;
-    });
-  };
+  const navigate = useNavigate();
+  const searchSelected = useHomeSearchSelected();
+  const [joinPrompt, setJoinPrompt] = useState(false);
 
   return (
-    <>
-      <PageNavHeader>
-        <Box alignItems="Center" grow="Yes" gap="300">
-          <Box grow="Yes">
-            <Text size="H4" truncate>
-              {t('Desktop.nav.home')}
-            </Text>
-          </Box>
-          <Box>
-            <IconButton aria-pressed={!!menuAnchor} variant="Background" onClick={handleOpenMenu}>
-              <Icon src={Icons.VerticalDots} size="200" />
-            </IconButton>
-          </Box>
+    <PageNavHeader>
+      <Box alignItems="Center" grow="Yes" gap="100">
+        <Box grow="Yes">
+          <Text size="H4" truncate>
+            {t('Desktop.nav.home')}
+          </Text>
         </Box>
-      </PageNavHeader>
-      <PopOut
-        anchor={menuAnchor}
-        position="Bottom"
-        align="End"
-        offset={6}
-        content={
-          <FocusTrap
-            focusTrapOptions={{
-              initialFocus: false,
-              returnFocusOnDeactivate: false,
-              onDeactivate: () => setMenuAnchor(undefined),
-              clickOutsideDeactivates: true,
-              isKeyForward: (evt: KeyboardEvent) => evt.key === 'ArrowDown',
-              isKeyBackward: (evt: KeyboardEvent) => evt.key === 'ArrowUp',
-              escapeDeactivates: stopPropagation,
-            }}
-          >
-            <HomeMenu requestClose={() => setMenuAnchor(undefined)} />
-          </FocusTrap>
-        }
-      />
-    </>
+        <NavActionButton
+          icon={Icons.Search}
+          label={t('Desktop.home.search')}
+          active={searchSelected}
+          onClick={() => navigate(getHomeSearchPath())}
+        />
+        <NavMenuButton icon={Icons.Plus} label={t('Desktop.shell.add')}>
+          {(requestClose) => (
+            <AddMenu requestClose={requestClose} onJoin={() => setJoinPrompt(true)} />
+          )}
+        </NavMenuButton>
+        <NavMenuButton icon={Icons.VerticalDots} label={t('Desktop.nav.more')}>
+          {(requestClose) => <HomeMenu requestClose={requestClose} />}
+        </NavMenuButton>
+      </Box>
+      {joinPrompt && (
+        <JoinAddressPrompt
+          onCancel={() => setJoinPrompt(false)}
+          onOpen={(roomIdOrAlias, viaServers, eventId) => {
+            setJoinPrompt(false);
+            const path = getHomeRoomPath(roomIdOrAlias, eventId);
+            navigate(
+              viaServers
+                ? withSearchParam<_RoomSearchParams>(path, {
+                    viaServers: encodeSearchParamValueArray(viaServers),
+                  })
+                : path
+            );
+          }}
+        />
+      )}
+    </PageNavHeader>
   );
 }
 
@@ -175,7 +185,7 @@ function HomeEmpty() {
         }
         options={
           <>
-            <Button onClick={() => navigate(getHomeCreatePath())} variant="Secondary" size="300">
+            <Button onClick={() => navigate(getHomeCreatePath())} variant="Primary" size="300">
               <Text size="B300" truncate>
                 {t('Desktop.home.create_room')}
               </Text>
@@ -197,170 +207,75 @@ function HomeEmpty() {
   );
 }
 
-const DEFAULT_CATEGORY_ID = makeNavCategoryId('home', 'room');
+/**
+ * Rooms: every joined room, by space, then those in no space, then recent direct messages. All open
+ * here, beside this list; a space's title has a way into the space itself.
+ */
 export function Home() {
   const { t } = useTranslation();
   const mx = useMatrixClient();
-  useNavToActivePathMapper('home');
-  const scrollRef = useRef<HTMLDivElement>(null);
-  const rooms = useHomeRooms();
-  const notificationPreferences = useRoomsNotificationPreferencesContext();
-  const roomToUnread = useAtomValue(roomToUnreadAtom);
   const navigate = useNavigate();
-
-  const selectedRoomId = useSelectedRoom();
-  const createRoomSelected = useHomeCreateSelected();
-  const searchSelected = useHomeSearchSelected();
-  const noRoomToDisplay = rooms.length === 0;
-  const [closedCategories, setClosedCategories] = useAtom(useClosedNavCategoriesAtom());
-
-  const sortedRooms = useMemo(() => {
-    const items = Array.from(rooms).sort(
-      closedCategories.has(DEFAULT_CATEGORY_ID)
-        ? factoryRoomIdByActivity(mx)
-        : factoryRoomIdByAtoZ(mx)
-    );
-    if (closedCategories.has(DEFAULT_CATEGORY_ID)) {
-      return items.filter((rId) => roomToUnread.has(rId) || rId === selectedRoomId);
-    }
-    return items;
-  }, [mx, rooms, closedCategories, roomToUnread, selectedRoomId]);
-
-  const virtualizer = useVirtualizer({
-    count: sortedRooms.length,
-    getScrollElement: () => scrollRef.current,
-    estimateSize: () => 38,
-    overscan: 10,
-  });
-
-  const handleCategoryClick = useCategoryHandler(setClosedCategories, (categoryId) =>
-    closedCategories.has(categoryId)
+  useNavToActivePathMapper(NAV_ID);
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const ready = useRoomListReady();
+  const sections = useHomeSections();
+  const roomIds = useMemo(() => sections.flatMap((section) => section.roomIds), [sections]);
+  // The chip counts rooms, as the rail does; direct messages have their own count under Direct.
+  const countedIds = useMemo(
+    () => sections.flatMap(({ id, roomIds: ids }) => (id === DIRECT_SECTION ? [] : ids)),
+    [sections]
   );
+  const hasSpaces = sections.some(({ id }) => id !== OTHER_ROOMS_SECTION && id !== DIRECT_SECTION);
+  const directs = useAtomValue(mDirectAtom);
+
+  const sectionName = (id: string) => {
+    if (id === DIRECT_SECTION) return t('Desktop.nav.direct');
+    if (id !== OTHER_ROOMS_SECTION) return mx.getRoom(id)?.name ?? id;
+    return t(hasSpaces ? 'Desktop.shell.other_rooms' : 'Desktop.home.rooms');
+  };
 
   return (
     <PageNav workspace>
       <HomeHeader />
-      {noRoomToDisplay ? (
-        <HomeEmpty />
-      ) : (
-        <PageNavContent scrollRef={scrollRef}>
-          <Box direction="Column" gap="300">
-            <NavCategory>
-              <NavItem variant="Background" radii="400" aria-selected={createRoomSelected}>
-                <NavButton onClick={() => navigate(getHomeCreatePath())}>
-                  <NavItemContent>
-                    <Box as="span" grow="Yes" alignItems="Center" gap="200">
-                      <Avatar size="200" radii="400">
-                        <Icon src={Icons.Plus} size="100" />
-                      </Avatar>
-                      <Box as="span" grow="Yes">
-                        <Text as="span" size="Inherit" truncate>
-                          {t('Desktop.home.create_room')}
-                        </Text>
-                      </Box>
-                    </Box>
-                  </NavItemContent>
-                </NavButton>
-              </NavItem>
-              <UseStateProvider initial={false}>
-                {(open, setOpen) => (
-                  <>
-                    <NavItem variant="Background" radii="400">
-                      <NavButton onClick={() => setOpen(true)}>
-                        <NavItemContent>
-                          <Box as="span" grow="Yes" alignItems="Center" gap="200">
-                            <Avatar size="200" radii="400">
-                              <Icon src={Icons.Link} size="100" />
-                            </Avatar>
-                            <Box as="span" grow="Yes">
-                              <Text as="span" size="Inherit" truncate>
-                                {t('Desktop.home.join_address')}
-                              </Text>
-                            </Box>
-                          </Box>
-                        </NavItemContent>
-                      </NavButton>
-                    </NavItem>
-                    {open && (
-                      <JoinAddressPrompt
-                        onCancel={() => setOpen(false)}
-                        onOpen={(roomIdOrAlias, viaServers, eventId) => {
-                          setOpen(false);
-                          const path = getHomeRoomPath(roomIdOrAlias, eventId);
-                          navigate(
-                            viaServers
-                              ? withSearchParam<_RoomSearchParams>(path, {
-                                  viaServers: encodeSearchParamValueArray(viaServers),
-                                })
-                              : path
-                          );
-                        }}
-                      />
-                    )}
-                  </>
-                )}
-              </UseStateProvider>
-              <NavItem variant="Background" radii="400" aria-selected={searchSelected}>
-                <NavLink to={getHomeSearchPath()}>
-                  <NavItemContent>
-                    <Box as="span" grow="Yes" alignItems="Center" gap="200">
-                      <Avatar size="200" radii="400">
-                        <Icon src={Icons.Search} size="100" filled={searchSelected} />
-                      </Avatar>
-                      <Box as="span" grow="Yes">
-                        <Text as="span" size="Inherit" truncate>
-                          {t('Desktop.home.search')}
-                        </Text>
-                      </Box>
-                    </Box>
-                  </NavItemContent>
-                </NavLink>
-              </NavItem>
-            </NavCategory>
-            <NavCategory>
-              <NavCategoryHeader>
-                <RoomNavCategoryButton
-                  closed={closedCategories.has(DEFAULT_CATEGORY_ID)}
-                  data-category-id={DEFAULT_CATEGORY_ID}
-                  onClick={handleCategoryClick}
-                >
-                  {t('Desktop.home.rooms')}
-                </RoomNavCategoryButton>
-              </NavCategoryHeader>
-              <div
-                style={{
-                  position: 'relative',
-                  height: virtualizer.getTotalSize(),
-                }}
-              >
-                {virtualizer.getVirtualItems().map((vItem) => {
-                  const roomId = sortedRooms[vItem.index];
-                  const room = mx.getRoom(roomId);
-                  if (!room) return null;
-                  const selected = selectedRoomId === roomId;
-
-                  return (
-                    <VirtualTile
-                      virtualItem={vItem}
-                      key={vItem.index}
-                      ref={virtualizer.measureElement}
-                    >
-                      <RoomNavItem
-                        room={room}
-                        selected={selected}
-                        linkPath={getHomeRoomPath(getCanonicalAliasOrRoomId(mx, roomId))}
-                        notificationMode={getRoomNotificationMode(
-                          notificationPreferences,
-                          room.roomId
-                        )}
-                      />
-                    </VirtualTile>
-                  );
-                })}
-              </div>
-            </NavCategory>
-          </Box>
-        </PageNavContent>
+      {ready && roomIds.length === 0 && <HomeEmpty />}
+      {roomIds.length > 0 && (
+        <>
+          <PageNavFilter>
+            <NavFilterChips navId={NAV_ID} roomIds={countedIds} />
+          </PageNavFilter>
+          <PageNavContent scrollRef={scrollRef}>
+            <RoomNavList
+              navId={NAV_ID}
+              sections={sections}
+              sectionName={sectionName}
+              sectionAction={(id) =>
+                id === OTHER_ROOMS_SECTION ? null : (
+                  <IconButton
+                    size="300"
+                    radii="300"
+                    variant="Background"
+                    fill="None"
+                    aria-label={t('Desktop.shell.open_space', { name: sectionName(id) })}
+                    title={t('Desktop.shell.open_space', { name: sectionName(id) })}
+                    onClick={() =>
+                      navigate(
+                        id === DIRECT_SECTION
+                          ? getDirectPath()
+                          : getSpaceLobbyPath(getCanonicalAliasOrRoomId(mx, id))
+                      )
+                    }
+                  >
+                    <Icon size="50" src={Icons.ArrowRight} />
+                  </IconButton>
+                )
+              }
+              scrollRef={scrollRef}
+              linkPath={(id) => getHomeRoomPath(getCanonicalAliasOrRoomId(mx, id))}
+              isDirect={(id) => directs.has(id)}
+              unique
+            />
+          </PageNavContent>
+        </>
       )}
     </PageNav>
   );

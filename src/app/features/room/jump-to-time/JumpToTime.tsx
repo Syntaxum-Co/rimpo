@@ -1,4 +1,5 @@
 import React, { MouseEventHandler, useCallback, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import FocusTrap from 'focus-trap-react';
 import {
   Dialog,
@@ -37,6 +38,7 @@ type JumpToTimeProps = {
   onSubmit: (eventId: string) => void;
 };
 export function JumpToTime({ onCancel, onSubmit }: JumpToTimeProps) {
+  const { t } = useTranslation();
   const mx = useMatrixClient();
   const room = useRoom();
   const alive = useAlive();
@@ -106,9 +108,14 @@ export function JumpToTime({ onCancel, onSubmit }: JumpToTimeProps) {
               size="500"
             >
               <Box grow="Yes">
-                <Text size="H4">Jump to Time</Text>
+                <Text size="H4">{t('Room.menu.jump_date')}</Text>
               </Box>
-              <IconButton size="300" onClick={onCancel} radii="300">
+              <IconButton
+                size="300"
+                onClick={onCancel}
+                radii="300"
+                aria-label={t('Room.info.close')}
+              >
                 <Icon src={Icons.Cross} />
               </IconButton>
             </Header>
@@ -116,7 +123,7 @@ export function JumpToTime({ onCancel, onSubmit }: JumpToTimeProps) {
               <Box direction="Row" gap="300">
                 <Box direction="Column" gap="100">
                   <Text size="L400" priority="400">
-                    Time
+                    {t('Room.jump.time')}
                   </Text>
                   <Box gap="100" alignItems="Center">
                     <Chip
@@ -157,7 +164,7 @@ export function JumpToTime({ onCancel, onSubmit }: JumpToTimeProps) {
                 </Box>
                 <Box direction="Column" gap="100">
                   <Text size="L400" priority="400">
-                    Date
+                    {t('Room.jump.date')}
                   </Text>
                   <Box gap="100" alignItems="Center">
                     <Chip
@@ -198,41 +205,41 @@ export function JumpToTime({ onCancel, onSubmit }: JumpToTimeProps) {
                 </Box>
               </Box>
               <Box direction="Column" gap="100">
-                <Text size="L400">Preset</Text>
+                <Text size="L400">{t('Room.jump.quick')}</Text>
                 <Box gap="200">
                   {createTs < todayTs && (
                     <Chip
-                      variant={ts === todayTs ? 'Success' : 'SurfaceVariant'}
+                      variant={ts === todayTs ? 'Primary' : 'SurfaceVariant'}
                       radii="Pill"
                       aria-pressed={ts === todayTs}
                       onClick={handleToday}
                     >
-                      <Text size="B300">Today</Text>
+                      <Text size="B300">{t('Room.timeline.today')}</Text>
                     </Chip>
                   )}
                   {createTs < yesterdayTs && (
                     <Chip
-                      variant={ts === yesterdayTs ? 'Success' : 'SurfaceVariant'}
+                      variant={ts === yesterdayTs ? 'Primary' : 'SurfaceVariant'}
                       radii="Pill"
                       aria-pressed={ts === yesterdayTs}
                       onClick={handleYesterday}
                     >
-                      <Text size="B300">Yesterday</Text>
+                      <Text size="B300">{t('Room.timeline.yesterday')}</Text>
                     </Chip>
                   )}
                   <Chip
-                    variant={ts === createTs ? 'Success' : 'SurfaceVariant'}
+                    variant={ts === createTs ? 'Primary' : 'SurfaceVariant'}
                     radii="Pill"
                     aria-pressed={ts === createTs}
                     onClick={handleBeginning}
                   >
-                    <Text size="B300">Beginning</Text>
+                    <Text size="B300">{t('Room.jump.beginning')}</Text>
                   </Chip>
                 </Box>
               </Box>
               {timestampState.status === AsyncStatus.Error && (
                 <Text style={{ color: color.Critical.Main }} size="T300">
-                  {timestampState.error.message}
+                  {t('Room.jump.failed')}
                 </Text>
               )}
               <Button
@@ -249,7 +256,7 @@ export function JumpToTime({ onCancel, onSubmit }: JumpToTimeProps) {
                 }
                 onClick={handleSubmit}
               >
-                <Text size="B400">Open Timeline</Text>
+                <Text size="B400">{t('Room.jump.open')}</Text>
               </Button>
             </Box>
           </Dialog>

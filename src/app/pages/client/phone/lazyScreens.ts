@@ -6,6 +6,7 @@ export const PhoneRoom = lazyNamed(() => import('./room/PhoneRoom'), 'PhoneRoom'
 export const PhoneThread = lazyNamed(() => import('./room/PhoneThread'), 'PhoneThread');
 export const RoomInfo = lazyNamed(() => import('./room/RoomInfo'), 'RoomInfo');
 export const RoomSettings = lazyNamed(() => import('./room/RoomSettings'), 'RoomSettings');
+export const SavedScreen = lazyNamed(() => import('./room/SavedScreen'), 'SavedScreen');
 export const PhoneSearch = lazyNamed(() => import('./search/PhoneSearch'), 'PhoneSearch');
 export const PhoneSettings = lazyNamed(() => import('./settings/PhoneSettings'), 'PhoneSettings');
 export const ProtectDevice = lazyNamed(() => import('./verify/ProtectDevice'), 'ProtectDevice');
@@ -16,6 +17,7 @@ export const JoinCreateSpace = lazyNamed(
   'JoinCreateSpace'
 );
 export const SpaceLobby = lazyNamed(() => import('./spaces/SpaceLobby'), 'SpaceLobby');
+export const PhoneExplore = lazyNamed(() => import('./explore/PhoneExplore'), 'PhoneExplore');
 export const AgentsScreen = lazyNamed(() => import('./agents/AgentsScreen'), 'AgentsScreen');
 export const AgentDetail = lazyNamed(() => import('./agents/AgentDetail'), 'AgentDetail');
 export const ManageAgents = lazyNamed(() => import('./agents/manage/ManageAgents'), 'ManageAgents');
@@ -35,6 +37,7 @@ const screens = [
   PhoneThread,
   RoomInfo,
   RoomSettings,
+  SavedScreen,
   PhoneSearch,
   PhoneSettings,
   ProtectDevice,
@@ -42,6 +45,7 @@ const screens = [
   CreateRoom,
   JoinCreateSpace,
   SpaceLobby,
+  PhoneExplore,
   AgentsScreen,
   AgentDetail,
   ManageAgents,

@@ -8,6 +8,8 @@ export const HomeSearch = lazyNamed(() => import('./home/Search'), 'HomeSearch')
 export const HomeCreateRoom = lazyNamed(() => import('./home/CreateRoom'), 'HomeCreateRoom');
 export const Direct = lazyNamed(() => import('./direct/Direct'), 'Direct');
 export const DirectCreate = lazyNamed(() => import('./direct/DirectCreate'), 'DirectCreate');
+export const DirectHome = lazyNamed(() => import('./direct/DirectHome'), 'DirectHome');
+export const Agents = lazyNamed(() => import('./agents/Agents'), 'Agents');
 export const Space = lazyNamed(() => import('./space/Space'), 'Space');
 export const SpaceSearch = lazyNamed(() => import('./space/Search'), 'SpaceSearch');
 export const Spaces = lazyNamed(() => import('./space/Spaces'), 'Spaces');
@@ -15,8 +17,12 @@ export const Explore = lazyNamed(() => import('./explore/Explore'), 'Explore');
 export const FeaturedRooms = lazyNamed(() => import('./explore/Featured'), 'FeaturedRooms');
 export const PublicRooms = lazyNamed(() => import('./explore/Server'), 'PublicRooms');
 export const Inbox = lazyNamed(() => import('./inbox/Inbox'), 'Inbox');
-export const Notifications = lazyNamed(() => import('./inbox/Notifications'), 'Notifications');
-export const Invites = lazyNamed(() => import('./inbox/Invites'), 'Invites');
+export const SavedMessages = lazyNamed(
+  () => import('../../features/room/saved/SavedMessages'),
+  'SavedMessages'
+);
+export const ActivityPane = lazyNamed(() => import('./inbox/ActivityPane'), 'ActivityPane');
+export const ActivityStart = lazyNamed(() => import('./inbox/ActivityPane'), 'ActivityStart');
 export const Create = lazyNamed(() => import('./create/Create'), 'Create');
 export const WelcomePage = lazyNamed(() => import('./WelcomePage'), 'WelcomePage');
 export const SidebarNav = lazyNamed(() => import('./SidebarNav'), 'SidebarNav');
@@ -53,6 +59,8 @@ const screens = [
   HomeCreateRoom,
   Direct,
   DirectCreate,
+  DirectHome,
+  Agents,
   Space,
   SpaceSearch,
   Spaces,
@@ -60,8 +68,9 @@ const screens = [
   FeaturedRooms,
   PublicRooms,
   Inbox,
-  Notifications,
-  Invites,
+  SavedMessages,
+  ActivityPane,
+  ActivityStart,
   Create,
   WelcomePage,
   SidebarNav,

@@ -5,20 +5,24 @@ import { describe, expect, it } from 'vitest';
 const ROOT = resolve(__dirname, '../../../../..');
 const PHONE_DIRS = [
   'src/app/pages/client/phone',
-  'src/app/pages/auth/phone',
+  'src/app/pages/auth',
+  'src/app/features/activity',
+  'src/app/features/agents/approvals',
+  'src/app/features/room',
   'src/app/features/voice-message',
+  'src/app/pages/client/inbox',
 ];
-/** Phone copy kept next to shared code: the password forms' words, the thread summary, the
+/** Phone copy kept next to shared code: the
  * reload prompt of a screen that failed to load. */
 const PHONE_FILES = [
-  'src/app/pages/auth/authFormCopy.ts',
-  'src/app/features/room/thread/ThreadSummary.tsx',
   'src/app/utils/lazyNamed.tsx',
+  // What shows before the app does, and addresses that are no page.
+  'src/app/components/splash-screen/SplashScreen.tsx',
+  'src/app/pages/NotFound.tsx',
+  'src/app/pages/client/ClientRoot.tsx',
   // The desktop shell: navigation, the room header and composer, threads, the connection strip.
   'src/app/pages/client/home/Home.tsx',
   'src/app/pages/client/direct/Direct.tsx',
-  'src/app/pages/client/inbox/Inbox.tsx',
-  'src/app/pages/client/inbox/Notifications.tsx',
   'src/app/pages/client/explore/Explore.tsx',
   'src/app/pages/client/explore/Featured.tsx',
   'src/app/pages/client/SyncStatus.tsx',
@@ -30,6 +34,21 @@ const PHONE_FILES = [
   'src/app/pages/client/sidebar/SettingsTab.tsx',
   'src/app/pages/client/sidebar/CreateTab.tsx',
   'src/app/pages/client/sidebar/UnverifiedTab.tsx',
+  'src/app/pages/client/agents/Agents.tsx',
+  'src/app/pages/client/direct/DirectHome.tsx',
+  'src/app/pages/client/direct/DirectCreate.tsx',
+  'src/app/pages/client/space/Space.tsx',
+  'src/app/pages/client/WelcomePage.tsx',
+  'src/app/pages/client/welcome/StartLists.tsx',
+  'src/app/pages/client/sidebar/AgentsTab.tsx',
+  'src/app/pages/client/sidebar/SpacesTab.tsx',
+  'src/app/pages/client/sidebar/SpaceTabs.tsx',
+  'src/app/features/create-chat/CreateChat.tsx',
+  'src/app/features/room-nav/NavFilterChips.tsx',
+  'src/app/features/room-nav/RoomNavItem.tsx',
+  'src/app/features/room-nav/RoomNavList.tsx',
+  'src/app/components/page/NavResizer.tsx',
+  'src/app/components/unread-badge/UnreadBadge.tsx',
   'src/app/features/room/RoomViewHeader.tsx',
   'src/app/features/room/RoomInput.tsx',
   'src/app/features/room/thread/ThreadList.tsx',
@@ -80,7 +99,7 @@ const KEY_PATTERNS = [
   /\bt\(\s*'([^'$]+)'/g,
   /\bt\(\s*"([^"$]+)"/g,
   /\bt\(\s*`([^`$]+)`/g,
-  /'((?:Phone|Desktop|Timeline)\.[A-Za-z0-9_.]+)'/g,
+  /'((?:Phone|Desktop|Timeline|Room|Pages)\.[A-Za-z0-9_.]+)'/g,
   /"(Phone\.[A-Za-z0-9_.]+)"/g,
   /`(Phone\.[A-Za-z0-9_.]+)`/g,
 ];
@@ -132,12 +151,12 @@ describe('phone translations', () => {
     expect(missing).toEqual([]);
   });
 
-  it('translates every English phone string to pt-BR', () => {
+  it.each(['Phone', 'Pages', 'Room'])('translates every English %s string to pt-BR', (space) => {
     const en = loadLocale('en');
     const pt = loadLocale('pt-BR');
-    const phone = en.Phone as Tree | undefined;
-    expect(phone).toBeDefined();
-    const missing = leafKeys(phone ?? {}, 'Phone.').filter(
+    const branch = en[space] as Tree | undefined;
+    expect(branch).toBeDefined();
+    const missing = leafKeys(branch ?? {}, `${space}.`).filter(
       (key) => typeof lookup(pt, key) !== 'string'
     );
     expect(missing).toEqual([]);
