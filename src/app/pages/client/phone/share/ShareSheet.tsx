@@ -72,7 +72,10 @@ function SharedContent({ share, tooLarge, maxBytes }: SharedContentProps) {
             subtitle={
               out ? (
                 <span className={css.problem} role="alert">
-                  {t('Phone.share.too_large', { limit: bytesToSize(maxBytes) })}
+                  {t('Phone.share.too_large', {
+                    // The number and its unit stay on one line.
+                    limit: bytesToSize(maxBytes).replace(' ', '\u00a0'),
+                  })}
                 </span>
               ) : (
                 known

@@ -41,6 +41,7 @@ export const text = style({
 export const problem = style({
   display: 'block',
   whiteSpace: 'normal',
+  textWrap: 'balance',
   color: color.Critical.Main,
 });
 
