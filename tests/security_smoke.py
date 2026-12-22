@@ -252,7 +252,8 @@ def verification_refused(browser):
         expect(button(page, "They Match")).to_have_count(
             0, timeout=30000)
         expect(page.get_by_text(VERIFIED)).to_have_count(0)
-    button(first, "Close|Done|Okay|OK").click()
+    # The dialog's own button, not the one that closes Settings.
+    first.get_by_text(CANCELLED).locator("xpath=following::button[1]").click()
     second.reload()
     open_devices(second)
     expect(second.get_by_text(UNVERIFIED).first).to_be_visible(timeout=30000)
