@@ -380,7 +380,7 @@ async def replace_cross_signing(
 
 
 @agents.post(
-    "/agents/{agent_id}/encryption/identities/{user_id}/accept", status_code=204
+    "/agents/{agent_id}/encryption/identities/{user_id:path}/accept", status_code=204
 )
 async def accept_identity(
     agent_id: AgentId, user_id: MatrixId, body: AcceptedIdentity, request: Request
