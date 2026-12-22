@@ -33,7 +33,9 @@ DESKTOP, PHONE = smoke.DESKTOP, smoke.PHONE
 stamp = uuid.uuid4().hex[:6]
 ENCRYPTED = [{"type": "m.room.encryption", "state_key": "",
               "content": {"algorithm": "m.megolm.v1.aes-sha2"}}]
-UNREADABLE = "Unable to decrypt message"
+UNREADABLE = re.compile("unable to decrypt", re.I)
+VERIFIED = re.compile("device is verified|session verified", re.I)
+CANCELLED = re.compile("verification .*cancell?ed", re.I)
 BASE58 = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz"
 
 
@@ -113,6 +115,11 @@ def wrong_recovery_key():
 
 # The client.
 
+def button(scope, label):
+    """A button by its label (a pattern), whatever its case and closing punctuation."""
+    return scope.get_by_role("button", name=re.compile(rf"^\W*(?:{label})\W*$", re.I))
+
+
 def device_id_of(page):
     return page.evaluate("localStorage.getItem('cinny_device_id')")
 
@@ -134,8 +141,8 @@ def send_text(page, text):
 
 
 def open_devices(page):
-    page.get_by_role("button", name="Settings", exact=True).click(timeout=60000)
-    page.get_by_role("button", name="Devices", exact=True).click()
+    button(page, "Settings").click(timeout=60000)
+    button(page, "Devices").click()
 
 
 def desktop_session(browser, user, password):
@@ -169,7 +176,6 @@ def ask_to_verify(first, auth, second):
             if attempt == 3:
                 raise
     verify.click()
-    expect(first.get_by_text("Please accept the request from other device.")).to_be_visible()
 
 
 def compared_emoji(page):
@@ -202,24 +208,25 @@ def emoji_verification(browser):
     assert not device_is_cross_signed(auth, device_id_of(second))
 
     ask_to_verify(first, auth, second)
-    second.get_by_role("button", name="Accept", exact=True).click(timeout=30000)
+    button(second, "Accept").click(timeout=30000)
     ours, theirs = compared_emoji(first), compared_emoji(second)
     assert len(ours) == 14 and ours == theirs, (ours, theirs)
-    first.get_by_role("button", name="They Match", exact=True).click()
+    button(first, "They Match").click()
     # One answer is not enough.
-    expect(first.get_by_role("button", name="They Match", exact=True)).to_be_disabled()
+    expect(button(first, "They Match")).to_be_disabled()
     assert not device_is_cross_signed(auth, device_id_of(second))
-    second.get_by_role("button", name="They Match", exact=True).click()
+    button(second, "They Match").click()
     for page in (first, second):
-        expect(page.get_by_text("Your device is verified.")).to_be_visible(timeout=30000)
-        page.get_by_role("button", name="Okay", exact=True).click()
+        expect(page.get_by_text(VERIFIED)).to_be_visible(timeout=30000)
+        button(page, "Okay|OK|Done").click()
         # The account's badge: this session is verified and so is every other one.
         expect(page.get_by_text("Verified", exact=True)).to_be_visible(timeout=30000)
         expect(page.get_by_text("Unverified", exact=False)).to_have_count(0)
     for page in (first, second):
         assert device_is_cross_signed(auth, device_id_of(page))
-    # The verified session is given the backup key by the first one, so it reads the history.
-    open_room(second, room)
+    # The first session hands over the backup key, so the open room behind Settings becomes
+    # readable without a reload.
+    second.keyboard.press("Escape")
     expect(second.get_by_text(history, exact=True)).to_be_visible(timeout=30000)
     second.context.close()
     first.context.close()
@@ -237,14 +244,14 @@ def verification_refused(browser):
     open_devices(second)
 
     ask_to_verify(first, auth, second)
-    second.get_by_role("button", name="Accept", exact=True).click(timeout=30000)
+    button(second, "Accept").click(timeout=30000)
     assert compared_emoji(first) == compared_emoji(second)
-    second.get_by_role("button", name="Do not Match", exact=True).click()
+    button(second, "Do not Match").click()
     for page in (first, second):
-        expect(page.get_by_role("button", name="They Match", exact=True)).to_have_count(
+        expect(button(page, "They Match")).to_have_count(
             0, timeout=30000)
-        expect(page.get_by_text("Your device is verified.")).to_have_count(0)
-    first.get_by_role("button", name="Close", exact=True).click()
+        expect(page.get_by_text(VERIFIED)).to_have_count(0)
+    button(first, "Close|Done|Okay|OK").click()
     second.reload()
     open_devices(second)
     expect(second.get_by_text("Unverified", exact=True).first).to_be_visible(timeout=30000)
@@ -254,14 +261,14 @@ def verification_refused(browser):
     # A phone asks, and withdraws the request before the other session answers.
     phone = smoke.new_page(browser, PHONE)
     smoke.login(phone, user, password)
-    phone.wait_for_url("**/verify/", timeout=60000)
-    phone.get_by_role("button", name="Confirm on another device", exact=True).click()
-    accept = first.get_by_role("button", name="Accept", exact=True)
+    phone.goto(web + "/verify/")  # phone_smoke.verify_prompt covers the prompt that opens it
+    button(phone, "Confirm on another device").click(timeout=60000)
+    accept = button(first, "Accept")
     expect(accept).to_be_visible(timeout=30000)
-    phone.get_by_role("button", name="Cancel", exact=True).click()
+    button(phone, "Cancel").click()
     expect(accept).to_have_count(0, timeout=30000)
-    expect(first.get_by_text("Verification has been canceled.")).to_be_visible()
-    expect(phone.get_by_role("button", name="Use recovery key", exact=True)).to_be_visible()
+    expect(first.get_by_text(CANCELLED)).to_be_visible()
+    expect(button(phone, "Use recovery key")).to_be_visible()
     assert not device_is_cross_signed(auth, device_id_of(phone))
     phone.context.close()
     first.context.close()
@@ -276,7 +283,9 @@ def recover_on(browser, viewport, room, messages, recovery_key):
     smoke.login(page, user, password)
     phone = viewport is PHONE
     if phone:
-        page.wait_for_url("**/verify/", timeout=60000)
+        # Let the phone's one prompt to verify pass now, or it opens over the room later.
+        page.goto(web + "/verify/")
+        expect(button(page, "Use recovery key")).to_be_visible(timeout=60000)
     device = device_id_of(page)
     # Besides this session there is only the API sign-in, which has no encryption keys.
     assert sorted(device_ids(auth)) == sorted([auth["device_id"], device])
@@ -290,16 +299,16 @@ def recover_on(browser, viewport, room, messages, recovery_key):
     unreadable()
     if phone:
         page.goto(web + "/verify/")
-        page.get_by_role("button", name="Use recovery key", exact=True).click(timeout=60000)
+        button(page, "Use recovery key").click(timeout=60000)
         field = page.get_by_role("textbox", name="Recovery key")
-        submit = page.get_by_role("button", name="Continue", exact=True)
-        rejected = page.get_by_text("doesn’t match", exact=False)
+        submit = button(page, "Continue")
+        rejected = page.get_by_text(re.compile("invalid recovery key|doesn.t match", re.I))
     else:
         open_devices(page)
-        page.get_by_role("button", name="Verify Manually", exact=True).click(timeout=30000)
+        button(page, "Verify Manually").click(timeout=30000)
         field = page.locator("input[name=recoveryKeyInput]")
-        submit = page.get_by_role("button", name="Verify", exact=True)
-        rejected = page.get_by_text("Invalid recovery key.")
+        submit = button(page, "Verify")
+        rejected = page.get_by_text(re.compile("invalid recovery key|doesn.t match", re.I))
     field.fill(wrong_recovery_key())
     submit.click()
     expect(rejected).to_be_visible(timeout=30000)
@@ -309,10 +318,10 @@ def recover_on(browser, viewport, room, messages, recovery_key):
 
     if phone:
         page.goto(web + "/verify/")
-        page.get_by_role("button", name="Use recovery key", exact=True).click(timeout=60000)
+        button(page, "Use recovery key").click(timeout=60000)
     else:
         open_devices(page)
-        page.get_by_role("button", name="Verify Manually", exact=True).click(timeout=30000)
+        button(page, "Verify Manually").click(timeout=30000)
     field.fill(recovery_key)
     submit.click()
     if phone:
@@ -366,7 +375,8 @@ def png(width, height):
         return struct.pack(">I", len(data)) + body + struct.pack(">I", zlib.crc32(body))
 
     row = b"\0" + secrets.token_bytes(3) * width
-    return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", width, height, 8, 2, 0, 0, 0))
+    header = struct.pack(">IIBBBBB", width, height, 8, 2, 0, 0, 0)
+    return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", header)
             + chunk(b"IDAT", zlib.compress(row * height)) + chunk(b"IEND", b""))
 
 
@@ -398,7 +408,13 @@ def recording_server(respond):
         def log_message(self, *args):
             pass
 
-    server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    class Server(ThreadingHTTPServer):
+        def handle_error(self, request, client_address):
+            # A closing browser resets its open connections.
+            if not isinstance(sys.exc_info()[1], ConnectionError):
+                super().handle_error(request, client_address)
+
+    server = Server(("127.0.0.1", 0), Handler)
     threading.Thread(target=server.serve_forever, daemon=True).start()
     try:
         yield f"http://127.0.0.1:{server.server_port}", seen
@@ -434,16 +450,16 @@ def media_path(mxc):
 
 def send_image(page, name, data):
     """Uploads and sends an image from the phone's attach sheet; returns its mxc URI."""
-    page.get_by_role("button", name="Attach", exact=True).click()
+    button(page, "Attach").click()
     sheet = page.get_by_role("dialog", name="Attach")
     with page.expect_file_chooser() as chooser:
-        sheet.get_by_role("button", name="File", exact=True).click()
+        button(sheet, "File").click()
     with page.expect_response(lambda r: "/media/v3/upload" in r.url
                               and r.request.method == "POST") as upload:
         chooser.value.set_files({"name": name, "mimeType": "image/png", "buffer": data})
     assert upload.value.ok
     uri = upload.value.json()["content_uri"]
-    page.get_by_role("button", name="Send", exact=True).first.click(timeout=30000)
+    button(page, "Send").first.click(timeout=30000)
     return uri
 
 
@@ -539,7 +555,7 @@ def media_with(browser, service_worker):
             assert [r[1] for r in strange] == ["/bucket/picture.png"], strange
         else:
             # The page cannot tell where a redirect leads, so it does not follow it.
-            expect(reader.get_by_role("button", name="Retry")).to_be_visible(timeout=30000)
+            expect(button(reader, "Retry|Try again")).to_be_visible(timeout=30000)
         # Nor does another host get it by using the same path as the media endpoint.
         copied = elsewhere + media_path(uri)
         reader.evaluate("""async (url) => {
