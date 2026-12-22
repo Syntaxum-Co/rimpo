@@ -16,8 +16,6 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import quote
 
-import httpx
-
 from .encryption_storage import DeviceRecord, EncryptionRecords
 from .integrations import Matrix, read_secret
 from .models import Agent, DeviceTrust
@@ -209,6 +207,9 @@ class Device:
                 f"/sendToDevice/{event_type}/{transaction}", body, "PUT"
             )
         else:
+            # The library names this body's only field. The endpoint takes its value.
+            if kind == "SignatureUpload":
+                body = body["signed_keys"]
             response = await self.post(ENDPOINTS[kind], body)
         if kind == "KeysQuery":
             await self.pin_identities(response)
@@ -321,7 +322,26 @@ class Device:
             raise EncryptionUnavailable("crypto_failed")
         return encrypted
 
-    async def publish(self, record: DeviceRecord):
+    async def publish_identity(self, keys: dict, password: str | None):
+        """The homeserver takes a first identity as it is. To replace one, it wants the
+        account's password."""
+        path = "/keys/device_signing/upload"
+        response = await self.matrix.request("POST", path, json=keys)
+        if response.status_code == 401 and password is not None:
+            proof = {
+                "type": "m.login.password",
+                "identifier": {"type": "m.id.user", "user": self.user_id},
+                "password": password,
+                "session": response.json().get("session"),
+            }
+            response = await self.matrix.request(
+                "POST", path, json={**keys, "auth": proof}
+            )
+        if response.status_code in (400, 401, 403):
+            raise EncryptionUnavailable("cross_signing_refused")
+        response.raise_for_status()
+
+    async def publish(self, record: DeviceRecord, password: str | None):
         """Publish the device's keys and have the agent's own identity vouch for it."""
         async with self.lock:
             await self.flush()
@@ -330,19 +350,14 @@ class Device:
             requests = await self.call("bootstrap")
             if requests["deviceKeys"]:
                 await self.send(requests["deviceKeys"])
-            try:
-                await self.post(
-                    "/keys/device_signing/upload",
-                    {
-                        key: value
-                        for key, value in requests["signingKeys"].items()
-                        if value is not None
-                    },
-                )
-            except httpx.HTTPStatusError as error:
-                if error.response.status_code in (400, 401, 403):
-                    raise EncryptionUnavailable("cross_signing_refused") from None
-                raise
+            await self.publish_identity(
+                {
+                    key: value
+                    for key, value in requests["signingKeys"].items()
+                    if value is not None
+                },
+                password,
+            )
             await self.send(requests["signatures"])
             await self.send(await self.call("query", users=[self.user_id]))
             await self.records.mark_cross_signed(self.agent_id)
@@ -366,7 +381,10 @@ class Encryption:
         self.key = read_secret(key_file)
         if len(self.key) < 32:
             raise ValueError("the crypto key must have at least 32 characters")
-        self.node = node
+        path = shutil.which(node)
+        if path is None:
+            raise ValueError("encrypted rooms need Node.js")
+        self.node = path
         self.devices: dict[str, Device] = {}
         self.states: dict[str, str] = {}
         self.retry_at: dict[str, float] = {}
@@ -380,9 +398,7 @@ class Encryption:
             return None
         if not directory or not key_file:
             raise ValueError("RIMPO_CRYPTO_DIR and RIMPO_CRYPTO_KEY_FILE go together")
-        node = os.environ.get("RIMPO_NODE") or shutil.which("node")
-        if node is None:
-            raise ValueError("encrypted rooms need Node.js")
+        node = os.environ.get("RIMPO_NODE", "node")
         return cls(records, Path(directory), Path(key_file), node)
 
     def state(self, agent_id: str) -> str:
@@ -396,7 +412,11 @@ class Encryption:
             log.warning("Encryption for agent %s: %s", agent_id, state)
         self.states[agent_id] = state
 
-    async def device(self, agent: Agent, matrix: Matrix) -> Device:
+    async def device(
+        self, agent: Agent, matrix: Matrix, password: str | None = None
+    ) -> Device:
+        """The agent's open device. `password` is used once, if at all, to replace the
+        account's cross-signing identity."""
         async with self.opening.setdefault(agent.id, asyncio.Lock()):
             device = self.devices.get(agent.id)
             if device is not None:
@@ -406,10 +426,10 @@ class Encryption:
                 self.devices.pop(agent.id)
                 await device.close()
             now = asyncio.get_running_loop().time()
-            if now < self.retry_at.get(agent.id, 0):
+            if password is None and now < self.retry_at.get(agent.id, 0):
                 raise EncryptionUnavailable(self.states[agent.id])
             try:
-                device = await self.open(agent, matrix)
+                device = await self.open(agent, matrix, password)
             except EncryptionUnavailable as error:
                 self.report(agent.id, error.state)
                 if error.state != "in_use":
@@ -424,7 +444,7 @@ class Encryption:
         name = sha256(f"{user_id}\0{device_id}".encode()).hexdigest()
         return self.directory / agent_id / name
 
-    async def open(self, agent: Agent, matrix: Matrix) -> Device:
+    async def open(self, agent: Agent, matrix: Matrix, password: str | None) -> Device:
         identity = await matrix.session()
         user_id, device_id = identity["user_id"], identity.get("device_id")
         if user_id != agent.matrix_user_id or not device_id:
@@ -449,9 +469,11 @@ class Encryption:
         finally:
             os.close(lock)
         try:
-            return await self.take(
+            device, record = await self.take(
                 agent, matrix, user_id, device_id, path, record, sidecar
             )
+            await device.publish(record, password)
+            return device
         except BaseException:
             sidecar.kill()
             await sidecar.process.wait()
@@ -466,7 +488,7 @@ class Encryption:
         path: Path,
         record: DeviceRecord | None,
         sidecar: Sidecar,
-    ) -> Device:
+    ) -> tuple[Device, DeviceRecord]:
         """Prove that this is the newest copy of the store, then make it ours."""
         state = path / "session"
         session = secrets.token_hex(16)
@@ -497,8 +519,7 @@ class Encryption:
                 raise EncryptionUnavailable("in_use")
             write_durably(state, session)
         device = Device(agent.id, matrix, user_id, session, sidecar, self.records)
-        await device.publish(record)
-        return device
+        return device, record
 
     async def release(self, agent_id: str):
         """Close an agent's device. Its store stays."""

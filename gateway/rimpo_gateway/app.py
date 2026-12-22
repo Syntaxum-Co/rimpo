@@ -18,7 +18,7 @@ from fastapi import (
     Request,
     Response,
 )
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, SecretStr
 from pymongo import AsyncMongoClient
 from pymongo.errors import DuplicateKeyError
 from redis.asyncio import Redis
@@ -36,7 +36,7 @@ from .autonomous_tools.engine import Conflict, ToolUnavailable
 from .autonomous_tools.loop import ToolId
 from .autonomous_tools.registry import Publication, Record
 from .cors import WorkspaceCors, allowed_origins_from_env
-from .encryption import Encryption
+from .encryption import Encryption, EncryptionUnavailable
 from .integrations import Matrix, configured_providers, read_secret
 from .mcp_server import Caller, McpTools
 from .memory import Note
@@ -350,6 +350,33 @@ async def reset_encryption(agent_id: AgentId, request: Request):
     await worker.encryption.release(agent_id)
     await store.encryption.remove_device(agent_id)
     await audit(request, "encryption.reset", agent_id, details={"device": device_id})
+
+
+class AccountProof(BaseModel):
+    password: SecretStr = Field(min_length=1, max_length=1000)
+
+
+@agents.post("/agents/{agent_id}/encryption/cross-signing", status_code=204)
+async def replace_cross_signing(
+    agent_id: AgentId, body: AccountProof, request: Request
+):
+    """Replace the agent account's cross-signing identity with one the Gateway holds.
+    The password proves the account to the homeserver now and is not kept."""
+    worker = request.app.state.worker
+    agent = await request.app.state.store.get_agent(agent_id)
+    if worker.encryption is None or agent is None or not agent.encryption.enabled:
+        raise HTTPException(404, "agent not found")
+    if worker.encryption.state(agent_id) != "cross_signing_refused":
+        raise HTTPException(409, "the homeserver has not refused this agent's identity")
+    try:
+        await worker.encryption.device(
+            agent, worker.matrix(agent_id), body.password.get_secret_value()
+        )
+    except EncryptionUnavailable as error:
+        raise HTTPException(409, f"still not ready: {error.state}") from None
+    except (OSError, ValueError, httpx.HTTPError, KeyError):
+        raise HTTPException(502, "homeserver unavailable") from None
+    await audit(request, "encryption.cross_sign", agent_id)
 
 
 @agents.post(

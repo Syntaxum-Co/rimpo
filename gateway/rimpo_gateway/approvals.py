@@ -96,6 +96,9 @@ class AuditEntry(BaseModel):
     action: Literal[
         "agent.save",
         "agent.delete",
+        "encryption.reset",
+        "encryption.cross_sign",
+        "encryption.accept_identity",
         "memory.clear",
         "tool.publish",
         "tool.rollback",
