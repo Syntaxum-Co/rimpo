@@ -1,6 +1,7 @@
 import React, { MouseEventHandler, ReactNode, useCallback, useState } from 'react';
 import { Box, Text, Chip, Icon, RectCords, PopOut, Menu, config, MenuItem, color } from 'folds';
 import FocusTrap from 'focus-trap-react';
+import { useTranslation } from 'react-i18next';
 import { Icons } from '../icons';
 import { stopPropagation } from '../utils/keyboard';
 import { SettingTile } from './setting-tile';
@@ -25,6 +26,7 @@ export function ManualVerificationMethodSwitcher({
   value,
   onChange,
 }: ManualVerificationMethodSwitcherProps) {
+  const { t } = useTranslation();
   const [menuCords, setMenuCords] = useState<RectCords>();
 
   const handleMenu: MouseEventHandler<HTMLButtonElement> = (evt) => {
@@ -40,15 +42,15 @@ export function ManualVerificationMethodSwitcher({
     <>
       <Chip
         type="button"
-        variant="Secondary"
+        variant="SurfaceVariant"
         fill="Soft"
         radii="Pill"
         before={<Icon size="100" src={Icons.ChevronBottom} />}
         onClick={handleMenu}
       >
         <Text as="span" size="B300">
-          {value === ManualVerificationMethod.RecoveryPassphrase && 'Recovery Passphrase'}
-          {value === ManualVerificationMethod.RecoveryKey && 'Recovery Key'}
+          {value === ManualVerificationMethod.RecoveryPassphrase && t('Pages.verify.passphrase')}
+          {value === ManualVerificationMethod.RecoveryKey && t('Phone.settings.recovery_key')}
         </Text>
       </Chip>
       <PopOut
@@ -79,7 +81,7 @@ export function ManualVerificationMethodSwitcher({
                   onClick={() => handleSelect(ManualVerificationMethod.RecoveryPassphrase)}
                 >
                   <Box grow="Yes">
-                    <Text size="T300">Recovery Passphrase</Text>
+                    <Text size="T300">{t('Pages.verify.passphrase')}</Text>
                   </Box>
                 </MenuItem>
                 <MenuItem
@@ -90,7 +92,7 @@ export function ManualVerificationMethodSwitcher({
                   onClick={() => handleSelect(ManualVerificationMethod.RecoveryKey)}
                 >
                   <Box grow="Yes">
-                    <Text size="T300">Recovery Key</Text>
+                    <Text size="T300">{t('Phone.settings.recovery_key')}</Text>
                   </Box>
                 </MenuItem>
               </Box>
@@ -112,6 +114,7 @@ export function ManualVerificationTile({
   secretStorageKeyContent,
   options,
 }: ManualVerificationTileProps) {
+  const { t } = useTranslation();
   const mx = useMatrixClient();
 
   const hasPassphrase = !!secretStorageKeyContent.passphrase;
@@ -134,8 +137,8 @@ export function ManualVerificationTile({
   return (
     <Box direction="Column" gap="200">
       <SettingTile
-        title="Verify Manually"
-        description={hasPassphrase ? 'Select a verification method.' : 'Provide recovery key.'}
+        title={t('Pages.verify.manual')}
+        description={hasPassphrase ? t('Pages.verify.manual_choose') : t('Phone.verify.key_text')}
         after={
           <Box alignItems="Center" gap="200">
             {hasPassphrase && (
@@ -147,7 +150,7 @@ export function ManualVerificationTile({
       />
       {verifyState.status === AsyncStatus.Success ? (
         <Text size="T200" style={{ color: color.Success.Main }}>
-          <b>Device verified!</b>
+          <b>{t('Phone.verify.incoming_done_title')}</b>
         </Text>
       ) : (
         <Box direction="Column" gap="100">

@@ -14,6 +14,7 @@ import {
   toRem,
 } from 'folds';
 import { MatrixError } from 'matrix-js-sdk';
+import { useTranslation } from 'react-i18next';
 import { Icons } from '../../../icons';
 import { SettingTile } from '../../../components/setting-tile';
 import { SequenceCard } from '../../../components/sequence-card';
@@ -33,12 +34,14 @@ import { useAlive } from '../../../hooks/useAlive';
 import { StateEvent } from '../../../../types/matrix/room';
 import { RoomPermissionsAPI } from '../../../hooks/useRoomPermissions';
 import { getMxIdServer } from '../../../utils/matrix';
+import { failureKey } from '../../../pages/client/phone/data/native';
 
 type RoomPublishedAddressesProps = {
   permissions: RoomPermissionsAPI;
 };
 
 export function RoomPublishedAddresses({ permissions }: RoomPublishedAddressesProps) {
+  const { t } = useTranslation();
   const mx = useMatrixClient();
   const room = useRoom();
 
@@ -61,20 +64,14 @@ export function RoomPublishedAddresses({ permissions }: RoomPublishedAddressesPr
       gap="400"
     >
       <SettingTile
-        title="Published Addresses"
-        description={
-          <span>
-            If access is <b>Public</b>, Published addresses will be used to join by anyone.
-          </span>
-        }
+        title={t('Pages.manage.published')}
+        description={t('Pages.manage.published_hint')}
       />
       <CutoutCard variant="Surface" style={{ padding: config.space.S300 }}>
         {publishedAliases.length === 0 ? (
           <Box direction="Column" gap="100">
-            <Text size="L400">No Addresses</Text>
-            <Text size="T200">
-              To publish an address, it needs to be set as a local address first
-            </Text>
+            <Text size="L400">{t('Pages.manage.no_addresses')}</Text>
+            <Text size="T200">{t('Pages.manage.no_addresses_hint')}</Text>
           </Box>
         ) : (
           <Box direction="Column" gap="300">
@@ -86,7 +83,7 @@ export function RoomPublishedAddresses({ permissions }: RoomPublishedAddressesPr
                   </Text>
                   {alias === canonicalAlias && (
                     <Badge variant="Success" fill="Solid" size="500">
-                      <Text size="L400">Main</Text>
+                      <Text size="L400">{t('Pages.manage.main')}</Text>
                     </Badge>
                   )}
                 </Box>
@@ -100,17 +97,17 @@ export function RoomPublishedAddresses({ permissions }: RoomPublishedAddressesPr
                         disabled={loading}
                         onClick={() => setMain(undefined)}
                       >
-                        <Text size="B300">Unset Main</Text>
+                        <Text size="B300">{t('Pages.manage.unset_main')}</Text>
                       </Chip>
                     ) : (
                       <Chip
-                        variant="Success"
+                        variant="Primary"
                         radii="Pill"
                         fill={canonicalAlias ? 'None' : 'Soft'}
                         disabled={loading}
                         onClick={() => setMain(alias)}
                       >
-                        <Text size="B300">Set Main</Text>
+                        <Text size="B300">{t('Pages.manage.set_main')}</Text>
                       </Chip>
                     )}
                   </Box>
@@ -120,7 +117,7 @@ export function RoomPublishedAddresses({ permissions }: RoomPublishedAddressesPr
 
             {mainState.status === AsyncStatus.Error && (
               <Text size="T200" style={{ color: color.Critical.Main }}>
-                {(mainState.error as MatrixError).message}
+                {t(failureKey(mainState.error))}
               </Text>
             )}
           </Box>
@@ -131,6 +128,7 @@ export function RoomPublishedAddresses({ permissions }: RoomPublishedAddressesPr
 }
 
 function LocalAddressInput({ addLocalAlias }: { addLocalAlias: (alias: string) => Promise<void> }) {
+  const { t } = useTranslation();
   const mx = useMatrixClient();
   const userId = mx.getSafeUserId();
   const server = getMxIdServer(userId);
@@ -162,7 +160,8 @@ function LocalAddressInput({ addLocalAlias }: { addLocalAlias: (alias: string) =
         <Box grow="Yes" direction="Column">
           <Input
             name="aliasInput"
-            variant="Secondary"
+            aria-label={t('Pages.manage.new_address')}
+            variant="Surface"
             size="400"
             radii="300"
             before={<Text size="T200">#</Text>}
@@ -176,22 +175,22 @@ function LocalAddressInput({ addLocalAlias }: { addLocalAlias: (alias: string) =
         </Box>
         <Box shrink="No">
           <Button
-            variant="Success"
+            variant="Primary"
             size="400"
             radii="300"
             type="submit"
             disabled={adding}
-            before={adding && <Spinner size="100" variant="Success" fill="Solid" />}
+            before={adding && <Spinner size="100" variant="Primary" fill="Solid" />}
           >
-            <Text size="B400">Save</Text>
+            <Text size="B400">{t('Phone.settings.add')}</Text>
           </Button>
         </Box>
       </Box>
       {addState.status === AsyncStatus.Error && (
         <Text style={{ color: color.Critical.Main }} size="T200">
           {(addState.error as MatrixError).httpStatus === 409
-            ? 'Address is already in use!'
-            : (addState.error as MatrixError).message}
+            ? t('Phone.errors.in_use')
+            : t(failureKey(addState.error))}
         </Text>
       )}
     </Box>
@@ -207,6 +206,7 @@ function LocalAddressesList({
   removeLocalAlias: (alias: string) => Promise<void>;
   canEditCanonical?: boolean;
 }) {
+  const { t } = useTranslation();
   const room = useRoom();
   const alive = useAlive();
 
@@ -271,7 +271,7 @@ function LocalAddressesList({
       {selectedAliases.length > 0 && (
         <Box gap="200">
           <Box grow="Yes">
-            <Text size="L400">{selectedAliases.length} Selected</Text>
+            <Text size="L400">{t('Pages.manage.selected', { count: selectedAliases.length })}</Text>
           </Box>
           <Box shrink="No" gap="Inherit">
             {canEditCanonical &&
@@ -287,21 +287,21 @@ function LocalAddressesList({
                     )
                   }
                 >
-                  <Text size="B300">Unpublish</Text>
+                  <Text size="B300">{t('Pages.manage.unpublish')}</Text>
                 </Chip>
               ) : (
                 <Chip
-                  variant="Success"
+                  variant="Primary"
                   radii="Pill"
                   disabled={loading}
                   onClick={handlePublish}
                   before={
                     publishState.status === AsyncStatus.Loading && (
-                      <Spinner size="100" variant="Success" />
+                      <Spinner size="100" variant="Primary" />
                     )
                   }
                 >
-                  <Text size="B300">Publish</Text>
+                  <Text size="B300">{t('Pages.manage.publish')}</Text>
                 </Chip>
               ))}
             <Chip
@@ -315,7 +315,7 @@ function LocalAddressesList({
                 )
               }
             >
-              <Text size="B300">Delete</Text>
+              <Text size="B300">{t('Pages.manage.delete')}</Text>
             </Chip>
           </Box>
         </Box>
@@ -328,6 +328,7 @@ function LocalAddressesList({
           <Box key={alias} as="span" alignItems="Center" gap="200">
             <Box shrink="No">
               <Checkbox
+                aria-label={alias}
                 checked={selected}
                 onClick={() => toggleSelect(alias)}
                 size="50"
@@ -343,7 +344,7 @@ function LocalAddressesList({
             <Box shrink="No" gap="100">
               {published && (
                 <Badge variant="Success" fill="Soft" size="500">
-                  <Text size="L400">Published</Text>
+                  <Text size="L400">{t('Pages.manage.public')}</Text>
                 </Badge>
               )}
             </Box>
@@ -352,7 +353,7 @@ function LocalAddressesList({
       })}
       {error && (
         <Text size="T200" style={{ color: color.Critical.Main }}>
-          {error.message}
+          {t(failureKey(error))}
         </Text>
       )}
     </Box>
@@ -360,6 +361,7 @@ function LocalAddressesList({
 }
 
 export function RoomLocalAddresses({ permissions }: { permissions: RoomPermissionsAPI }) {
+  const { t } = useTranslation();
   const mx = useMatrixClient();
   const room = useRoom();
 
@@ -380,23 +382,22 @@ export function RoomLocalAddresses({ permissions }: { permissions: RoomPermissio
       gap="400"
     >
       <SettingTile
-        title="Local Addresses"
-        description="Set local address so users can join through your homeserver."
+        title={t('Pages.manage.local')}
+        description={t('Pages.manage.local_hint')}
         after={
           <Button
             type="button"
             onClick={() => setExpand(!expand)}
             size="300"
-            variant="Secondary"
+            variant="Primary"
             fill="Soft"
-            outlined
             radii="300"
             before={
               <Icon size="100" src={expand ? Icons.ChevronTop : Icons.ChevronBottom} filled />
             }
           >
             <Text as="span" size="B300" truncate>
-              {expand ? 'Collapse' : 'Expand'}
+              {expand ? t('Pages.settings.hide') : t('Pages.settings.show')}
             </Text>
           </Button>
         }
@@ -405,14 +406,14 @@ export function RoomLocalAddresses({ permissions }: { permissions: RoomPermissio
         <CutoutCard variant="Surface" style={{ padding: config.space.S300 }}>
           {localAliasesState.status === AsyncStatus.Loading && (
             <Box gap="100">
-              <Spinner variant="Secondary" size="100" />
-              <Text size="T200">Loading...</Text>
+              <Spinner variant="Primary" size="100" />
+              <Text size="T200">{t('Pages.manage.loading')}</Text>
             </Box>
           )}
           {localAliasesState.status === AsyncStatus.Success &&
             (localAliasesState.data.length === 0 ? (
               <Box direction="Column" gap="100">
-                <Text size="L400">No Addresses</Text>
+                <Text size="L400">{t('Pages.manage.no_addresses')}</Text>
               </Box>
             ) : (
               <LocalAddressesList
@@ -424,7 +425,7 @@ export function RoomLocalAddresses({ permissions }: { permissions: RoomPermissio
           {localAliasesState.status === AsyncStatus.Error && (
             <Box gap="100">
               <Text size="T200" style={{ color: color.Critical.Main }}>
-                {localAliasesState.error.message}
+                {t(failureKey(localAliasesState.error))}
               </Text>
             </Box>
           )}

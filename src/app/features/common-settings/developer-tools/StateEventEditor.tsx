@@ -13,6 +13,7 @@ import {
   Button,
 } from 'folds';
 import { MatrixError } from 'matrix-js-sdk';
+import { useTranslation } from 'react-i18next';
 import { Icons } from '../../../icons';
 import { Page, PageHeader } from '../../../components/page';
 import { SequenceCard } from '../../../components/sequence-card';
@@ -41,6 +42,7 @@ type StateEventEditProps = {
   requestClose: () => void;
 };
 function StateEventEdit({ type, stateKey, content, requestClose }: StateEventEditProps) {
+  const { t } = useTranslation();
   const mx = useMatrixClient();
   const room = useRoom();
   const alive = useAlive();
@@ -118,7 +120,7 @@ function StateEventEdit({ type, stateKey, content, requestClose }: StateEventEdi
       aria-disabled={submitting}
     >
       <Box shrink="No" direction="Column" gap="100">
-        <Text size="L400">State Event</Text>
+        <Text size="L400">{t('Pages.manage.state_event')}</Text>
         <SequenceCard
           className={SequenceCardStyle}
           variant="SurfaceVariant"
@@ -131,24 +133,24 @@ function StateEventEdit({ type, stateKey, content, requestClose }: StateEventEdi
             after={
               <Box gap="200">
                 <Button
-                  variant="Success"
+                  variant="Primary"
                   size="300"
                   radii="300"
                   type="submit"
                   disabled={submitting}
                   before={submitting && <Spinner variant="Primary" fill="Solid" size="300" />}
                 >
-                  <Text size="B300">Save</Text>
+                  <Text size="B300">{t('Phone.settings.save')}</Text>
                 </Button>
                 <Button
-                  variant="Secondary"
+                  variant="Primary"
                   fill="Soft"
                   size="300"
                   radii="300"
                   onClick={requestClose}
                   disabled={submitting}
                 >
-                  <Text size="B300">Cancel</Text>
+                  <Text size="B300">{t('Pages.settings.cancel')}</Text>
                 </Button>
               </Box>
             }
@@ -163,7 +165,7 @@ function StateEventEdit({ type, stateKey, content, requestClose }: StateEventEdi
       </Box>
       <Box grow="Yes" direction="Column" gap="100">
         <Box shrink="No">
-          <Text size="L400">JSON Content</Text>
+          <Text size="L400">{t('Pages.manage.json')}</Text>
         </Box>
         <TextAreaComponent
           ref={textAreaRef}
@@ -194,23 +196,23 @@ type StateEventViewProps = {
   onEditContent?: (content: object) => void;
 };
 function StateEventView({ content, eventJSONStr, onEditContent }: StateEventViewProps) {
+  const { t } = useTranslation();
   return (
     <Box direction="Column" style={{ padding: config.space.S400 }} gap="400">
       <Box grow="Yes" direction="Column" gap="100">
         <Box gap="200" alignItems="End">
           <Box grow="Yes">
-            <Text size="L400">State Event</Text>
+            <Text size="L400">{t('Pages.manage.state_event')}</Text>
           </Box>
           {onEditContent && (
             <Box shrink="No" gap="200">
               <Chip
-                variant="Secondary"
+                variant="Primary"
                 fill="Soft"
                 radii="300"
-                outlined
                 onClick={() => onEditContent(content)}
               >
-                <Text size="B300">Edit</Text>
+                <Text size="B300">{t('Pages.manage.edit')}</Text>
               </Chip>
             </Box>
           )}
@@ -241,6 +243,7 @@ export type StateEventEditorProps = StateEventInfo & {
 };
 
 export function StateEventEditor({ type, stateKey, requestClose }: StateEventEditorProps) {
+  const { t } = useTranslation();
   const mx = useMatrixClient();
   const room = useRoom();
   const stateEvent = useStateEvent(room, type as unknown as StateEvent, stateKey);
@@ -271,11 +274,15 @@ export function StateEventEditor({ type, stateKey, requestClose }: StateEventEdi
               onClick={requestClose}
               before={<Icon size="100" src={Icons.ArrowLeft} />}
             >
-              <Text size="T300">Developer Tools</Text>
+              <Text size="T300">{t('Pages.settings.developer')}</Text>
             </Chip>
           </Box>
           <Box shrink="No">
-            <IconButton onClick={requestClose} variant="Surface">
+            <IconButton
+              onClick={requestClose}
+              variant="Surface"
+              aria-label={t('Pages.settings.close')}
+            >
               <Icon src={Icons.Cross} />
             </IconButton>
           </Box>

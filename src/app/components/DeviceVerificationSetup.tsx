@@ -74,6 +74,7 @@ type SetupVerificationProps = {
   errorText?: string;
 };
 export function SetupVerification({ onComplete, errorText }: SetupVerificationProps) {
+  const { t } = useTranslation();
   const mx = useMatrixClient();
   const alive = useAlive();
 
@@ -184,12 +185,9 @@ export function SetupVerification({ onComplete, errorText }: SetupVerificationPr
 
   return (
     <Box as="form" onSubmit={handleSubmit} direction="Column" gap="400">
-      <Text size="T300">
-        Generate a <b>Recovery Key</b> for verifying identity if you do not have access to other
-        devices. Additionally, setup a passphrase as a memorable alternative.
-      </Text>
+      <Text size="T300">{t('Pages.verify.setup_text')}</Text>
       <Box direction="Column" gap="100">
-        <Text size="L400">Passphrase (Optional)</Text>
+        <Text size="L400">{t('Pages.verify.passphrase_optional')}</Text>
         <PasswordInput name="passphraseInput" size="400" readOnly={loading} />
       </Box>
       <Button
@@ -197,21 +195,17 @@ export function SetupVerification({ onComplete, errorText }: SetupVerificationPr
         disabled={loading}
         before={loading && <Spinner size="200" variant="Primary" fill="Solid" />}
       >
-        <Text size="B400">Continue</Text>
+        <Text size="B400">{t('Phone.common.continue')}</Text>
       </Button>
       {setupState.status === AsyncStatus.Error && (
         <Text size="T200" style={{ color: color.Critical.Main }}>
-          <b>{errorText ?? (setupState.error ? setupState.error.message : 'Unexpected Error!')}</b>
+          <b>{errorText ?? t('Phone.verify.setup_failed')}</b>
         </Text>
       )}
       {nextAuthData !== null && uiaAction && (
         <ActionUIAFlowsLoader
           authData={nextAuthData ?? uiaAction.authData}
-          unsupported={() => (
-            <Text size="T200">
-              Authentication steps to perform this action are not supported by client.
-            </Text>
-          )}
+          unsupported={() => <Text size="T200">{t('Pages.verify.unsupported')}</Text>}
         >
           {(ongoingFlow) => (
             <ActionUIA
@@ -250,12 +244,9 @@ export function RecoveryKeyDisplay({ recoveryKey }: RecoveryKeyDisplayProps) {
 
   return (
     <Box direction="Column" gap="400">
-      <Text size="T300">
-        Store the Recovery Key in a safe place for future use, as you will need it to verify your
-        identity if you do not have access to other devices.
-      </Text>
+      <Text size="T300">{t('Pages.verify.key_store')}</Text>
       <Box direction="Column" gap="100">
-        <Text size="L400">Recovery Key</Text>
+        <Text size="L400">{t('Phone.settings.recovery_key')}</Text>
         <Box
           className={ContainerColor({ variant: 'SurfaceVariant' })}
           style={{
@@ -269,17 +260,17 @@ export function RecoveryKeyDisplay({ recoveryKey }: RecoveryKeyDisplayProps) {
           <Text style={{ fontFamily: 'var(--font-mono)' }} size="T200" priority="300">
             {safeToDisplayKey}
           </Text>
-          <Chip onClick={() => setShow(!show)} variant="Secondary" radii="Pill">
-            <Text size="B300">{show ? 'Hide' : 'Show'}</Text>
+          <Chip onClick={() => setShow(!show)} variant="SurfaceVariant" radii="Pill">
+            <Text size="B300">{show ? t('Pages.settings.hide') : t('Pages.settings.show')}</Text>
           </Chip>
         </Box>
       </Box>
       <Box direction="Column" gap="200">
         <Button onClick={handleCopy}>
-          <Text size="B400">Copy</Text>
+          <Text size="B400">{t('Pages.settings.copy')}</Text>
         </Button>
         <Button onClick={save} disabled={saving} fill="Soft">
-          <Text size="B400">Download</Text>
+          <Text size="B400">{t('Pages.verify.download')}</Text>
         </Button>
         {failed && (
           <Text size="T200" align="Center" role="alert" style={{ color: color.Critical.Main }}>
@@ -296,6 +287,7 @@ type DeviceVerificationSetupProps = {
 };
 export const DeviceVerificationSetup = forwardRef<HTMLDivElement, DeviceVerificationSetupProps>(
   ({ onCancel }, ref) => {
+    const { t } = useTranslation();
     const [recoveryKey, setRecoveryKey] = useState<string>();
 
     return (
@@ -309,9 +301,14 @@ export const DeviceVerificationSetup = forwardRef<HTMLDivElement, DeviceVerifica
           size="500"
         >
           <Box grow="Yes">
-            <Text size="H4">Setup Device Verification</Text>
+            <Text size="H4">{t('Phone.verify.setup')}</Text>
           </Box>
-          <IconButton size="300" radii="300" onClick={onCancel}>
+          <IconButton
+            size="300"
+            radii="300"
+            onClick={onCancel}
+            aria-label={t('Pages.settings.close')}
+          >
             <Icon src={Icons.Cross} />
           </IconButton>
         </Header>
@@ -331,6 +328,7 @@ type DeviceVerificationResetProps = {
 };
 export const DeviceVerificationReset = forwardRef<HTMLDivElement, DeviceVerificationResetProps>(
   ({ onCancel }, ref) => {
+    const { t } = useTranslation();
     const [reset, setReset] = useState(false);
 
     return (
@@ -344,9 +342,14 @@ export const DeviceVerificationReset = forwardRef<HTMLDivElement, DeviceVerifica
           size="500"
         >
           <Box grow="Yes">
-            <Text size="H4">Reset Device Verification</Text>
+            <Text size="H4">{t('Pages.verify.reset_title')}</Text>
           </Box>
-          <IconButton size="300" radii="300" onClick={onCancel}>
+          <IconButton
+            size="300"
+            radii="300"
+            onClick={onCancel}
+            aria-label={t('Pages.settings.close')}
+          >
             <Icon src={Icons.Cross} />
           </IconButton>
         </Header>
@@ -365,17 +368,11 @@ export const DeviceVerificationReset = forwardRef<HTMLDivElement, DeviceVerifica
         ) : (
           <Box style={{ padding: config.space.S400 }} direction="Column" gap="400">
             <Box direction="Column" gap="200">
-              <Text size="H1">✋🧑‍🚒🤚</Text>
-              <Text size="T300">Resetting device verification is permanent.</Text>
-              <Text size="T300">
-                Anyone you have verified with will see security alerts and your encryption backup
-                will be lost. You almost certainly do not want to do this, unless you have lost{' '}
-                <b>Recovery Key</b> or <b>Recovery Passphrase</b> and every device you can verify
-                from.
-              </Text>
+              <Text size="T300">{t('Pages.verify.reset_warning')}</Text>
+              <Text size="T300">{t('Pages.verify.reset_text')}</Text>
             </Box>
             <Button variant="Critical" onClick={() => setReset(true)}>
-              <Text size="B400">Reset</Text>
+              <Text size="B400">{t('Pages.manage.reset')}</Text>
             </Button>
           </Box>
         )}

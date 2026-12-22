@@ -1,14 +1,10 @@
 import React, { useCallback, useMemo } from 'react';
 import { color, Text } from 'folds';
-import { JoinRule, MatrixError, RestrictedAllowType } from 'matrix-js-sdk';
+import { JoinRule, RestrictedAllowType } from 'matrix-js-sdk';
 import { RoomJoinRulesEventContent } from 'matrix-js-sdk/lib/types';
 import { useAtomValue } from 'jotai';
-import {
-  ExtendedJoinRules,
-  JoinRulesSwitcher,
-  useJoinRuleIcons,
-  useRoomJoinRuleLabel,
-} from '../../../components/JoinRulesSwitcher';
+import { useTranslation } from 'react-i18next';
+import { ExtendedJoinRules, useRoomJoinRuleLabel } from '../../../components/JoinRulesSwitcher';
 import { SequenceCard } from '../../../components/sequence-card';
 import { SequenceCardStyle } from '../../room-settings/styles.css';
 import { SettingTile } from '../../../components/setting-tile';
@@ -32,6 +28,8 @@ import {
 } from '../../../utils/matrix';
 import { RoomPermissionsAPI } from '../../../hooks/useRoomPermissions';
 import { joinRuleOptions } from './joinRuleOptions';
+import { failureKey } from '../../../pages/client/phone/data/native';
+import { SettingsSelect } from '../../settings/SettingsSelect';
 
 type RestrictedRoomAllowContent = {
   room_id: string;
@@ -93,6 +91,7 @@ type RoomJoinRulesProps = {
   permissions: RoomPermissionsAPI;
 };
 export function RoomJoinRules({ permissions }: RoomJoinRulesProps) {
+  const { t } = useTranslation();
   const mx = useMatrixClient();
   const room = useRoom();
   const allowKnockRestricted = knockRestrictedSupported(room.getVersion());
@@ -119,7 +118,6 @@ export function RoomJoinRules({ permissions }: RoomJoinRulesProps) {
     [allowKnockRestricted, allowRestricted, allowKnock, space]
   );
 
-  const icons = useJoinRuleIcons(room.getType());
   const labels = useRoomJoinRuleLabel();
 
   const [submitState, submit] = useAsyncCallback(setJoinRule);
@@ -134,27 +132,24 @@ export function RoomJoinRules({ permissions }: RoomJoinRulesProps) {
       gap="400"
     >
       <SettingTile
-        title={room.isSpaceRoom() ? 'Space Access' : 'Room Access'}
-        description={
-          room.isSpaceRoom()
-            ? 'Change how people can join the space.'
-            : 'Change how people can join the room.'
-        }
+        title={room.isSpaceRoom() ? t('Phone.create.access') : t('Phone.create.access')}
         after={
-          <JoinRulesSwitcher
-            icons={icons}
-            labels={labels}
-            rules={joinRules}
+          <SettingsSelect<ExtendedJoinRules>
+            label={t('Phone.create.access')}
             value={rule}
+            options={(joinRules.includes(rule) ? joinRules : [rule, ...joinRules]).map((r) => ({
+              value: r,
+              label: labels[r] ?? t('Pages.manage.unsupported'),
+            }))}
             onChange={submit}
-            disabled={!canEdit || submitting}
-            changing={submitting}
+            disabled={!canEdit}
+            busy={submitting}
           />
         }
       >
         {submitState.status === AsyncStatus.Error && (
           <Text style={{ color: color.Critical.Main }} size="T200">
-            {(submitState.error as MatrixError).message}
+            {t(failureKey(submitState.error))}
           </Text>
         )}
       </SettingTile>

@@ -1,5 +1,6 @@
 import React, { useCallback } from 'react';
 import { Box, Button, Icon, Spinner, Text } from 'folds';
+import { useTranslation } from 'react-i18next';
 import { Icons } from '../../icons';
 import { SequenceCard } from '../../components/sequence-card';
 import * as css from './styles.css';
@@ -12,6 +13,7 @@ type PrescreenControlsProps = {
   canJoin?: boolean;
 };
 export function PrescreenControls({ canJoin }: PrescreenControlsProps) {
+  const { t } = useTranslation();
   const room = useRoom();
   const callEmbed = useCallEmbed();
   const callJoined = useCallJoined(callEmbed);
@@ -51,19 +53,19 @@ export function PrescreenControls({ canJoin }: PrescreenControlsProps) {
       </Box>
       <Box grow="Yes" direction="Column">
         <Button
-          variant={disabled ? 'Secondary' : 'Success'}
+          variant={disabled ? 'Primary' : 'Primary'}
           fill={disabled ? 'Soft' : 'Solid'}
           onClick={() => startCall(room, { microphone, video, sound })}
           disabled={disabled || joining}
           before={
             joining ? (
-              <Spinner variant="Success" fill="Solid" size="200" />
+              <Spinner variant="Primary" fill="Solid" size="200" />
             ) : (
               <Icon src={Icons.Phone} size="200" filled />
             )
           }
         >
-          <Text size="B400">Join</Text>
+          <Text size="B400">{t('Phone.call.join')}</Text>
         </Button>
       </Box>
     </SequenceCard>

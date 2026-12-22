@@ -1,6 +1,7 @@
 import { CallMembership } from 'matrix-js-sdk/lib/matrixrtc/CallMembership';
 import React, { useState } from 'react';
 import { Avatar, Box, Icon, Text } from 'folds';
+import { useTranslation } from 'react-i18next';
 import { Icons } from '../../icons';
 import { useMatrixClient } from '../../hooks/useMatrixClient';
 import { useMediaAuthentication } from '../../hooks/useMediaAuthentication';
@@ -73,6 +74,7 @@ export function CallMemberRenderer({
   members: CallMembership[];
   max?: number;
 }) {
+  const { t } = useTranslation();
   const [viewMore, setViewMore] = useState(false);
 
   const truncatedMembers = viewMore ? members : members.slice(0, 4);
@@ -94,11 +96,11 @@ export function CallMemberRenderer({
           <Box grow="Yes" gap="300" alignItems="Center">
             {viewMore ? (
               <Text size="L400" truncate>
-                Collapse
+                {t('Pages.settings.show_less')}
               </Text>
             ) : (
               <Text size="L400" truncate>
-                {remaining === 0 ? `+${remaining} Other` : `+${remaining} Others`}
+                {t('Pages.call.more', { count: remaining })}
               </Text>
             )}
           </Box>

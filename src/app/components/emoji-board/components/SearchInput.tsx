@@ -1,5 +1,6 @@
 import React, { ChangeEventHandler, useRef } from 'react';
 import { Input, Chip, Icon, Text } from 'folds';
+import { useTranslation } from 'react-i18next';
 import { Icons } from '../../../icons';
 import { mobileOrTablet } from '../../../utils/user-agent';
 
@@ -15,6 +16,7 @@ export function SearchInput({
   allowTextCustomEmoji,
   onTextCustomEmojiSelect,
 }: SearchInputProps) {
+  const { t } = useTranslation();
   const inputRef = useRef<HTMLInputElement>(null);
 
   const handleReact = () => {
@@ -28,7 +30,7 @@ export function SearchInput({
       ref={inputRef}
       variant="SurfaceVariant"
       size="400"
-      placeholder={allowTextCustomEmoji ? 'Search or Text Reaction ' : 'Search'}
+      placeholder={allowTextCustomEmoji ? t('Pages.emoji.search_react') : t('Desktop.nav.search')}
       maxLength={50}
       after={
         allowTextCustomEmoji && query ? (
@@ -39,7 +41,7 @@ export function SearchInput({
             outlined
             onClick={handleReact}
           >
-            <Text size="L400">React</Text>
+            <Text size="L400">{t('Pages.emoji.react')}</Text>
           </Chip>
         ) : (
           <Icon src={Icons.Search} size="50" />

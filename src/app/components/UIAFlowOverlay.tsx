@@ -12,6 +12,7 @@ import {
   IconButton,
 } from 'folds';
 import FocusTrap from 'focus-trap-react';
+import { useTranslation } from 'react-i18next';
 import { Icons } from '../icons';
 
 export type UIAFlowOverlayProps = {
@@ -26,6 +27,7 @@ export function UIAFlowOverlay({
   children,
   onCancel,
 }: UIAFlowOverlayProps) {
+  const { t } = useTranslation();
   return (
     <Overlay open backdrop={<OverlayBackdrop />}>
       <FocusTrap focusTrapOptions={{ initialFocus: false, escapeDeactivates: false }}>
@@ -41,12 +43,14 @@ export function UIAFlowOverlay({
             gap="200"
           >
             <Chip as="div" radii="Pill" outlined>
-              <Text as="span" size="T300">{`Step ${currentStep}/${stepCount}`}</Text>
+              <Text as="span" size="T300">
+                {t('Pages.uia.step', { current: currentStep, total: stepCount })}
+              </Text>
             </Chip>
             <TooltipProvider
               tooltip={
                 <Tooltip variant="Critical">
-                  <Text>Exit</Text>
+                  <Text>{t('Pages.uia.exit')}</Text>
                 </Tooltip>
               }
               position="Top"
@@ -59,6 +63,7 @@ export function UIAFlowOverlay({
                   onClick={onCancel}
                   radii="Pill"
                   outlined
+                  aria-label={t('Pages.settings.close')}
                 >
                   <Icon size="50" src={Icons.Cross} />
                 </IconButton>

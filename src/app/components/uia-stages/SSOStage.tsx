@@ -1,5 +1,6 @@
 import { Box, Button, color, config, Dialog, Header, Icon, IconButton, Text } from 'folds';
 import React, { useCallback, useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Icons } from '../../icons';
 import { StageComponentProps } from './types';
 
@@ -11,6 +12,7 @@ export function SSOStage({
 }: StageComponentProps & {
   ssoRedirectURL: string;
 }) {
+  const { t } = useTranslation();
   const { errorCode, error, session } = stageData;
   const [ssoWindow, setSSOWindow] = useState<Window>();
 
@@ -55,9 +57,14 @@ export function SSOStage({
         size="500"
       >
         <Box grow="Yes">
-          <Text size="H4">SSO Login</Text>
+          <Text size="H4">{t('Phone.settings.password_title')}</Text>
         </Box>
-        <IconButton size="300" onClick={onCancel} radii="300">
+        <IconButton
+          size="300"
+          onClick={onCancel}
+          radii="300"
+          aria-label={t('Pages.settings.close')}
+        >
           <Icon src={Icons.Cross} />
         </IconButton>
       </Header>
@@ -66,14 +73,12 @@ export function SSOStage({
         direction="Column"
         gap="400"
       >
-        <Text size="T200">
-          To perform this action you need to authenticate yourself by SSO login.
-        </Text>
+        <Text size="T200">{t('Pages.uia.sso_text')}</Text>
         {errorCode && (
           <Box alignItems="Center" gap="100" style={{ color: color.Critical.Main }}>
             <Icon size="50" src={Icons.Warning} filled />
             <Text size="T200">
-              <b>{`${errorCode}: ${error}`}</b>
+              <b>{error ?? t('Phone.errors.generic')}</b>
             </Text>
           </Box>
         )}
@@ -81,13 +86,13 @@ export function SSOStage({
         {ssoWindow ? (
           <Button variant="Primary" onClick={handleSubmit}>
             <Text as="span" size="B400">
-              Continue
+              {t('Phone.common.continue')}
             </Text>
           </Button>
         ) : (
           <Button variant="Primary" onClick={handleContinue}>
             <Text as="span" size="B400">
-              Continue with SSO
+              {t('Pages.uia.sso_open')}
             </Text>
           </Button>
         )}

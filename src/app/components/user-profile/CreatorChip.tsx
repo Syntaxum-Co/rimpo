@@ -2,6 +2,7 @@ import { Chip, config, Icon, Menu, MenuItem, PopOut, RectCords, Text } from 'fol
 import React, { MouseEventHandler, useState } from 'react';
 import FocusTrap from 'focus-trap-react';
 import { isKeyHotkey } from 'is-hotkey';
+import { useTranslation } from 'react-i18next';
 import { Icons } from '../../icons';
 import { useRoomCreatorsTag } from '../../hooks/useRoomCreatorsTag';
 import { PowerColorBadge, PowerIcon } from '../power';
@@ -15,8 +16,11 @@ import { useOpenRoomSettings } from '../../state/hooks/roomSettings';
 import { useOpenSpaceSettings } from '../../state/hooks/spaceSettings';
 import { SpaceSettingsPage } from '../../state/spaceSettings';
 import { RoomSettingsPage } from '../../state/roomSettings';
+import { usePowerTagName } from '../../hooks/usePowerTagName';
 
 export function CreatorChip() {
+  const tagName = usePowerTagName();
+  const { t } = useTranslation();
   const mx = useMatrixClient();
   const useAuthentication = useMediaAuthentication();
   const room = useRoom();
@@ -71,7 +75,7 @@ export function CreatorChip() {
                   close();
                 }}
               >
-                <Text size="B300">Manage Powers</Text>
+                <Text size="B300">{t('Pages.person.manage_roles')}</Text>
               </MenuItem>
             </div>
           </Menu>
@@ -79,8 +83,7 @@ export function CreatorChip() {
       }
     >
       <Chip
-        variant="Success"
-        outlined
+        variant="SurfaceVariant"
         radii="Pill"
         before={
           cords ? (
@@ -94,7 +97,7 @@ export function CreatorChip() {
         aria-pressed={!!cords}
       >
         <Text size="B300" truncate>
-          {tag.name}
+          {tagName(tag.name)}
         </Text>
       </Chip>
     </PopOut>

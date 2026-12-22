@@ -1,5 +1,6 @@
 import React, { ComponentProps, forwardRef } from 'react';
 import { Icon, IconButton, Input, config } from 'folds';
+import { useTranslation } from 'react-i18next';
 import { Icons } from '../../icons';
 import { UseStateProvider } from '../UseStateProvider';
 
@@ -8,6 +9,7 @@ type PasswordInputProps = Omit<ComponentProps<typeof Input>, 'type' | 'size'> & 
 };
 export const PasswordInput = forwardRef<HTMLInputElement, PasswordInputProps>(
   ({ variant = 'Background', size, style, after, ...props }, ref) => {
+    const { t } = useTranslation();
     const paddingRight: string = size === '500' ? config.space.S300 : config.space.S200;
 
     return (
@@ -25,6 +27,9 @@ export const PasswordInput = forwardRef<HTMLInputElement, PasswordInputProps>(
                 {after}
                 <IconButton
                   onClick={() => setVisible(!visible)}
+                  aria-label={
+                    visible ? t('Pages.manage.password_hide') : t('Pages.manage.password_show')
+                  }
                   type="button"
                   variant={visible ? 'Warning' : variant}
                   size="300"

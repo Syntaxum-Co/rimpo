@@ -1,7 +1,8 @@
 import React from 'react';
 import { Box, color, Spinner, Switch, Text } from 'folds';
-import { JoinRule, MatrixError } from 'matrix-js-sdk';
+import { JoinRule } from 'matrix-js-sdk';
 import { RoomJoinRulesEventContent } from 'matrix-js-sdk/lib/types';
+import { useTranslation } from 'react-i18next';
 import { SequenceCard } from '../../../components/sequence-card';
 import { SequenceCardStyle } from '../../room-settings/styles.css';
 import { SettingTile } from '../../../components/setting-tile';
@@ -13,11 +14,13 @@ import { useMatrixClient } from '../../../hooks/useMatrixClient';
 import { useStateEvent } from '../../../hooks/useStateEvent';
 import { ExtendedJoinRules } from '../../../components/JoinRulesSwitcher';
 import { RoomPermissionsAPI } from '../../../hooks/useRoomPermissions';
+import { failureKey } from '../../../pages/client/phone/data/native';
 
 type RoomPublishProps = {
   permissions: RoomPermissionsAPI;
 };
 export function RoomPublish({ permissions }: RoomPublishProps) {
+  const { t } = useTranslation();
   const mx = useMatrixClient();
   const room = useRoom();
 
@@ -46,15 +49,13 @@ export function RoomPublish({ permissions }: RoomPublishProps) {
       gap="400"
     >
       <SettingTile
-        title="Publish to Directory"
+        title={t('Pages.manage.listed')}
         description={
-          room.isSpaceRoom()
-            ? 'List the space in the public directory to make it discoverable by others.'
-            : 'List the room in the public directory to make it discoverable by others.'
+          room.isSpaceRoom() ? t('Pages.manage.listed_space') : t('Pages.manage.listed_room')
         }
         after={
           <Box gap="200" alignItems="Center">
-            {loading && <Spinner variant="Secondary" />}
+            {loading && <Spinner variant="Primary" />}
             {!loading && visibilityState.status === AsyncStatus.Success && (
               <Switch
                 value={visibilityState.data}
@@ -67,13 +68,13 @@ export function RoomPublish({ permissions }: RoomPublishProps) {
       >
         {visibilityState.status === AsyncStatus.Error && (
           <Text style={{ color: color.Critical.Main }} size="T200">
-            {(visibilityState.error as MatrixError).message}
+            {t(failureKey(visibilityState.error))}
           </Text>
         )}
 
         {toggleState.status === AsyncStatus.Error && (
           <Text style={{ color: color.Critical.Main }} size="T200">
-            {(toggleState.error as MatrixError).message}
+            {t(failureKey(toggleState.error))}
           </Text>
         )}
       </SettingTile>

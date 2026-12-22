@@ -1,6 +1,7 @@
 import { Box, Button, color, config, Dialog, Header, Icon, IconButton, Text } from 'folds';
 import React, { FormEventHandler } from 'react';
 import { AuthType } from 'matrix-js-sdk';
+import { useTranslation } from 'react-i18next';
 import { Icons } from '../../icons';
 import { StageComponentProps } from './types';
 import { ErrorCode } from '../../cs-errorcode';
@@ -14,6 +15,7 @@ export function PasswordStage({
 }: StageComponentProps & {
   userId: string;
 }) {
+  const { t } = useTranslation();
   const { errorCode, error, session } = stageData;
 
   const handleFormSubmit: FormEventHandler<HTMLFormElement> = (evt) => {
@@ -44,9 +46,14 @@ export function PasswordStage({
         size="500"
       >
         <Box grow="Yes">
-          <Text size="H4">Account Password</Text>
+          <Text size="H4">{t('Phone.settings.password_title')}</Text>
         </Box>
-        <IconButton size="300" onClick={onCancel} radii="300">
+        <IconButton
+          size="300"
+          onClick={onCancel}
+          radii="300"
+          aria-label={t('Pages.settings.close')}
+        >
           <Icon src={Icons.Cross} />
         </IconButton>
       </Header>
@@ -58,21 +65,25 @@ export function PasswordStage({
         gap="400"
       >
         <Box direction="Column" gap="400">
-          <Text size="T200">
-            To perform this action you need to authenticate yourself by entering you account
-            password.
-          </Text>
+          <Text size="T200">{t('Pages.uia.password_text')}</Text>
           <Box direction="Column" gap="100">
-            <Text size="L400">Password</Text>
-            <PasswordInput size="400" name="passwordInput" outlined autoFocus required />
+            <Text size="L400">{t('Phone.settings.password')}</Text>
+            <PasswordInput
+              size="400"
+              name="passwordInput"
+              aria-label={t('Phone.settings.password')}
+              outlined
+              autoFocus
+              required
+            />
             {errorCode && (
               <Box alignItems="Center" gap="100" style={{ color: color.Critical.Main }}>
                 <Icon size="50" src={Icons.Warning} filled />
                 <Text size="T200">
                   <b>
                     {errorCode === ErrorCode.M_FORBIDDEN
-                      ? 'Invalid Password!'
-                      : `${errorCode}: ${error}`}
+                      ? t('Phone.settings.error_password')
+                      : error ?? t('Phone.errors.generic')}
                   </b>
                 </Text>
               </Box>
@@ -81,7 +92,7 @@ export function PasswordStage({
         </Box>
         <Button variant="Primary" type="submit">
           <Text as="span" size="B400">
-            Continue
+            {t('Phone.common.continue')}
           </Text>
         </Button>
       </Box>

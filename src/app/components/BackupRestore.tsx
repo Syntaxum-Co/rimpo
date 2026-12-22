@@ -18,6 +18,7 @@ import {
   Text,
 } from 'folds';
 import FocusTrap from 'focus-trap-react';
+import { useTranslation } from 'react-i18next';
 import { Icons } from '../icons';
 import { BackupProgressStatus, backupRestoreProgressAtom } from '../state/backupRestore';
 import { InfoCard } from './info-card';
@@ -35,6 +36,7 @@ type BackupStatusProps = {
   enabled: boolean;
 };
 function BackupStatus({ enabled }: BackupStatusProps) {
+  const { t } = useTranslation();
   return (
     <Box as="span" gap="100" alignItems="Center">
       <Badge variant={enabled ? 'Success' : 'Critical'} fill="Solid" size="200" radii="Pill" />
@@ -43,7 +45,7 @@ function BackupStatus({ enabled }: BackupStatusProps) {
         size="L400"
         style={{ color: enabled ? color.Success.Main : color.Critical.Main }}
       >
-        {enabled ? 'Connected' : 'Disconnected'}
+        {enabled ? t('Pages.verify.backup_on') : t('Pages.verify.backup_off')}
       </Text>
     </Box>
   );
@@ -52,26 +54,28 @@ type BackupSyncingProps = {
   count: number;
 };
 function BackupSyncing({ count }: BackupSyncingProps) {
+  const { t } = useTranslation();
   return (
     <Box as="span" gap="100" alignItems="Center">
       <Spinner size="50" variant="Primary" fill="Soft" />
       <Text as="span" size="L400" style={{ color: color.Primary.Main }}>
-        Syncing ({count})
+        {t('Phone.settings.backup_syncing', { count })}
       </Text>
     </Box>
   );
 }
 
 function BackupProgressFetching() {
+  const { t } = useTranslation();
   return (
     <Box grow="Yes" gap="200" alignItems="Center">
-      <Badge variant="Secondary" fill="Solid" radii="300">
-        <Text size="L400">Restoring: 0%</Text>
+      <Badge variant="Primary" fill="Solid" radii="300">
+        <Text size="L400">{t('Phone.settings.backup_restoring', { percent: 0 })}</Text>
       </Badge>
       <Box grow="Yes" direction="Column">
-        <ProgressBar variant="Secondary" size="300" min={0} max={1} value={0} />
+        <ProgressBar variant="Primary" size="300" min={0} max={1} value={0} />
       </Box>
-      <Spinner size="50" variant="Secondary" fill="Soft" />
+      <Spinner size="50" variant="Primary" fill="Soft" />
     </Box>
   );
 }
@@ -81,15 +85,20 @@ type BackupProgressProps = {
   downloaded: number;
 };
 function BackupProgress({ total, downloaded }: BackupProgressProps) {
+  const { t } = useTranslation();
   return (
     <Box grow="Yes" gap="200" alignItems="Center">
-      <Badge variant="Secondary" fill="Solid" radii="300">
-        <Text size="L400">Restoring: {`${Math.round(percent(0, total, downloaded))}%`}</Text>
+      <Badge variant="Primary" fill="Solid" radii="300">
+        <Text size="L400">
+          {t('Phone.settings.backup_restoring', {
+            percent: Math.round(percent(0, total, downloaded)),
+          })}
+        </Text>
       </Badge>
       <Box grow="Yes" direction="Column">
-        <ProgressBar variant="Secondary" size="300" min={0} max={total} value={downloaded} />
+        <ProgressBar variant="Primary" size="300" min={0} max={total} value={downloaded} />
       </Box>
-      <Badge variant="Secondary" fill="Soft" radii="Pill">
+      <Badge variant="Primary" fill="Soft" radii="Pill">
         <Text size="L400">
           {downloaded} / {total}
         </Text>
@@ -103,6 +112,7 @@ type BackupTrustInfoProps = {
   backupInfo: KeyBackupInfo;
 };
 function BackupTrustInfo({ crypto, backupInfo }: BackupTrustInfoProps) {
+  const { t } = useTranslation();
   const trust = useKeyBackupTrust(crypto, backupInfo);
 
   if (!trust) return null;
@@ -111,20 +121,20 @@ function BackupTrustInfo({ crypto, backupInfo }: BackupTrustInfoProps) {
     <Box direction="Column">
       {trust.matchesDecryptionKey ? (
         <Text size="T200" style={{ color: color.Success.Main }}>
-          <b>Backup has trusted decryption key.</b>
+          <b>{t('Pages.verify.backup_key_ok')}</b>
         </Text>
       ) : (
         <Text size="T200" style={{ color: color.Critical.Main }}>
-          <b>Backup does not have trusted decryption key!</b>
+          <b>{t('Pages.verify.backup_key_bad')}</b>
         </Text>
       )}
       {trust.trusted ? (
         <Text size="T200" style={{ color: color.Success.Main }}>
-          <b>Backup has trusted by signature.</b>
+          <b>{t('Pages.verify.backup_sign_ok')}</b>
         </Text>
       ) : (
         <Text size="T200" style={{ color: color.Critical.Main }}>
-          <b>Backup does not have trusted signature!</b>
+          <b>{t('Pages.verify.backup_sign_bad')}</b>
         </Text>
       )}
     </Box>
@@ -135,6 +145,7 @@ type BackupRestoreTileProps = {
   crypto: CryptoApi;
 };
 export function BackupRestoreTile({ crypto }: BackupRestoreTileProps) {
+  const { t } = useTranslation();
   const [restoreProgress, setRestoreProgress] = useAtom(backupRestoreProgressAtom);
   const restoring =
     restoreProgress.status === BackupProgressStatus.Fetching ||
@@ -168,7 +179,7 @@ export function BackupRestoreTile({ crypto }: BackupRestoreTileProps) {
   return (
     <InfoCard
       variant="Surface"
-      title="Encryption Backup"
+      title={t('Phone.settings.backup')}
       after={
         <Box alignItems="Center" gap="200">
           {remainingSession === 0 ? (
@@ -212,19 +223,25 @@ export function BackupRestoreTile({ crypto }: BackupRestoreTileProps) {
                     <Box direction="Column" gap="200">
                       <InfoCard
                         variant="SurfaceVariant"
-                        title="Backup Details"
+                        title={t('Pages.verify.backup_details')}
                         description={
                           <>
-                            <span>Version: {backupInfo?.version ?? 'NIL'}</span>
+                            <span>
+                              {t('Pages.manage.version_now', {
+                                version: backupInfo?.version ?? '–',
+                              })}
+                            </span>
                             <br />
-                            <span>Keys: {backupInfo?.count ?? 'NIL'}</span>
+                            <span>
+                              {t('Phone.settings.backup_keys', { count: backupInfo?.count ?? 0 })}
+                            </span>
                           </>
                         }
                       />
                     </Box>
                     <Button
                       size="300"
-                      variant="Success"
+                      variant="Primary"
                       radii="300"
                       aria-disabled={restoreState.status === AsyncStatus.Loading || restoring}
                       onClick={
@@ -234,7 +251,7 @@ export function BackupRestoreTile({ crypto }: BackupRestoreTileProps) {
                       }
                       before={<Icon size="100" src={Icons.Download} />}
                     >
-                      <Text size="B300">Restore Backup</Text>
+                      <Text size="B300">{t('Phone.settings.backup_restore')}</Text>
                     </Button>
                   </Box>
                 </Menu>
@@ -251,7 +268,7 @@ export function BackupRestoreTile({ crypto }: BackupRestoreTileProps) {
       )}
       {!backupEnabled && backupInfo === null && (
         <Text size="T200" style={{ color: color.Critical.Main }}>
-          <b>No backup present on server!</b>
+          <b>{t('Phone.settings.backup_none')}</b>
         </Text>
       )}
       {!syncFailure && !backupEnabled && backupInfo && (
