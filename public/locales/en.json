@@ -1045,6 +1045,26 @@
     "ui": {
       "label": "Interface from {{name}}",
       "sent": "Sent to {{name}}"
+    },
+    "work": {
+      "show_table": "Show as table",
+      "show_chart": "Show as chart",
+      "save_csv": "Save as CSV",
+      "save_failed": "Couldn’t save the file. Try again.",
+      "show_all": "Show all {{total}}",
+      "show_less": "Show fewer",
+      "table": "Table",
+      "no_rows": "No rows",
+      "no_values": "No values to show",
+      "no_value": "No value",
+      "label_column": "Category",
+      "choose_point": "Choose a point to see its values",
+      "yes": "Yes",
+      "no": "No",
+      "trend_up": "Up",
+      "trend_down": "Down",
+      "trend_flat": "No change",
+      "source": "Source: {{label}}"
     }
   },
   "Message": {

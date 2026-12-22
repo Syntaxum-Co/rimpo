@@ -1045,6 +1045,26 @@
     "ui": {
       "label": "Interfaz de {{name}}",
       "sent": "Enviado a {{name}}"
+    },
+    "work": {
+      "show_table": "Ver como tabla",
+      "show_chart": "Ver como gráfico",
+      "save_csv": "Guardar como CSV",
+      "save_failed": "No se pudo guardar el archivo. Inténtalo de nuevo.",
+      "show_all": "Mostrar todo ({{total}})",
+      "show_less": "Mostrar menos",
+      "table": "Tabla",
+      "no_rows": "Sin filas",
+      "no_values": "No hay valores que mostrar",
+      "no_value": "Sin valor",
+      "label_column": "Categoría",
+      "choose_point": "Elige un punto para ver sus valores",
+      "yes": "Sí",
+      "no": "No",
+      "trend_up": "Sube",
+      "trend_down": "Baja",
+      "trend_flat": "Sin cambios",
+      "source": "Fuente: {{label}}"
     }
   },
   "Message": {

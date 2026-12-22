@@ -1045,6 +1045,26 @@
     "ui": {
       "label": "Oberfläche von {{name}}",
       "sent": "An {{name}} gesendet"
+    },
+    "work": {
+      "show_table": "Als Tabelle anzeigen",
+      "show_chart": "Als Diagramm anzeigen",
+      "save_csv": "Als CSV speichern",
+      "save_failed": "Die Datei konnte nicht gespeichert werden. Versuch es noch einmal.",
+      "show_all": "Alle {{total}} anzeigen",
+      "show_less": "Weniger anzeigen",
+      "table": "Tabelle",
+      "no_rows": "Keine Zeilen",
+      "no_values": "Keine Werte vorhanden",
+      "no_value": "Kein Wert",
+      "label_column": "Kategorie",
+      "choose_point": "Wähle einen Punkt, um seine Werte zu sehen",
+      "yes": "Ja",
+      "no": "Nein",
+      "trend_up": "Gestiegen",
+      "trend_down": "Gesunken",
+      "trend_flat": "Unverändert",
+      "source": "Quelle: {{label}}"
     }
   },
   "Message": {

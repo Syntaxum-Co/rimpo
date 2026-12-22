@@ -1045,6 +1045,26 @@
     "ui": {
       "label": "Liides, mille saatis {{name}}",
       "sent": "Saadetud: {{name}}"
+    },
+    "work": {
+      "show_table": "Näita tabelina",
+      "show_chart": "Näita diagrammina",
+      "save_csv": "Salvesta CSV-failina",
+      "save_failed": "Faili ei õnnestunud salvestada. Proovi uuesti.",
+      "show_all": "Näita kõiki ({{total}})",
+      "show_less": "Näita vähem",
+      "table": "Tabel",
+      "no_rows": "Ridu pole",
+      "no_values": "Väärtusi pole",
+      "no_value": "Väärtus puudub",
+      "label_column": "Kategooria",
+      "choose_point": "Väärtuste nägemiseks vali punkt",
+      "yes": "Jah",
+      "no": "Ei",
+      "trend_up": "Tõusis",
+      "trend_down": "Langes",
+      "trend_flat": "Muutuseta",
+      "source": "Allikas: {{label}}"
     }
   },
   "Message": {

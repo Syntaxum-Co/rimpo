@@ -1045,6 +1045,26 @@
     "ui": {
       "label": "Interface de {{name}}",
       "sent": "Envoyé à {{name}}"
+    },
+    "work": {
+      "show_table": "Afficher en tableau",
+      "show_chart": "Afficher en graphique",
+      "save_csv": "Enregistrer en CSV",
+      "save_failed": "Impossible d’enregistrer le fichier. Réessayez.",
+      "show_all": "Tout afficher ({{total}})",
+      "show_less": "Afficher moins",
+      "table": "Tableau",
+      "no_rows": "Aucune ligne",
+      "no_values": "Aucune valeur à afficher",
+      "no_value": "Aucune valeur",
+      "label_column": "Catégorie",
+      "choose_point": "Choisissez un point pour voir ses valeurs",
+      "yes": "Oui",
+      "no": "Non",
+      "trend_up": "En hausse",
+      "trend_down": "En baisse",
+      "trend_flat": "Stable",
+      "source": "Source : {{label}}"
     }
   },
   "Message": {

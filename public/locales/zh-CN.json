@@ -1020,6 +1020,26 @@
     "ui": {
       "label": "来自 {{name}} 的界面",
       "sent": "已发送给 {{name}}"
+    },
+    "work": {
+      "show_table": "以表格显示",
+      "show_chart": "以图表显示",
+      "save_csv": "另存为 CSV",
+      "save_failed": "无法保存文件，请重试。",
+      "show_all": "显示全部 {{total}} 项",
+      "show_less": "收起",
+      "table": "表格",
+      "no_rows": "没有数据行",
+      "no_values": "没有可显示的数值",
+      "no_value": "无数值",
+      "label_column": "类别",
+      "choose_point": "选择一个点以查看数值",
+      "yes": "是",
+      "no": "否",
+      "trend_up": "上升",
+      "trend_down": "下降",
+      "trend_flat": "无变化",
+      "source": "来源：{{label}}"
     }
   },
   "Message": {

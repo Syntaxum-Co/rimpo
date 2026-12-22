@@ -2,12 +2,17 @@ import { style } from '@vanilla-extract/css';
 import { color, config, toRem } from 'folds';
 
 export const surface = style({
+  // Clear of the sender's name when it starts with a box.
+  marginTop: config.space.S100,
   display: 'flex',
   flexDirection: 'column',
   gap: config.space.S200,
   maxWidth: toRem(520),
   minWidth: 0,
 });
+
+// As wide as the message allows, whatever is inside.
+export const surfaceWide = style({ width: toRem(520), maxWidth: '100%' });
 
 export const card = style({
   display: 'flex',

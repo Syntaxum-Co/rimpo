@@ -1020,6 +1020,26 @@
     "ui": {
       "label": "{{name}}의 인터페이스",
       "sent": "{{name}}에게 보냄"
+    },
+    "work": {
+      "show_table": "표로 보기",
+      "show_chart": "차트로 보기",
+      "save_csv": "CSV로 저장",
+      "save_failed": "파일을 저장하지 못했습니다. 다시 시도해 주세요.",
+      "show_all": "{{total}}개 모두 보기",
+      "show_less": "간단히 보기",
+      "table": "표",
+      "no_rows": "행이 없습니다",
+      "no_values": "표시할 값이 없습니다",
+      "no_value": "값 없음",
+      "label_column": "항목",
+      "choose_point": "지점을 선택하면 값이 표시됩니다",
+      "yes": "예",
+      "no": "아니요",
+      "trend_up": "증가",
+      "trend_down": "감소",
+      "trend_flat": "변동 없음",
+      "source": "출처: {{label}}"
     }
   },
   "Message": {

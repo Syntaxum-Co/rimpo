@@ -18,6 +18,15 @@
   --mx-uc-7: hsl(342, 42%, 44%);
   --mx-uc-8: hsl(190, 55%, 30%);
 
+  /* chart series, in this fixed order: any two stay apart under protanopia and deuteranopia,
+     >= 3:1 on Surface and SurfaceVariant of the light and silver themes */
+  --chart-1: #0e8e79;
+  --chart-2: #863709;
+  --chart-3: #1576ea;
+  --chart-4: #930762;
+  --chart-5: #997324;
+  --chart-6: #573c9d;
+
   --font-emoji: 'Twemoji_DISABLED';
   --font-primary: 'Inter Variable', var(--font-emoji), system-ui, sans-serif;
   --font-secondary: 'Inter Variable', var(--font-emoji), system-ui, sans-serif;
@@ -36,6 +45,14 @@
   --mx-uc-6: hsl(38, 65%, 62%);
   --mx-uc-7: hsl(342, 55%, 74%);
   --mx-uc-8: hsl(190, 50%, 64%);
+
+  /* the same hues, chosen again for the dark and butter themes */
+  --chart-1: #29b59b;
+  --chart-2: #c4623f;
+  --chart-3: #22a4fb;
+  --chart-4: #c054a1;
+  --chart-5: #b39d20;
+  --chart-6: #7d68ef;
 
   --font-primary: 'Inter Variable', var(--font-emoji), system-ui, sans-serif;
   --font-secondary: 'Inter Variable', var(--font-emoji), system-ui, sans-serif;

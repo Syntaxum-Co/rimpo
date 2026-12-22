@@ -13,6 +13,7 @@ import {
   UiJustify,
   UiNode,
 } from './agentUi';
+import { WorkComponent } from './work/WorkComponent';
 import * as css from './AgentSurface.css';
 
 const ICONS: Record<UiIconName, IconSrc> = {
@@ -211,7 +212,7 @@ function Draw({ node, nodeKey, inButton, phone, pending, onTap }: DrawProps) {
       );
     }
     default:
-      return null;
+      return <WorkComponent node={node} phone={phone} />;
   }
 }
 
@@ -266,7 +267,7 @@ export function AgentSurfaceView({
 
   return (
     <div
-      className={css.surface}
+      className={classNames(css.surface, surface.wide && css.surfaceWide)}
       data-agent-ui={surface.surfaceId}
       role="group"
       aria-label={t('Agents.ui.label', { name: agentName })}
