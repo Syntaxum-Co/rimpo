@@ -43,19 +43,41 @@ export const caption = style({
 export const title = style({ fontWeight: 600, overflowWrap: 'anywhere' });
 export const muted = style({ opacity: 0.8 });
 
-export const actions = style({
+export const header = style({
   display: 'flex',
-  flexWrap: 'wrap',
+  alignItems: 'flex-start',
   gap: config.space.S200,
+  minWidth: 0,
 });
+export const headerTitle = style([title, { flexGrow: 1, minWidth: 0 }]);
 
-// Phones: 40 dp tall, as the surface's own buttons; the gap keeps their 48 dp areas apart.
-export const phoneAction = style({
-  minHeight: toRem(40),
-  paddingLeft: toRem(16),
-  paddingRight: toRem(16),
-  borderRadius: toRem(20),
+/** The controls of a figure, beside its title: they stay in place when what is below changes. */
+export const tools = style({
+  display: 'flex',
+  flexShrink: 0,
+  // Level with the title's first line, and the last icon on the figure's edge.
+  margin: `${toRem(-6)} ${toRem(-8)} ${toRem(-6)} 0`,
 });
+export const toolsPhone = style({
+  // The 48 dp areas reach over the text below.
+  position: 'relative',
+  zIndex: 1,
+  gap: config.space.S200,
+  margin: `${toRem(-10)} ${toRem(-10)} ${toRem(-10)} 0`,
+});
+export const tool = style({ width: toRem(32), height: toRem(32) });
+export const toolPhone = style({ width: toRem(40), height: toRem(40) });
+
+export const more = style({ alignSelf: 'flex-start' });
+export const morePhone = style([
+  more,
+  {
+    minHeight: toRem(40),
+    paddingLeft: toRem(16),
+    paddingRight: toRem(16),
+    borderRadius: toRem(20),
+  },
+]);
 
 export const error = style({ color: color.Critical.Main });
 
@@ -66,6 +88,15 @@ export const scroll = style({
   overflowX: 'auto',
   minWidth: 0,
   overscrollBehaviorX: 'contain',
+  // A shade at the right edge while there is more that way; the table's end covers it.
+  background: [
+    `linear-gradient(to right, transparent, ${behind} 60%) right / ${toRem(
+      40
+    )} 100% no-repeat local`,
+    `linear-gradient(to left, ${color.Other.Shadow}, transparent) right / ${toRem(
+      12
+    )} 100% no-repeat scroll`,
+  ].join(', '),
   selectors: {
     '&:focus-visible': {
       outline: `${config.borderWidth.B600} solid ${color.Primary.Main}`,
@@ -85,10 +116,15 @@ export const table = style({
 
 globalStyle(`${table} th, ${table} td`, {
   padding: `${config.space.S200} ${config.space.S300}`,
-  maxWidth: toRem(240),
   textAlign: 'start',
   verticalAlign: 'top',
   fontWeight: 'inherit',
+});
+
+/** Cells keep a readable width: the table scrolls before its text is squeezed. */
+export const cell = style({
+  width: 'max-content',
+  maxWidth: toRem(220),
   overflowWrap: 'break-word',
 });
 
@@ -102,11 +138,11 @@ globalStyle(`${table} tr > :first-child`, {
   position: 'sticky',
   left: 0,
   zIndex: 1,
-  maxWidth: toRem(140),
   paddingLeft: 0,
   backgroundColor: behind,
 });
 
+globalStyle(`${table} tr > :first-child .${cell}`, { maxWidth: toRem(160) });
 globalStyle(`${table} tr > :last-child`, { paddingRight: 0 });
 
 /** While columns pass behind the first one, a line says where it ends. */
@@ -120,33 +156,30 @@ globalStyle(`${table} .${numeric}`, {
   textAlign: 'end',
   fontVariantNumeric: 'tabular-nums',
 });
-globalStyle(`${table} tbody .${numeric}`, { whiteSpace: 'nowrap' });
+globalStyle(`${table} .${numeric} > .${cell}`, { marginInlineStart: 'auto' });
+globalStyle(`${table} tbody .${numeric} > .${cell}`, { maxWidth: 'none', whiteSpace: 'nowrap' });
 
 // Stats
 
 export const stats = style({
-  display: 'grid',
-  gridTemplateColumns: `repeat(auto-fit, minmax(${toRem(130)}, 1fr))`,
+  display: 'flex',
+  flexWrap: 'wrap',
   gap: config.space.S400,
-  width: '100%',
   minWidth: 0,
-  margin: 0,
+  margin: `${config.space.S200} 0`,
 });
 
-export const stat = style({
-  display: 'flex',
-  flexDirection: 'column',
-  minWidth: 0,
-  overflowWrap: 'anywhere',
-});
+// As wide as its number needs, which never breaks.
+export const stat = style({ flex: `1 1 ${toRem(130)}`, overflowWrap: 'anywhere' });
 
 globalStyle(`${stat} dd`, { margin: 0 });
 
 export const statValue = style({
-  fontSize: toRem(24),
-  lineHeight: toRem(32),
+  fontSize: toRem(20),
+  lineHeight: toRem(28),
   fontWeight: 600,
 });
+export const statNumber = style([statValue, { whiteSpace: 'nowrap' }]);
 
 export const statChange = style({
   display: 'flex',
@@ -219,9 +252,14 @@ export const rows = style({
 export const rowsMarked = style({
   gridTemplateColumns: 'max-content minmax(0, 1fr) max-content',
 });
-export const rowLabel = style({
+export const rowLabel = style({ minWidth: 0 });
+// Short names stand beside their bar; longer ones have a line of their own above it.
+export const rowsBeside = style({
+  gridTemplateColumns: 'max-content minmax(0, 1fr) max-content',
+  rowGap: config.space.S200,
+});
+export const rowLabelAbove = style({
   gridColumn: '1 / -1',
-  minWidth: 0,
   overflowWrap: 'anywhere',
   selectors: { '&:not(:first-child)': { marginTop: config.space.S200 } },
 });
@@ -262,8 +300,7 @@ export const readoutPoint = style({
 
 export const legend = style({
   display: 'grid',
-  gridTemplateColumns: `repeat(auto-fill, minmax(min(100%, ${toRem(200)}), 1fr))`,
-  columnGap: config.space.S500,
+  columnGap: config.space.S400,
   rowGap: config.space.S100,
   margin: 0,
   padding: 0,

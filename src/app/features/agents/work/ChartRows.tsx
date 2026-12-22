@@ -10,6 +10,8 @@ type ChartRowsProps = {
   chart: ChartData;
   /** How many of the labels to draw. */
   count: number;
+  /** Whether the names are short enough to stand beside their bars. */
+  beside: boolean;
   titleId: string;
   summaryId: string;
 };
@@ -18,7 +20,7 @@ type ChartRowsProps = {
  * Bars that lie down, for names that don't fit under a column: the whole name, the bar and its
  * value, so nothing has to be chosen to be read.
  */
-export function ChartRows({ chart, count, titleId, summaryId }: ChartRowsProps) {
+export function ChartRows({ chart, count, beside, titleId, summaryId }: ChartRowsProps) {
   const { t, i18n } = useTranslation();
   const { labels, series } = chart;
   const known = series.flatMap(({ values }) => values).filter((value) => value !== null);
@@ -31,12 +33,12 @@ export function ChartRows({ chart, count, titleId, summaryId }: ChartRowsProps) 
       role="img"
       aria-labelledby={titleId}
       aria-describedby={summaryId}
-      className={classNames(css.rows, marked && css.rowsMarked)}
+      className={classNames(css.rows, marked && css.rowsMarked, beside && css.rowsBeside)}
     >
       {labels.slice(0, count).map((label, index) => (
         // eslint-disable-next-line react/no-array-index-key
         <Fragment key={index}>
-          <span className={css.rowLabel}>{label}</span>
+          <span className={beside ? css.rowLabel : css.rowLabelAbove}>{label}</span>
           {series.map(({ values }, seriesIndex) => {
             const slot = seriesSlot(seriesIndex);
             const value = values[index];
@@ -60,7 +62,9 @@ export function ChartRows({ chart, count, titleId, summaryId }: ChartRowsProps) 
                       }}
                     />
                   )}
-                  <span className={css.trackZero} style={{ left: `${(-min / span) * 100}%` }} />
+                  {min < 0 && (
+                    <span className={css.trackZero} style={{ left: `${(-min / span) * 100}%` }} />
+                  )}
                 </span>
                 <span className={css.rowValue}>
                   {value === null

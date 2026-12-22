@@ -37,25 +37,43 @@ const columnPath = (x: number, width: number, zero: number, end: number): string
   ].join('');
 };
 
+/** The width of the plot beside the axis' labels. */
+export const plotWidth = (chart: ChartData, metrics: PlotMetrics, language: string): number =>
+  metrics.width -
+  Math.max(...formatTicks(chartScale(chart).ticks, language, chart).map(metrics.measure)) -
+  8;
+
+const MAX_CAPS = 12;
+
+/**
+ * The values of a single series of columns, when each has the room over its own column. Then
+ * nothing is left to choose or to read off an axis.
+ */
+export const columnCaps = (
+  chart: ChartData,
+  { width, measure }: PlotMetrics,
+  language: string
+): string[] | undefined => {
+  const { kind, labels, series } = chart;
+  if (kind !== 'bar' || series.length > 1 || labels.length > MAX_CAPS) return undefined;
+  const caps = series[0].values.map((value) =>
+    value === null ? '' : formatNumber(value, language, chart)
+  );
+  return caps.every((cap) => measure(cap) <= width / labels.length - 4) ? caps : undefined;
+};
+
 type ChartPlotProps = {
   chart: ChartData;
   metrics: PlotMetrics;
   language: string;
   titleId: string;
   summaryId: string;
+  caps?: string[];
   /** The point whose values are read out. */
   shown?: number;
   onHover: (index: number | undefined) => void;
   onChoose: (index: number) => void;
 };
-
-/** The width left for the plot beside the axis' labels. */
-export const plotWidth = (
-  { ticks }: Scale,
-  chart: ChartData,
-  { width, measure }: PlotMetrics,
-  language: string
-): number => width - Math.max(...formatTicks(ticks, language, chart).map(measure)) - 8;
 
 /**
  * Columns or lines over one axis, in real pixels. Choosing a point only tells which one: a tap
@@ -67,6 +85,7 @@ export function ChartPlot({
   language,
   titleId,
   summaryId,
+  caps,
   shown,
   onHover,
   onChoose,
@@ -75,31 +94,27 @@ export function ChartPlot({
   const { width, fontSize, measure } = metrics;
   const size = fontSize / FONT_SIZE;
   const lineHeight = 16 * size;
-  const scale = chartScale(chart);
+  // Columns that say their values need no round numbers around them.
+  const known = series[0].values.map((value) => value ?? 0);
+  const scale: Scale = caps
+    ? { ticks: [], min: Math.min(0, ...known), max: Math.max(0, ...known) }
+    : chartScale(chart);
   const tickLabels = formatTicks(scale.ticks, language, chart);
-  const inner = plotWidth(scale, chart, metrics, language);
+  const inner = caps ? width : plotWidth(chart, metrics, language);
   const left = width - inner;
   const band = inner / labels.length;
-
-  // One series of columns says its values itself when every one has the room.
-  const caps =
-    kind === 'bar' && series.length === 1
-      ? series[0].values.map((value) =>
-          value === null ? '' : formatNumber(value, language, chart)
-        )
-      : [];
-  const capped = caps.length > 0 && caps.every((cap) => measure(cap) <= band - 4);
   // Written once over the axis; percent is on every tick.
-  const axisUnit = unit && unit !== '%' ? unit : undefined;
+  const axisUnit = !caps && unit && unit !== '%' ? unit : undefined;
 
-  const plotTop = (axisUnit ? lineHeight : 0) + (capped ? lineHeight + 4 : lineHeight / 2);
-  const plotHeight = PLOT_HEIGHT * size;
+  const plotTop = (axisUnit ? lineHeight : 0) + (caps ? lineHeight + 4 : lineHeight / 2);
+  const flat = scale.min === scale.max;
+  const plotHeight = flat ? 0 : PLOT_HEIGHT * size;
   const plotBottom = plotTop + plotHeight;
-  const labelsTop = plotBottom + (capped && scale.min < 0 ? lineHeight + 4 : 0) + 8;
+  const labelsTop = plotBottom + (caps && scale.min < 0 ? lineHeight + 4 : 0) + 8;
   const height = labelsTop + lineHeight;
 
   const y = (value: number) =>
-    plotTop + ((scale.max - value) / (scale.max - scale.min)) * plotHeight;
+    flat ? plotTop : plotTop + ((scale.max - value) / (scale.max - scale.min)) * plotHeight;
   // Lines keep half a marker clear at both ends.
   const spacing = labels.length > 1 ? (inner - 12) / (labels.length - 1) : 0;
   const x = (index: number) => {
@@ -134,7 +149,7 @@ export function ChartPlot({
             {value !== 0 && (
               <path className={css.fill[slot]} d={columnPath(start, thick, zero, end)} />
             )}
-            {capped && (
+            {caps && (
               <text
                 className={css.svgValue}
                 x={x(index)}
@@ -158,7 +173,6 @@ export function ChartPlot({
     return series.map(({ values }, seriesIndex) => {
       const slot = seriesSlot(seriesIndex);
       const segments = lineSegments(values);
-      const last = segments.at(-1)?.at(-1);
       const alone = new Set(segments.filter((part) => part.length === 1).flat());
       return (
         // eslint-disable-next-line react/no-array-index-key
@@ -175,8 +189,7 @@ export function ChartPlot({
           {values.map((value, index) => {
             // Markers of different lines take turns, so lines that run together both show.
             const marked =
-              (index + seriesIndex) % every === 0 ||
-              index === last ||
+              (values.length - 1 - index + seriesIndex) % every === 0 ||
               index === shown ||
               alone.has(index);
             return value === null || !marked ? null : (
@@ -221,20 +234,21 @@ export function ChartPlot({
           {axisUnit}
         </text>
       )}
-      {scale.ticks.map((tick, index) => (
-        <g key={tick}>
-          <line className={css.grid} x1={left} x2={width} y1={y(tick)} y2={y(tick)} />
-          <text
-            className={css.svgText}
-            x={left - 8}
-            y={y(tick)}
-            textAnchor="end"
-            dominantBaseline="central"
-          >
-            {tickLabels[index]}
-          </text>
-        </g>
-      ))}
+      {!caps &&
+        scale.ticks.map((tick, index) => (
+          <g key={tick}>
+            <line className={css.grid} x1={left} x2={width} y1={y(tick)} y2={y(tick)} />
+            <text
+              className={css.svgText}
+              x={left - 8}
+              y={y(tick)}
+              textAnchor="end"
+              dominantBaseline="central"
+            >
+              {tickLabels[index]}
+            </text>
+          </g>
+        ))}
       {shown !== undefined && kind === 'bar' && (
         <rect
           className={css.band}

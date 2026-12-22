@@ -44,7 +44,7 @@ const LABEL_GAP = 8;
 
 /**
  * The labels to write under a plot, all of them or every second, third…, so that none touches
- * the next. A label at an edge moves in to stay inside `width`.
+ * the next. The last label is always one of them: on a line it is the latest. A label at an edge moves in to stay inside `width`.
  */
 export const placeLabels = (
   widths: number[],
@@ -55,7 +55,7 @@ export const placeLabels = (
     const placed: PlacedLabel[] = [];
     let end = -LABEL_GAP;
     let fits = true;
-    for (let index = 0; index < widths.length && fits; index += every) {
+    for (let index = (widths.length - 1) % every; index < widths.length && fits; index += every) {
       const half = widths[index] / 2;
       const center = Math.max(half, Math.min(width - half, position(index)));
       fits = center - half >= end + LABEL_GAP;
@@ -64,8 +64,9 @@ export const placeLabels = (
     }
     if (fits) return placed;
   }
-  const half = (widths[0] ?? 0) / 2;
-  return [{ index: 0, center: Math.max(half, Math.min(width - half, position(0))) }];
+  const last = widths.length - 1;
+  const half = widths[last] / 2;
+  return [{ index: last, center: Math.max(half, Math.min(width - half, position(last))) }];
 };
 
 export const BAR_GAP = 2;

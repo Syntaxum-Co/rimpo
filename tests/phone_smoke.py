@@ -4090,6 +4090,199 @@ def agent_actions(browser):
           flush=True)
 
 
+def agent_visual_answers(browser):
+    """Tables, figures and charts an agent sends (`urn:rimpo:a2ui:work:1`).
+
+    Bob plays a bot that declares itself, then answers with a surface that holds every data
+    component, and with one that breaks the contract, whose text has to show instead. Alice
+    reads a point of a chart by touch, sees it as a table and saves the numbers, on the phone
+    and on the desktop. A long press and a pull on a chart still act on the message.
+    """
+    (user, password), (other, other_password) = users
+    alice = api_login(user, password)
+    bob = api_login(other, other_password)
+    bot = bob["access_token"]
+    room_id = api("/createRoom", alice["access_token"], {
+        "name": f"figures-{stamp}", "preset": "private_chat", "invite": [bob["user_id"]],
+        "power_level_content_override": {"users": {bob["user_id"]: 50}},
+    })["room_id"]
+    room = quote(room_id, safe="")
+    api(f"/join/{room}", bot, {})
+    api(f"/rooms/{room}/state/com.rimpo.agent/{quote(bob['user_id'], safe='')}", bot, {
+        "version": 1, "name": "Analyst", "e2ee": True, "provider": "openrouter",
+    }, method="PUT")
+
+    def send_surface(surface_id, body, *parts):
+        components = [{"id": "root", "component": "Column", "children": [p["id"] for p in parts]},
+                      *parts]
+        return api(f"/rooms/{room}/send/m.room.message/{stamp}-{surface_id}", bot, {
+            "msgtype": "m.notice", "body": body,
+            "com.rimpo.agent.ui": {"version": "1.0", "createSurface": {
+                "surfaceId": surface_id, "catalogId": "urn:rimpo:a2ui:work:1",
+                "components": components}},
+        }, method="PUT")["event_id"]
+
+    # Fractions travel as strings: Matrix events cannot hold them as numbers.
+    send_surface(
+        "figures", "Orders of the quarter, as text",
+        {"id": "intro", "component": "Text", "text": "September was the best month."},
+        {"id": "stats", "component": "Stats", "items": [
+            {"label": "Orders", "value": 158, "change": "+12% on Q2", "trend": "up"},
+            {"label": "Revenue", "value": "48210.5", "currency": "BRL"}]},
+        {"id": "table", "component": "Table", "title": "Orders by customer",
+         "columns": [{"label": "Customer"}, {"label": "Orders", "type": "number"},
+                     {"label": "Revenue", "type": "number", "currency": "BRL"},
+                     {"label": "Share", "type": "number", "unit": "%"},
+                     {"label": "Delivery address"}],
+         "rows": [["=HYPERLINK(1)", 90, "1234.5", 57, "Rua das Laranjeiras, 1200"],
+                  *[[f"Customer {n}", n, None, "0.5", "Avenida Paulista, 900"]
+                    for n in range(2, 13)]]},
+        {"id": "src", "component": "Source", "label": "orders.csv, 158 rows"},
+        {"id": "chart", "component": "Chart", "kind": "line", "title": "Response time",
+         "summary": "Chat got faster; there is no e-mail figure for August.", "unit": "min",
+         "labels": ["Jul", "Aug", "Sep"],
+         "series": [{"label": "Chat", "values": [42, "30.5", 21]},
+                    {"label": "E-mail", "values": [61, None, 55]}]})
+    send_surface(
+        "broken", f"Broken figures {stamp}: 1, 2",
+        {"id": "intro", "component": "Text", "text": "never shown"},
+        {"id": "chart", "component": "Chart", "kind": "bar", "title": "One value short",
+         "summary": "Two labels, one value.", "labels": ["Jul", "Aug"],
+         "series": [{"label": "Orders", "values": [1]}]})
+
+    def open_room(page):
+        login(page, user, password)
+        page.goto(f"{web}/home/{room}/")
+        group = page.get_by_role("group", name="Interface from Analyst")
+        expect(group).to_be_visible(timeout=60000)
+        # A surface that breaks the contract gives way to the message's text, all of it.
+        expect(page.get_by_text(f"Broken figures {stamp}: 1, 2")).to_be_visible()
+        expect(page.get_by_text("never shown")).to_have_count(0)
+        expect(group).to_have_count(1)
+        return group
+
+    def saved_csv(page, figure):
+        with page.expect_download() as download:
+            figure.get_by_role("button", name="Save as CSV").click()
+        with open(download.value.path(), encoding="utf-8", newline="") as file:
+            return download.value.suggested_filename, file.read()
+
+    page = new_page(browser, PHONE, touch=True)
+    group = open_room(page)
+    expect(group.get_by_text("R$48,210.50")).to_be_visible()
+    expect(group.get_by_role("img", name="Up")).to_be_visible()
+    expect(group.get_by_text("Source: orders.csv, 158 rows")).to_be_visible()
+
+    # The table: ten rows, then all; it scrolls inside the message and the message does not.
+    table = group.get_by_role("table", name="Orders by customer")
+    expect(table.get_by_role("row")).to_have_count(11)
+    expect(table.get_by_role("columnheader")).to_have_count(5)
+    expect(table.get_by_role("rowheader", name="=HYPERLINK(1)")).to_be_visible()
+    group.get_by_role("button", name="Show all 12").click()
+    expect(table.get_by_role("row")).to_have_count(13)
+    scroller = group.get_by_role("region", name="Orders by customer")
+    assert scroller.evaluate("(el) => el.scrollWidth > el.clientWidth")
+    assert page.evaluate("document.scrollingElement.scrollWidth") <= PHONE["width"]
+    first = table.get_by_role("rowheader").first
+    before = first.bounding_box()["x"]
+    scroller.evaluate("(el) => { el.scrollLeft = 120; }")
+    assert abs(first.bounding_box()["x"] - before) < 1, "the first column stays"
+    shot(page, "agent-figures-table.png")
+
+    # The chart: one labelled image; touching a point reads its values under it.
+    figure = group.locator("[data-work=chart]")
+    plot = figure.get_by_role("img", name="Response time")
+    plot.scroll_into_view_if_needed()
+    readout = figure.locator("[data-chart-readout]")
+    expect(readout).not_to_contain_text("42")
+    box = plot.bounding_box()
+
+    def tap_at(share):
+        page.touchscreen.tap(box["x"] + box["width"] * share, box["y"] + box["height"] / 2)
+
+    tap_at(0.56)
+    expect(readout).to_contain_text("Aug")
+    expect(readout).to_contain_text("30.5")
+    expect(readout).to_contain_text("No value")
+    tap_at(0.97)
+    expect(readout).to_contain_text("Sep")
+    shot(page, "agent-figures-chart.png")
+
+    # A finger that stays opens the message's sheet, one that pulls replies; no point changes.
+    touch = page.context.new_cdp_session(page)
+
+    def finger(kind, share):
+        points = [] if kind == "touchEnd" else [
+            {"x": box["x"] + box["width"] * share, "y": box["y"] + box["height"] / 2}]
+        touch.send("Input.dispatchTouchEvent", {"type": kind, "touchPoints": points})
+
+    finger("touchStart", 0.3)
+    page.wait_for_timeout(700)
+    finger("touchEnd", 0.3)
+    sheet = page.get_by_role("dialog")
+    expect(sheet.get_by_role("button", name="Reply", exact=True)).to_be_visible()
+    page.keyboard.press("Escape")
+    expect(sheet).to_have_count(0)
+    expect(readout).to_contain_text("Sep")
+    plot.scroll_into_view_if_needed()
+    page.wait_for_timeout(500)
+    box = plot.bounding_box()
+    finger("touchStart", 0.3)
+    for step in range(1, 9):
+        finger("touchMove", 0.3 + step * 0.05)
+        page.wait_for_timeout(20)
+    finger("touchEnd", 0.7)
+    expect(page.get_by_role("button", name=re.compile("cancel reply", re.I))).to_be_visible()
+    expect(readout).to_contain_text("Sep")
+
+    # The same numbers as a table, and as a file.
+    switch = figure.get_by_role("button", name="Show as table")
+    switch.evaluate("(el) => el.scrollIntoView({ block: 'center' })")
+    page.wait_for_timeout(300)
+    assert_touch_target(page, switch)
+    switch.click()
+    expect(figure.get_by_role("table", name="Response time")).to_be_visible()
+    expect(figure.get_by_role("cell", name="30.5 min")).to_be_visible()
+    expect(plot).to_have_count(0)
+    name, csv = saved_csv(page, figure)
+    assert name == "Response time.csv", name
+    assert csv == ("\ufeffCategory,Chat (min),E-mail (min)\r\n"
+                   "Jul,42,61\r\nAug,30.5,\r\nSep,21,55\r\n"), repr(csv)
+    page.context.close()
+
+    # Desktop, in Portuguese and by keyboard: the numbers and the file follow the language.
+    desktop = new_page(browser, DESKTOP, locale="pt-BR", color_scheme="dark")
+    login(desktop, user, password, locale="pt-BR")
+    desktop.goto(f"{web}/home/{room}/")
+    figure = desktop.locator("[data-work=chart]")
+    expect(figure).to_be_visible(timeout=60000)
+    plot = figure.get_by_role("img", name="Response time")
+    plot.scroll_into_view_if_needed()
+    box = plot.bounding_box()
+    desktop.mouse.move(box["x"] + box["width"] * 0.55, box["y"] + box["height"] / 2)
+    expect(figure.locator("[data-chart-readout]")).to_contain_text("30,5")
+    shot(desktop, "agent-figures-desktop.png")
+    desktop.mouse.move(5, 5)
+    expect(figure.locator("[data-chart-readout]")).not_to_contain_text("30,5")
+    switch = figure.get_by_role("button", name="Ver como tabela")
+    switch.focus()
+    desktop.keyboard.press("Enter")
+    expect(figure.get_by_role("table", name="Response time")).to_be_visible()
+    expect(figure.get_by_role("button", name="Ver como gráfico")).to_be_focused()
+    with desktop.expect_download() as download:
+        desktop.locator("[data-work=table]").get_by_role(
+            "button", name="Salvar como CSV").click()
+    with open(download.value.path(), encoding="utf-8", newline="") as file:
+        lines = file.read().split("\r\n")
+    assert lines[0] == "\ufeffCustomer;Orders;Revenue (BRL);Share (%);Delivery address", lines[0]
+    assert lines[1] == "'=HYPERLINK(1);90;1234,5;57;\"Rua das Laranjeiras, 1200\"", lines[1]
+    assert lines[2].startswith("Customer 2;2;;0,5;"), lines[2]
+    desktop.context.close()
+    print("Agent figures: table, stats, chart and source drawn, a broken surface shows its text, "
+          "points read by touch and mouse, long press and swipe kept, CSV in both languages.",
+          flush=True)
+
+
 def thread_wide_content(browser):
     """A notice with a wide table as the thread root and a reply quoting a long mention:
     the thread screen stays as wide as the phone (it used to scroll sideways)."""
@@ -5050,7 +5243,7 @@ SCENARIOS = [
     unsaved_agent,
     agent_encryption, activity_tab, settings_flow,
     search_flow, explore_flow, native_screens, language_choice, app_feel, device_feedback, direct_and_people, back_navigation,
-    system_bar_insets, agent_actions, thread_wide_content, send_status,
+    system_bar_insets, agent_actions, agent_visual_answers, thread_wide_content, send_status,
     join_requests, expired_session, android_share_and_actions,
 ]
 

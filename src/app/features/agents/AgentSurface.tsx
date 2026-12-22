@@ -267,7 +267,7 @@ export function AgentSurfaceView({
 
   return (
     <div
-      className={css.surface}
+      className={classNames(css.surface, surface.wide && css.surfaceWide)}
       data-agent-ui={surface.surfaceId}
       role="group"
       aria-label={t('Agents.ui.label', { name: agentName })}

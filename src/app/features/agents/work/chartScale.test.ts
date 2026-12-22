@@ -63,6 +63,7 @@ describe('labels', () => {
       if (index) expect(center - placed[index - 1].center).toBeGreaterThanOrEqual(38);
     });
     expect(placeLabels([500, 500], at(150), 300)).toHaveLength(1);
+    expect(placed.at(-1)?.index).toBe(59);
     expect(placeLabels([20], at(300), 300)).toEqual([{ index: 0, center: 150 }]);
   });
 

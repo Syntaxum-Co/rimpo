@@ -27,7 +27,7 @@ export function AgentStats({ items }: { items: StatItem[] }) {
           <Text as="dt" size="T200" className={css.muted}>
             {item.label}
           </Text>
-          <dd className={css.statValue}>
+          <dd className={typeof item.value === 'number' ? css.statNumber : css.statValue}>
             {typeof item.value === 'number'
               ? formatNumber(item.value, i18n.language, item)
               : [item.value, item.unit ?? item.currency].filter(Boolean).join('\u00a0')}

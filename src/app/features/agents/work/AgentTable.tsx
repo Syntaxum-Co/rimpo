@@ -4,15 +4,14 @@ import { Text } from 'folds';
 import classNames from 'classnames';
 import type { Cell, TableColumn, TableData } from './workData';
 import { formatNumber } from './workFormat';
-import { FigureActions, FigureButton } from './FigureActions';
+import { FigureHeader, ShowAll } from './FigureHeader';
 import * as css from './work.css';
 
 const FIRST_ROWS = 10;
 
 type WorkTableProps = {
   table: TableData;
-  /** The id of the title on the screen, when there is one. */
-  titleId?: string;
+  titleId: string;
   phone?: boolean;
 };
 
@@ -24,7 +23,7 @@ export function WorkTable({ table, titleId, phone }: WorkTableProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const { columns, rows } = table;
   const shown = all ? rows : rows.slice(0, FIRST_ROWS);
-  const name = titleId ? { 'aria-labelledby': titleId } : { 'aria-label': t('Agents.work.table') };
+  const name = { 'aria-labelledby': titleId };
 
   useEffect(() => {
     const box = scrollRef.current;
@@ -60,7 +59,7 @@ export function WorkTable({ table, titleId, phone }: WorkTableProps) {
                   scope="col"
                   className={column.numeric ? css.numeric : undefined}
                 >
-                  {column.label}
+                  <div className={css.cell}>{column.label}</div>
                 </th>
               ))}
             </tr>
@@ -74,12 +73,12 @@ export function WorkTable({ table, titleId, phone }: WorkTableProps) {
                   const content = text(row[index], column);
                   return index === 0 ? (
                     <th key="name" scope="row" className={className}>
-                      {content}
+                      <div className={css.cell}>{content}</div>
                     </th>
                   ) : (
                     // eslint-disable-next-line react/no-array-index-key
                     <td key={index} className={className}>
-                      {content}
+                      <div className={css.cell}>{content}</div>
                     </td>
                   );
                 })}
@@ -94,11 +93,7 @@ export function WorkTable({ table, titleId, phone }: WorkTableProps) {
         </Text>
       )}
       {rows.length > FIRST_ROWS && (
-        <div className={css.actions}>
-          <FigureButton phone={phone} expanded={all} onClick={() => setAll(!all)}>
-            {all ? t('Agents.work.show_less') : t('Agents.work.show_all', { total: rows.length })}
-          </FigureButton>
-        </div>
+        <ShowAll all={all} total={rows.length} phone={phone} onClick={() => setAll(!all)} />
       )}
     </>
   );
@@ -109,16 +104,15 @@ type AgentTableProps = { table: TableData; phone?: boolean };
 export function AgentTable({ table, phone }: AgentTableProps) {
   const { t } = useTranslation();
   const titleId = useId();
-  const { title } = table;
   return (
     <div className={css.figure} data-work="table">
-      {title && (
-        <Text as="h4" size="T300" id={titleId} className={css.title}>
-          {title}
-        </Text>
-      )}
-      <WorkTable table={table} titleId={title ? titleId : undefined} phone={phone} />
-      <FigureActions table={table} name={title ?? t('Agents.work.table')} phone={phone} />
+      <FigureHeader
+        title={table.title ?? t('Agents.work.table')}
+        titleId={titleId}
+        table={table}
+        phone={phone}
+      />
+      <WorkTable table={table} titleId={titleId} phone={phone} />
     </div>
   );
 }

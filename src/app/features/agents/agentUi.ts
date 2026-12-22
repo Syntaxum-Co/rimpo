@@ -131,7 +131,8 @@ export type UiNode =
     })
   | (Base & WorkNode);
 
-export type AgentSurface = { surfaceId: string; root: UiNode };
+/** `wide`: it may hold tables and charts, which take the width there is. */
+export type AgentSurface = { surfaceId: string; root: UiNode; wide: boolean };
 
 type Raw = Record<string, unknown>;
 const isObject = (value: unknown): value is Raw =>
@@ -408,7 +409,7 @@ const readSurface = (block: Raw): AgentSurface | undefined => {
   byId.forEach(({ component }, id) => {
     if (!drawn.has(id) && !KNOWN_LAYOUT.some((name) => name === component)) refuse();
   });
-  return root && !(work && refused) ? { surfaceId, root } : undefined;
+  return root && !(work && refused) ? { surfaceId, root, wide: work } : undefined;
 };
 
 // A timeline renders often and a surface is resolved once: by the block it came from, which an
