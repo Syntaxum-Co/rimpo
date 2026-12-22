@@ -4460,6 +4460,29 @@ def join_requests(browser):
     assert membership(asked) == "join"
     phone.context.close()
     desk.context.close()
+
+    # A space inside a space can ask for a request too.
+    server = alice["user_id"].split(":", 1)[1]
+    outer = api("/createRoom", alice["access_token"], {
+        "name": f"outer-{stamp}", "preset": "public_chat", "creation_content": {"type": "m.space"},
+        "invite": [bob["user_id"]]})["room_id"]
+    inner = api("/createRoom", alice["access_token"], {
+        "name": f"inner-{stamp}", "preset": "private_chat", "creation_content": {"type": "m.space"},
+        "initial_state": [{"type": "m.room.join_rules", "state_key": "",
+                           "content": {"join_rule": "knock"}}]})["room_id"]
+    api(f"/rooms/{quote(outer, safe='')}/state/m.space.child/{quote(inner, safe='')}",
+        alice["access_token"], {"via": [server]}, method="PUT")
+    api(f"/join/{quote(outer, safe='')}", bob["access_token"], {})
+    desk = new_page(browser, DESKTOP)
+    login(desk, other, other_password)
+    desk.goto(f"{web}/{quote(outer, safe='')}/lobby/")
+    space = desk.get_by_role("button", name=re.compile(f"inner-{stamp}"))
+    expect(space).to_contain_text("Ask to join", timeout=60000)
+    shot(desk, "join-request-space.png")
+    space.click()
+    expect(desk.get_by_role("status").filter(has_text="Request")).to_be_visible(timeout=20000)
+    assert membership(inner) == "knock"
+    desk.context.close()
     print("Join requests: asked on the phone, let in and declined from Activity.", flush=True)
 
 

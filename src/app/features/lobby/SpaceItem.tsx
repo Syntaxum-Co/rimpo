@@ -33,6 +33,8 @@ import * as styleCss from './style.css';
 import { useDraggableItem } from './DnD';
 import { stopPropagation } from '../../utils/keyboard';
 import { mxcUrlToHttp } from '../../utils/matrix';
+import { useJoinMode } from '../../hooks/useJoinMode';
+import { joinOrAsk } from '../../utils/joinOrAsk';
 import { useMediaAuthentication } from '../../hooks/useMediaAuthentication';
 import { useOpenCreateRoomModal } from '../../state/hooks/createRoomModal';
 import { useOpenCreateSpaceModal } from '../../state/hooks/createSpaceModal';
@@ -99,6 +101,7 @@ function InaccessibleSpaceProfile({ roomId, suggested }: InaccessibleSpaceProfil
 
 type UnjoinedSpaceProfileProps = {
   roomId: string;
+  joinRule?: string;
   via?: string[];
   name?: string;
   avatarUrl?: string;
@@ -106,6 +109,7 @@ type UnjoinedSpaceProfileProps = {
 };
 function UnjoinedSpaceProfile({
   roomId,
+  joinRule,
   via,
   name,
   avatarUrl,
@@ -114,11 +118,18 @@ function UnjoinedSpaceProfile({
   const { t } = useTranslation();
   const mx = useMatrixClient();
 
-  const [joinState, join] = useAsyncCallback<Room, MatrixError, []>(
-    useCallback(() => mx.joinRoom(roomId, { viaServers: via }), [mx, roomId, via])
+  const [joinState, join] = useAsyncCallback<Room | 'asked', MatrixError, []>(
+    useCallback(
+      () => joinOrAsk(mx, roomId, { viaServers: via, joinRule }),
+      [mx, roomId, via, joinRule]
+    )
   );
-
-  const canJoin = joinState.status === AsyncStatus.Idle || joinState.status === AsyncStatus.Error;
+  const mode = useJoinMode(roomId, joinRule);
+  const asked =
+    mode === 'asked' || (joinState.status === AsyncStatus.Success && joinState.data === 'asked');
+  const canJoin =
+    !asked && (joinState.status === AsyncStatus.Idle || joinState.status === AsyncStatus.Error);
+  const busy = joinState.status === AsyncStatus.Loading;
   return (
     <Chip
       className={css.HeaderChip}
@@ -141,7 +152,9 @@ function UnjoinedSpaceProfile({
         </Avatar>
       }
       after={
-        canJoin ? <Icon src={Icons.Plus} size="50" /> : <Spinner variant="Primary" size="200" />
+        (busy && <Spinner variant="Primary" size="200" />) ||
+        (canJoin && <Icon src={Icons.Plus} size="50" />) ||
+        undefined
       }
     >
       <Box alignItems="Center" gap="200">
@@ -152,6 +165,11 @@ function UnjoinedSpaceProfile({
           <Badge variant="Primary" fill="Soft" radii="300">
             <Text size="L400">{t('Pages.lobby.suggested')}</Text>
           </Badge>
+        )}
+        {(asked || mode === 'ask') && (
+          <Text as="span" size="T200" priority="300" role={asked ? 'status' : undefined}>
+            {t(asked ? 'Pages.lobby.asked_short' : 'Pages.lobby.ask')}
+          </Text>
         )}
         {joinState.status === AsyncStatus.Error && (
           <Badge variant="Critical" fill="Soft" radii="Pill" outlined>
@@ -488,6 +506,7 @@ export const SpaceItemCard = as<'div', SpaceItemCardProps>(
                 {summary && (
                   <UnjoinedSpaceProfile
                     roomId={roomId}
+                    joinRule={summary.join_rule}
                     via={item.content.via}
                     name={summary.name || summary.canonical_alias || roomId}
                     avatarUrl={
