@@ -25,7 +25,7 @@ import { UserAvatar } from '../../../components/user-avatar';
 import { ContainerColor } from '../../../styles/ContainerColor.css';
 import { SavedMessage } from './savedMessages';
 import { useSavedMessages } from './useSavedMessages';
-import { useSavedMessage } from './useSavedMessage';
+import { useMessageRow } from '../useMessageRow';
 import * as css from './SavedMessages.css';
 
 type SavedRowProps = {
@@ -38,7 +38,7 @@ function SavedRow({ room, eventId, onOpen }: SavedRowProps) {
   const [hour24Clock] = useSetting(settingsAtom, 'hour24Clock');
   const [dateFormatString] = useSetting(settingsAtom, 'dateFormatString');
   const direct = useAtomValue(mDirectAtom).has(room.roomId);
-  const message = useSavedMessage(room, eventId);
+  const message = useMessageRow(room, eventId);
 
   if (!message) {
     return (

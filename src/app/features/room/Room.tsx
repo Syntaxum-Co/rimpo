@@ -4,7 +4,7 @@ import { useParams } from 'react-router-dom';
 import { isKeyHotkey } from 'is-hotkey';
 import { useAtomValue } from 'jotai';
 import { RoomView } from './RoomView';
-import { MembersDrawer } from './MembersDrawer';
+import { RoomInfoPanel } from './info/RoomInfoPanel';
 import { ScreenSize, useScreenSizeContext } from '../../hooks/useScreenSize';
 import { useSetting } from '../../state/hooks/settings';
 import { settingsAtom } from '../../state/settings';
@@ -20,7 +20,7 @@ import { callChatAtom } from '../../state/callEmbed';
 import { CallChatView } from './CallChatView';
 import { useCallEmbed } from '../../hooks/useCallEmbed';
 import { useCallMembers, useCallSession } from '../../hooks/useCall';
-import { useRoomPeopleDrawer } from '../../state/roomPeopleDrawer';
+import { useRoomInfoPanel } from '../../state/roomInfoPanel';
 import * as css from './Room.css';
 import { SidePanel } from './SidePanel';
 import { ThreadPanel } from './thread/ThreadPanel';
@@ -36,7 +36,7 @@ export function Room() {
   const callMembers = useCallMembers(callSession);
   const callEmbed = useCallEmbed();
 
-  const [isDrawer, setDrawer] = useRoomPeopleDrawer(room.roomId);
+  const [infoTab, setInfoTab] = useRoomInfoPanel(room.roomId);
   const { threadId, threadList, openThread, openThreadList, closeThreadPanel } = useThreadParams();
   const [hideActivity] = useSetting(settingsAtom, 'hideActivity');
   const screenSize = useScreenSizeContext();
@@ -58,10 +58,10 @@ export function Room() {
 
   const callView = callEmbed?.roomId === room.roomId || room.isCallRoom() || callMembers.length > 0;
 
-  // The thread panel takes the member list's place.
+  // The thread panel takes the info panel's place.
   useEffect(() => {
-    if (threadId || threadList) setDrawer(false);
-  }, [threadId, threadList, setDrawer]);
+    if (threadId || threadList) setInfoTab(undefined);
+  }, [threadId, threadList, setInfoTab]);
 
   const threadPanel =
     !callView && threadId ? (
@@ -85,11 +85,16 @@ export function Room() {
       />
     ) : null;
   const sidePanel = threadPanel ?? threadListPanel;
-  const membersPanel =
-    !callView && isDrawer && screenSize === ScreenSize.Desktop ? (
-      <MembersDrawer room={room} members={members} />
-    ) : null;
-  const dockPanel = sidePanel ?? membersPanel;
+  const infoPanel = infoTab ? (
+    <RoomInfoPanel
+      room={room}
+      members={members}
+      tab={infoTab}
+      onTabChange={setInfoTab}
+      onClose={() => setInfoTab(undefined)}
+    />
+  ) : null;
+  const dockPanel = sidePanel ?? infoPanel;
 
   return (
     <PowerLevelsContextProvider value={powerLevels}>

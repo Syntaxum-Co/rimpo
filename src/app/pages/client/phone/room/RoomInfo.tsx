@@ -1,6 +1,6 @@
 import React, { ReactNode, useCallback, useMemo, useState } from 'react';
 import { Icon, IconSrc } from 'folds';
-import { MatrixEvent, MsgType } from 'matrix-js-sdk';
+import { Room } from 'matrix-js-sdk';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Icons } from '../../../../icons';
@@ -9,7 +9,6 @@ import { useMediaAuthentication } from '../../../../hooks/useMediaAuthentication
 import { useIsDirectRoom, useRoom } from '../../../../hooks/useRoom';
 import { useRoomName, useRoomTopic } from '../../../../hooks/useRoomMeta';
 import { useRoomMembers } from '../../../../hooks/useRoomMembers';
-import { useStateEvent } from '../../../../hooks/useStateEvent';
 import { useSpaceOptionally } from '../../../../hooks/useSpace';
 import { usePowerLevels } from '../../../../hooks/usePowerLevels';
 import { useRoomCreators } from '../../../../hooks/useRoomCreators';
@@ -17,26 +16,46 @@ import { useRoomPermissions } from '../../../../hooks/useRoomPermissions';
 import { useRoomPinnedEvents } from '../../../../hooks/useRoomPinnedEvents';
 import { useRoomNavigate } from '../../../../hooks/useRoomNavigate';
 import { useOpenUserRoomProfile } from '../../../../state/hooks/userRoomProfile';
-import { StateEvent } from '../../../../../types/matrix/room';
-import { getMxIdLocalPart, mxcUrlToHttp } from '../../../../utils/matrix';
+import {
+  getCanonicalAliasOrRoomId,
+  getMxIdLocalPart,
+  mxcUrlToHttp,
+} from '../../../../utils/matrix';
 import {
   getDirectRoomAvatarUrl,
   getMemberAvatarMxc,
   getMemberDisplayName,
   getRoomAvatarUrl,
 } from '../../../../utils/room';
-import { nameInitials } from '../../../../utils/common';
-import { timeDayMonthYear } from '../../../../utils/time';
+import { bytesToSize, nameInitials } from '../../../../utils/common';
 import { RoomAvatar } from '../../../../components/room-avatar';
 import { UserAvatar } from '../../../../components/user-avatar';
 import { haptic } from '../../../../plugins/android/ui';
-import { getHomePath } from '../../../pathUtils';
-import { afterLayersClose, BottomSheet, EmptyState, ListRow, TopAppBar } from '../chrome';
+import {
+  getHomePath,
+  getHomeSearchPath,
+  getSpaceSearchPath,
+  withSearchParam,
+} from '../../../pathUtils';
+import { _SearchPathSearchParams } from '../../../paths';
+import { fileIcon, fileName, fileSize } from '../../../../features/room/info/roomFiles';
+import { useFavorite } from '../../../../features/room/info/useFavorite';
+import { useRoomAccessFacts } from '../../../../features/room/info/useRoomAccessFacts';
+import { useRoomFiles } from '../../../../features/room/info/useRoomFiles';
+import { useRoomOrigin } from '../../../../features/room/info/useRoomOrigin';
+import {
+  afterLayersClose,
+  BottomSheet,
+  EmptyState,
+  ListRow,
+  Notice,
+  SkeletonRows,
+  TopAppBar,
+} from '../chrome';
 import { PhoneAvatar, TintedInitials } from '../chrome/PhoneAvatar';
 import * as listCss from '../conversations/conversations.css';
 import { RoomNotificationMode } from '../../../../hooks/useRoomsNotificationPreferences';
 import {
-  NOTIFICATION_MODE_LABELS,
   RoomNotificationsSheet,
   useRoomNotificationMode,
 } from './RoomNotificationsSheet';
@@ -48,13 +67,6 @@ import * as css from './room.css';
 
 const MEMBERS_SHOWN = 8;
 const FILES_SHOWN = 5;
-const FILE_TYPES: string[] = [MsgType.File, MsgType.Image, MsgType.Video, MsgType.Audio];
-const FILE_ICONS: Record<string, IconSrc> = {
-  [MsgType.Image]: Icons.Photo,
-  [MsgType.Video]: Icons.VideoCamera,
-  [MsgType.Audio]: Icons.VolumeHigh,
-};
-
 function Group({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className={css.group} aria-label={title}>
@@ -74,17 +86,93 @@ function RowIcon({ src, critical }: { src: IconSrc; critical?: boolean }) {
   );
 }
 
-/** Files and media among the messages loaded in the live timeline, newest first. */
-const recentFiles = (events: MatrixEvent[]): MatrixEvent[] =>
-  events
-    .filter(
-      (event) =>
-        !event.isRedacted() &&
-        event.getType() === 'm.room.message' &&
-        FILE_TYPES.includes(event.getContent().msgtype ?? '')
-    )
-    .reverse()
-    .slice(0, FILES_SHOWN);
+function QuickAction({
+  icon,
+  label,
+  pressed,
+  onClick,
+}: {
+  icon: IconSrc;
+  label: string;
+  pressed?: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <button type="button" className={css.quickAction} aria-pressed={pressed} onClick={onClick}>
+      <Icon size="200" src={icon} filled={pressed} />
+      <span>{label}</span>
+    </button>
+  );
+}
+
+/** The room's files, a page of them at a time; a tap opens the message in the room. */
+function RoomFiles({
+  room,
+  onOpen,
+}: {
+  room: Room;
+  onOpen: (roomId: string, eventId: string) => void;
+}) {
+  const { t, i18n } = useTranslation();
+  const { files, loading, failed, hasMore, loadMore } = useRoomFiles(room);
+  const [shown, setShown] = useState(FILES_SHOWN);
+  const date = useMemo(
+    () => new Intl.DateTimeFormat(i18n.language, { day: 'numeric', month: 'short' }),
+    [i18n.language]
+  );
+  const showMore = () => {
+    if (files.length < shown + FILES_SHOWN && hasMore) loadMore();
+    setShown((count) => count + FILES_SHOWN * 2);
+  };
+  if (files.length === 0 && loading) return <SkeletonRows count={2} avatar="room" />;
+  if (files.length === 0 && !failed && !hasMore) {
+    return (
+      <EmptyState
+        compact
+        icon={Icons.File}
+        title={t('Phone.roomInfo.no_files_title')}
+        text={t('Room.info.no_files')}
+      />
+    );
+  }
+  let more = t('Room.info.files_more');
+  if (failed) more = t('Room.info.retry');
+  if (loading) more = t('Room.info.loading');
+  return (
+    <>
+      {files.slice(0, shown).map((file) => {
+        const content = file.getContent();
+        const size = fileSize(content);
+        const facts = [
+          getMemberDisplayName(room, file.getSender() ?? ''),
+          size && bytesToSize(size),
+          date.format(file.getTs()),
+        ];
+        return (
+          <ListRow
+            key={file.getId()}
+            height={56}
+            leading={<RowIcon src={fileIcon(content)} />}
+            title={fileName(content) ?? t('Room.info.file')}
+            subtitle={facts.filter(Boolean).join(' · ')}
+            onClick={() => onOpen(room.roomId, file.getId() ?? '')}
+          />
+        );
+      })}
+      {failed && <Notice>{t('Room.info.files_failed')}</Notice>}
+      {(files.length > shown || hasMore || failed) && (
+        <button
+          type="button"
+          className={css.moreButton}
+          aria-disabled={loading || undefined}
+          onClick={() => !loading && (failed ? loadMore() : showMore())}
+        >
+          {more}
+        </button>
+      )}
+    </>
+  );
+}
 
 /** Room info: a pushed screen with the room's header and grouped lists. */
 export function RoomInfo() {
@@ -98,7 +186,9 @@ export function RoomInfo() {
   const topic = useRoomTopic(room);
   const back = usePhoneBack();
   const members = useRoomMembers(mx, room.roomId);
-  const encrypted = !!useStateEvent(room, StateEvent.RoomEncryption);
+  const origin = useRoomOrigin(room);
+  const { favorite, toggleFavorite } = useFavorite(room);
+  const [favoriteFailed, setFavoriteFailed] = useState(false);
   const mode = useRoomNotificationMode(room.roomId);
   const [showAll, setShowAll] = useState(false);
   const { pathname } = useLocation();
@@ -123,14 +213,22 @@ export function RoomInfo() {
     [members]
   );
   const shownMembers = showAll ? joined : joined.slice(0, MEMBERS_SHOWN);
-  const files = recentFiles(room.getLiveTimeline().getEvents());
 
   const avatarSrc = direct
     ? getDirectRoomAvatarUrl(mx, room, 96, authenticated)
     : getRoomAvatarUrl(mx, room, 96, authenticated);
 
+  const access = useRoomAccessFacts(room, members, direct && joined.length <= 2 ? name : undefined);
+  const handleSearch = () => {
+    const params: _SearchPathSearchParams = { rooms: room.roomId };
+    const path = space
+      ? getSpaceSearchPath(getCanonicalAliasOrRoomId(mx, space.roomId))
+      : getHomeSearchPath();
+    navigate(withSearchParam(path, params));
+  };
+
   // The message opens in Room info's place, so back from it returns to the room.
-  const handlePinnedOpen = (roomId: string, eventId: string) => {
+  const handleOpen = (roomId: string, eventId: string) => {
     setSheet(undefined);
     afterLayersClose(() => navigateRoom(roomId, eventId, { replace: true }));
   };
@@ -166,24 +264,54 @@ export function RoomInfo() {
           </PhoneAvatar>
           <p className={css.infoName}>{name}</p>
           {topic && <span className={css.infoTopic}>{topic}</span>}
+          {origin && <span className={css.infoOrigin}>{origin}</span>}
         </div>
 
-        <section className={css.group}>
-          <ListRow
-            height={56}
-            leading={<RowIcon src={Icons.Setting} />}
-            title={t('Phone.roomSettings.title')}
-            subtitle={t('Phone.roomInfo.settings_text')}
-            onClick={() => navigate(roomSettingsPath(pathname))}
+        <div className={css.quickActions}>
+          <QuickAction
+            icon={Icons.Star}
+            label={t('Room.info.favorite')}
+            pressed={favorite}
+            onClick={() => {
+              haptic('tick');
+              setFavoriteFailed(false);
+              toggleFavorite().catch(() => setFavoriteFailed(true));
+            }}
+          />
+          <QuickAction
+            icon={mode === RoomNotificationMode.Mute ? Icons.BellOff : Icons.Bell}
+            label={t('Phone.notifications.title')}
+            onClick={() => setSheet('notifications')}
           />
           {canInvite && (
-            <ListRow
-              height={56}
-              leading={<RowIcon src={Icons.UserPlus} />}
-              title={t('Phone.invite.people')}
+            <QuickAction
+              icon={Icons.UserPlus}
+              label={t('Room.info.invite')}
               onClick={() => setSheet('invite')}
             />
           )}
+          <QuickAction icon={Icons.Search} label={t('Room.info.search')} onClick={handleSearch} />
+        </div>
+        {favoriteFailed && <Notice>{t('Phone.roomActions.error_favorite')}</Notice>}
+
+        <Group title={t('Room.info.access')}>
+          <div className={css.access}>
+            <p className={css.accessSummary}>
+              <Icon size="200" src={access.icon} />
+              <span>{access.summary}</span>
+            </p>
+            <dl className={css.accessFacts}>
+              {access.rows.map(({ label, text }) => (
+                <div key={label}>
+                  <dt className={css.accessLabel}>{label}</dt>
+                  <dd className={css.accessText}>{text}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+        </Group>
+
+        <Group title={t('Room.info.tab_pinned')}>
           <ListRow
             height={56}
             leading={<RowIcon src={Icons.Pin} />}
@@ -191,9 +319,13 @@ export function RoomInfo() {
             subtitle={t('Phone.roomInfo.pinned_count', { count: pinned.length })}
             onClick={() => setSheet('pinned')}
           />
-        </section>
+        </Group>
 
-        <Group title={t('Phone.roomInfo.members')}>
+        <Group title={t('Room.info.tab_files')}>
+          <RoomFiles room={room} onOpen={handleOpen} />
+        </Group>
+
+        <Group title={t('Room.info.tab_people')}>
           {shownMembers.map((member) => {
             const mxc = getMemberAvatarMxc(room, member.userId);
             const displayName =
@@ -238,57 +370,14 @@ export function RoomInfo() {
           )}
         </Group>
 
-        <Group title={t('Phone.roomInfo.files')}>
-          {files.length === 0 ? (
-            <EmptyState
-              compact
-              icon={Icons.File}
-              title={t('Phone.roomInfo.no_files_title')}
-              text={t('Phone.roomInfo.no_files')}
-            />
-          ) : (
-            files.map((file) => (
-              <ListRow
-                key={file.getId()}
-                height={56}
-                leading={
-                  <RowIcon src={FILE_ICONS[file.getContent().msgtype ?? ''] ?? Icons.File} />
-                }
-                title={String(file.getContent().body ?? t('Phone.attach.file'))}
-                subtitle={`${
-                  getMemberDisplayName(room, file.getSender() ?? '') ?? file.getSender()
-                } · ${timeDayMonthYear(file.getTs())}`}
-              />
-            ))
-          )}
-        </Group>
-
-        <Group title={t('Phone.notifications.title')}>
-          <ListRow
-            height={56}
-            leading={
-              <RowIcon src={mode === RoomNotificationMode.Mute ? Icons.BellOff : Icons.Bell} />
-            }
-            title={t('Phone.notifications.title')}
-            subtitle={t(NOTIFICATION_MODE_LABELS[mode])}
-            onClick={() => setSheet('notifications')}
-          />
-        </Group>
-
-        <Group title={t('Phone.roomInfo.encryption')}>
-          <ListRow
-            height={56}
-            leading={<RowIcon src={Icons.Lock} />}
-            title={encrypted ? t('Phone.roomInfo.encrypted') : t('Phone.roomInfo.not_encrypted')}
-            subtitle={
-              encrypted
-                ? t('Phone.roomInfo.encrypted_text')
-                : t('Phone.roomInfo.not_encrypted_text')
-            }
-          />
-        </Group>
-
         <section className={css.group}>
+          <ListRow
+            height={56}
+            leading={<RowIcon src={Icons.Setting} />}
+            title={t('Phone.roomSettings.title')}
+            subtitle={t('Phone.roomInfo.settings_text')}
+            onClick={() => navigate(roomSettingsPath(pathname))}
+          />
           <ListRow
             height={56}
             leading={<RowIcon src={Icons.LogOut} critical />}
@@ -302,12 +391,7 @@ export function RoomInfo() {
       </div>
 
       {canInvite && <InviteSheet room={room} open={sheet === 'invite'} onClose={closeSheet} />}
-      <PinnedSheet
-        room={room}
-        open={sheet === 'pinned'}
-        onClose={closeSheet}
-        onOpen={handlePinnedOpen}
-      />
+      <PinnedSheet room={room} open={sheet === 'pinned'} onClose={closeSheet} onOpen={handleOpen} />
       <RoomNotificationsSheet
         roomId={room.roomId}
         open={sheet === 'notifications'}

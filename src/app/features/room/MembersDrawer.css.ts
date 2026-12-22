@@ -6,6 +6,8 @@ export const MembersDrawer = style({
   width: toRem(266),
 });
 
+export const MembersEmbedded = style({ width: '100%', minHeight: 0 });
+
 export const MembersDrawerHeader = style({
   flexShrink: 0,
   padding: `0 ${config.space.S200} 0 ${config.space.S300}`,

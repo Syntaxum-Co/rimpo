@@ -155,14 +155,15 @@ const strokeGroup = (
   key: string,
   strokeWidth: number,
   children: ReactElement[],
-  transform?: string
+  transform?: string,
+  fill = 'none'
 ): ReactElement =>
   createElement(
     'g',
     {
       key,
       transform,
-      fill: 'none',
+      fill,
       stroke: 'currentColor',
       strokeWidth,
       strokeLinecap: 'round',
@@ -175,6 +176,12 @@ const lucide =
   (node: IconNode): IconSrc =>
   (filled) =>
     strokeGroup('icon', filled ? STROKE_FILLED : STROKE, drawNode(node, 'n'));
+
+/** For marks a person sets (saved, favorite): solid when on, since weight alone is too subtle. */
+const solidWhenFilled =
+  (node: IconNode): IconSrc =>
+  (filled) =>
+    strokeGroup('icon', STROKE, drawNode(node, 'n'), undefined, filled ? 'currentColor' : 'none');
 
 /**
  * Lucide has no "room with a globe" or "room with a lock" glyphs, which folds uses to show
@@ -239,7 +246,7 @@ export const Icons = {
   Flag: lucide(Flag),
   Forward: lucide(Forward),
   Globe: lucide(Globe),
-  Bookmark: lucide(Bookmark),
+  Bookmark: solidWhenFilled(Bookmark),
   Hash: lucide(Hash),
   HashGlobe: withBadge(Hash, Globe),
   HashLock: withBadge(Hash, Lock),
@@ -304,7 +311,7 @@ export const Icons = {
   SpaceLock: withBadge(LayoutGrid, Lock),
   Sparkles: lucide(Sparkles),
   SquarePen: lucide(SquarePen),
-  Star: lucide(Star),
+  Star: solidWhenFilled(Star),
   Sticker: lucide(Sticker),
   Strike: lucide(Strikethrough),
   Terminal: lucide(SquareTerminal),

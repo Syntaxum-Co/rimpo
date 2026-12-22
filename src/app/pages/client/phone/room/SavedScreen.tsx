@@ -11,7 +11,7 @@ import { UserAvatar } from '../../../../components/user-avatar';
 import { nameInitials } from '../../../../utils/common';
 import { haptic } from '../../../../plugins/android/ui';
 import { useSavedMessages } from '../../../../features/room/saved/useSavedMessages';
-import { useSavedMessage } from '../../../../features/room/saved/useSavedMessage';
+import { useMessageRow } from '../../../../features/room/useMessageRow';
 import { EmptyState, ListRow, Notice, SkeletonRows, TopAppBar } from '../chrome';
 import { PhoneAvatar } from '../chrome/PhoneAvatar';
 import { actionList, actionListItem, actionListRow, iconButton } from '../chrome/chrome.css';
@@ -22,9 +22,10 @@ import { getHomePath } from '../../../pathUtils';
 import * as css from './room.css';
 
 function SavedRow({ room, eventId, onOpen }: { room: Room; eventId: string; onOpen: () => void }) {
+  const { t, i18n } = useTranslation();
   const direct = useAtomValue(mDirectAtom).has(room.roomId);
   const now = useMinuteNow();
-  const message = useSavedMessage(room, eventId);
+  const message = useMessageRow(room, eventId);
   if (!message) return <SkeletonRows count={1} avatar="person" />;
   return (
     <ListRow
@@ -40,11 +41,19 @@ function SavedRow({ room, eventId, onOpen }: { room: Room; eventId: string; onOp
       title={
         <>
           {message.sender}
-          {!direct && <span className={css.savedRoom}> #{room.name}</span>}
+          <span className={css.savedRoom}>
+            {!direct && ` #${room.name}`}
+            {message.ts !== undefined &&
+              ` · ${formatConversationTime(
+                message.ts,
+                now,
+                i18n.language,
+                t('Room.timeline.yesterday')
+              )}`}
+          </span>
         </>
       }
       subtitle={message.text}
-      trailing={message.ts !== undefined ? formatConversationTime(message.ts, now) : undefined}
       onClick={message.available ? onOpen : undefined}
     />
   );

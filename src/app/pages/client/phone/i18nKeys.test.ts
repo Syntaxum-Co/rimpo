@@ -3,12 +3,15 @@ import { join, resolve } from 'path';
 import { describe, expect, it } from 'vitest';
 
 const ROOT = resolve(__dirname, '../../../../..');
-const PHONE_DIRS = ['src/app/pages/client/phone', 'src/app/pages/auth/phone'];
+const PHONE_DIRS = [
+  'src/app/pages/client/phone',
+  'src/app/pages/auth/phone',
+  'src/app/features/room',
+];
 /** Phone copy kept next to shared code: the password forms' words, the thread summary, the
  * reload prompt of a screen that failed to load. */
 const PHONE_FILES = [
   'src/app/pages/auth/authFormCopy.ts',
-  'src/app/features/room/thread/ThreadSummary.tsx',
   'src/app/utils/lazyNamed.tsx',
   // The desktop shell: navigation, the room header and composer, threads, the connection strip.
   'src/app/pages/client/home/Home.tsx',
@@ -26,10 +29,6 @@ const PHONE_FILES = [
   'src/app/pages/client/sidebar/SettingsTab.tsx',
   'src/app/pages/client/sidebar/CreateTab.tsx',
   'src/app/pages/client/sidebar/UnverifiedTab.tsx',
-  'src/app/features/room/RoomViewHeader.tsx',
-  'src/app/features/room/RoomInput.tsx',
-  'src/app/features/room/thread/ThreadList.tsx',
-  'src/app/features/room/thread/ThreadPanel.tsx',
   'src/app/hooks/useMemberEventParser.tsx',
   'src/app/pages/client/ClientNonUIFeatures.tsx',
   'src/app/plugins/react-custom-html-parser.tsx',
@@ -76,7 +75,7 @@ const KEY_PATTERNS = [
   /\bt\(\s*'([^'$]+)'/g,
   /\bt\(\s*"([^"$]+)"/g,
   /\bt\(\s*`([^`$]+)`/g,
-  /'((?:Phone|Desktop|Timeline)\.[A-Za-z0-9_.]+)'/g,
+  /'((?:Phone|Desktop|Timeline|Room)\.[A-Za-z0-9_.]+)'/g,
   /"(Phone\.[A-Za-z0-9_.]+)"/g,
   /`(Phone\.[A-Za-z0-9_.]+)`/g,
 ];
@@ -125,6 +124,14 @@ describe('phone translations', () => {
         (key) => typeof lookup(tree, key) !== 'string'
       );
     });
+    expect(missing).toEqual([]);
+  });
+
+  it('translates every English room string to pt-BR', () => {
+    const pt = loadLocale('pt-BR');
+    const missing = leafKeys(loadLocale('en').Room as Tree, 'Room.').filter(
+      (key) => typeof lookup(pt, key) !== 'string'
+    );
     expect(missing).toEqual([]);
   });
 

@@ -21,6 +21,7 @@ import {
   Button,
 } from 'folds';
 import { useNavigate } from 'react-router-dom';
+import { useAtomValue } from 'jotai';
 import { Room } from 'matrix-js-sdk';
 import { Icons } from '../../icons';
 import { useStateEvent } from '../../hooks/useStateEvent';
@@ -40,6 +41,7 @@ import { useSpaceOptionally } from '../../hooks/useSpace';
 import {
   getHomeSearchPath,
   getSavedPath,
+  getSpaceLobbyPath,
   getSpaceSearchPath,
   withSearchParam,
 } from '../../pages/pathUtils';
@@ -53,6 +55,7 @@ import { useRoomMembers } from '../../hooks/useRoomMembers';
 import { useRoomUnread } from '../../state/hooks/unread';
 import { usePowerLevelsContext } from '../../hooks/usePowerLevels';
 import { markAsRead } from '../../utils/notifications';
+import { roomToParentsAtom } from '../../state/room/roomToParents';
 import { roomToUnreadAtom } from '../../state/room/roomToUnread';
 import { copyToClipboard } from '../../utils/dom';
 import { LeaveRoomPrompt } from '../../components/leave-room-prompt';
@@ -64,7 +67,6 @@ import { getViaServers } from '../../plugins/via-servers';
 import { BackRouteHandler } from '../../components/BackRouteHandler';
 import { useMediaAuthentication } from '../../hooks/useMediaAuthentication';
 import { useRoomPinnedEvents } from '../../hooks/useRoomPinnedEvents';
-import { RoomPinMenu } from './room-pin-menu';
 import { useOpenRoomSettings } from '../../state/hooks/roomSettings';
 import { RoomNotificationModeSwitcher } from '../../components/RoomNotificationSwitcher';
 import {
@@ -78,11 +80,10 @@ import { useRoomCreators } from '../../hooks/useRoomCreators';
 import { useRoomPermissions } from '../../hooks/useRoomPermissions';
 import { InviteUserPrompt } from '../../components/invite-user-prompt';
 import { ContainerColor } from '../../styles/ContainerColor.css';
-import { RoomSettingsPage } from '../../state/roomSettings';
 import { useCallEmbed, useCallStart } from '../../hooks/useCallEmbed';
 import { useLivekitSupport } from '../../hooks/useLivekitSupport';
 import { webRTCSupported } from '../../utils/rtc';
-import { useRoomPeopleDrawer } from '../../state/roomPeopleDrawer';
+import { RoomInfoTab, useRoomInfoPanel } from '../../state/roomInfoPanel';
 import { useThreadParams } from './thread/useThreadParams';
 
 type RoomMenuProps = {
@@ -454,7 +455,6 @@ export function RoomViewHeader({ callView }: { callView?: boolean }) {
   const rtcSupported = webRTCSupported();
 
   const [menuAnchor, setMenuAnchor] = useState<RectCords>();
-  const [pinMenuAnchor, setPinMenuAnchor] = useState<RectCords>();
   const direct = useIsDirectRoom();
   const dmUserId = direct ? room.guessDMUserId() : undefined;
   const presence = useUserPresence(dmUserId ?? '')?.presence;
@@ -462,6 +462,13 @@ export function RoomViewHeader({ callView }: { callView?: boolean }) {
   let presenceLabel: string | undefined;
   if (dmUserId && presence === Presence.Online) presenceLabel = t('Room.header.online');
   if (dmUserId && presence === Presence.Unavailable) presenceLabel = t('Room.header.away');
+
+  // The space it was opened from; from Rooms, the one it belongs to.
+  const parents = useAtomValue(roomToParentsAtom).get(room.roomId);
+  const parent = Array.from(parents ?? [], (id) => mx.getRoom(id)).find(
+    (candidate) => candidate?.getMyMembership() === 'join'
+  );
+  const homeSpace = direct ? undefined : space ?? parent;
 
   const pinnedEvents = useRoomPinnedEvents(room);
   const threadCount = useRoomThreadCount(room);
@@ -477,7 +484,7 @@ export function RoomViewHeader({ callView }: { callView?: boolean }) {
     ? mxcUrlToHttp(mx, avatarMxc, useAuthentication, 96, 96, 'crop') ?? undefined
     : undefined;
 
-  const [peopleDrawer, setPeopleDrawer] = useRoomPeopleDrawer(room.roomId);
+  const [infoTab, setInfoTab] = useRoomInfoPanel(room.roomId);
   const { threadList, openThreadList, closeThreadPanel } = useThreadParams();
 
   const handleSearchClick = () => {
@@ -494,23 +501,13 @@ export function RoomViewHeader({ callView }: { callView?: boolean }) {
     setMenuAnchor(evt.currentTarget.getBoundingClientRect());
   };
 
-  const handleOpenPinMenu: MouseEventHandler<HTMLButtonElement> = (evt) => {
-    setPinMenuAnchor(evt.currentTarget.getBoundingClientRect());
-  };
-
-  const openSettings = useOpenRoomSettings();
-  const parentSpace = useSpaceOptionally();
-  let membersLabel = t('Desktop.room.members');
-  if (!callView) {
-    membersLabel = peopleDrawer ? t('Room.header.hide_members') : t('Room.header.show_members');
-  }
-  const handleMemberToggle = () => {
-    if (callView) {
-      openSettings(room.roomId, parentSpace?.roomId, RoomSettingsPage.MembersPage);
+  const toggleInfo = (tab: RoomInfoTab) => {
+    if (infoTab === tab) {
+      setInfoTab(undefined);
       return;
     }
-    if (!peopleDrawer) closeThreadPanel();
-    setPeopleDrawer(!peopleDrawer);
+    closeThreadPanel();
+    setInfoTab(tab);
   };
 
   return (
@@ -535,15 +532,35 @@ export function RoomViewHeader({ callView }: { callView?: boolean }) {
             <HeaderAvatar room={room} dmUserId={dmUserId} src={avatarUrl} name={name} />
           )}
           <Box grow="Yes" direction="Column" style={{ minWidth: 0 }}>
-            <Text size="H5" className={css.HeaderName} truncate>
-              {name}
-            </Text>
+            <Box alignItems="Baseline" style={{ minWidth: 0 }}>
+              {homeSpace && (
+                <>
+                  <button
+                    type="button"
+                    className={css.HeaderSpace}
+                    onClick={() =>
+                      navigate(getSpaceLobbyPath(getCanonicalAliasOrRoomId(mx, homeSpace.roomId)))
+                    }
+                  >
+                    {homeSpace.name}
+                  </button>
+                  <span className={css.HeaderSlash} aria-hidden>
+                    /
+                  </span>
+                </>
+              )}
+              <Text as="h1" size="H5" className={css.HeaderName} truncate>
+                {name}
+              </Text>
+            </Box>
             <Box alignItems="Center" className={css.HeaderFacts}>
               {presenceLabel && <span className={css.HeaderFact}>{presenceLabel}</span>}
               <RoomAccessButton
                 room={room}
                 members={members}
                 personName={dmUserId && memberCount <= 2 ? name : undefined}
+                expanded={infoTab === 'info'}
+                onClick={() => toggleInfo('info')}
               />
               {topic && (
                 <UseStateProvider initial={false}>
@@ -599,27 +616,8 @@ export function RoomViewHeader({ callView }: { callView?: boolean }) {
             icon={Icons.Pin}
             label={t('Desktop.room.pinned')}
             count={pinnedEvents.length}
-            active={!!pinMenuAnchor}
-            onClick={handleOpenPinMenu}
-          />
-          <PopOut
-            anchor={pinMenuAnchor}
-            position="Bottom"
-            content={
-              <FocusTrap
-                focusTrapOptions={{
-                  initialFocus: false,
-                  returnFocusOnDeactivate: false,
-                  onDeactivate: () => setPinMenuAnchor(undefined),
-                  clickOutsideDeactivates: true,
-                  isKeyForward: (evt: KeyboardEvent) => evt.key === 'ArrowDown',
-                  isKeyBackward: (evt: KeyboardEvent) => evt.key === 'ArrowUp',
-                  escapeDeactivates: stopPropagation,
-                }}
-              >
-                <RoomPinMenu room={room} requestClose={() => setPinMenuAnchor(undefined)} />
-              </FocusTrap>
-            }
+            active={infoTab === 'pinned'}
+            onClick={() => toggleInfo('pinned')}
           />
           {!callView && (
             <HeaderAction
@@ -630,15 +628,13 @@ export function RoomViewHeader({ callView }: { callView?: boolean }) {
               onClick={() => (threadList ? closeThreadPanel() : openThreadList('all'))}
             />
           )}
-          {screenSize === ScreenSize.Desktop && (
-            <HeaderAction
-              icon={Icons.User}
-              label={membersLabel}
-              count={direct ? undefined : memberCount}
-              active={callView ? undefined : peopleDrawer}
-              onClick={handleMemberToggle}
-            />
-          )}
+          <HeaderAction
+            icon={Icons.User}
+            label={t('Room.info.tab_people')}
+            count={direct ? undefined : memberCount}
+            active={infoTab === 'people'}
+            onClick={() => toggleInfo('people')}
+          />
           {!room.isCallRoom() && livekitSupported && rtcSupported && hasCallPermission && (
             <CallButton />
           )}

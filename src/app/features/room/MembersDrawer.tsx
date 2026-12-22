@@ -43,7 +43,7 @@ import { useDebounce } from '../../hooks/useDebounce';
 import { TypingIndicator } from '../../components/typing-indicator';
 import { getMemberDisplayName, getMemberSearchStr } from '../../utils/room';
 import { getMxIdLocalPart } from '../../utils/matrix';
-import { useSetting } from '../../state/hooks/settings';
+import { useSetSetting, useSetting } from '../../state/hooks/settings';
 import { settingsAtom } from '../../state/settings';
 import { ScrollTopContainer } from '../../components/scroll-top-container';
 import { UserAvatar } from '../../components/user-avatar';
@@ -59,7 +59,6 @@ import { useSpaceOptionally } from '../../hooks/useSpace';
 import { ContainerColor } from '../../styles/ContainerColor.css';
 import { useFlattenPowerTagMembers, useGetMemberPowerTag } from '../../hooks/useMemberPowerTag';
 import { useRoomCreators } from '../../hooks/useRoomCreators';
-import { useRoomPeopleDrawer } from '../../state/roomPeopleDrawer';
 
 type MemberDrawerHeaderProps = {
   room: Room;
@@ -67,7 +66,7 @@ type MemberDrawerHeaderProps = {
 function MemberDrawerHeader({ room }: MemberDrawerHeaderProps) {
   const { t } = useTranslation();
   const count = room.getJoinedMemberCount();
-  const [, setPeopleDrawer] = useRoomPeopleDrawer(room.roomId);
+  const setPeopleDrawer = useSetSetting(settingsAtom, 'isPeopleDrawer');
 
   return (
     <Header className={css.MembersDrawerHeader} variant="Background" size="600">
@@ -174,8 +173,10 @@ const getRoomMemberStr: SearchItemStrGetter<RoomMember> = (m, query) =>
 type MembersDrawerProps = {
   room: Room;
   members: RoomMember[];
+  /** Fills a panel that has its own title and close button. */
+  embedded?: boolean;
 };
-export function MembersDrawer({ room, members }: MembersDrawerProps) {
+export function MembersDrawer({ room, members, embedded }: MembersDrawerProps) {
   const { t } = useTranslation();
   const mx = useMatrixClient();
   const useAuthentication = useMediaAuthentication();
@@ -246,11 +247,15 @@ export function MembersDrawer({ room, members }: MembersDrawerProps) {
 
   return (
     <Box
-      className={classNames(css.MembersDrawer, ContainerColor({ variant: 'Background' }))}
-      shrink="No"
+      className={classNames(
+        embedded ? css.MembersEmbedded : css.MembersDrawer,
+        ContainerColor({ variant: 'Background' })
+      )}
+      shrink={embedded ? 'Yes' : 'No'}
+      grow={embedded ? 'Yes' : undefined}
       direction="Column"
     >
-      <MemberDrawerHeader room={room} />
+      {!embedded && <MemberDrawerHeader room={room} />}
       <Box className={css.MemberDrawerContentBase} grow="Yes">
         <Scroll ref={scrollRef} variant="Background" size="300" visibility="Hover" hideTrack>
           <Box className={css.MemberDrawerContent} direction="Column" gap="200">

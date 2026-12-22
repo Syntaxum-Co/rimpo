@@ -1,14 +1,14 @@
 import { Room } from 'matrix-js-sdk';
 import { useTranslation } from 'react-i18next';
-import { useMatrixClient } from '../../../hooks/useMatrixClient';
-import { useMediaAuthentication } from '../../../hooks/useMediaAuthentication';
-import { useRoomEvent } from '../../../hooks/useRoomEvent';
-import { getMemberAvatarMxc, getMemberDisplayName } from '../../../utils/room';
-import { getMxIdLocalPart, mxcUrlToHttp } from '../../../utils/matrix';
-import { messagePreviewText } from '../../../utils/previewText';
+import { useMatrixClient } from '../../hooks/useMatrixClient';
+import { useMediaAuthentication } from '../../hooks/useMediaAuthentication';
+import { useRoomEvent } from '../../hooks/useRoomEvent';
+import { getMemberAvatarMxc, getMemberDisplayName } from '../../utils/room';
+import { getMxIdLocalPart, mxcUrlToHttp } from '../../utils/matrix';
+import { messagePreviewText } from '../../utils/previewText';
 
-/** What a saved row shows, read from the room. `undefined` while the message loads. */
-export const useSavedMessage = (room: Room, eventId: string) => {
+/** What a row in a list of messages shows, read from the room. `undefined` while the message loads. */
+export const useMessageRow = (room: Room, eventId: string) => {
   const { t } = useTranslation();
   const mx = useMatrixClient();
   const authenticated = useMediaAuthentication();

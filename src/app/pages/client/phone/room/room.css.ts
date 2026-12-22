@@ -1,5 +1,5 @@
 import { globalStyle, style } from '@vanilla-extract/css';
-import { color, toRem } from 'folds';
+import { DefaultReset, FocusOutline, color, toRem } from 'folds';
 import {
   phoneFieldLine,
   phoneMuted,
@@ -8,6 +8,7 @@ import {
   phoneSelectedOn,
   sheetActionButton,
 } from '../chrome/chrome.css';
+import { Pressable } from '../../../../styles/Motion.css';
 import { Base as emojiBoardBase } from '../../../../components/emoji-board/components/styles.css';
 
 const resetButton = {
@@ -332,4 +333,74 @@ export const savedList = style({
   paddingBottom: 'var(--phone-bottom, 0px)',
 });
 
-export const savedRoom = style({ fontWeight: 400, color: phoneMuted });
+export const savedRoom = style({
+  fontSize: toRem(13),
+  fontWeight: 400,
+  color: phoneMuted,
+});
+
+/* Room info */
+
+export const infoOrigin = style({ fontSize: toRem(13), lineHeight: toRem(18), color: phoneMuted });
+
+export const quickActions = style({
+  display: 'grid',
+  gridTemplateColumns: '1fr 1fr',
+  gap: toRem(8),
+  padding: `0 ${toRem(16)} ${toRem(16)}`,
+});
+
+export const quickAction = style([
+  DefaultReset,
+  FocusOutline,
+  Pressable,
+  {
+    display: 'flex',
+    alignItems: 'center',
+    gap: toRem(12),
+    minHeight: toRem(48),
+    padding: `0 ${toRem(14)}`,
+    borderRadius: toRem(12),
+    border: `${toRem(1)} solid ${color.Surface.ContainerLine}`,
+    color: 'inherit',
+    fontSize: toRem(15),
+    lineHeight: toRem(20),
+    fontWeight: 500,
+    textAlign: 'left',
+    selectors: {
+      '&:active': { backgroundColor: color.Surface.ContainerActive },
+      '&[aria-pressed=true]': {
+        backgroundColor: color.Primary.Container,
+        borderColor: color.Primary.ContainerLine,
+        color: color.Primary.OnContainer,
+      },
+    },
+  },
+]);
+
+export const access = style({ padding: `${toRem(4)} ${toRem(16)} ${toRem(16)}` });
+
+export const accessSummary = style({
+  display: 'flex',
+  gap: toRem(12),
+  margin: 0,
+  fontSize: toRem(15),
+  lineHeight: toRem(22),
+  fontWeight: 500,
+});
+
+export const accessFacts = style({
+  display: 'flex',
+  flexDirection: 'column',
+  gap: toRem(10),
+  margin: `${toRem(12)} 0 0`,
+});
+
+export const accessLabel = style({ fontSize: toRem(12), lineHeight: toRem(16), color: phoneMuted });
+
+export const accessText = style({
+  margin: 0,
+  fontSize: toRem(14),
+  lineHeight: toRem(20),
+  overflowWrap: 'anywhere',
+});

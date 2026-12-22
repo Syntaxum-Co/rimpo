@@ -8,8 +8,35 @@ export const HeaderAvatar = style({
 });
 
 export const HeaderName = style({
+  minWidth: 0,
   fontSize: toRem(16),
   fontWeight: config.fontWeight.W600,
+});
+
+/** Where the room sits; it gives way before the room's own name does. */
+export const HeaderSpace = style([
+  DefaultReset,
+  FocusOutline,
+  {
+    flexShrink: 4,
+    minWidth: toRem(40),
+    maxWidth: toRem(220),
+    overflow: 'hidden',
+    textOverflow: 'ellipsis',
+    whiteSpace: 'nowrap',
+    borderRadius: toRem(4),
+    color: `color-mix(in srgb, ${color.Surface.OnContainer} 72%, transparent)`,
+    fontSize: toRem(15),
+    lineHeight: toRem(20),
+    cursor: 'pointer',
+    selectors: { '&:hover': { color: color.Surface.OnContainer } },
+  },
+]);
+
+export const HeaderSlash = style({
+  flexShrink: 0,
+  padding: `0 ${toRem(6)}`,
+  opacity: 0.45,
 });
 
 /** The line under the name: presence, who can read, then the topic, which gives way first. */
