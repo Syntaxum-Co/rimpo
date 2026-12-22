@@ -125,6 +125,28 @@ waveform), as Element sends them. The code is in `src/app/features/voice-message
 - A signed macOS build with the hardened runtime also needs the
   `com.apple.security.device.audio-input` entitlement; today's builds are not signed that way.
 
+## Removing someone from a space and its rooms
+
+Matrix has no such operation: a space only lists rooms, and someone removed from it stays in every
+room. `src/app/features/offboarding` sends one request per place, from a member's profile opened in
+a space (desktop) or in a room of one (desktop and phone):
+
+- `readPlaces.ts` asks the server for the person's membership in each room, because the client's
+  own copy lacks the members of rooms that were not opened. `plan.ts` decides what to offer, the
+  order and who could come back; `run.ts` sends the requests. The last two are pure and unit tested.
+- Order: a place whose members can enter another goes first, so the space precedes its rooms.
+- A rate limit is waited out for as long as the server asks, up to two minutes; past that it is a
+  failure with Try again. After any other error the server is asked whether the person is out.
+- Closing stops before the next request and shows what was done. Reloading the page stops it too;
+  opening it again lists only the places the person is still in.
+
+Rooms replaced by an upgrade and no longer listed in the space are not covered.
+
+`tests/offboarding_smoke.py` checks it against a real homeserver, with the same environment as the
+phone test above. Each scenario makes its own space. `OFFBOARDING_SMOKE_ONLY=<scenario>` runs one,
+`OFFBOARDING_SMOKE_SHOTS=<directory>` saves screenshots, and `MATRIX_TEST_CHROMIUM` names a
+browser binary. Its refusals and rate limits are simulated in the browser. CI runs it after the others.
+
 ## Phone call smoke test
 
 `tests/phone_call_smoke.py` puts two phones in one call: a group call (banner, Join, mute,
