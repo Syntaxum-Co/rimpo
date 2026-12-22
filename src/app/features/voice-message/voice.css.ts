@@ -59,16 +59,19 @@ export const PlayButton = style([
     width: toRem(36),
     height: toRem(36),
     borderRadius: '50%',
-    backgroundColor: color.Primary.Container,
-    color: color.Primary.OnContainer,
+    backgroundColor: color.Primary.Main,
+    color: color.Primary.OnMain,
     selectors: {
-      '&:hover': { backgroundColor: color.Primary.ContainerHover },
-      '&:active': { backgroundColor: color.Primary.ContainerActive },
+      '&:hover': { backgroundColor: color.Primary.MainHover },
+      '&:active': { backgroundColor: color.Primary.MainActive },
       // 48 px to touch around the 36 px circle.
       'body.phone-ui &::after': { content: '""', position: 'absolute', inset: toRem(-6) },
     },
   },
 ]);
+
+// The outlined triangle and bars read better solid at this size.
+globalStyle(`${PlayButton} svg g`, { fill: 'currentColor' });
 
 export const Scrubber = style({
   flexGrow: 1,
@@ -369,5 +372,10 @@ export const Announcer = style({
   whiteSpace: 'nowrap',
 });
 
-// In the desktop composer it is as tall as the other controls, so the bar keeps its height.
+// In the composer Send is the main action, so Play is a tint. On desktop it is as tall as the
+// other controls, and the bar keeps its height.
+globalStyle(`${VoiceBar} ${PlayButton}`, {
+  backgroundColor: color.Primary.Container,
+  color: color.Primary.OnContainer,
+});
 globalStyle(`${BarDesktop} ${PlayButton}`, { width: toRem(32), height: toRem(32) });
