@@ -13,7 +13,7 @@ import httpx
 from pydantic import JsonValue, ValidationError
 
 from .autonomous_tools import AutonomousToolEngine, Principal
-from .autonomous_tools.loop import Budget, Host, TurnResult, run_with_tools
+from .autonomous_tools.loop import Budget, Host, HostFile, TurnResult, run_with_tools
 from .autonomous_tools.network import Network
 from .autonomous_tools.registry import Tool
 from .connections import Connections
@@ -27,6 +27,9 @@ from .encryption import (
     supported,
 )
 from .encryption_storage import UNREADABLE_AFTER
+from .files.refusals import FileRefused
+from .files.request import read_file_request
+from .files.session import SharedFile, post_file, refusal_content
 from .github import OPERATIONS, GitHub
 from .integrations import REPORT_EVENT, STEPS_KEY, Matrix, Provider, read_secret
 from .models import MAX_QUEUE_AGE, PROVIDER_NAMES, Agent, Completion, Invocation, Report
@@ -63,6 +66,8 @@ STEP_LABELS = {
     "remember": "Save a note",
     "forget": "Delete a note",
     "read_connection": "Read a connected service",
+    "query_file": "Read the file",
+    "send_file": "Create a file",
 }
 MAX_ROOM_STEPS = 30
 MAX_APPROVED_BYTES = 4000
@@ -85,6 +90,7 @@ class Run:
     budget: Budget
     # What the whole chain did, in order, to show in the room.
     steps: list[dict] = field(default_factory=list)
+    file: SharedFile | None = None
 
 
 def steps_content(steps: list[dict], relation: dict) -> dict:
@@ -163,8 +169,9 @@ def invocation_from_event(
             provider=agent.provider,
             thread_root_id=thread_root(content),
             surfaces=draws_surfaces(content),
+            file=read_file_request(content),
         )
-    except ValidationError:
+    except ValueError:
         return None
 
 
@@ -379,10 +386,7 @@ class Worker:
         if device is not None:
             if event.get("type") != "m.room.encrypted":
                 return {}
-            event = {
-                "room_id": room_id,
-                **{name: event[name] for name in EVENT_FIELDS if name in event},
-            }
+            event = self.sealed_event(room_id, event)
             try:
                 event = await device.read(room_id, event, agent.encryption.devices)
             except (Unreadable, Untrusted):
@@ -391,6 +395,13 @@ class Worker:
         if event.get("type") != "m.room.message" or not isinstance(content, dict):
             return {}
         return content
+
+    @staticmethod
+    def sealed_event(room_id: str, event: dict) -> dict:
+        return {
+            "room_id": room_id,
+            **{name: event[name] for name in EVENT_FIELDS if name in event},
+        }
 
     def may_ask(
         self, agent: Agent, room_id: str, event: dict, agent_accounts: set[str]
@@ -424,10 +435,7 @@ class Worker:
         agent_accounts: set[str],
     ) -> bool:
         """Queue a request if the event holds one. False if it cannot be read yet."""
-        event = {
-            "room_id": room_id,
-            **{name: event[name] for name in EVENT_FIELDS if name in event},
-        }
+        event = self.sealed_event(room_id, event)
         refused = None
         try:
             opened = await device.read(room_id, event, agent.encryption.devices)
@@ -690,6 +698,8 @@ class Worker:
             "remember",
             "forget",
             "read_connection",
+            "query_file",
+            "send_file",
         ):
             return None
         if action == "delegate":
@@ -706,6 +716,25 @@ class Worker:
         room_id = run.job["room_id"]
         # Another agent only gets text, so a delegated run is not offered the choice.
         options = {"present": bool(run.job.get("surfaces")) and len(run.chain) == 1}
+        if run.file:
+            file = run.file
+            post = partial(
+                post_file,
+                self,
+                agent,
+                self.matrix(agent.id),
+                run.job,
+                answer_relation(run.job),
+                authorized,
+            )
+
+            async def send(query, kind: str, name: str) -> dict:
+                transaction = f"{run.id}-file{file.sent}"
+                return await file.send(query, kind, name, partial(post, transaction))
+
+            options["file"] = HostFile(
+                file.description, file.process.describe, file.process.query, send
+            )
         if agent.delegates and len(run.chain) < MAX_CHAIN:
             candidates = {
                 other.id: other.description
@@ -787,7 +816,7 @@ class Worker:
                     arguments,
                     relation=answer_relation(run.job),
                 )
-                run.budget.connected_read = True
+                run.budget.untrusted_read = "a connected service"
                 return result
 
             if connections:
@@ -890,6 +919,25 @@ class Worker:
             "answer": completion.text[:MAX_DELEGATED_ANSWER],
         }
 
+    async def refuse_file(self, job: dict, post, authorized, code: str):
+        """Say why the file was not read. Nothing went to the provider."""
+        try:
+            await self.deliver(
+                post,
+                authorized,
+                job["room_id"],
+                "m.room.message",
+                job["_id"],
+                refusal_content(code, job, answer_relation(job)),
+            )
+        except DeliveryDenied:
+            await self.store.finish(job["_id"], "delivery_denied")
+            return
+        except EncryptionUnavailable:
+            await self.store.finish(job["_id"], "encryption_failed")
+            return
+        await self.store.finish(job["_id"], "file_refused", file_refusal=code)
+
     async def execute(self, job: dict):
         execution_id = job["_id"]
         agent = await self.store.get_agent(job["agent_id"])
@@ -907,6 +955,7 @@ class Worker:
             await self.store.finish(execution_id, "provider_unavailable")
             return
         encrypted_event = job.get("encrypted_event")
+        device = None
         try:
             # Before anything leaves for the provider, make sure an answer can be sent.
             if (
@@ -926,7 +975,7 @@ class Worker:
                     if invocation is None:
                         await self.store.finish(execution_id, "denied")
                         return
-                    job = {**job, "prompt": invocation.prompt}
+                    job = {**job, **invocation.model_dump(include={"prompt", "file"})}
         except EncryptionUnavailable:
             await self.store.finish(execution_id, "encryption_unavailable")
             return
@@ -944,14 +993,28 @@ class Worker:
         if not await self.reserve(agent):
             await self.store.finish(execution_id, "rate_limited")
             return
-        run = Run(execution_id, execution_id, (agent.id,), job, Budget())
-        completion = await self.think(
-            agent,
-            run,
-            job["prompt"],
-            authorized,
-        )
         post = partial(self.post, agent, matrix, bool(job.get("encrypted")))
+        file = None
+        if job.get("file"):
+            try:
+                file = await SharedFile.open(self, agent, matrix, job, device)
+            except FileRefused as error:
+                await self.refuse_file(job, post, authorized, error.code)
+                return
+        run = Run(execution_id, execution_id, (agent.id,), job, Budget(), file=file)
+        if file:
+            # Its description is already part of the first turn.
+            run.budget.untrusted_read = "a file"
+        try:
+            completion = await self.think(
+                agent,
+                run,
+                job["prompt"],
+                authorized,
+            )
+        finally:
+            if file:
+                await file.close()
         if run.steps:
             try:
                 await self.deliver(

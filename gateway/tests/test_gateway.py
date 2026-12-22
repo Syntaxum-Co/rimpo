@@ -359,7 +359,12 @@ async def test_room_directory_enforces_matrix_membership_and_sender_policy(
         assert (await get("member")).json() == []
         assert (await get("bot")).json() == []
         assert (await get("alice")).json() == [
-            {"matrixUserId": AGENT, "name": agent.name, "provider": "openrouter"}
+            {
+                "matrixUserId": AGENT,
+                "name": agent.name,
+                "provider": "openrouter",
+                "files": True,
+            }
         ]
         state["joined"].clear()
         assert (await get("alice")).json() == []
