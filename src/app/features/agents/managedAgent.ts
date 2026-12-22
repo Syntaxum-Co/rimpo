@@ -1,4 +1,4 @@
-import { GatewayRequestError, ManagedAgent } from './agentManagerApi';
+import { DeviceTrust, GatewayRequestError, ManagedAgent } from './agentManagerApi';
 import type { ProviderId } from './providers';
 
 /** The Gateway's `AgentId` rule. */
@@ -44,7 +44,8 @@ export type AgentFieldError =
   | 'id_reserved'
   | 'id_taken'
   | 'matrix_id'
-  | 'range';
+  | 'range'
+  | 'room_people';
 
 export type AgentField =
   | 'id'
@@ -54,12 +55,19 @@ export type AgentField =
   | 'model'
   | 'temperature'
   | 'max_tokens'
-  | 'daily_request_limit';
+  | 'daily_request_limit'
+  | 'rooms';
 
 export type AgentErrors = Partial<Record<AgentField, AgentFieldError>>;
 
 const inRange = (value: number, min: number, max: number) =>
   Number.isFinite(value) && value >= min && value <= max;
+
+/** The Gateway wants 1 to 100 full addresses for each room. */
+export const validPeople = (people: string[]): boolean =>
+  people.length > 0 &&
+  people.length <= MAX_ROOM_SENDERS &&
+  people.every((person) => MATRIX_ID_PATTERN.test(person));
 
 /**
  * What the Gateway would reject, field by field, so a form can say it next to the field. The
@@ -95,20 +103,77 @@ export const validateAgent = (
   ) {
     errors.daily_request_limit = 'range';
   }
+  if (!Object.values(agent.rooms).every(({ allowed_senders: people }) => validPeople(people))) {
+    errors.rooms = 'room_people';
+  }
   return errors;
 };
 
-const canonical = (agent: ManagedAgent): string =>
-  JSON.stringify({
-    ...agent,
-    rooms: Object.keys(agent.rooms)
+/** Text that is the same for the same settings: the order of keys and lists does not count. */
+const canonical = (value: unknown): string => {
+  if (Array.isArray(value)) return `[${value.map(canonical).sort().join(',')}]`;
+  if (value && typeof value === 'object') {
+    const entries = Object.entries(value).filter(([, item]) => item !== undefined);
+    return `{${entries
+      .map(([key, item]) => `${JSON.stringify(key)}:${canonical(item)}`)
       .sort()
-      .map((roomId) => [roomId, agent.rooms[roomId]]),
-  });
+      .join(',')}}`;
+  }
+  return JSON.stringify(value) ?? 'null';
+};
 
-/** Whether a draft differs from the saved agent (room order does not count). */
+const same = (a: unknown, b: unknown): boolean => canonical(a) === canonical(b);
+
+/** Whether a draft differs from the saved agent. */
 export const agentChanged = (saved: ManagedAgent, draft: ManagedAgent): boolean =>
-  canonical(saved) !== canonical(draft);
+  !same(saved, draft);
+
+/** Someone else changed the same settings since the draft was started. */
+export class AgentChangedElsewhere extends Error {}
+
+/**
+ * The agent to save: what the Gateway has now, with only the settings this draft edited. A save
+ * replaces the whole agent, so anything else, known to this client or not, would go back to how
+ * it was when the draft was started. Throws when the same setting was changed on both sides.
+ */
+export const applyEdits = (
+  latest: ManagedAgent,
+  base: ManagedAgent,
+  draft: ManagedAgent
+): ManagedAgent => {
+  type Key = keyof ManagedAgent;
+  const keys = Array.from(new Set([...Object.keys(base), ...Object.keys(draft)])) as Key[];
+  const edited = keys.filter((key) => !same(base[key], draft[key]));
+  const moved = (key: Key) => !same(base[key], latest[key]);
+  const agreed = (key: Key) => same(draft[key], latest[key]);
+  // Settings that only make sense together: each room names the provider it was authorized for,
+  // and each provider has its own limit for the temperature.
+  const together: Key[][] = [
+    ['provider', 'rooms'],
+    ['provider', 'temperature'],
+  ];
+  const watched = new Set([
+    ...edited,
+    ...together.filter((group) => group.some((key) => edited.includes(key))).flat(),
+  ]);
+  if (Array.from(watched).some((key) => moved(key) && !agreed(key))) {
+    throw new AgentChangedElsewhere();
+  }
+  return { ...latest, ...Object.fromEntries(edited.map((key) => [key, draft[key]])) };
+};
+
+export const worksInEncryptedRooms = (agent: ManagedAgent): boolean => !!agent.encryption?.enabled;
+
+export const deviceTrust = (agent: ManagedAgent): DeviceTrust =>
+  agent.encryption?.devices ?? 'cross_signed';
+
+export const withEncryption = (
+  agent: ManagedAgent,
+  change: Partial<NonNullable<ManagedAgent['encryption']>>
+): ManagedAgent => ({
+  ...agent,
+  encryption: { enabled: false, devices: 'cross_signed', ...agent.encryption, ...change },
+});
 
 /**
  * Switches the provider. Every room policy follows it (the Gateway requires that), and the
@@ -151,6 +216,22 @@ export const withRoom = (
   return { ...agent, rooms };
 };
 
+/** Gives the agent a room, or keeps it, with exactly these people. */
+export const withPeople = (
+  agent: ManagedAgent,
+  roomId: string,
+  people: string[]
+): ManagedAgent => ({
+  ...agent,
+  rooms: {
+    ...agent.rooms,
+    [roomId]: {
+      ...(agent.rooms[roomId] ?? { share_with_provider: agent.provider }),
+      allowed_senders: people,
+    },
+  },
+});
+
 /** A saved agent moving its rooms to another provider: the admin confirms that first. */
 export const needsProviderConfirmation = (
   saved: ManagedAgent,
@@ -158,16 +239,27 @@ export const needsProviderConfirmation = (
   isNew: boolean
 ): boolean => !isNew && saved.provider !== draft.provider && Object.keys(draft.rooms).length > 0;
 
-export type GatewayFailure = 'conflict' | 'invalid' | 'forbidden' | 'not_found' | 'unavailable';
+export type GatewayFailure =
+  | 'conflict'
+  | 'changed'
+  | 'invalid'
+  | 'no_encryption'
+  | 'forbidden'
+  | 'not_found'
+  | 'unavailable';
+
+/** The Gateway's reason (422) when it was started without a crypto key and directory. */
+const NO_ENCRYPTION = 'encrypted rooms are not configured on this Gateway';
 
 /**
  * What kind of failure a Gateway call met, so a screen can explain it in its own words instead
  * of showing the Gateway's.
  */
 export const gatewayFailure = (error: unknown): GatewayFailure => {
+  if (error instanceof AgentChangedElsewhere) return 'changed';
   if (!(error instanceof GatewayRequestError)) return 'unavailable';
   if (error.status === 409) return 'conflict';
-  if (error.status === 422) return 'invalid';
+  if (error.status === 422) return error.detail === NO_ENCRYPTION ? 'no_encryption' : 'invalid';
   if (error.status === 401 || error.status === 403) return 'forbidden';
   if (error.status === 404) return 'not_found';
   return 'unavailable';

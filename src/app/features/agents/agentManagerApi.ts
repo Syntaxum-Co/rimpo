@@ -3,6 +3,13 @@ import type { AgentManagerConfig } from '../../hooks/useClientConfig';
 import type { ProviderId } from './providers';
 import { currentGatewayRuntime, workspaceGatewayBase } from './gatewayEndpoint';
 
+/** Which devices an agent reads from and gives keys to, in encrypted rooms. */
+export type DeviceTrust = 'cross_signed' | 'any';
+
+/**
+ * An agent as the Gateway stores it. A newer Gateway sends more settings than these (tools,
+ * notes, delegates, MCP): a save replaces the whole agent, so they have to travel with it.
+ */
 export type ManagedAgent = {
   id: string;
   matrix_user_id: string;
@@ -15,6 +22,7 @@ export type ManagedAgent = {
   max_tokens: number;
   daily_request_limit: number;
   enabled: boolean;
+  encryption?: { enabled: boolean; devices: DeviceTrust };
   rooms: Record<string, { share_with_provider: ProviderId; allowed_senders: string[] }>;
 };
 
@@ -31,13 +39,21 @@ const gatewayBase = (mx: MatrixClient, config?: AgentManagerConfig) =>
 export const agentManagerAvailable = (mx: MatrixClient, config?: AgentManagerConfig): boolean =>
   gatewayBase(mx, config) !== undefined;
 
-/** A failed Gateway request; `status` is the HTTP status, or 0 when nothing answered. */
+/**
+ * A failed Gateway request; `status` is the HTTP status, or 0 when nothing answered. `detail` is
+ * the Gateway's fixed reason for a 409 or 422, to tell them apart; it is not shown.
+ */
 export class GatewayRequestError extends Error {
-  constructor(message: string, readonly status: number) {
+  constructor(message: string, readonly status: number, readonly detail?: string) {
     super(message);
     this.name = 'GatewayRequestError';
   }
 }
+
+const refusalDetail = async (response: Response): Promise<string | undefined> => {
+  const body = await response.json().catch(() => undefined);
+  return typeof body?.detail === 'string' ? body.detail : undefined;
+};
 
 export async function requestWorkspaceGateway<T>(
   mx: MatrixClient,
@@ -65,13 +81,15 @@ export async function requestWorkspaceGateway<T>(
   if (response.status === 409) {
     throw new GatewayRequestError(
       'That agent ID or Matrix account is already in use.',
-      response.status
+      response.status,
+      await refusalDetail(response)
     );
   }
   if (response.status === 422) {
     throw new GatewayRequestError(
       'Check the agent configuration and its provisioned Matrix account.',
-      response.status
+      response.status,
+      await refusalDetail(response)
     );
   }
   // A deletion answers 204 with no body.
@@ -109,6 +127,3 @@ export const fetchAgentDirectory = (
   requestWorkspaceGateway(mx, config, '/directory/agents', options);
 
 export const AGENT_DIRECTORY_CHANGED = 'rimpo:agent-directory-changed';
-
-export const agentManagerError = (error: unknown): string =>
-  error instanceof Error ? error.message : 'The request could not be completed.';

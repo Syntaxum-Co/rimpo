@@ -1,4 +1,4 @@
-import React, { FormEvent, useRef, useState } from 'react';
+import React, { FormEvent, useId, useRef, useState } from 'react';
 import FocusTrap from 'focus-trap-react';
 import { Room } from 'matrix-js-sdk';
 import {
@@ -18,6 +18,7 @@ import { Icons } from '../../icons';
 import { ComposerButton } from '../room/composer/ComposerButton';
 import { Membership, StateEvent } from '../../../types/matrix/room';
 import { useAlive } from '../../hooks/useAlive';
+import { SettingsSelect } from '../settings/SettingsSelect';
 import { useRoomAgentDirectory } from './RoomAgentDirectory';
 import { useRoomMembers } from '../../hooks/useRoomMembers';
 import { useStateEvent } from '../../hooks/useStateEvent';
@@ -75,6 +76,8 @@ type AgentRequestProps = {
 };
 
 function AgentRequest({ room, threadRootId, agents, onClose }: AgentRequestProps) {
+  const { t } = useTranslation();
+  const fieldId = useId();
   const [selected, setSelected] = useState(agents[0]?.matrixUserId ?? '');
   const [prompt, setPrompt] = useState('');
   const [sending, setSending] = useState(false);
@@ -109,7 +112,7 @@ function AgentRequest({ room, threadRootId, agents, onClose }: AgentRequestProps
           <Dialog
             role="dialog"
             aria-modal="true"
-            aria-label="Ask an agent"
+            aria-label={t('Room.composer.ask_agent')}
             variant="Surface"
             style={{ maxWidth: 'min(30rem, calc(100vw - 2rem))' }}
           >
@@ -121,33 +124,36 @@ function AgentRequest({ room, threadRootId, agents, onClose }: AgentRequestProps
               onSubmit={submit}
             >
               <Text as="h2" size="H4">
-                Ask an agent
+                {t('Room.composer.ask_agent')}
               </Text>
-              <Box as="label" direction="Column" gap="100">
-                <Text size="L400">Agent</Text>
-                <select
-                  value={selected}
-                  disabled={sending}
-                  onChange={(event) => setSelected(event.target.value)}
-                  style={{
-                    width: '100%',
-                    minWidth: 0,
-                    font: 'inherit',
-                    padding: config.space.S200,
-                    background: color.Surface.Container,
-                    color: color.Surface.OnContainer,
-                  }}
-                >
-                  {agents.map(({ name, matrixUserId }) => (
-                    <option key={matrixUserId} value={matrixUserId}>
-                      {name} ({matrixUserId})
-                    </option>
-                  ))}
-                </select>
+              <Box alignItems="Center" justifyContent="SpaceBetween" gap="300">
+                <Text size="L400">{t('Phone.agents.agent')}</Text>
+                {agents.length > 1 ? (
+                  <SettingsSelect
+                    label={t('Phone.agents.agent')}
+                    value={selected}
+                    options={agents.map(({ name, matrixUserId }) => ({
+                      value: matrixUserId,
+                      label: agents.some(
+                        (other) => other.name === name && other.matrixUserId !== matrixUserId
+                      )
+                        ? `${name} (${matrixUserId})`
+                        : name,
+                    }))}
+                    onChange={setSelected}
+                  />
+                ) : (
+                  <Text size="T300" truncate title={agent?.matrixUserId}>
+                    {agent?.name}
+                  </Text>
+                )}
               </Box>
-              <Box as="label" direction="Column" gap="100">
-                <Text size="L400">Request</Text>
+              <Box direction="Column" gap="100">
+                <Text as="label" htmlFor={fieldId} size="L400">
+                  {t('Phone.agent.request')}
+                </Text>
                 <TextArea
+                  id={fieldId}
                   value={prompt}
                   onChange={(event) => setPrompt(event.currentTarget.value)}
                   rows={4}
@@ -158,27 +164,32 @@ function AgentRequest({ room, threadRootId, agents, onClose }: AgentRequestProps
                   required
                 />
               </Box>
-              <Text size="T300">
-                This request is posted in this room. If authorized, the Gateway sends your text and
-                the agent’s instructions to {providerName}
-                {provider === 'openrouter' ? ' and the selected model provider' : ''}. If the agent
-                uses tools, their results may also be sent to the provider.
+              <Text size="T200" priority="300">
+                {t(provider === 'openrouter' ? 'Phone.agent.note_openrouter' : 'Phone.agent.note', {
+                  provider: providerName,
+                })}{' '}
+                {t('Phone.agent.note_tools')}
               </Text>
               {error && (
-                <Text role="alert" size="T300">
-                  Could not send the request. Check the room and try again.
+                <Text role="alert" size="T300" style={{ color: color.Critical.Main }}>
+                  {t('Phone.agent.error')}
                 </Text>
               )}
               <Box gap="200" justifyContent="End" wrap="Wrap">
-                <Button type="button" onClick={onClose}>
-                  Close
+                <Button type="button" radii="300" variant="Secondary" fill="Soft" onClick={onClose}>
+                  <Text size="B400">{t('Pages.settings.cancel')}</Text>
                 </Button>
                 <Button
                   type="submit"
+                  radii="300"
                   variant="Primary"
                   disabled={!agent || !prompt.trim() || sending}
                 >
-                  {sending ? 'Sending…' : `Send to ${providerName}`}
+                  <Text size="B400">
+                    {sending
+                      ? t('Phone.agent.sending')
+                      : t('Phone.agent.send', { provider: providerName })}
+                  </Text>
                 </Button>
               </Box>
             </Box>

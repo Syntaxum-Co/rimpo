@@ -4240,9 +4240,234 @@ def agent_approvals(browser):
     print("Agents: tool approvals and the activity log verified on phone and desktop.", flush=True)
 
 
+def agent_encryption(browser):
+    """An administrator turns on encrypted rooms for an agent, gives it one, and follows its
+    device through a reset, the account's password and people's changed identities. The Gateway
+    is simulated: gateway/tests/test_encryption.py covers its rules and the cryptography."""
+    (user, password), (other, other_password) = users
+    alice = api_login(user, password)
+    bob = api_login(other, other_password)
+    agent_password = f"agent-secret-{stamp}"
+    encryption_event = {"type": "m.room.encryption", "state_key": "",
+                        "content": {"algorithm": "m.megolm.v1.aes-sha2"}}
+    rooms = {}
+    for name, state in (("open", []), ("vault", [encryption_event])):
+        room_id = api("/createRoom", alice["access_token"], {
+            "name": f"{name}-{stamp}", "preset": "private_chat", "invite": [bob["user_id"]],
+            "initial_state": state}, method="POST")["room_id"]
+        api(f"/join/{quote(room_id, safe='')}", bob["access_token"], {}, method="POST")
+        rooms[name] = room_id
+    ana, rui = f"@ana-{stamp}:example.org", f"@rui-{stamp}:example.org"
+    config = {"agentManager": {"homeserverUrl": hs, "gatewayUrl": "https://gateway.invalid"}}
+
+    for viewport, scheme in ((PHONE, "light"), (DESKTOP, "dark"), (PHONE, "dark"),
+                             (DESKTOP, "light")):
+        phone = viewport is PHONE
+        kind = f"{'phone' if phone else 'desktop'}-{scheme}"
+        # Settings the client has no form for; a save must not lose them.
+        others = {"room_memory": True, "delegates": ["planner"], "autonomous_tools": False,
+                  "mcp": {"enabled": True, "approval": "none"}, "newer_setting": {"kept": [1]}}
+        store = {"sentinel": {
+            "id": "sentinel", "matrix_user_id": bob["user_id"], "name": "Sentinel",
+            "description": "", "system_prompt": "You write release notes.", "model": "test/model",
+            "provider": "openrouter", "temperature": 0.4, "max_tokens": 512,
+            "daily_request_limit": 20, "enabled": True, "rooms": {},
+            "encryption": {"enabled": False, "devices": "cross_signed"}, **others}}
+        device = {"state": "device_changed", "device_id": "OLDDEVICE", "cross_signed": True,
+                  "fingerprint": "p1Jx8pUaXJ0m3V7sQ2kLw9ZyB4nTfGhRcEoIdKvMtSg",
+                  "changed_identities": {ana: ["A1b2C3d4E5f6G7h8"], rui: ["R1r1", "R2r2"]}}
+        gate = {"crypto": False, "puts": [], "posts": []}
+
+        def gateway(route):
+            request = route.request
+            path = unquote(request.url.split("/rimpo-gateway/v1/workspace", 1)[-1].split("?")[0])
+            refuse = lambda status, detail: route.fulfill(status=status, json={"detail": detail})
+            if path == "/agents":
+                route.fulfill(json=list(store.values()))
+            elif path == "/agents/sentinel" and request.method == "PUT":
+                body = request.post_data_json
+                if body["encryption"]["enabled"] and not gate["crypto"]:
+                    refuse(422, "encrypted rooms are not configured on this Gateway")
+                    return
+                gate["puts"].append(body)
+                store["sentinel"] = body
+                route.fulfill(json=body)
+            elif path == "/agents/sentinel/encryption":
+                route.fulfill(json=device)
+            elif path.startswith("/agents/sentinel/encryption/"):
+                action, body = path.split("/encryption", 1)[1], request.post_data_json
+                gate["posts"].append((action, body))
+                if action == "/reset" and device["state"] == "device_changed":
+                    device.update(state="cross_signing_refused", device_id="NEWDEVICE")
+                elif action == "/cross-signing" and body["password"] != agent_password:
+                    refuse(409, "still not ready: cross_signing_refused")
+                    return
+                elif action == "/cross-signing":
+                    device.update(state="ready")
+                elif action == f"/identities/{ana}/accept":
+                    device["changed_identities"].pop(ana)
+                else:
+                    refuse(409, "refused")
+                    return
+                route.fulfill(status=204, body="")
+            elif path in ("/directory/agents", "/approvals") or path.endswith("/executions"):
+                route.fulfill(json=[])
+            else:
+                route.fulfill(status=404, body="")
+
+        page = new_page(browser, viewport, client_config=config, color_scheme=scheme)
+        logged = []
+        page.on("console", lambda message: logged.append(message.text))
+        page.context.route("**/rimpo-gateway/**", gateway)
+        login(page, user, password)
+
+        def open_agent():
+            if phone:
+                page.get_by_role("button", name=re.compile(r"^Sentinel AI\b")).click(timeout=30000)
+                page.wait_for_url("**/agents-manage/sentinel/")
+            else:
+                page.get_by_role("button", name="Open: Sentinel").click(timeout=30000)
+            expect(page.get_by_role("heading", name="Sentinel", exact=True)).to_be_visible()
+
+        def room(name):
+            label = f"#{name}-{stamp}"
+            return page.get_by_role("switch", name=re.compile("^" + label) if phone else label)
+
+        def choose_devices(choice):
+            if phone:
+                page.get_by_role("button", name=re.compile("^Devices it trusts")).click()
+                sheet = page.get_by_role("dialog", name="Devices it trusts")
+                shot(page, f"agent-encryption-devices-{kind}.png")
+                sheet.get_by_role("radio", name=re.compile("^" + choice)).click()
+                expect(sheet).to_have_count(0)
+            else:
+                page.get_by_role("button", name=re.compile("^Devices it trusts")).click()
+                page.get_by_role("menuitemradio", name=re.compile("^" + choice)).click()
+
+        page.goto(web + ("/agents-manage/" if phone else "/agents/"))
+        if not phone:
+            page.get_by_role("button", name="Manage agents").click(timeout=60000)
+            expect(page.get_by_role("button", name="Open: Sentinel")).to_be_visible(timeout=30000)
+            shot(page, f"agent-list-{kind}.png")
+        open_agent()
+
+        # Off by default, with what it means; encrypted rooms are not offered.
+        works = page.get_by_role("switch", name=re.compile("^Works in encrypted rooms"))
+        expect(works).to_have_attribute("aria-checked", "false")
+        expect(page.get_by_text("sends what people ask it to OpenRouter")).to_be_visible()
+        expect(room("open")).to_be_visible(timeout=30000)
+        expect(room("vault")).to_have_count(0)
+        shot(page, f"agent-editor-{kind}.png")
+
+        works.click()
+        expect(room("vault")).to_be_visible(timeout=30000)
+        choose_devices("Any device")
+        room("vault").click()
+        expect(room("vault")).to_have_attribute("aria-checked", "true")
+        works.scroll_into_view_if_needed()
+        shot(page, f"agent-encryption-on-{kind}.png")
+
+        # A Gateway without a key: said in its own words, and nothing is lost.
+        save = page.get_by_role("button", name="Save", exact=True)
+        save.click()
+        expect(page.get_by_role("alert")).to_contain_text("isn’t ready for agents in encrypted")
+        expect(page.get_by_role("alert")).to_be_in_viewport()
+        assert gate["puts"] == []
+        shot(page, f"agent-encryption-unconfigured-{kind}.png")
+
+        # Another administrator changes something meanwhile. The save writes only what was
+        # edited here over it, and every setting this client does not know survives.
+        gate["crypto"] = True
+        store["sentinel"]["room_memory"] = False
+        store["sentinel"]["daily_request_limit"] = 77
+        save.click()
+        if phone:
+            page.wait_for_url("**/agents-manage/")
+        else:
+            expect(page.get_by_text("Saved.", exact=True)).to_be_visible()
+            expect(save).to_be_disabled()
+        [body] = gate["puts"]
+        assert {key: body[key] for key in others} == {**others, "room_memory": False}, body
+        assert body["daily_request_limit"] == 77, body
+        assert body["encryption"] == {"enabled": True, "devices": "any"}, body
+        assert body["rooms"] == {rooms["vault"]: {
+            "share_with_provider": "openrouter", "allowed_senders": [alice["user_id"]]}}, body
+        if phone:
+            open_agent()
+
+        # The device: what is wrong, and only the action that the Gateway takes now.
+        status = page.locator("[data-encryption-state]")
+        expect(status).to_have_attribute("data-encryption-state", "device_changed", timeout=30000)
+        expect(status).to_contain_text("doesn’t answer in any room")
+        expect(page.get_by_text("p1Jx 8pUa XJ0m 3V7s Q2kL w9Zy B4nT fGhR cEoI dKvM tSg")
+               ).to_be_visible()
+        expect(page.get_by_role("button", name="Replace its identity…")).to_have_count(0)
+        status.scroll_into_view_if_needed()
+        expect(save).to_be_in_viewport()
+        shot(page, f"agent-encryption-status-{kind}.png")
+        page.get_by_role("button", name="Reset encryption…").click()
+        confirm = page.get_by_role("dialog", name="Reset encryption for Sentinel?")
+        shot(page, f"agent-encryption-reset-{kind}.png")
+        assert gate["posts"] == []
+        confirm.get_by_role("button", name="Reset", exact=True).click()
+        expect(confirm).to_have_count(0)
+
+        # The account's password: refused once, then taken, and kept nowhere.
+        expect(status).to_have_attribute("data-encryption-state", "cross_signing_refused")
+        expect(page.get_by_role("button", name="Reset encryption…")).to_have_count(0)
+        page.get_by_role("button", name="Replace its identity…").click()
+        ask = page.get_by_role("dialog", name="Replace the agent’s identity?")
+        expect(ask).to_contain_text(bob["user_id"])
+        field = ask.get_by_label("Password of the agent’s account", exact=True)
+        expect(field).to_have_attribute("type", "password")
+        field.fill("not it")
+        ask.get_by_role("button", name="Replace", exact=True).click()
+        expect(ask).to_contain_text("didn’t accept this password")
+        shot(page, f"agent-encryption-password-{kind}.png")
+        field.fill(agent_password)
+        ask.get_by_role("button", name="Replace", exact=True).click()
+        expect(ask).to_have_count(0)
+        expect(status).to_have_attribute("data-encryption-state", "ready")
+        kept = page.evaluate("JSON.stringify([{...localStorage}, {...sessionStorage}, location.href])")
+        assert agent_password not in kept + "".join(logged)
+
+        # Changed identities: one can be accepted after a warning, several can't.
+        several = page.locator(f"[data-changed-identity='{rui}']")
+        expect(several).to_contain_text("more than one new identity")
+        expect(several.get_by_role("button")).to_have_count(0)
+        one = page.locator(f"[data-changed-identity='{ana}']")
+        expect(one).to_contain_text("someone may be pretending to be them")
+        expect(one).to_contain_text("A1b2 C3d4 E5f6 G7h8")
+        one.scroll_into_view_if_needed()
+        shot(page, f"agent-encryption-identities-{kind}.png")
+        one.get_by_role("button", name="Accept new identity…").click()
+        sure = page.get_by_role("dialog", name=f"Accept ana-{stamp}’s new identity?")
+        expect(sure).to_contain_text(ana)
+        shot(page, f"agent-encryption-accept-{kind}.png")
+        sure.get_by_role("button", name="I checked, accept").click()
+        expect(one).to_have_count(0)
+        assert gate["posts"] == [
+            ("/reset", None), ("/cross-signing", {"password": "not it"}),
+            ("/cross-signing", {"password": agent_password}),
+            (f"/identities/{ana}/accept", {"key": "A1b2C3d4E5f6G7h8"})], gate["posts"]
+
+        # Turned off again, the encrypted room stays in the list and says that it is paused.
+        works.click()
+        expect(page.get_by_text("Encrypted: it doesn’t answer here")).to_be_visible()
+        if not phone:
+            page.get_by_role("button", name="All agents").click()
+            question = page.get_by_role("dialog", name="Discard changes?")
+            question.get_by_role("button", name="Discard", exact=True).click()
+            expect(page.get_by_role("button", name="Open: Sentinel")).to_be_visible()
+        page.context.close()
+    print("Agents in encrypted rooms: settings, rooms, device status, reset, password and changed "
+          "identities verified on phone and desktop with a simulated Gateway.", flush=True)
+
+
 SCENARIOS = [
     shell_tabs, conversations_and_switcher, sign_in_screen, verify_prompt, room_flow,
-    thread_flow, visual_v2, agents_tab, agents_manage, agent_approvals, activity_tab, settings_flow,
+    thread_flow, visual_v2, agents_tab, agents_manage, agent_approvals,
+    agent_encryption, activity_tab, settings_flow,
     search_flow, explore_flow, native_screens, app_feel, device_feedback, direct_and_people, back_navigation,
     system_bar_insets, agent_actions, thread_wide_content, send_status,
 ]
