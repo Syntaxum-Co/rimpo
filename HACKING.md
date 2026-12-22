@@ -94,8 +94,7 @@ account's keys and skips the prompt when it appears.
 ## Security smoke test
 
 `tests/security_smoke.py` checks encryption and media access with the same setup and environment
-as the phone test. CI runs it after
-the voice test. It also needs `signedjson`, which comes with Synapse
+as the phone test. CI runs it last. It also needs `signedjson`, which comes with Synapse
 (`python -m pip install signedjson` when Synapse runs in Docker). Scenarios:
 
 - `emoji_verification`: two sessions of one user compare emoji. Both must show the same emoji
