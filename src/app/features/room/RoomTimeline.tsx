@@ -103,6 +103,7 @@ import { markAsRead, markThreadAsRead } from '../../utils/notifications';
 import { ThreadSummary } from './thread/ThreadSummary';
 import { useDebounce } from '../../hooks/useDebounce';
 import { getResizeObserverEntry, useResizeObserver } from '../../hooks/useResizeObserver';
+import { SwipeToReply } from './SwipeToReply';
 import * as css from './RoomTimeline.css';
 import { TimelineMark } from './TimelineMark';
 import { TimelineColumn } from './ContentColumn.css';
@@ -542,6 +543,7 @@ export function RoomTimeline({
   const [layoutSetting] = useSetting(settingsAtom, 'messageLayout');
   // Phones always use Slack-style rows.
   const messageLayout = phone ? MessageLayout.Modern : layoutSetting;
+  const [swipeToReply] = useSetting(settingsAtom, 'swipeToReply');
   const [phoneActionsEvent, setPhoneActionsEvent] = useState<MatrixEvent>();
   const openPhoneActions = useCallback(
     (id: string) => {
@@ -2405,6 +2407,7 @@ export function RoomTimeline({
           <span ref={atBottomAnchorRef} />
         </Box>
       </Scroll>
+      {phone && swipeToReply && <SwipeToReply scrollRef={scrollRef} onReply={replyTo} />}
       {!atBottom && phone && (
         <button
           type="button"

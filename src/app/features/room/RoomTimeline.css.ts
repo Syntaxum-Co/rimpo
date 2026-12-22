@@ -71,6 +71,9 @@ export type TimelineFloatVariants = RecipeVariants<typeof TimelineFloat>;
 
 export const PhoneTimeline = style({});
 
+// Sideways movement on a message is a swipe to reply, not a scroll.
+globalStyle(`${PhoneTimeline} [data-swipe-reply]`, { touchAction: 'pan-y' });
+
 // Rows are tapped and long-pressed, not selected: Copy is in the actions sheet.
 globalStyle(`${PhoneTimeline} [data-message-id]`, {
   WebkitUserSelect: 'none',

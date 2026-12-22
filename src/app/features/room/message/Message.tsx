@@ -350,6 +350,7 @@ export const Message = as<'div', MessageProps>(
         {...props}
         {...(phone ? longPress : hoverProps)}
         {...focusWithinProps}
+        data-swipe-reply={(phone && !edit && !mEvent.isRedacted()) || undefined}
         ref={ref}
       >
         {!phone && !edit && (hover || !!menuAnchor || !!emojiBoardAnchor) && (

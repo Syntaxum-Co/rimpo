@@ -39,6 +39,8 @@ export interface Settings {
   encUrlPreview: boolean;
   showHiddenEvents: boolean;
   legacyUsernameColor: boolean;
+  /** Phones: pull a message to the right to answer it. */
+  swipeToReply: boolean;
 
   showNotifications: boolean;
   isNotificationSounds: boolean;
@@ -84,6 +86,7 @@ const defaultSettings: Settings = {
   encUrlPreview: false,
   showHiddenEvents: false,
   legacyUsernameColor: false,
+  swipeToReply: true,
 
   showNotifications: true,
   isNotificationSounds: true,

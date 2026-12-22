@@ -13,6 +13,7 @@ const THEME_CHOICES: ThemeChoice[] = ['system', 'light', 'dark'];
 export function AppearanceSettings() {
   const { t } = useTranslation();
   const back = usePhoneBack(getSettingsPath());
+  const [swipeToReply, setSwipeToReply] = useSetting(settingsAtom, 'swipeToReply');
   const [useSystemTheme, setUseSystemTheme] = useSetting(settingsAtom, 'useSystemTheme');
   const [themeId, setThemeId] = useSetting(settingsAtom, 'themeId');
   const [hour24Clock, setHour24Clock] = useSetting(settingsAtom, 'hour24Clock');
@@ -56,6 +57,12 @@ export function AppearanceSettings() {
           subtitle={t('Phone.settings.link_previews_hint')}
           checked={urlPreview}
           onChange={setUrlPreview}
+        />
+        <SwitchRow
+          title={t('Room.settings.swipe')}
+          subtitle={t('Room.settings.swipe_hint')}
+          checked={swipeToReply}
+          onChange={setSwipeToReply}
         />
       </Section>
       <PickerSheet
