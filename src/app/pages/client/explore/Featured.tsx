@@ -24,6 +24,7 @@ import * as css from './style.css';
 import { useRoomNavigate } from '../../../hooks/useRoomNavigate';
 import { ScreenSize, useScreenSizeContext } from '../../../hooks/useScreenSize';
 import { BackRouteHandler } from '../../../components/BackRouteHandler';
+import { TopWash } from '../../../styles/Wash.css';
 
 export function FeaturedRooms() {
   const { t } = useTranslation();
@@ -39,7 +40,7 @@ export function FeaturedRooms() {
   const [joinPrompt, setJoinPrompt] = useState(false);
 
   return (
-    <Page>
+    <Page className={TopWash}>
       {screenSize === ScreenSize.Mobile && (
         <PageHeader>
           <Box shrink="No">

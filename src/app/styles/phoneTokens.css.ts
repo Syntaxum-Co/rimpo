@@ -1,6 +1,7 @@
 import { createVar, globalStyle } from '@vanilla-extract/css';
 import { color } from 'folds';
 import { rimpoAccent } from '../../colors.css';
+import { washHue } from './Wash.css';
 
 /*
  * Phone tokens (visual v2), built on main's theme colors. Light values are the default; dark
@@ -32,6 +33,8 @@ globalStyle('body.dark-theme, body.butter-theme', {
   },
 });
 
+/** Top of the tab roots' header, which fades into the content; the status bar takes it too. */
+export const phoneHeaderTop = `color-mix(in srgb, ${washHue} 15%, ${color.Background.Container})`;
 /** Search pill, chips and other fills raised off the content background. */
 export const phoneRaised = raisedVar;
 /** Selected chip and active tab: a mint tint. */

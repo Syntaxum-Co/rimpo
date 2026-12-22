@@ -58,11 +58,7 @@ function EmailNotification() {
       title={t('Pages.settings.email_notifications')}
       description={
         <>
-          {result && !result.email && (
-            <Text as="span" style={{ color: color.Critical.Main }} size="T200">
-              {t('Pages.settings.email_none')}
-            </Text>
-          )}
+          {result && !result.email && t('Pages.settings.email_none')}
           {result &&
             result.email &&
             t('Pages.settings.email_notifications_to', { email: result.email })}

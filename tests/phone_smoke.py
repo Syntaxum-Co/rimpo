@@ -151,8 +151,19 @@ def css_rgba(value):
 
 
 def css_hex(rgb):
-    parts = [int(n) for n in re.findall(r"\d+", rgb)[:3]]
+    """`rgb()` or `color(srgb …)`, which `color-mix` computes to, as `#rrggbb`."""
+    scale = 255 if rgb.startswith("color(srgb") else 1
+    parts = [int(float(n) * scale + 0.5) for n in re.findall(r"[\d.]+", rgb)[:3]]
     return "#" + "".join(f"{n:02x}" for n in parts)
+
+
+def top_color(element):
+    """The color at the top edge: the first stop of the gradient, or the flat background."""
+    return css_hex(element.evaluate(r"""(el) => {
+      const style = getComputedStyle(el);
+      const stop = style.backgroundImage.match(/(rgba?|color)\([^)]*\)/);
+      return stop ? stop[0] : style.backgroundColor;
+    }"""))
 
 
 def shot(page, name):
@@ -178,7 +189,7 @@ def shell_tabs(browser):
     content = page.get_by_test_id("phone-screen")
     nav_color = css_hex(content.evaluate("(el) => getComputedStyle(el).backgroundColor"))
     expected_bars = {"type": "bars", "navColor": nav_color, "navLightIcons": False,
-                     "statusColor": nav_color, "statusLightIcons": False}
+                     "statusColor": top_color(page.locator("header[data-chrome]").first), "statusLightIcons": False}
     for fresh_load in (False, True):
         if fresh_load:
             page.reload()
@@ -192,7 +203,8 @@ def shell_tabs(browser):
     dark_color = css_hex(content.evaluate("(el) => getComputedStyle(el).backgroundColor"))
     assert dark_color != nav_color
     assert last_bars(page) == {"type": "bars", "navColor": dark_color, "navLightIcons": True,
-                              "statusColor": dark_color, "statusLightIcons": True}
+                              "statusColor": top_color(page.locator("header[data-chrome]").first),
+                              "statusLightIcons": True}
     page.emulate_media(color_scheme="light")
 
     expect(nav.get_by_role("link", name=re.compile("^Agents"))).to_have_count(0)
@@ -430,10 +442,10 @@ def sign_in_screen(browser):
     server = page.get_by_role("textbox", name="Server address")
     expect(server).to_be_visible(timeout=30000)
     expect(page.get_by_role("button", name="Continue", exact=True)).to_be_visible()
-    # Flat petrol in every theme, with no picture behind it and no web footer.
+    # Petrol in every theme, lit from the top edge the status bar continues, and no web footer.
     screen = page.get_by_test_id("phone-auth")
     assert css_hex(screen.evaluate("(el) => getComputedStyle(el).backgroundColor")) == "#182c38"
-    assert screen.evaluate("(el) => getComputedStyle(el).backgroundImage") == "none"
+    assert top_color(screen) == "#24444f"
     expect(page.locator("footer")).to_have_count(0)
     expect(page.get_by_role("link", name="About")).to_have_count(0)
     expect(page.get_by_text("Built on Matrix")).to_have_count(0)
@@ -455,7 +467,7 @@ def sign_in_screen(browser):
     expect(page.locator("input[name=usernameInput]")).to_have_count(0)
     page.wait_for_function("window.__rimpoUiMessages.some((m) => m.type === 'bars')")
     assert last_bars(page) == {"type": "bars", "navColor": "#121f27", "navLightIcons": True,
-                              "statusColor": "#182C38", "statusLightIcons": True}
+                              "statusColor": "#24444F", "statusLightIcons": True}
     shot(page, "task-18-server.png")
     # The keyboard pushes the sheet up: it stays on top of it.
     page.evaluate("document.documentElement.style.setProperty('--rimpo-inset-ime', '300px')")
@@ -579,7 +591,7 @@ def sign_in_screen(browser):
     expect(pt.locator("form").get_by_role("button", name=form["login"], exact=True)).to_be_visible()
     shot(pt, "task-18-sign-in-pt-br.png")
     pt.context.close()
-    print("Phone sign-in: dark sheet on flat petrol, keyboard, error, steps, register and pt-BR",
+    print("Phone sign-in: dark sheet on petrol, keyboard, error, steps, register and pt-BR",
           flush=True)
 
 
@@ -1529,10 +1541,12 @@ def visual_v2(browser):
         assert fab_box["x"] >= nav_box["x"] + nav_box["width"], (scheme, fab_box, nav_box)
         assert abs((fab_box["y"] + fab_box["height"] / 2)
                    - (nav_box["y"] + nav_box["height"] / 2)) <= 2, (fab_box, nav_box)
-        # Large title, on a flat header in both themes.
+        # Large title, on a header that fades into the list in both themes.
         assert title.evaluate("(el) => getComputedStyle(el).fontSize") == "26px"
-        header_image = bar.evaluate("(el) => getComputedStyle(el).backgroundImage")
-        assert header_image == "none", (scheme, header_image)
+        fade = css_hex(re.findall(r"(?:rgba?|color)\([^)]*\)", bar.evaluate(
+            "(el) => getComputedStyle(el).backgroundImage"))[-1])
+        assert fade == css_hex(bar.evaluate("(el) => getComputedStyle(el).backgroundColor")), (scheme, fade)
+        assert top_color(bar) != fade, scheme
         # The selected chip stands out from the others.
         selected_bg = bg(chips.locator("[aria-pressed=true]"))
         others = chips.locator("[aria-pressed=false]")
@@ -3496,12 +3510,8 @@ def device_feedback(browser):
             "(dark) => { const m = [...window.__rimpoUiMessages].reverse()"
             ".find((m) => m.type === 'bars'); return m && m.statusLightIcons === dark; }",
             arg=scheme == "dark")
-        top = page.locator("header[data-chrome]").first.evaluate(r"""(el) => {
-          const style = getComputedStyle(el);
-          const stop = style.backgroundImage.match(/rgba?\([^)]*\)/);
-          return stop ? stop[0] : style.backgroundColor;
-        }""")
-        assert css_hex(top).upper() == last_bars(page)["statusColor"].upper(), (scheme, top)
+        top = top_color(page.locator("header[data-chrome]").first)
+        assert top.upper() == last_bars(page)["statusColor"].upper(), (scheme, top)
     page.emulate_media(color_scheme="light")
 
     # While /sync is held the header says so, in place of the workspace; no strip on top.

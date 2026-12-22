@@ -23,11 +23,33 @@ export const authColors = {
   onBadge: '#AFE5D0',
 };
 
+/** A lighter petrol at the top; the status bar of the phone takes it too. */
+export const authGlow = '#24444F';
+
+/**
+ * Lit from the top, over a grid that fades away. Still, and faint enough to be read as light.
+ */
+export const authLight = {
+  backgroundImage: `linear-gradient(180deg, ${authGlow} 0%, ${authColors.page} 62%)`,
+} as const;
+const gridLine = 'rgba(138, 211, 184, 0.07)';
+export const AuthGrid = style({
+  position: 'absolute',
+  inset: 0,
+  zIndex: 0,
+  pointerEvents: 'none',
+  backgroundImage: `linear-gradient(to right, ${gridLine} 1px, transparent 1px), linear-gradient(to bottom, ${gridLine} 1px, transparent 1px)`,
+  backgroundSize: `${toRem(32)} ${toRem(32)}`,
+  maskImage: 'linear-gradient(180deg, #000 0%, transparent 58%)',
+  WebkitMaskImage: 'linear-gradient(180deg, #000 0%, transparent 58%)',
+});
+
 export const AuthLayout = style({
   position: 'relative',
   minHeight: '100%',
   height: '100%',
   backgroundColor: authColors.page,
+  ...authLight,
   color: authColors.text,
   isolation: 'isolate',
 });

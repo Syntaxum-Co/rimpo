@@ -1,4 +1,4 @@
-import { style } from '@vanilla-extract/css';
+import { globalStyle, style } from '@vanilla-extract/css';
 import { recipe, RecipeVariants } from '@vanilla-extract/recipes';
 import { DefaultReset, color, config, toRem } from 'folds';
 import { rimpoSidebar } from '../../../colors.css';
@@ -77,8 +77,13 @@ export const LightPageNav = style({
   borderRight: `1px solid ${color.Background.ContainerLine}`,
 });
 
-/** What shows behind the panel's corners. */
-export const Workspace = style({ backgroundColor: rimpoSidebar });
+/** The petrol under the navigation and the panel's corners, a little lighter at the top. */
+export const Workspace = style({
+  backgroundColor: rimpoSidebar,
+  backgroundImage: `linear-gradient(180deg, #21404B 0%, ${rimpoSidebar} 55%)`,
+});
+// The navigation bar lets that light through, so it is not cut where the bar ends.
+globalStyle(`${Workspace} > div > nav`, { backgroundColor: 'transparent' });
 
 export const PageNavFilter = style({
   flexShrink: 0,

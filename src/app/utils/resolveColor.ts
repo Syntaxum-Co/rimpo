@@ -1,4 +1,7 @@
 const rgbToHex = (rgb: string): string | undefined => {
+  // What `color-mix(in srgb, …)` computes to: channels from 0 to 1.
+  const mixed = /^color\(srgb ([\d.]+) ([\d.]+) ([\d.]+)/.exec(rgb);
+  if (mixed) return rgbToHex(`rgb(${mixed.slice(1).map((n) => Number(n) * 255)})`);
   const channels = /^rgba?\(([^)]+)\)$/
     .exec(rgb)?.[1]
     .split(/[\s,/]+/)

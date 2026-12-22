@@ -12,6 +12,7 @@ import time
 import urllib.request
 from urllib.parse import quote
 
+from playwright.sync_api import TimeoutError as PlaywrightTimeout
 from playwright.sync_api import expect, sync_playwright
 
 sys.path.insert(0, os.path.dirname(__file__))
@@ -49,6 +50,18 @@ def make_room(alice, bob, name, encrypted=False):
     })["room_id"]
     smoke.api("/join/" + quote(room_id, safe=""), bob["access_token"], {})
     return room_id
+
+
+def skip_device_check(page):
+    """The screen that asks to protect a new device covers the list, when the account has keys."""
+    try:
+        page.wait_for_url("**/verify/", timeout=15000)
+    except PlaywrightTimeout:
+        return
+    page.get_by_role("button", name="Skip for now", exact=True).click()
+    page.get_by_role("dialog", name="Skip verification?").get_by_role(
+        "button", name="Skip", exact=True).click()
+    page.wait_for_url("**/home/")
 
 
 def open_room(page, room_id):
@@ -188,6 +201,7 @@ def desktop_plain_room(browser):
 
     phone = new_page(browser, smoke.PHONE, service_workers="block", color_scheme="dark")
     smoke.login(phone, other, other_password)
+    skip_device_check(phone)
     row = smoke.find_room_row(phone, f"voice-plain-{smoke.stamp}")
     expect(row).to_contain_text(re.compile(r"Voice message \(0:0\d\)"), timeout=30000)
     smoke.shot(phone, "voice-phone-list.png")

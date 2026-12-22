@@ -1,7 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { useAtomValue } from 'jotai';
 import { Avatar, Box, config, Icon, IconButton, IconSrc, MenuItem, Text } from 'folds';
-import { JoinRule } from 'matrix-js-sdk';
 import { useTranslation } from 'react-i18next';
 import { Icons } from '../../icons';
 import { PageNav, PageNavContent, PageNavHeader, PageRoot } from '../../components/page';
@@ -9,9 +8,10 @@ import { ScreenSize, useScreenSizeContext } from '../../hooks/useScreenSize';
 import { useMatrixClient } from '../../hooks/useMatrixClient';
 import { mxcUrlToHttp } from '../../utils/matrix';
 import { useMediaAuthentication } from '../../hooks/useMediaAuthentication';
-import { useRoomAvatar, useRoomJoinRule, useRoomName } from '../../hooks/useRoomMeta';
+import { useRoomAvatar, useRoomName } from '../../hooks/useRoomMeta';
 import { mDirectAtom } from '../../state/mDirectList';
-import { RoomAvatar, RoomIcon } from '../../components/room-avatar';
+import { RoomAvatar } from '../../components/room-avatar';
+import { nameInitials } from '../../utils/common';
 import { SpaceSettingsPage } from '../../state/spaceSettings';
 import { useRoom } from '../../hooks/useRoom';
 import { EmojisStickers } from '../common-settings/emojis-stickers';
@@ -73,7 +73,6 @@ export function SpaceSettings({ initialPage, requestClose }: SpaceSettingsProps)
 
   const roomAvatar = useRoomAvatar(room, mDirects.has(room.roomId));
   const roomName = useRoomName(room);
-  const joinRuleContent = useRoomJoinRule(room);
 
   const avatarUrl = roomAvatar
     ? mxcUrlToHttp(mx, roomAvatar, useAuthentication, 96, 96, 'crop') ?? undefined
@@ -107,12 +106,9 @@ export function SpaceSettings({ initialPage, requestClose }: SpaceSettingsProps)
                     src={avatarUrl}
                     alt={roomName}
                     renderFallback={() => (
-                      <RoomIcon
-                        roomType={room.getType()}
-                        size="50"
-                        joinRule={joinRuleContent?.join_rule ?? JoinRule.Invite}
-                        filled
-                      />
+                      <Text as="span" size="H6">
+                        {nameInitials(roomName)}
+                      </Text>
                     )}
                   />
                 </Avatar>

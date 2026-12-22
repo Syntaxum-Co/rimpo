@@ -1,3 +1,4 @@
+import classNames from 'classnames';
 import React, { useState } from 'react';
 import { Avatar, Box, Button, Icon, Scroll, Spinner, Text, toRem } from 'folds';
 import { useTranslation } from 'react-i18next';
@@ -22,6 +23,7 @@ import { useRoomLabel } from '../phone/hooks/useRoomLabel';
 import { AGENTS_DOCS_URL } from '../welcome/links';
 import { useCanManageAgents } from '../welcome/useCanManageAgents';
 import * as css from './Agents.css';
+import { TopWash } from '../../../styles/Wash.css';
 
 const ROOM_LINKS = 4;
 
@@ -96,7 +98,7 @@ export function Agents() {
   const [managing, setManaging] = useState(false);
 
   return (
-    <Page className={FadeIn}>
+    <Page className={classNames(FadeIn, TopWash)}>
       <Box grow="Yes">
         <Scroll hideTrack visibility="Hover">
           <PageContent>

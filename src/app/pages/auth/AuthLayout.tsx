@@ -270,6 +270,7 @@ function AuthLayoutContent() {
 
   return (
     <div className={classNames(authTheme, css.AuthLayout)}>
+      <div className={css.AuthGrid} aria-hidden />
       <div className={css.AuthScroll}>
         <main className={css.AuthMain}>
           <header className={css.AuthIntro}>

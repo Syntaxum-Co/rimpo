@@ -1,3 +1,4 @@
+import classNames from 'classnames';
 import React, { useMemo, useState } from 'react';
 import { Box, Button, Icon, IconButton, Scroll, Text } from 'folds';
 import { useNavigate } from 'react-router-dom';
@@ -27,6 +28,7 @@ import { Modal500 } from '../../components/Modal500';
 import { Settings, SettingsPages } from '../../features/settings';
 import { useRoomNavigate } from '../../hooks/useRoomNavigate';
 import { FadeIn } from '../../styles/Motion.css';
+import { TopWash } from '../../styles/Wash.css';
 import { useOnboarding } from './welcome/useOnboarding';
 import { useCanManageAgents } from './welcome/useCanManageAgents';
 import { RIMPO_REPOSITORY_URL } from '../auth/AuthFooter';
@@ -144,7 +146,7 @@ export function WelcomePage() {
   const mod = isMac() ? '⌘' : 'Ctrl';
 
   return (
-    <Page className={FadeIn}>
+    <Page className={classNames(FadeIn, TopWash)}>
       <Scroll hideTrack visibility="Hover">
         <main className={css.WelcomeContent}>
           <header>

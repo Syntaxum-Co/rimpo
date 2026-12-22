@@ -3,6 +3,7 @@ import { color, config, toRem } from 'folds';
 import { rimpoAccent } from '../../../../../colors.css';
 import { MOTION_OK, duration, easing } from '../../../../styles/Motion.css';
 import {
+  phoneHeaderTop,
   phoneMuted,
   phoneNavBg,
   phoneRaised,
@@ -203,7 +204,8 @@ export const largeHeader = style({
   zIndex: 1,
   padding: `calc(var(--phone-top) + ${toRem(6)}) ${toRem(16)} ${toRem(10)}`,
   backgroundColor: color.Background.Container,
-  // The status bar takes this same color (PhoneShell).
+  // The status bar takes the top color (PhoneShell).
+  backgroundImage: `linear-gradient(180deg, ${phoneHeaderTop} 0%, ${color.Background.Container} 100%)`,
   color: color.Background.OnContainer,
 });
 

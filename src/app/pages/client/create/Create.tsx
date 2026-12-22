@@ -4,13 +4,14 @@ import { Box, Text, Scroll } from 'folds';
 import { Page, PageContent, PageContentCenter, PageHeroSection } from '../../../components/page';
 import { CreateSpaceForm } from '../../../features/create-space';
 import { useRoomNavigate } from '../../../hooks/useRoomNavigate';
+import { TopWash } from '../../../styles/Wash.css';
 
 export function Create() {
   const { t } = useTranslation();
   const { navigateSpace } = useRoomNavigate();
 
   return (
-    <Page>
+    <Page className={TopWash}>
       <Box grow="Yes">
         <Scroll hideTrack visibility="Hover">
           <PageContent>

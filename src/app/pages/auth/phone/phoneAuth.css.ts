@@ -13,6 +13,7 @@ import {
   TextButton,
   TextField,
   authColors,
+  authLight,
 } from '../styles.css';
 
 /** The sheet's fill, also given to the Android navigation bar under it. */
@@ -24,7 +25,7 @@ const BOTTOM = 'var(--phone-bottom, 0px)';
 const TOUCH = toRem(48);
 const HERO_SIDE = toRem(28);
 
-/** The whole screen: flat petrol in every theme. */
+/** The whole screen: petrol in every theme, lit from the top. */
 export const screen = style({
   position: 'relative',
   isolation: 'isolate',
@@ -33,6 +34,7 @@ export const screen = style({
   flexDirection: 'column',
   overflow: 'hidden',
   backgroundColor: authColors.page,
+  ...authLight,
   color: authColors.text,
 });
 
@@ -61,8 +63,6 @@ export const appTile = style({
   flexShrink: 0,
   width: toRem(64),
   height: toRem(64),
-  // The mark is centered in its file: pull it over so it lines up with the text.
-  marginLeft: toRem(-15),
 });
 
 export const headline = style({

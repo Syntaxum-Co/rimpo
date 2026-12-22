@@ -1,3 +1,4 @@
+import classNames from 'classnames';
 import React, { useCallback, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
@@ -8,6 +9,7 @@ import { FadeIn } from '../../../styles/Motion.css';
 import { Page, PageContent, PageContentCenter, PageHeroSection } from '../../../components/page';
 import { CreateChat } from '../../../features/create-chat/CreateChat';
 import { useStartChat } from '../../../features/create-chat/useStartChat';
+import { TopWash } from '../../../styles/Wash.css';
 
 /** New message: a profile's "Message" opens it with the ID filled in, or the chat you have. */
 export function DirectCreate() {
@@ -27,7 +29,7 @@ export function DirectCreate() {
   }, [existing, openRoom]);
 
   return (
-    <Page className={FadeIn}>
+    <Page className={classNames(FadeIn, TopWash)}>
       <Box grow="Yes">
         <Scroll hideTrack visibility="Hover">
           <PageContent>

@@ -23,7 +23,7 @@ import { allInvitesAtom } from '../../../state/room-list/inviteList';
 import { roomToUnreadAtom } from '../../../state/room/roomToUnread';
 import { getDirectPath, getHomePath, getInboxPath } from '../../pathUtils';
 import { BottomNav, BottomNavItem, Fab, PhoneScreen } from './chrome';
-import { navDock } from './chrome/chrome.css';
+import { navDock, phoneHeaderTop } from './chrome/chrome.css';
 import { cameFromConversations, PhoneTab, PhoneTabState, phoneLocation, tabSwitch } from './tabs';
 import { tabBadges } from './data/conversations';
 import { hasNewActivity } from '../../../features/activity/data';
@@ -181,10 +181,11 @@ export function PhoneShell({ children }: { children: ReactNode }) {
       // The minimized call's bar runs up under the status bar: deep green with light icons in
       // the light theme, mint with dark ones in the dark theme.
       const barColor = callBar ? resolveColor(color.Primary.Main) : undefined;
+      const phoneTop = root ? phoneHeaderTop : color.Surface.Container;
       setSystemBars({
         navColor,
         navLightIcons: dark,
-        statusColor: barColor ?? navColor,
+        statusColor: barColor ?? resolveColor(phoneTop) ?? navColor,
         statusLightIcons: barColor ? !dark : dark,
       });
     });

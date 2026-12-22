@@ -36,7 +36,7 @@ ENCRYPTED = [{"type": "m.room.encryption", "state_key": "",
 UNREADABLE = re.compile("unable to decrypt|can.t open this message", re.I)
 UNVERIFIED = re.compile("^(unverified|not verified)$", re.I)
 VERIFIED = re.compile("your device is verified|(device|session) verified", re.I)
-CANCELLED = re.compile("verification .*cancell?ed", re.I)
+CANCELLED = re.compile("verification stopped", re.I)
 BASE58 = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz"
 
 
@@ -181,7 +181,7 @@ def ask_to_verify(first, auth, second):
 
 def compared_emoji(page):
     """The names and glyphs the comparison shows, in order."""
-    prompt = page.get_by_text("Confirm the emoji below are displayed on both devices",
+    prompt = page.get_by_text("Check that your other device shows these emoji, in the same order.",
                               exact=False)
     expect(prompt).to_be_visible(timeout=30000)
     shown = prompt.locator("xpath=following-sibling::*[1]").inner_text().split("\n")
@@ -212,11 +212,11 @@ def emoji_verification(browser):
     button(second, "Accept").click(timeout=30000)
     ours, theirs = compared_emoji(first), compared_emoji(second)
     assert len(ours) == 14 and ours == theirs, (ours, theirs)
-    button(first, "They Match").click()
+    button(first, "They match").click()
     # One answer is not enough.
-    expect(button(first, "They Match")).to_be_disabled()
+    expect(button(first, "They match")).to_be_disabled()
     assert not device_is_cross_signed(auth, device_id_of(second))
-    button(second, "They Match").click()
+    button(second, "They match").click()
     for page in (first, second):
         expect(page.get_by_text(VERIFIED)).to_be_visible(timeout=30000)
         button(page, "Okay|OK|Done").click()
@@ -247,9 +247,9 @@ def verification_refused(browser):
     ask_to_verify(first, auth, second)
     button(second, "Accept").click(timeout=30000)
     assert compared_emoji(first) == compared_emoji(second)
-    button(second, "Do not Match").click()
+    button(second, "They don’t match").click()
     for page in (first, second):
-        expect(button(page, "They Match")).to_have_count(
+        expect(button(page, "They match")).to_have_count(
             0, timeout=30000)
         expect(page.get_by_text(VERIFIED)).to_have_count(0)
     # The dialog's own button, not the one that closes Settings.
@@ -307,7 +307,7 @@ def recover_on(browser, viewport, room, messages, recovery_key):
         rejected = page.get_by_text(re.compile("invalid recovery key|doesn.t match", re.I))
     else:
         open_devices(page)
-        button(page, "Verify Manually|Use recovery key").click(timeout=30000)
+        button(page, "Verify with your recovery key|Use recovery key").click(timeout=30000)
         field = page.locator("input[name=recoveryKeyInput]")
         submit = button(page, "Verify")
         rejected = page.get_by_text(re.compile("invalid recovery key|doesn.t match", re.I))
@@ -323,7 +323,7 @@ def recover_on(browser, viewport, room, messages, recovery_key):
         button(page, "Use recovery key").click(timeout=60000)
     else:
         open_devices(page)
-        button(page, "Verify Manually|Use recovery key").click(timeout=30000)
+        button(page, "Verify with your recovery key|Use recovery key").click(timeout=30000)
     field.fill(recovery_key)
     submit.click()
     if phone:

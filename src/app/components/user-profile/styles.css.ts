@@ -17,6 +17,8 @@ export const UserHero = style({
 export const UserHeroCoverContainer = style({
   height: toRem(96),
   overflow: 'hidden',
+  // The person's own color, settling into the card.
+  backgroundImage: `linear-gradient(180deg, color-mix(in srgb, var(--cover-hue) 42%, ${color.Surface.Container}) 0%, color-mix(in srgb, var(--cover-hue) 16%, ${color.Surface.Container}) 100%)`,
 });
 export const UserHeroCover = style({
   height: '100%',

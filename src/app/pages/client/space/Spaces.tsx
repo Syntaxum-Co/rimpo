@@ -23,6 +23,7 @@ import {
 } from '../../pathUtils';
 import { _RoomSearchParams } from '../../paths';
 import * as css from './spaces.css';
+import { TopWash } from '../../../styles/Wash.css';
 
 function SpaceRow({ room, authenticated }: { room: Room; authenticated: boolean }) {
   const { t } = useTranslation();
@@ -84,7 +85,7 @@ export function Spaces() {
     .sort((a, b) => a.name.localeCompare(b.name));
 
   return (
-    <Page>
+    <Page className={TopWash}>
       <Scroll size="300" hideTrack visibility="Hover">
         <main className={css.Directory}>
           <header className={css.Header}>

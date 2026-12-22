@@ -3,22 +3,17 @@ import React, { FormEventHandler, useCallback, useMemo, useState } from 'react';
 import { useAtomValue } from 'jotai';
 import Linkify from 'linkify-react';
 import classNames from 'classnames';
-import { JoinRule } from 'matrix-js-sdk';
 import { useTranslation } from 'react-i18next';
 import { Icons } from '../../../icons';
 import { SequenceCard } from '../../../components/sequence-card';
 import { SequenceCardStyle } from '../../room-settings/styles.css';
 import { useRoom } from '../../../hooks/useRoom';
-import {
-  useRoomAvatar,
-  useRoomJoinRule,
-  useRoomName,
-  useRoomTopic,
-} from '../../../hooks/useRoomMeta';
+import { useRoomAvatar, useRoomName, useRoomTopic } from '../../../hooks/useRoomMeta';
 import { mDirectAtom } from '../../../state/mDirectList';
 import { BreakWord, LineClamp3 } from '../../../styles/Text.css';
 import { LINKIFY_OPTS } from '../../../plugins/react-custom-html-parser';
-import { RoomAvatar, RoomIcon } from '../../../components/room-avatar';
+import { RoomAvatar, TintedInitials } from '../../../components/room-avatar';
+import { nameInitials } from '../../../utils/common';
 import { mxcUrlToHttp } from '../../../utils/matrix';
 import { useMatrixClient } from '../../../hooks/useMatrixClient';
 import { useMediaAuthentication } from '../../../hooks/useMediaAuthentication';
@@ -55,7 +50,6 @@ export function RoomProfileEdit({
   const mx = useMatrixClient();
   const alive = useAlive();
   const useAuthentication = useMediaAuthentication();
-  const joinRule = useRoomJoinRule(room);
   const [roomAvatar, setRoomAvatar] = useState(avatar);
 
   const avatarUrl = roomAvatar
@@ -189,14 +183,15 @@ export function RoomProfileEdit({
               roomId={room.roomId}
               src={avatarUrl}
               alt={name}
-              renderFallback={() => (
-                <RoomIcon
-                  roomType={room.getType()}
-                  size="400"
-                  joinRule={joinRule?.join_rule ?? JoinRule.Invite}
-                  filled
-                />
-              )}
+              renderFallback={() =>
+                room.isSpaceRoom() ? (
+                  <Text as="span" size="H4">
+                    {nameInitials(name)}
+                  </Text>
+                ) : (
+                  <TintedInitials id={room.roomId} name={name} />
+                )
+              }
             />
           </Avatar>
         </Box>
@@ -258,7 +253,6 @@ export function RoomProfile({ permissions }: RoomProfileProps) {
   const avatar = useRoomAvatar(room, directs.has(room.roomId));
   const name = useRoomName(room);
   const topic = useRoomTopic(room);
-  const joinRule = useRoomJoinRule(room);
 
   const canEditAvatar = permissions.stateEvent(StateEvent.RoomAvatar, mx.getSafeUserId());
   const canEditName = permissions.stateEvent(StateEvent.RoomName, mx.getSafeUserId());
@@ -325,14 +319,15 @@ export function RoomProfile({ permissions }: RoomProfileProps) {
                   roomId={room.roomId}
                   src={avatarUrl}
                   alt={name}
-                  renderFallback={() => (
-                    <RoomIcon
-                      roomType={room.getType()}
-                      size="400"
-                      joinRule={joinRule?.join_rule ?? JoinRule.Invite}
-                      filled
-                    />
-                  )}
+                  renderFallback={() =>
+                    room.isSpaceRoom() ? (
+                      <Text as="span" size="H4">
+                        {nameInitials(name)}
+                      </Text>
+                    ) : (
+                      <TintedInitials id={room.roomId} name={name} />
+                    )
+                  }
                 />
               </Avatar>
             </Box>

@@ -26,8 +26,7 @@ export function UserHero({ userId, avatarUrl, presence }: UserHeroProps) {
       <div
         className={css.UserHeroCoverContainer}
         style={{
-          backgroundColor: colorMXID(userId),
-          filter: avatarUrl ? undefined : 'brightness(50%)',
+          ['--cover-hue' as string]: colorMXID(userId),
         }}
       >
         {avatarUrl && (

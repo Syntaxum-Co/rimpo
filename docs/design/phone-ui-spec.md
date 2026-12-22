@@ -266,7 +266,7 @@ This section changes the earlier visual rules after main moved to a new palette,
 ### Sign in
 
 - It follows main's new flow: server, then the choose step, then sign in or register, through the same `serverResolve` and step components. The phone presentation differs from desktop:
-  - The screen is always dark, using `authTheme`, on flat petrol.
+  - The screen is always dark, using `authTheme`, on petrol lit from the top.
   - The upper part holds the 64 dp app tile, a 30 sp headline "Your team's workspace", and a muted one-line description.
   - The form lives in a bottom sheet with a 28 dp top radius, anchored to the keyboard (`--rimpo-inset-ime`). It has no centered card and no footer.
   - Step changes slide horizontally, reusing main's `StepTransition`.

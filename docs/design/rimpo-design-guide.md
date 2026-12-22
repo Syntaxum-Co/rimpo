@@ -74,7 +74,7 @@ One word for one thing, on every platform and in every language. The full glossa
 - Motion comes from `src/app/styles/Motion.css.ts`: opacity and transform only, at most 250 ms (450 ms for the bell). Nothing loops except a spinner, a loading placeholder and the typing dots. Everything stops with reduced motion.
 - An icon moves once, when it tells you something: the bell rings on hover, a gear turns, an arrow nudges.
 - A pressed control gives a little. New content fades in; it does not fly.
-- **Gradients** are allowed when they are barely noticeable, stay within one hue (petrol on petrol, surface on surface) and do a job, such as content fading under a bar. When in doubt, use a flat color. No blends between hues, no glow, no gradient text, buttons or borders, and no animated grid.
+- **Gradients** are soft, stay within one hue (mint in light themes, petrol in dark ones) and always fade into the background. They mark where something begins: the sign-in screen (lit from the top, over a still grid that fades away), the top of the desktop navigation, desktop pages that open with a large title, a space's cover, the header of the phone's tabs and the cover of a person's card (in their own color). The styles are in `src/app/styles/Wash.css.ts`. Messages, lists, cards, buttons, text and borders stay flat; no blends between other hues and no animated backgrounds.
 - The result must not look generated: no marketing cards inside the app, sparkle icons, glass blur, oversized centered headings, an icon in a tinted tile on every row, colored left borders on cards, or everything as a pill.
 
 ## Responsive layouts

@@ -2,8 +2,9 @@ import React, { ReactNode, useEffect, useState } from 'react';
 import classNames from 'classnames';
 import { useTranslation } from 'react-i18next';
 import rimpoIcon from '../../../../../public/rimpo-icon.svg';
-import { authTheme, rimpoSidebar } from '../../../../colors.css';
+import { authTheme } from '../../../../colors.css';
 import { setSystemBars } from '../../../plugins/android/ui';
+import { AuthGrid, authGlow } from '../styles.css';
 import { resolveColor } from '../../../utils/resolveColor';
 import { dropHoverStylesOnTouch } from '../../../utils/touchHover';
 import { lockPageZoom } from '../../../utils/pageZoom';
@@ -71,19 +72,20 @@ export function PhoneAuthLayout({ step, stepKey, children }: PhoneAuthLayoutProp
     };
   }, []);
   useEffect(() => {
-    // The status bar shows the petrol page; the navigation bar sits under the sheet.
+    // The status bar continues the top of the page; the navigation bar sits under the sheet.
     const navColor = resolveColor(css.sheetColor);
     if (navColor)
       setSystemBars({
         navColor,
         navLightIcons: true,
-        statusColor: rimpoSidebar,
+        statusColor: authGlow,
         statusLightIcons: true,
       });
   }, []);
 
   return (
     <div className={classNames(authTheme, css.screen)} data-testid="phone-auth">
+      <div className={AuthGrid} aria-hidden />
       <header className={css.hero}>
         <img className={css.appTile} src={rimpoIcon} alt="" />
         <h1 className={css.headline}>

@@ -17,7 +17,7 @@ export const lightTheme = createTheme(color, lightThemeData);
 
 export const darkTheme = createTheme(color, darkThemeData);
 
-// Sign-in screens are always dark: the card sits on the animated petrol grid in
+// Sign-in screens are always dark: the card sits on petrol in
 // both the light and the dark theme.
 export const authTheme = createTheme(color, authThemeData);
 

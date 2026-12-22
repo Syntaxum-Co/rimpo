@@ -1,7 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { useAtomValue } from 'jotai';
 import { Avatar, Box, config, Icon, IconButton, IconSrc, MenuItem, Text } from 'folds';
-import { JoinRule } from 'matrix-js-sdk';
 import { useTranslation } from 'react-i18next';
 import { Icons } from '../../icons';
 import { PageNav, PageNavContent, PageNavHeader, PageRoot } from '../../components/page';
@@ -9,9 +8,9 @@ import { ScreenSize, useScreenSizeContext } from '../../hooks/useScreenSize';
 import { useMatrixClient } from '../../hooks/useMatrixClient';
 import { mxcUrlToHttp } from '../../utils/matrix';
 import { useMediaAuthentication } from '../../hooks/useMediaAuthentication';
-import { useRoomAvatar, useRoomJoinRule, useRoomName } from '../../hooks/useRoomMeta';
+import { useRoomAvatar, useRoomName } from '../../hooks/useRoomMeta';
 import { mDirectAtom } from '../../state/mDirectList';
-import { RoomAvatar, RoomIcon } from '../../components/room-avatar';
+import { RoomAvatar, TintedInitials } from '../../components/room-avatar';
 import { General } from './general';
 import { Members } from '../common-settings/members';
 import { EmojisStickers } from '../common-settings/emojis-stickers';
@@ -73,7 +72,6 @@ export function RoomSettings({ initialPage, requestClose }: RoomSettingsProps) {
 
   const roomAvatar = useRoomAvatar(room, mDirects.has(room.roomId));
   const roomName = useRoomName(room);
-  const joinRuleContent = useRoomJoinRule(room);
 
   const avatarUrl = roomAvatar
     ? mxcUrlToHttp(mx, roomAvatar, useAuthentication, 96, 96, 'crop') ?? undefined
@@ -106,14 +104,7 @@ export function RoomSettings({ initialPage, requestClose }: RoomSettingsProps) {
                     roomId={room.roomId}
                     src={avatarUrl}
                     alt={roomName}
-                    renderFallback={() => (
-                      <RoomIcon
-                        size="50"
-                        roomType={room.getType()}
-                        joinRule={joinRuleContent?.join_rule ?? JoinRule.Invite}
-                        filled
-                      />
-                    )}
+                    renderFallback={() => <TintedInitials id={room.roomId} name={roomName} />}
                   />
                 </Avatar>
                 <Text size="H4" truncate>

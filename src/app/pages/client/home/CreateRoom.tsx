@@ -13,6 +13,7 @@ import { ScreenSize, useScreenSizeContext } from '../../../hooks/useScreenSize';
 import { BackRouteHandler } from '../../../components/BackRouteHandler';
 import { CreateRoomForm } from '../../../features/create-room';
 import { useRoomNavigate } from '../../../hooks/useRoomNavigate';
+import { TopWash } from '../../../styles/Wash.css';
 
 export function HomeCreateRoom() {
   const { t } = useTranslation();
@@ -21,7 +22,7 @@ export function HomeCreateRoom() {
   const { navigateRoom } = useRoomNavigate();
 
   return (
-    <Page>
+    <Page className={TopWash}>
       {screenSize === ScreenSize.Mobile && (
         <PageHeader balance outlined={false}>
           <Box grow="Yes" alignItems="Center" gap="200">

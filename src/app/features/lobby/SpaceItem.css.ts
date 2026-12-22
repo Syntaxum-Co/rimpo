@@ -24,6 +24,10 @@ export const SpaceItemCard = recipe({
 export const HeaderChip = style({
   paddingLeft: config.space.S200,
   selectors: {
+    // At rest it is a title: the page shows through.
+    '&:not(:hover):not(:focus-visible):not(:active):not([aria-pressed=true])': {
+      backgroundColor: 'transparent',
+    },
     [`&[data-ui-before="true"]`]: {
       paddingLeft: config.space.S100,
     },
