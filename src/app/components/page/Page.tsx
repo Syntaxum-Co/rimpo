@@ -4,6 +4,7 @@ import classNames from 'classnames';
 import { useAtom } from 'jotai';
 import { ContainerColor } from '../../styles/ContainerColor.css';
 import * as css from './style.css';
+import { ThemeKind, useTheme } from '../../hooks/useTheme';
 import { ScreenSize, useScreenSizeContext } from '../../hooks/useScreenSize';
 import { workspaceNavTheme } from '../../../colors.css';
 import { navWidthAtom } from '../../state/navWidth';
@@ -19,11 +20,13 @@ type PageRootProps = {
 export function PageRoot({ nav, children, workspace }: PageRootProps) {
   const screenSize = useScreenSizeContext();
 
+  const dark = useTheme().kind === ThemeKind.Dark;
+
   if (workspace && screenSize !== ScreenSize.Mobile) {
     return (
       <Box grow="Yes" className={css.Workspace}>
         {nav}
-        <div className={css.ContentPanel}>{children}</div>
+        <div className={classNames(css.ContentPanel, !dark && css.JoinedPanel)}>{children}</div>
       </Box>
     );
   }
@@ -51,6 +54,7 @@ export function PageNav({
   const isMobile = screenSize === ScreenSize.Mobile;
   const resizable = !!workspace && !isMobile;
   const [width, setWidth] = useAtom(navWidthAtom);
+  const dark = useTheme().kind === ThemeKind.Dark;
 
   return (
     <Box
@@ -62,7 +66,9 @@ export function PageNav({
       }
       className={classNames(
         css.PageNav({ size }),
-        workspace && workspaceNavTheme,
+        // Petrol beside the petrol rail in dark; in light it is part of the light panel.
+        workspace && dark && workspaceNavTheme,
+        resizable && !dark && css.LightPageNav,
         workspace && ContainerColor({ variant: 'Background' }),
         resizable && css.WorkspacePageNav
       )}

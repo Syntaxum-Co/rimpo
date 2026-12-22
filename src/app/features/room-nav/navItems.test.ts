@@ -82,6 +82,23 @@ describe('navItems', () => {
     ]);
   });
 
+  it('indents nested sections, keeps their parent, and closes them with it', () => {
+    const sections = [
+      { id: 'company', roomIds: [] },
+      { id: 'design', roomIds: ['brand', 'web'], depth: 1 },
+      { id: 'family', roomIds: ['trip'] },
+    ];
+    expect(navItems({ ...base, sections }).map(({ depth }) => depth)).toEqual([0, 1, 1, 1, 0, 0]);
+    expect(text(navItems({ ...base, sections, isClosed: among('company') }))).toEqual([
+      '[company]',
+      '[family]',
+      'trip',
+    ]);
+    expect(
+      text(navItems({ ...base, sections, isClosed: among('company'), isUnread: among('web') }))
+    ).toEqual(['[company]', '[design]', 'web', '[family]', 'trip']);
+  });
+
   it('shows the title of a section without rooms only when asked to', () => {
     const sections = [{ id: 'empty', roomIds: [] }];
     expect(navItems({ ...base, sections })).toEqual([]);

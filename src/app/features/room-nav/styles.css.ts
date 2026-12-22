@@ -47,8 +47,6 @@ export const FilterChipCount = style({
   minWidth: toRem(16),
   padding: `0 ${toRem(5)}`,
   borderRadius: toRem(999),
-  backgroundColor: color.Primary.Main,
-  color: color.Primary.OnMain,
   fontSize: toRem(11),
   lineHeight: toRem(16),
   fontWeight: config.fontWeight.W600,
@@ -71,8 +69,8 @@ export const CaughtUp = style({
   color: color.Background.OnContainer,
 });
 
-/** A muted room stays readable (over 4.5:1 on the petrol sidebar) but steps back. */
-export const Muted = style({ opacity: 0.55 });
+/** A muted room stays readable (over 4.5:1 in both themes) but steps back. */
+export const Muted = style({ opacity: 0.68 });
 
 export const Draft = style({
   flexShrink: 0,

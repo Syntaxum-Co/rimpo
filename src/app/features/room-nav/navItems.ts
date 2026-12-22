@@ -4,11 +4,16 @@ export type NavFilter = 'all' | 'unread';
 export const FAVORITES_SECTION = 'favorites';
 
 /** A titled group of rooms: a space, the rooms in no space, the direct messages. */
-export type NavSection = { id: string; roomIds: readonly string[] };
+export type NavSection = {
+  id: string;
+  roomIds: readonly string[];
+  /** How deep a nested space sits; its sections follow their parent's. */
+  depth?: number;
+};
 
 export type NavListItem =
-  | { kind: 'section'; sectionId: string }
-  | { kind: 'room'; sectionId: string; roomId: string };
+  | { kind: 'section'; sectionId: string; depth: number }
+  | { kind: 'room'; sectionId: string; roomId: string; depth: number };
 
 type NavItemsInput = {
   sections: readonly NavSection[];
@@ -27,7 +32,8 @@ type NavItemsInput = {
 
 /**
  * The rows of a sidebar room list: each section's title followed by the rooms it shows.
- * Favorites leave their section for "Favorites", which comes first and lists each of them once.
+ * Closing a section closes the ones nested in it, and one that only has nested sections with
+ * rooms keeps its title. Favorites leave their section for "Favorites", which comes first and lists each of them once.
  */
 export const navItems = ({
   sections,
@@ -43,21 +49,42 @@ export const navItems = ({
   const listed = new Set<string>();
   const items: NavListItem[] = [];
 
-  const add = (sectionId: string, roomIds: readonly string[], showEmpty: boolean) => {
-    const unreadOnly = filter === 'unread' || isClosed(sectionId);
-    const shown = unreadOnly ? roomIds.filter((id) => isUnread(id) || isKept(id)) : roomIds;
-    // A closed section keeps its title, which opens it again.
-    const hasTitle = shown.length > 0 || (filter === 'all' && (roomIds.length > 0 || showEmpty));
-    if (!hasTitle) return;
-    items.push({ kind: 'section', sectionId });
-    shown.forEach((roomId) => items.push({ kind: 'room', sectionId, roomId }));
+  const filtered = (roomIds: readonly string[]) =>
+    roomIds.filter((id) => isUnread(id) || isKept(id));
+  const push = (sectionId: string, roomIds: readonly string[], depth: number) => {
+    items.push({ kind: 'section', sectionId, depth });
+    roomIds.forEach((roomId) => items.push({ kind: 'room', sectionId, roomId, depth }));
   };
 
-  add(FAVORITES_SECTION, favorites, false);
-  sections.forEach(({ id, roomIds }) => {
-    const own = roomIds.filter((roomId) => !isFavorite(roomId) && !(unique && listed.has(roomId)));
-    own.forEach((roomId) => listed.add(roomId));
-    add(id, own, !!emptySections);
+  if (favorites.length > 0) {
+    const shown =
+      filter === 'unread' || isClosed(FAVORITES_SECTION) ? filtered(favorites) : favorites;
+    if (shown.length > 0 || filter === 'all') push(FAVORITES_SECTION, shown, 0);
+  }
+
+  const own = sections.map(({ roomIds }) => {
+    const rooms = roomIds.filter((id) => !isFavorite(id) && !(unique && listed.has(id)));
+    rooms.forEach((id) => listed.add(id));
+    return rooms;
+  });
+  // The depth of the closed section we are inside of, if any.
+  let closedDepth: number | undefined;
+  sections.forEach(({ id, depth = 0 }, index) => {
+    if (closedDepth !== undefined && depth <= closedDepth) closedDepth = undefined;
+    const hidden = closedDepth !== undefined;
+    const closed = isClosed(id);
+    if (closed && !hidden) closedDepth = depth;
+
+    const shown = filter === 'unread' || closed || hidden ? filtered(own[index]) : own[index];
+    let nestedRooms = false;
+    for (let i = index + 1; i < sections.length && (sections[i].depth ?? 0) > depth; i += 1) {
+      nestedRooms = nestedRooms || own[i].length > 0;
+    }
+    // A closed section keeps its title, which opens it again.
+    const hasTitle =
+      shown.length > 0 ||
+      (filter === 'all' && !hidden && (own[index].length > 0 || nestedRooms || !!emptySections));
+    if (hasTitle) push(id, shown, depth);
   });
   return items;
 };

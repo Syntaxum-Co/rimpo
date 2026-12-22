@@ -34,7 +34,12 @@ import {
   useSpaceSearchSelected,
 } from '../../../hooks/router/useSelectedSpace';
 import { useSpace } from '../../../hooks/useSpace';
-import { NavFilterChips, RoomNavList } from '../../../features/room-nav';
+import {
+  NavFilterChips,
+  RoomNavList,
+  childrenBySpace,
+  spaceTree,
+} from '../../../features/room-nav';
 import { makeNavCategoryId } from '../../../state/closedNavCategories';
 import { roomToUnreadAtom } from '../../../state/room/roomToUnread';
 import { useNavToActivePathMapper } from '../../../hooks/useNavToActivePathMapper';
@@ -341,6 +346,7 @@ export function Space() {
   const spaceIdOrAlias = getCanonicalAliasOrRoomId(mx, space.roomId);
   const scrollRef = useRef<HTMLDivElement>(null);
   const mDirects = useAtomValue(mDirectAtom);
+  const roomToParents = useAtomValue(roomToParentsAtom);
   const allRooms = useAtomValue(allRoomsAtom);
   const allJoinedRooms = useMemo(() => new Set(allRooms), [allRooms]);
 
@@ -371,15 +377,31 @@ export function Space() {
     )
   );
 
-  // Each space or subspace, followed by its rooms, as a section.
+  // Each space or subspace with its rooms, nested ones under their parent. The open space's own
+  // rooms and its direct subspaces share the first level: the header already names their parent.
   const sections = useMemo(() => {
-    const list: Array<{ id: string; roomIds: string[] }> = [];
+    const byId = new Map<string, string[]>();
+    let rooms: string[] = [];
     hierarchy.forEach(({ roomId }) => {
-      if (mx.getRoom(roomId)?.isSpaceRoom()) list.push({ id: roomId, roomIds: [] });
-      else list[list.length - 1]?.roomIds.push(roomId);
+      if (mx.getRoom(roomId)?.isSpaceRoom()) {
+        rooms = [];
+        byId.set(roomId, rooms);
+      } else rooms.push(roomId);
     });
-    return list;
-  }, [mx, hierarchy]);
+    const children = childrenBySpace(roomToParents);
+    // The hierarchy has the subspaces in their space's order.
+    const order = [...byId.keys()];
+    const position = (id: string) => (byId.has(id) ? order.indexOf(id) : order.length);
+    return spaceTree(space.roomId, (id) =>
+      (children.get(id) ?? [])
+        .filter((child) => getRoom(child)?.isSpaceRoom())
+        .sort((a, b) => position(a) - position(b))
+    ).map(({ id, depth }) => ({
+      id,
+      depth: Math.max(0, depth - 1),
+      roomIds: byId.get(id) ?? [],
+    }));
+  }, [mx, hierarchy, roomToParents, space.roomId, getRoom]);
   const roomIds = useMemo(() => sections.flatMap((section) => section.roomIds), [sections]);
 
   const getToLink = (roomId: string) =>
@@ -440,7 +462,6 @@ export function Space() {
             scrollRef={scrollRef}
             linkPath={getToLink}
             isDirect={(id) => mDirects.has(id)}
-            emptySections
           />
         </Box>
       </PageNavContent>

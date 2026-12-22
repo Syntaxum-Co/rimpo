@@ -71,6 +71,12 @@ export const ContentPanel = style({
   borderRadius: `${toRem(14)} 0 0 ${toRem(14)}`,
 });
 
+/** In the light theme the list and the content are one panel: a hairline parts them. */
+export const JoinedPanel = style({ borderRadius: 0 });
+export const LightPageNav = style({
+  borderRight: `1px solid ${color.Background.ContainerLine}`,
+});
+
 /** What shows behind the panel's corners. */
 export const Workspace = style({ backgroundColor: rimpoSidebar });
 

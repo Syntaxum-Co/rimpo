@@ -2,7 +2,7 @@ import React, { ReactNode, RefObject, useEffect, useLayoutEffect, useMemo, useSt
 import { useAtom, useAtomValue } from 'jotai';
 import { useTranslation } from 'react-i18next';
 import { useVirtualizer } from '@tanstack/react-virtual';
-import { Button, config, Icon, Text } from 'folds';
+import { Button, config, Icon, Text, toRem } from 'folds';
 import { Icons } from '../../icons';
 import { NavCategory, NavCategoryHeader } from '../../components/nav';
 import { VirtualTile } from '../../components/virtualizer';
@@ -38,6 +38,9 @@ type RoomNavListProps = {
   unique?: boolean;
   emptySections?: boolean;
 };
+
+/** A quiet step per level; past the second one, names matter more than the step. */
+const indent = (depth: number) => toRem(Math.min(depth, 2) * 12);
 
 /** A sidebar's rooms under collapsible sections, favorites first, filtered by its chips. */
 export function RoomNavList({
@@ -140,7 +143,13 @@ export function RoomNavList({
           const closed = closedCategories.has(categoryId);
           return (
             <VirtualTile virtualItem={vItem} key={vItem.key} ref={virtualizer.measureElement}>
-              <div style={{ paddingTop: vItem.index === 0 ? undefined : config.space.S300 }}>
+              <div
+                style={{
+                  paddingTop:
+                    vItem.index === 0 ? undefined : config.space[item.depth > 0 ? 'S100' : 'S300'],
+                  paddingLeft: indent(item.depth),
+                }}
+              >
                 <NavCategoryHeader>
                   <RoomNavCategoryButton
                     data-category-id={categoryId}
@@ -167,7 +176,10 @@ export function RoomNavList({
         const direct = isDirect(item.roomId);
         return (
           <VirtualTile virtualItem={vItem} key={vItem.key} ref={virtualizer.measureElement}>
-            <div className={opened === item.sectionId ? FadeIn : undefined}>
+            <div
+              className={opened === item.sectionId ? FadeIn : undefined}
+              style={{ paddingLeft: indent(item.depth) }}
+            >
               <RoomNavItem
                 room={room}
                 selected={selectedRoomId === item.roomId}

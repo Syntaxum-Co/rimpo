@@ -1,4 +1,5 @@
 import React, { forwardRef, useMemo, useRef, useState } from 'react';
+import { useAtomValue } from 'jotai';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { Box, Button, Icon, IconButton, Menu, MenuItem, Text, config, toRem } from 'folds';
@@ -11,6 +12,7 @@ import {
 } from '../../../components/nav';
 import {
   encodeSearchParamValueArray,
+  getDirectPath,
   getExplorePath,
   getHomeCreatePath,
   getHomeRoomPath,
@@ -21,9 +23,10 @@ import {
 import { getCanonicalAliasOrRoomId } from '../../../utils/matrix';
 import { useHomeSearchSelected } from '../../../hooks/router/useHomeSelected';
 import { useHomeRooms } from './useHomeRooms';
-import { OTHER_ROOMS_SECTION, useHomeSections } from './useHomeSections';
+import { DIRECT_SECTION, OTHER_ROOMS_SECTION, useHomeSections } from './useHomeSections';
 import { useMatrixClient } from '../../../hooks/useMatrixClient';
 import { NavFilterChips, RoomNavList } from '../../../features/room-nav';
+import { mDirectAtom } from '../../../state/mDirectList';
 import { roomToUnreadAtom } from '../../../state/room/roomToUnread';
 import { useNavToActivePathMapper } from '../../../hooks/useNavToActivePathMapper';
 import { PageNav, PageNavHeader, PageNavContent, PageNavFilter } from '../../../components/page';
@@ -205,7 +208,7 @@ function HomeEmpty() {
 }
 
 /**
- * Rooms: every joined room but direct messages, by space, then those in no space. A room opens
+ * Rooms: every joined room, by space, then those in no space, then recent direct messages. All open
  * here, beside this list; a space's title has a way into the space itself.
  */
 export function Home() {
@@ -217,9 +220,11 @@ export function Home() {
   const ready = useRoomListReady();
   const sections = useHomeSections();
   const roomIds = useMemo(() => sections.flatMap((section) => section.roomIds), [sections]);
-  const hasSpaces = sections.some(({ id }) => id !== OTHER_ROOMS_SECTION);
+  const hasSpaces = sections.some(({ id }) => id !== OTHER_ROOMS_SECTION && id !== DIRECT_SECTION);
+  const directs = useAtomValue(mDirectAtom);
 
   const sectionName = (id: string) => {
+    if (id === DIRECT_SECTION) return t('Desktop.nav.direct');
     if (id !== OTHER_ROOMS_SECTION) return mx.getRoom(id)?.name ?? id;
     return t(hasSpaces ? 'Desktop.shell.other_rooms' : 'Desktop.home.rooms');
   };
@@ -247,7 +252,13 @@ export function Home() {
                     fill="None"
                     aria-label={t('Desktop.shell.open_space', { name: sectionName(id) })}
                     title={t('Desktop.shell.open_space', { name: sectionName(id) })}
-                    onClick={() => navigate(getSpaceLobbyPath(getCanonicalAliasOrRoomId(mx, id)))}
+                    onClick={() =>
+                      navigate(
+                        id === DIRECT_SECTION
+                          ? getDirectPath()
+                          : getSpaceLobbyPath(getCanonicalAliasOrRoomId(mx, id))
+                      )
+                    }
                   >
                     <Icon size="50" src={Icons.ArrowRight} />
                   </IconButton>
@@ -255,7 +266,7 @@ export function Home() {
               }
               scrollRef={scrollRef}
               linkPath={(id) => getHomeRoomPath(getCanonicalAliasOrRoomId(mx, id))}
-              isDirect={() => false}
+              isDirect={(id) => directs.has(id)}
               unique
             />
           </PageNavContent>

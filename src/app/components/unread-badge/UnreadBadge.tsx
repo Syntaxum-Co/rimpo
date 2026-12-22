@@ -20,7 +20,7 @@ export const useUnreadLabel = () => {
 };
 
 type UnreadBadgeProps = {
-  /** Something unread mentions you: the badge is coral instead of mint. */
+  /** Something unread mentions you: the badge is coral instead of neutral. */
   highlight?: boolean;
   count: number;
 };
@@ -38,9 +38,10 @@ export function UnreadBadgeCenter({ children }: { children: ReactNode }) {
 export function UnreadBadge({ highlight, count }: UnreadBadgeProps) {
   return (
     <Badge
-      variant="Primary"
+      // A count is quiet; the dot has no number to say it, so it keeps the mint.
+      variant={count > 0 ? 'Secondary' : 'Primary'}
       size={count > 0 ? '400' : '200'}
-      fill="Solid"
+      fill={count > 0 && !highlight ? 'Soft' : 'Solid'}
       radii="Pill"
       outlined={false}
       style={
