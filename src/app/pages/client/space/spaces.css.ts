@@ -6,12 +6,13 @@ export const Directory = style({
   maxWidth: 840,
   marginInline: 'auto',
   padding: 'clamp(18px, 5vw, 48px)',
-  color: color.Background.OnContainer,
+  color: color.Surface.OnContainer,
 });
 export const Header = style({
-  display: 'grid',
-  justifyItems: 'start',
-  gap: config.space.S300,
+  display: 'flex',
+  flexWrap: 'wrap',
+  alignItems: 'flex-start',
+  gap: config.space.S400,
   marginBottom: config.space.S700,
 });
 export const Count = style({ fontSize: '1rem', marginBottom: config.space.S300 });
@@ -23,7 +24,8 @@ export const Row = style({
   alignItems: 'center',
   minHeight: 76,
   padding: config.space.S300,
-  borderRadius: config.radii.R400,
+  borderRadius: config.radii.R500,
+  border: `1px solid ${color.Surface.ContainerLine}`,
   background: color.Surface.Container,
   color: color.Surface.OnContainer,
   textDecoration: 'none',
