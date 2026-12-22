@@ -1,5 +1,8 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { textSizes, themeChoice, themePalettes, themeSettings } from './options';
+
+// The settings state reads its saved value when it loads.
+vi.hoisted(() => vi.stubGlobal('localStorage', { getItem: () => null }));
 
 describe('theme', () => {
   it('follows the system while the system theme is on', () => {

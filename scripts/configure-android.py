@@ -137,7 +137,8 @@ def configure(root: Path) -> None:
     activity = main / "java/com/rimpo/workspace/MainActivity.kt"
     if not activity.is_file():
         raise SystemExit("Generate the Android project with npm run tauri -- android init --ci first.")
-    copy2(overlay / "MainActivity.kt", activity)
+    for source in overlay.glob("*.kt"):
+        copy2(source, activity.parent)
     for drawable in overlay.glob("*.xml"):
         copy2(drawable, main / "res/drawable")
     copy2(overlay / "proguard-rimpo.pro", android / "proguard-rimpo.pro")

@@ -1354,5 +1354,15 @@
       "error_limited_one": "Too many attempts. Try again in {{count}} minute.",
       "error_limited_other": "Too many attempts. Try again in {{count}} minutes."
     }
+  },
+  "SecureSession": {
+    "waiting_title": "Waiting for your keychain",
+    "waiting_body": "Rimpo keeps your sign-in in this device’s secure storage. Unlock it if the system asks you to.",
+    "failed_title": "Your sign-in could not be read",
+    "failed_body": "Rimpo keeps it in this device’s secure storage, which did not give it back. Nothing was deleted: unlock the storage and try again.",
+    "retry": "Try again",
+    "sign_in": "Sign in again",
+    "sign_in_warning": "This removes the encryption keys on this device. Messages you have not backed up may become unreadable.",
+    "sign_in_confirm": "Remove keys and sign in"
   }
 }
