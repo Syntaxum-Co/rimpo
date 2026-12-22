@@ -404,3 +404,6 @@ export const accessText = style({
   lineHeight: toRem(20),
   overflowWrap: 'anywhere',
 });
+
+/** In line with the field above it. */
+export const inviteFacts = style({ padding: `${toRem(4)} ${toRem(16)}` });
