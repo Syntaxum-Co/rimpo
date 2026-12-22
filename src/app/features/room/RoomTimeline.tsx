@@ -92,6 +92,7 @@ import {
 } from '../../utils/room';
 import { useSetting } from '../../state/hooks/settings';
 import { MessageLayout, settingsAtom } from '../../state/settings';
+import { getRowEventType } from '../../utils/matrix-crypto';
 import { useMatrixEventRenderer } from '../../hooks/useMatrixEventRenderer';
 import { Reactions, Message, Event, EncryptedContent } from './message';
 import { useMemberEventParser } from '../../hooks/useMemberEventParser';
@@ -2083,7 +2084,7 @@ export function RoomTimeline({
     return (
       <>
         {renderMatrixEvent(
-          rootEvent.getType(),
+          getRowEventType(rootEvent),
           typeof rootEvent.getStateKey() === 'string',
           rootId,
           rootEvent,
@@ -2158,7 +2159,7 @@ export function RoomTimeline({
     const eventJSX = reactionOrEditEvent(mEvent)
       ? null
       : renderMatrixEvent(
-          mEvent.getType(),
+          getRowEventType(mEvent),
           typeof mEvent.getStateKey() === 'string',
           mEventId,
           mEvent,
