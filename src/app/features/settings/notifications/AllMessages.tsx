@@ -1,5 +1,6 @@
 import React, { useCallback, useMemo } from 'react';
-import { Badge, Box, Text } from 'folds';
+import { useTranslation } from 'react-i18next';
+import { Box, Text } from 'folds';
 import { IPushRules, RuleId } from 'matrix-js-sdk';
 import { useAccountData } from '../../../hooks/useAccountData';
 import { AccountDataEvent } from '../../../../types/matrix/accountData';
@@ -13,12 +14,14 @@ import { getAllMessageDefaultRule } from './defaultPushRules';
 import { useMatrixClient } from '../../../hooks/useMatrixClient';
 
 type PushRulesProps = {
+  label: string;
   ruleId: RuleId.DM | RuleId.EncryptedDM | RuleId.Message | RuleId.EncryptedMessage;
   pushRules: IPushRules;
   encrypted?: boolean;
   oneToOne?: boolean;
 };
 function AllMessagesModeSwitcher({
+  label,
   ruleId,
   pushRules,
   encrypted = false,
@@ -37,10 +40,11 @@ function AllMessagesModeSwitcher({
     [mx, getModeActions, kind, ruleId]
   );
 
-  return <NotificationModeSwitcher pushRule={pushRule} onChange={handleChange} />;
+  return <NotificationModeSwitcher label={label} pushRule={pushRule} onChange={handleChange} />;
 }
 
 export function AllMessagesNotifications() {
+  const { t } = useTranslation();
   const pushRulesEvt = useAccountData(AccountDataEvent.PushRules);
   const pushRules = useMemo(
     () => pushRulesEvt?.getContent<IPushRules>() ?? { global: {} },
@@ -49,15 +53,7 @@ export function AllMessagesNotifications() {
 
   return (
     <Box direction="Column" gap="100">
-      <Box alignItems="Center" justifyContent="SpaceBetween" gap="200">
-        <Text size="L400">All Messages</Text>
-        <Box gap="100">
-          <Text size="T200">Badge: </Text>
-          <Badge radii="300" variant="Secondary" fill="Solid">
-            <Text size="L400">1</Text>
-          </Badge>
-        </Box>
-      </Box>
+      <Text size="L400">{t('Phone.settings.messages_section')}</Text>
       <SequenceCard
         className={SequenceCardStyle}
         variant="SurfaceVariant"
@@ -65,8 +61,15 @@ export function AllMessagesNotifications() {
         gap="400"
       >
         <SettingTile
-          title="1-to-1 Chats"
-          after={<AllMessagesModeSwitcher pushRules={pushRules} ruleId={RuleId.DM} oneToOne />}
+          title={t('Phone.settings.direct_messages')}
+          after={
+            <AllMessagesModeSwitcher
+              label={t('Phone.settings.direct_messages')}
+              pushRules={pushRules}
+              ruleId={RuleId.DM}
+              oneToOne
+            />
+          }
         />
       </SequenceCard>
       <SequenceCard
@@ -76,9 +79,10 @@ export function AllMessagesNotifications() {
         gap="400"
       >
         <SettingTile
-          title="1-to-1 Chats (Encrypted)"
+          title={t('Pages.settings.direct_encrypted')}
           after={
             <AllMessagesModeSwitcher
+              label={t('Pages.settings.direct_encrypted')}
               pushRules={pushRules}
               ruleId={RuleId.EncryptedDM}
               encrypted
@@ -94,8 +98,14 @@ export function AllMessagesNotifications() {
         gap="400"
       >
         <SettingTile
-          title="Rooms"
-          after={<AllMessagesModeSwitcher pushRules={pushRules} ruleId={RuleId.Message} />}
+          title={t('Phone.settings.rooms')}
+          after={
+            <AllMessagesModeSwitcher
+              label={t('Phone.settings.rooms')}
+              pushRules={pushRules}
+              ruleId={RuleId.Message}
+            />
+          }
         />
       </SequenceCard>
       <SequenceCard
@@ -105,9 +115,10 @@ export function AllMessagesNotifications() {
         gap="400"
       >
         <SettingTile
-          title="Rooms (Encrypted)"
+          title={t('Pages.settings.rooms_encrypted')}
           after={
             <AllMessagesModeSwitcher
+              label={t('Pages.settings.rooms_encrypted')}
               pushRules={pushRules}
               ruleId={RuleId.EncryptedMessage}
               encrypted

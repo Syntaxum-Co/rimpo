@@ -1,9 +1,9 @@
-import type { RoomToUnread } from '../../../../../types/matrix/room';
-import { trimReplyFromBody } from '../../../../utils/room';
-import { voiceLength } from '../../../../features/voice-message/voiceContent';
-import { getThreadRootId } from '../../inbox/notificationTimeline';
-import { isRoomMentioned } from './conversations';
-import type { PreviewInput } from './preview';
+import type { RoomToUnread } from '../../../types/matrix/room';
+import { trimReplyFromBody } from '../../utils/room';
+import { voiceLength } from '../voice-message/voiceContent';
+import { getThreadRootId } from '../../pages/client/inbox/notificationTimeline';
+import { isRoomMentioned } from '../../pages/client/phone/data/conversations';
+import type { PreviewInput } from '../../pages/client/phone/data/preview';
 
 export type ActivityFilter = 'all' | 'mentions' | 'invites';
 
@@ -96,49 +96,110 @@ export const sortInvites = <T extends { inviteTs?: number }>(invites: readonly T
     (a, b) => (b.inviteTs ?? Number.POSITIVE_INFINITY) - (a.inviteTs ?? Number.POSITIVE_INFINITY)
   );
 
-export type ActivityItem =
-  | { kind: 'section'; section: 'invites' | 'mentions' }
-  | { kind: 'invite'; roomId: string; spam?: true }
-  | { kind: 'spam'; count: number; open: boolean }
-  | { kind: 'mention'; eventId: string };
+/** Whether a notification mentions you: its push rule set the highlight tweak. */
+export const isHighlight = ({ actions }: { actions: readonly unknown[] }): boolean =>
+  actions.some((action) => {
+    const tweak = action as { set_tweak?: unknown; value?: unknown } | string | null;
+    return (
+      typeof tweak === 'object' &&
+      tweak !== null &&
+      tweak.set_tweak === 'highlight' &&
+      tweak.value !== false
+    );
+  });
 
-/** Likely spam invites, shown behind one collapsed row. */
-export type SpamInvites = { roomIds: readonly string[]; open: boolean };
+export type UpdateItem =
+  | { kind: 'mention'; eventId: string }
+  | { kind: 'update'; eventId: string; count: number };
 
-const NO_SPAM: SpamInvites = { roomIds: [], open: false };
+type UpdateSource = {
+  room_id: string;
+  ts: number;
+  actions: readonly unknown[];
+  event: { event_id: string; content: Record<string, unknown> };
+};
 
 /**
- * The rows a chip shows. "All" puts invites first, since they wait on you, and labels the two
- * groups only when both are there. Likely spam follows the invites as one "Possible spam (N)"
- * row, with its invites under it once opened.
+ * The rows under "Updates", from notifications in newest-first order. Mentions keep their own
+ * row; the other messages of a room (or of one thread) on the same day fold into the newest
+ * one, with their number, so a busy room takes one row. `skip` holds what "Needs you" lists.
+ */
+export const activityUpdates = (
+  notifications: readonly UpdateSource[],
+  skip: ReadonlySet<string>
+): UpdateItem[] => {
+  const items: UpdateItem[] = [];
+  const folded = new Map<string, UpdateItem & { kind: 'update' }>();
+  notifications.forEach((notification) => {
+    const eventId = notification.event.event_id;
+    if (skip.has(eventId)) return;
+    if (isHighlight(notification)) {
+      items.push({ kind: 'mention', eventId });
+      return;
+    }
+    const thread = getThreadRootId(notification.event.content) ?? '';
+    const day = new Date(notification.ts).toDateString();
+    const key = [notification.room_id, thread, day].join('|');
+    const known = folded.get(key);
+    if (known) {
+      known.count += 1;
+      return;
+    }
+    const item = { kind: 'update' as const, eventId, count: 1 };
+    folded.set(key, item);
+    items.push(item);
+  });
+  return items;
+};
+
+export type ActivityItem =
+  | { kind: 'section'; section: 'needs_you' | 'updates' }
+  /** "Nothing needs you", over a list that still has updates. */
+  | { kind: 'clear' }
+  | { kind: 'invite'; roomId: string; spam?: true }
+  | { kind: 'spam'; count: number; open: boolean }
+  | UpdateItem;
+
+export type ActivityGroups = {
+  /** Rooms you are invited to, likely spam left out. */
+  invites: readonly string[];
+  /** Mentions and replies you have not read. */
+  mentions: readonly string[];
+  updates: readonly UpdateItem[];
+  /** Likely spam invites, behind one collapsed row. */
+  spam?: { roomIds: readonly string[]; open: boolean };
+};
+
+/**
+ * The rows a filter shows: "Needs you" (invites, since someone waits for an answer, then unread
+ * mentions), then "Updates". Invites alone need no labels. Likely spam never needs you: it is
+ * one row after the group, with its invites under it once opened.
  */
 export const activityItems = (
   filter: ActivityFilter,
-  inviteRoomIds: readonly string[],
-  mentionEventIds: readonly string[],
-  spam: SpamInvites = NO_SPAM
+  { invites, mentions, updates, spam }: ActivityGroups
 ): ActivityItem[] => {
-  const invites: ActivityItem[] = [];
+  const needs: ActivityItem[] = [];
   if (filter !== 'mentions') {
-    inviteRoomIds.forEach((roomId) => invites.push({ kind: 'invite', roomId }));
-    if (spam.roomIds.length > 0) {
-      invites.push({ kind: 'spam', count: spam.roomIds.length, open: spam.open });
-      if (spam.open) {
-        spam.roomIds.forEach((roomId) => invites.push({ kind: 'invite', roomId, spam: true }));
-      }
+    invites.forEach((roomId) => needs.push({ kind: 'invite', roomId }));
+  }
+  if (filter !== 'invites') {
+    mentions.forEach((eventId) => needs.push({ kind: 'mention', eventId }));
+  }
+  const suspects: ActivityItem[] = [];
+  if (filter !== 'mentions' && spam && spam.roomIds.length > 0) {
+    suspects.push({ kind: 'spam', count: spam.roomIds.length, open: spam.open });
+    if (spam.open) {
+      spam.roomIds.forEach((roomId) => suspects.push({ kind: 'invite', roomId, spam: true }));
     }
   }
-  const mentions: ActivityItem[] =
-    filter === 'invites' ? [] : mentionEventIds.map((eventId) => ({ kind: 'mention', eventId }));
-  if (invites.length > 0 && mentions.length > 0) {
-    return [
-      { kind: 'section', section: 'invites' },
-      ...invites,
-      { kind: 'section', section: 'mentions' },
-      ...mentions,
-    ];
-  }
-  return [...invites, ...mentions];
+  if (filter === 'invites') return [...needs, ...suspects];
+
+  const later = updates.length > 0;
+  if (needs.length > 0) needs.unshift({ kind: 'section', section: 'needs_you' });
+  else if (later) needs.push({ kind: 'section', section: 'needs_you' }, { kind: 'clear' });
+  if (later) suspects.push({ kind: 'section', section: 'updates' }, ...updates);
+  return [...needs, ...suspects];
 };
 
 type NotificationLike = { event: { event_id: string }; read: boolean };

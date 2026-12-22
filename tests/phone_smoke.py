@@ -117,7 +117,7 @@ def login(page, user, password, locale="en-US"):
         choose_name, submit_name = (PT_BR["Auth"]["choose"]["login"],
                                     PT_BR["Phone"]["auth"]["form"]["login"])
     else:
-        choose_name, submit_name = "Sign in", "Login"
+        choose_name, submit_name = "Sign in", "Sign in"
     sign_in = page.get_by_role("button", name=choose_name, exact=True)
     # The server's sign-in choices come first, then the form.
     expect(username.or_(sign_in)).to_be_visible(timeout=30000)
@@ -325,7 +325,7 @@ def conversations_and_switcher(browser):
 
     page.get_by_role("button", name="New conversation", exact=True).click()
     new = page.get_by_role("dialog", name="New conversation")
-    for action in ("New message", "New room", "Join a room"):
+    for action in ("New message", "Create room", "Join a room"):
         # "New message" carries a hint after its label.
         expect(new.get_by_role("button", name=re.compile("^" + action + "(?! a)"))).to_be_visible()
     home_index = history_index(page)
@@ -426,21 +426,18 @@ def sign_in_screen(browser):
     offer_registration(page)
     page.goto(web + "/login/")
     expect(page.locator("body")).to_have_class(re.compile(r"\bphone-ui\b"), timeout=30000)
-    server = page.get_by_role("textbox", name="Company server")
+    server = page.get_by_role("textbox", name="Server address")
     expect(server).to_be_visible(timeout=30000)
     expect(page.get_by_role("button", name="Continue", exact=True)).to_be_visible()
-    # Always dark, over main's grid, with no web footer.
+    # Flat petrol in every theme, with no picture behind it and no web footer.
     screen = page.get_by_test_id("phone-auth")
-    assert css_hex(screen.evaluate("(el) => getComputedStyle(el).backgroundColor")) == "#0e171c"
-    grid = page.get_by_test_id("phone-auth-grid")
-    expect(grid).to_have_count(1)
-    assert grid.evaluate("""(el) => [...el.querySelectorAll('div')].some(
-        (d) => getComputedStyle(d).backgroundSize.startsWith('32px 32px'))""")
+    assert css_hex(screen.evaluate("(el) => getComputedStyle(el).backgroundColor")) == "#182c38"
+    assert screen.evaluate("(el) => getComputedStyle(el).backgroundImage") == "none"
     expect(page.locator("footer")).to_have_count(0)
     expect(page.get_by_role("link", name="About")).to_have_count(0)
     expect(page.get_by_text("Built on Matrix")).to_have_count(0)
-    expect(page.get_by_role("heading", name="Your team's workspace", exact=True)).to_be_visible()
-    description = page.get_by_text("Team chat and AI agents on your own server.", exact=True)
+    expect(page.get_by_role("heading", name="Your rooms, on your server", exact=True)).to_be_visible()
+    description = page.get_by_text("For a company, a community or a few friends.", exact=True)
     expect(description).to_be_in_viewport()
     one_line = "(el) => el.getBoundingClientRect().height <= parseFloat(getComputedStyle(el).lineHeight) + 1"
     assert description.evaluate(one_line), description.bounding_box()
@@ -492,7 +489,7 @@ def sign_in_screen(browser):
     expect(page.locator("input[name=usernameInput]")).to_be_visible(timeout=30000)
     expect_step_slide(page)
     expect(page.locator("input[name=passwordInput]")).to_be_visible()
-    login_button = page.get_by_role("button", name="Login", exact=True)
+    login_button = page.locator("form").get_by_role("button", name="Sign in", exact=True)
     expect(login_button).to_be_visible()
     assert login_button.bounding_box()["height"] >= 48
     change = page.get_by_role("button", name=re.compile(r"^Change server"))
@@ -511,17 +508,17 @@ def sign_in_screen(browser):
     expect(sign_in).to_be_visible(timeout=30000)
     expect(page.locator("input[name=usernameInput]")).to_have_count(0)
     page.go_back()
-    expect(page.get_by_role("textbox", name="Company server")).to_be_visible(timeout=30000)
+    expect(page.get_by_role("textbox", name="Server address")).to_be_visible(timeout=30000)
     expect(sign_in).to_have_count(0)
-    page.get_by_role("textbox", name="Company server").fill(hs)
+    page.get_by_role("textbox", name="Server address").fill(hs)
     page.get_by_role("button", name="Continue", exact=True).click()
     sign_in.click(timeout=30000)
     expect(page.locator("input[name=usernameInput]")).to_be_visible(timeout=30000)
     # Change goes back to the server step with the current server filled in.
     change.click()
-    expect(page.get_by_role("textbox", name="Company server")).to_have_value(hs, timeout=30000)
+    expect(page.get_by_role("textbox", name="Server address")).to_have_value(hs, timeout=30000)
     expect(page.locator("input[name=usernameInput]")).to_have_count(0)
-    expect(page.get_by_role("button", name="Login", exact=True)).to_have_count(0)
+    expect(page.locator("input[name=passwordInput]")).to_have_count(0)
     page.get_by_role("button", name="Continue", exact=True).click()
     create.click(timeout=30000)
     expect(page.locator("input[name=confirmPasswordInput]")).to_be_visible(timeout=30000)
@@ -533,20 +530,19 @@ def sign_in_screen(browser):
         const text = el.getBoundingClientRect();
         const sheet = document.querySelector('[data-testid=phone-auth-sheet]').getBoundingClientRect();
         return text.left >= innerWidth || text.bottom <= sheet.top; }""")
-    expect(page.get_by_role("heading", name="Your team's workspace")).to_be_in_viewport()
+    expect(page.get_by_role("heading", name="Your rooms, on your server")).to_be_in_viewport()
     shot(page, "task-18-register.png")
     assert not page_errors, page_errors
     page.context.close()
 
-    # The dark app theme gets the same dark screen.
+    # The dark app theme gets the same screen.
     dark = new_page(browser, PHONE, custom, color_scheme="dark")
     dark.goto(web + "/login/")
-    expect(dark.get_by_role("textbox", name="Company server")).to_be_visible(timeout=30000)
-    for test_id, expected in (("phone-auth", "#0e171c"), ("phone-auth-sheet", "#121f27")):
+    expect(dark.get_by_role("textbox", name="Server address")).to_be_visible(timeout=30000)
+    for test_id, expected in (("phone-auth", "#182c38"), ("phone-auth-sheet", "#121f27")):
         actual = dark.get_by_test_id(test_id).evaluate(
             "(el) => getComputedStyle(el).backgroundColor")
         assert css_hex(actual) == expected, (test_id, actual)
-    expect(dark.get_by_test_id("phone-auth-grid")).to_have_count(1)
     dark.context.close()
 
     # A server fixed by the configuration is never a field: the phone starts on the choose step.
@@ -554,11 +550,11 @@ def sign_in_screen(browser):
     locked.goto(web + "/login/")
     expect(locked.get_by_text(re.sub(r"^https?://", "", hs), exact=True).first).to_be_visible(
         timeout=30000)
-    expect(locked.get_by_role("textbox", name="Company server")).to_have_count(0)
+    expect(locked.get_by_role("textbox", name="Server address")).to_have_count(0)
     expect(locked.get_by_role("button", name="Continue", exact=True)).to_have_count(0)
     expect(locked.get_by_role("button", name="Create account", exact=True)).to_have_count(0)
     locked.get_by_role("button", name="Sign in", exact=True).click()
-    expect(locked.get_by_role("button", name="Login", exact=True)).to_be_visible(timeout=30000)
+    expect(locked.locator("form").get_by_role("button", name="Sign in", exact=True)).to_be_visible(timeout=30000)
     locked.context.close()
 
     # The device language picks the copy.
@@ -582,23 +578,23 @@ def sign_in_screen(browser):
     expect(pt.locator("form").get_by_role("button", name=form["login"], exact=True)).to_be_visible()
     shot(pt, "task-18-sign-in-pt-br.png")
     pt.context.close()
-    print("Phone sign-in: dark sheet over the grid, keyboard, error, steps, register and pt-BR",
+    print("Phone sign-in: dark sheet on flat petrol, keyboard, error, steps, register and pt-BR",
           flush=True)
 
 
 def set_up_secure_messaging(page, password):
     """Turns on cross-signing and secret storage from the desktop settings; returns the key."""
     page.get_by_role("button", name="Settings", exact=True).click()
-    page.get_by_role("button", name="Devices", exact=True).click()
-    enable = page.get_by_role("button", name="Enable", exact=True)
-    reset = page.get_by_role("button", name="Device verification options", exact=True)
+    page.get_by_role("button", name="Devices & security", exact=True).click()
+    enable = page.get_by_role("button", name="Set up", exact=True)
+    reset = page.get_by_role("button", name="Secure messaging options", exact=True)
     expect(enable.or_(reset)).to_be_visible(timeout=30000)
     if enable.count():
         enable.click()
     else:
         # Left over from an earlier run: reset it, so this run knows the recovery key.
         reset.click()
-        page.get_by_role("button", name="Reset", exact=True).click()  # the menu item
+        page.get_by_role("button", name="Reset…", exact=True).click()  # the menu item
         expect(page.get_by_text("Resetting device verification is permanent.")).to_be_visible()
         page.get_by_role("button", name="Reset", exact=True).click()
     page.get_by_role("button", name="Continue", exact=True).click()
@@ -651,8 +647,8 @@ def verify_prompt(browser):
     desktop = new_page(browser, DESKTOP)
     login(desktop, user, password)
     desktop.get_by_role("button", name="Settings", exact=True).click()
-    desktop.get_by_role("button", name="Devices", exact=True).click()
-    expect(desktop.get_by_text("Unverified", exact=True).first).to_be_visible(timeout=30000)
+    desktop.get_by_role("button", name="Devices & security", exact=True).click()
+    expect(desktop.get_by_text("Not verified", exact=True).first).to_be_visible(timeout=30000)
     desktop.wait_for_timeout(2000)
     assert desktop.url.endswith("/home/"), desktop.url
     expect(desktop.get_by_role("heading", name="Protect this device")).to_have_count(0)
@@ -719,14 +715,14 @@ def verify_prompt(browser):
     asked_name = f"Smoke phone {stamp}"
     api(f"/devices/{quote(asked_device, safe='')}", bob["access_token"],
         {"display_name": asked_name}, method="PUT")
-    # The session's card: its name, then its Verify button. The desktop shows the button once it
+    # The device's card: its name, then its Verify button. The desktop shows the button once it
     # has the new session's keys, and does not refresh an open list: reopen it until it's there.
     asked_verify = first.get_by_text(asked_name, exact=True).locator(
         "xpath=following::button[normalize-space()='Verify'][1]")
     for attempt in range(4):
         first.goto(web + "/home/")
         first.get_by_role("button", name="Settings", exact=True).click(timeout=60000)
-        first.get_by_role("button", name="Devices", exact=True).click()
+        first.get_by_role("button", name="Devices & security", exact=True).click()
         try:
             expect(asked_verify).to_be_visible(timeout=15000)
             break
@@ -734,7 +730,7 @@ def verify_prompt(browser):
             if attempt == 3:
                 raise
     asked_verify.click()
-    incoming = asked.get_by_role("dialog", name="Verify your other session")
+    incoming = asked.get_by_role("dialog", name="Verify your other device")
     expect(incoming).to_be_visible(timeout=30000)
     assert_no_desktop_chrome(asked)
     accept = incoming.get_by_role("button", name="Accept", exact=True)
@@ -748,7 +744,7 @@ def verify_prompt(browser):
     shot(asked, "task-20-incoming-emoji.png")
     incoming.get_by_role("button", name="They match", exact=True).click()
     first.get_by_role("button", name="They Match", exact=True).click()
-    expect(incoming.get_by_role("heading", name="Session verified")).to_be_visible(timeout=30000)
+    expect(incoming.get_by_role("heading", name="Device verified")).to_be_visible(timeout=30000)
     incoming.get_by_role("button", name="Done", exact=True).click()
     expect(incoming).to_have_count(0)
     asked.context.close()
@@ -1437,7 +1433,7 @@ def thread_flow(browser):
     invite.click()
     # The native invite sheet; back closes it and stays in the room.
     invite_sheet = page.get_by_role("dialog", name="Invite to start")
-    expect(invite_sheet.get_by_role("textbox", name="Name or Matrix ID", exact=True)).to_be_visible()
+    expect(invite_sheet.get_by_role("textbox", name="Name or address", exact=True)).to_be_visible()
     assert_no_desktop_chrome(page)
     page.go_back()
     expect(invite_sheet).to_have_count(0)
@@ -1530,7 +1526,7 @@ def visual_v2(browser):
         assert fab_box["x"] >= nav_box["x"] + nav_box["width"], (scheme, fab_box, nav_box)
         assert abs((fab_box["y"] + fab_box["height"] / 2)
                    - (nav_box["y"] + nav_box["height"] / 2)) <= 2, (fab_box, nav_box)
-        # Large title on a flat bar: no gradient in either theme.
+        # Large title, on a flat header in both themes.
         assert title.evaluate("(el) => getComputedStyle(el).fontSize") == "26px"
         header_image = bar.evaluate("(el) => getComputedStyle(el).backgroundImage")
         assert header_image == "none", (scheme, header_image)
@@ -2119,8 +2115,8 @@ def activity_tab(browser):
     nav.get_by_role("link", name=re.compile("^Activity")).click()
     page.wait_for_url("**/inbox/")
     expect(bar.get_by_role("heading", name="Activity", exact=True)).to_be_visible()
-    # The phone screen, not Cinny's inbox; no FAB on Activity.
-    expect(page.locator("[data-desktop-inbox]")).to_have_count(0)
+    # The phone screen, not the desktop panel; no FAB on Activity.
+    expect(page.locator("[data-desktop-activity]")).to_have_count(0)
     expect(page.get_by_role("button", name="New conversation", exact=True)).to_have_count(0)
     chips = page.get_by_role("group", name="Filter activity")
     chip = {name: chips.get_by_role("button", name=re.compile("^" + name))
@@ -2131,16 +2127,16 @@ def activity_tab(browser):
     thread_row = page.get_by_role("button", name=re.compile(re.escape(thread_text)))
     launch = page.get_by_role("article", name=re.compile(r"^launch\b"))
     offsite = page.get_by_role("article", name=re.compile(r"^offsite\b"))
-    # All: both invites under "Invites", both mentions under "Mentions and replies".
+    # All: invites and unread mentions together under "Needs you".
     expect(mention_row).to_be_visible(timeout=30000)
     expect(thread_row).to_be_visible()
     expect(mention_row).to_contain_text(bob_name)
-    expect(mention_row).to_contain_text("#release")
+    expect(mention_row).to_contain_text("Mention in release")
+    expect(thread_row).to_contain_text("Thread in release")
     expect(mention_row.locator("[data-unread]")).to_be_visible()
     expect(launch).to_be_visible()
     expect(offsite).to_be_visible()
-    expect(page.get_by_role("heading", name="Invites", exact=True)).to_be_visible()
-    expect(page.get_by_role("heading", name="Mentions and replies", exact=True)).to_be_visible()
+    expect(page.get_by_role("heading", name="Needs you", exact=True)).to_be_visible()
     shots_light_and_dark(page, "task-13-all")
 
     chip["Mentions"].click()
@@ -2172,15 +2168,17 @@ def activity_tab(browser):
     expect(launch).to_contain_text(bob_name)
     shots_light_and_dark(page, "task-13-invites")
 
-    # Declining asks first; Cancel keeps the invite.
+    # Declining asks first, in the row; Cancel keeps the invite.
     offsite.get_by_role("button", name="Decline", exact=True).click()
-    confirm = page.get_by_role("dialog", name=re.compile("^Decline"))
+    confirm = offsite.get_by_role("group", name=re.compile("^Decline"))
     expect(confirm).to_be_visible()
     confirm.get_by_role("button", name="Cancel", exact=True).click()
     expect(confirm).to_have_count(0)
     expect(offsite).to_be_visible()
     offsite.get_by_role("button", name="Decline", exact=True).click()
     confirm.get_by_role("button", name="Decline", exact=True).click()
+    # The row says what happened, then leaves.
+    expect(offsite.get_by_role("status")).to_have_text("Invite declined", timeout=30000)
     expect(offsite).to_have_count(0, timeout=30000)
     # Likely spam waits behind one collapsed row; "Ignore sender" asks first, then ignores
     # Bob and declines (restored right after, since every scenario needs Bob).
@@ -2193,7 +2191,7 @@ def activity_tab(browser):
     expect(deals.get_by_role("button", name="Decline", exact=True)).to_be_visible()
     try:
         deals.get_by_role("button", name="Ignore sender", exact=True).click()
-        ignore = page.get_by_role("dialog", name=re.compile("^Ignore"))
+        ignore = deals.get_by_role("group", name=re.compile("^Ignore"))
         ignore.get_by_role("button", name="Ignore", exact=True).click()
         expect(deals).to_have_count(0, timeout=30000)
         expect(spam_row).to_have_count(0)
@@ -2204,6 +2202,8 @@ def activity_tab(browser):
         set_ignored(alice, [])
     # Accepting joins at once.
     launch.get_by_role("button", name="Accept", exact=True).click()
+    expect(launch.get_by_role("status")).to_contain_text("You joined launch", timeout=30000)
+    expect(launch.get_by_role("button", name="Open", exact=True)).to_be_visible()
     expect(launch).to_have_count(0, timeout=30000)
     expect(page.get_by_text("No invites", exact=True)).to_be_visible()
     shots_light_and_dark(page, "task-13-empty")
@@ -2252,15 +2252,46 @@ def activity_tab(browser):
     expect(fresh_nav.locator("[data-activity-dot]")).to_have_count(0, timeout=30000)
     fresh.context.close()
 
-    # Desktop keeps Cinny's inbox.
+    # Desktop: the same list, which stays while a mention is read beside it. Old URLs work.
+    read_id = api(f"/rooms/{room}/send/m.room.message/{stamp}-activity-desktop",
+                  bob["access_token"], {
+                      "msgtype": "m.text", "body": f"{display}: beside the list {stamp}",
+                      "m.mentions": mentions,
+                  }, method="PUT")["event_id"]
+    pending_invite(bob, alice, "phone-smoke-venue", "venue")
     desktop = new_page(browser, DESKTOP)
     login(desktop, user, password)
     desktop.goto(web + "/inbox/")
     desktop.wait_for_url("**/inbox/notifications/")
-    expect(desktop.locator("[data-desktop-inbox]")).to_be_visible(timeout=30000)
+    panel = desktop.get_by_role("region", name="Activity", exact=True)
+    expect(panel.get_by_role("heading", name="Needs you", exact=True)).to_be_visible(timeout=30000)
+    filters = panel.get_by_role("group", name="Filter activity")
+    assert [re.sub(r"[\s\d+]+$", "", text) for text in
+            filters.get_by_role("button").all_inner_texts()] == ["All", "Mentions", "Invites"]
+    row = panel.get_by_role("button", name=re.compile(f"beside the list {stamp}"))
+    expect(row).to_be_visible(timeout=30000)
+    # The arrows walk the rows and Enter opens the focused one.
+    row.focus()
+    desktop.keyboard.press("ArrowUp")
+    expect(row).not_to_be_focused()
+    desktop.keyboard.press("ArrowDown")
+    expect(row).to_be_focused()
+    desktop.keyboard.press("Enter")
+    desktop.wait_for_url(re.compile("/inbox/notifications/.*" + re.escape(quote(read_id, safe=""))))
+    expect(row).to_have_attribute("aria-current", "true")
+    expect(desktop.get_by_text(f"beside the list {stamp}")).to_have_count(2, timeout=30000)
+    expect(desktop.locator("[data-editable-name=RoomInput]")).to_be_visible(timeout=30000)
+    # An invite is read, and answered, in the same place.
+    desktop.goto(web + "/inbox/invites/")
+    venue = panel.get_by_role("article", name=re.compile(r"^venue\b"))
+    venue.locator("[data-activity-row]").click(timeout=30000)
+    expect(desktop.get_by_role("heading", name="venue", exact=True)).to_be_visible()
+    venue.get_by_role("button", name="Accept", exact=True).click()
+    expect(desktop.locator("[data-editable-name=RoomInput]")).to_be_visible(timeout=30000)
+    expect(panel).to_be_visible()
     desktop.context.close()
-    print("Activity: chips, mention and thread rows, invites accepted and declined, empty state, "
-          "mark all as read and the tab dot verified; desktop inbox unchanged.", flush=True)
+    print("Activity: filters, mention and thread rows, invites answered in place, empty state, "
+          "mark all as read and the tab dot; on desktop, reading beside the list.", flush=True)
 
 
 # folds' desktop overlay, dialog, modal and menu classes (stable hashes from folds' build).
@@ -2325,11 +2356,11 @@ def back(page):
 
 def settings_flow(browser):
     """Profile and settings on the phone: the list, each section, a skipped session verified
-    from Devices & security, other sessions renamed and signed out, and sign out."""
+    from Devices & security, other devices renamed and signed out, and sign out."""
     (alice_user, alice_password), (user, password) = users
     bob = api_login(user, password)
 
-    # A desktop session sets up secure messaging; it is the "other session" later on.
+    # A desktop session sets up secure messaging; it is the "other device" later on.
     known = {d["device_id"] for d in api("/devices", bob["access_token"])["devices"]}
     first = new_page(browser, DESKTOP)
     login(first, user, password)
@@ -2346,7 +2377,7 @@ def settings_flow(browser):
     page.wait_for_url("**/home/")
     home_index = history_index(page)
 
-    # The list: header with the Matrix ID, then the rows; no Agents without the Gateway.
+    # The list: header with the address, then the rows; no Agents without the Gateway.
     open_settings(page)
     expect(page.get_by_text(bob["user_id"], exact=True)).to_be_visible()
     for title in ("Account", "Notifications", "Appearance", "Devices & security", "About",
@@ -2376,7 +2407,7 @@ def settings_flow(browser):
     expect(page.get_by_text("Verify Manually", exact=False)).to_have_count(0)
     expect(page.get_by_text("Unverified", exact=True)).to_have_count(0)
     assert_native_settings(page)
-    sessions = page.get_by_role("region", name="Other sessions")
+    sessions = page.get_by_role("region", name="Other devices")
     expect(sessions.get_by_role("button")).not_to_have_count(0, timeout=30000)
     shots_light_and_dark(page, "task-14-devices-unverified")
 
@@ -2403,8 +2434,8 @@ def settings_flow(browser):
     row = sessions.get_by_role("button", name=re.compile(re.escape(first_device)))
     row.click()
     page.get_by_role("dialog").get_by_role("button", name="Rename", exact=True).click()
-    rename = page.get_by_role("dialog", name="Rename session")
-    rename.get_by_role("textbox", name="Session name").fill(desktop_name)
+    rename = page.get_by_role("dialog", name="Rename device")
+    rename.get_by_role("textbox", name="Device name").fill(desktop_name)
     rename.get_by_role("button", name="Save", exact=True).click()
     expect(rename).to_have_count(0)
     row = sessions.get_by_role("button", name=re.compile(re.escape(desktop_name)))
@@ -2429,7 +2460,7 @@ def settings_flow(browser):
     page.wait_for_url("**/settings/")
     expect(settings_row(page, "Devices & security")).to_contain_text("is verified")
 
-    # Account: the display name is edited in a sheet; the Matrix ID is shown.
+    # Account: the display name is edited in a sheet; the address is shown.
     settings_row(page, "Account").click()
     page.wait_for_url("**/settings/account/")
     expect(page.get_by_text(bob["user_id"], exact=True).first).to_be_visible()
@@ -2553,7 +2584,7 @@ def settings_flow(browser):
     page.wait_for_url("**/login/**", timeout=60000)
     page.context.close()
 
-    # Workspace administrators get Agents, which opens the Agent Manager.
+    # The server's administrators get Agents, which opens the Agent Manager.
     def gateway(route):
         path = route.request.url.split("/rimpo-gateway/v1/workspace", 1)[-1].split("?")[0]
         if path in ("/agents", "/directory/agents"):
@@ -2574,7 +2605,7 @@ def settings_flow(browser):
     admin.wait_for_url("**/settings/")
     admin.context.close()
     print("Settings: list, account, notifications, appearance, devices & security with "
-          "verification, session rename and sign out, about, sign out and Agents verified.",
+          "verification, device rename and sign out, about, sign out and Agents verified.",
           flush=True)
 
 
@@ -2799,6 +2830,53 @@ def lobby_space(alice, bob):
     return space_id, room_id
 
 
+def explore_flow(browser):
+    """Explore on the phone: public rooms as rows, the filters, the search and an empty result.
+    The directory's answer is a fixture, so the scenario leaves nothing public on the server."""
+    user, password = users[0]
+    rooms = [
+        {"room_id": "!news:example.org", "name": "Company news", "num_joined_members": 128,
+         "topic": "Announcements", "canonical_alias": "#news:example.org"},
+        {"room_id": "!open:example.org", "name": "Open community", "num_joined_members": 64,
+         "canonical_alias": "#open:example.org", "room_type": "m.space"},
+    ]
+
+    def directory(route):
+        wanted = (route.request.post_data_json or {}).get("filter") or {}
+        term = (wanted.get("generic_search_term") or "").lower()
+        types = wanted.get("room_types")
+        route.fulfill(json={"chunk": [
+            {"world_readable": False, "guest_can_join": False, **room} for room in rooms
+            if term in room["name"].lower() and (types is None or room.get("room_type") in types)
+        ]})
+
+    page = new_page(browser, PHONE)
+    page.context.route("**/publicRooms?*", directory)
+    login(page, user, password)
+    server_name = api_login(user, password)["user_id"].split(":", 1)[1]
+    page.goto(web + "/explore/" + quote(server_name, safe="") + "/")
+    news = page.get_by_role("button", name=re.compile("Company news"))
+    space = page.get_by_role("button", name=re.compile("Open community"))
+    expect(news).to_contain_text("128 members", timeout=60000)
+    expect(space).to_be_visible()
+    assert_no_desktop_chrome(page)
+
+    chips = page.get_by_role("group", name="Filter public rooms")
+    chips.get_by_role("button", name="Spaces", exact=True).click()
+    expect(news).to_have_count(0)
+    expect(space).to_be_visible()
+    chips.get_by_role("button", name="All", exact=True).click()
+
+    field = page.get_by_role("searchbox", name="Search public rooms")
+    field.fill("news")
+    expect(space).to_have_count(0)
+    expect(news).to_be_visible()
+    field.fill("nothing like this")
+    expect(page.get_by_text("No rooms found", exact=True)).to_be_visible()
+    page.context.close()
+    print("Explore: rows, filters, search and empty result verified.", flush=True)
+
+
 def native_screens(browser):
     """Every screen the phone reaches is native: the New sheet's screens, the join preview, the
     spaces screen and lobby, a member's profile, room settings, invite, pinned messages and
@@ -2855,7 +2933,7 @@ def native_screens(browser):
         def option(name):
             # "New message" carries a hint after its label.
             return sheet.get_by_role("button", name=re.compile("^" + re.escape(name) + "($| Find)"))
-        for name in ("New message", "New room", "Join a room", "Join or create a space"):
+        for name in ("New message", "Create room", "Join a room", "Join or create a space"):
             expect(option(name)).to_be_visible()
         option(action).click()
         expect(sheet).to_have_count(0)
@@ -2863,15 +2941,15 @@ def native_screens(browser):
     # New message: a people search; back returns to Rooms with no entry left behind.
     new_sheet("New message")
     page.wait_for_url("**/direct/create/")
-    expect(page.get_by_role("searchbox", name="Name or Matrix ID")).to_be_focused(timeout=30000)
+    expect(page.get_by_role("searchbox", name="Name or address")).to_be_focused(timeout=30000)
     assert_no_desktop_chrome(page)
     shot(page, "task-20-new-message.png")
     back_to(r"/home/$", home_index)
 
-    # New room: name, topic, who can join (a picker sheet), and the create button.
-    new_sheet("New room")
+    # Create room: name, topic, who can join (a picker sheet), and the create button.
+    new_sheet("Create room")
     page.wait_for_url("**/home/create/")
-    screen("New room")
+    screen("Create room")
     expect(page.get_by_role("textbox", name="Name", exact=True)).to_be_visible()
     page.get_by_role("button", name=re.compile("^Who can join")).click()
     access = page.get_by_role("dialog", name="Who can join")
@@ -2908,7 +2986,7 @@ def native_screens(browser):
     invite = page.get_by_role("dialog", name=f"Invite to {room_name}")
     expect(invite).to_be_visible()
     assert_no_desktop_chrome(page)
-    invite.get_by_role("textbox", name="Name or Matrix ID", exact=True).fill(bob["user_id"])
+    invite.get_by_role("textbox", name="Name or address", exact=True).fill(bob["user_id"])
     invite.get_by_role("button", name="Invite", exact=True).click()
     expect(invite.get_by_role("status")).to_have_text(f"Invited {bob['user_id']}.",
                                                       timeout=30000)
@@ -2978,9 +3056,9 @@ def native_screens(browser):
     page.wait_for_url("**/spaces/")
     screen("Spaces")
     spaces_index = history_index(page)
-    page.get_by_role("button", name="Create a space", exact=True).click()
+    page.get_by_role("button", name="Create space", exact=True).click()
     page.wait_for_url(re.compile(r"/create/?$"))
-    screen("New space")
+    screen("Create space")
     back_to(r"/spaces/$", spaces_index)
     page.get_by_role("button", name="Join a space by address", exact=True).click()
     by_address = page.get_by_role("dialog", name="Join a space by address")
@@ -3068,7 +3146,7 @@ def native_screens(browser):
 
     page.get_by_role("button", name="Invite", exact=True).click()
     invite = page.get_by_role("dialog", name="Invite to release")
-    expect(invite.get_by_role("textbox", name="Name or Matrix ID", exact=True)).to_be_visible()
+    expect(invite.get_by_role("textbox", name="Name or address", exact=True)).to_be_visible()
     assert_no_desktop_chrome(page)
     shot(page, "task-20-invite.png")
     page.go_back()
@@ -3542,10 +3620,16 @@ def direct_and_people(browser):
     expect(page.get_by_role("button", name=re.compile("^" + re.escape(bob_name)))).to_have_count(0)
     expect(nav.get_by_role("link", name="Rooms", exact=True)).to_be_visible()
 
-    # An empty filter: a designed empty state (icon tile, title, action), not bare text.
+    # An empty filter: a designed empty state (icon, title, action), not bare text.
     filters = page.get_by_role("group", name="Filter conversations")
-    # Rooms never lists DMs, so only All and Unread remain (no People or Rooms chip).
-    expect(filters.get_by_role("button")).to_have_count(2)
+    # Rooms never lists DMs, so only All and Unread filter (no People or Rooms chip). The last
+    # chip leads to Activity's mentions.
+    expect(filters.get_by_role("button")).to_have_count(3)
+    filters.get_by_role("button", name=re.compile("^Mentions")).click()
+    page.wait_for_url("**/inbox/")
+    expect(page.get_by_role("button", name=re.compile("^Mentions"))).to_have_attribute(
+        "aria-pressed", "true")
+    page.go_back()
     expect(filters.get_by_role("button", name="All", exact=True)).to_be_visible()
     expect(filters.get_by_role("button", name=re.compile("^Unread"))).to_be_visible()
     filters.get_by_role("button", name="Unread", exact=True).click()
@@ -3553,11 +3637,12 @@ def direct_and_people(browser):
     expect(empty).to_be_visible()
     expect(empty.locator("[data-empty-icon]")).to_be_visible()
     expect(empty.get_by_role("heading", name="You’re all caught up", exact=True)).to_be_visible()
-    expect(empty.get_by_role("button", name="Show all chats", exact=True)).to_be_visible()
-    tile = empty.locator("[data-empty-icon]").bounding_box()
-    assert tile["width"] >= 56 and tile["height"] >= 56, tile
+    expect(empty.get_by_role("button", name="Show all rooms", exact=True)).to_be_visible()
+    # A plain glyph, not a tinted tile.
+    assert empty.locator("[data-empty-icon]").evaluate(
+        "(el) => getComputedStyle(el).backgroundColor") == "rgba(0, 0, 0, 0)"
     shots_light_and_dark(page, "task-23-empty-unread")
-    empty.get_by_role("button", name="Show all chats", exact=True).click()
+    empty.get_by_role("button", name="Show all rooms", exact=True).click()
     page.get_by_role("group", name="Filter conversations").get_by_role(
         "button", name="All", exact=True).click()
 
@@ -3611,7 +3696,7 @@ def direct_and_people(browser):
     # The FAB opens New message with the field focused and a suggestion before typing.
     page.get_by_role("button", name="New message", exact=True).click()
     page.wait_for_url("**/direct/create/")
-    field = page.get_by_role("searchbox", name="Name or Matrix ID")
+    field = page.get_by_role("searchbox", name="Name or address")
     expect(field).to_be_focused(timeout=30000)
     encryption = page.get_by_role("switch", name="End-to-end encryption")
     expect(encryption).to_have_attribute("aria-checked", "true")
@@ -3630,7 +3715,7 @@ def direct_and_people(browser):
         timeout=30000)
     shots_light_and_dark(page, "task-23-no-one-found")
 
-    # A full Matrix ID gets a "Message" row on top; it opens the chat that already exists.
+    # A full address gets a "Message" row on top; it opens the chat that already exists.
     field.fill(bob["user_id"])
     message = results.get_by_role("button", name=re.compile(
         "^" + re.escape(f"Message {bob['user_id']}"))).first
@@ -3659,7 +3744,7 @@ def direct_and_people(browser):
         carol = api_login(*third)
         page.get_by_role("button", name="New message", exact=True).click()
         page.wait_for_url("**/direct/create/")
-        field = page.get_by_role("searchbox", name="Name or Matrix ID")
+        field = page.get_by_role("searchbox", name="Name or address")
         field.fill(carol["user_id"])
         page.get_by_role("region", name="People").get_by_role("button", name=re.compile(
             "^" + re.escape(f"Message {carol['user_id']}"))).first.click()
@@ -3678,7 +3763,7 @@ def direct_and_people(browser):
     page.context.close()
     print("Direct tab (DM outside the space, unread count), Agents from the header with back "
           "to the opening tab and its space switcher, New message (focus, encryption on, "
-          "suggestion, name, no results, Matrix ID), the cold-link back to Direct and the "
+          "suggestion, name, no results, address), the cold-link back to Direct and the "
           "designed empty state verified.", flush=True)
 
 
@@ -4081,7 +4166,7 @@ def send_status(browser):
 SCENARIOS = [
     shell_tabs, conversations_and_switcher, sign_in_screen, verify_prompt, room_flow,
     thread_flow, visual_v2, agents_tab, agents_manage, activity_tab, settings_flow,
-    search_flow, native_screens, app_feel, device_feedback, direct_and_people, back_navigation,
+    search_flow, explore_flow, native_screens, app_feel, device_feedback, direct_and_people, back_navigation,
     system_bar_insets, agent_actions, thread_wide_content, send_status,
 ]
 

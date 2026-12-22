@@ -1,4 +1,5 @@
 import React, { forwardRef, MouseEventHandler, useEffect, useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
 import { MatrixError, Room } from 'matrix-js-sdk';
 import { IHierarchyRoom } from 'matrix-js-sdk/lib/@types/spaces';
 import { Box, config, Text } from 'folds';
@@ -65,6 +66,7 @@ export const SpaceHierarchy = forwardRef<HTMLDivElement, SpaceHierarchyProps>(
     },
     ref
   ) => {
+    const { t } = useTranslation();
     const mx = useMatrixClient();
 
     const { fetching, error, rooms } = useFetchSpaceHierarchyLevel(spaceItem.roomId, true);
@@ -142,18 +144,21 @@ export const SpaceHierarchy = forwardRef<HTMLDivElement, SpaceHierarchyProps>(
             )
           }
           after={
-            <AfterItemDropTarget
-              item={spaceItem}
-              nextRoomId={closed ? nextSpaceId : childItems?.[0]?.roomId}
-              afterSpace
-              canDrop={canDrop}
-            />
+            // Only while something is dragged: it lies over the rows and would take their clicks.
+            draggingItem && (
+              <AfterItemDropTarget
+                item={spaceItem}
+                nextRoomId={closed ? nextSpaceId : childItems?.[0]?.roomId}
+                afterSpace
+                canDrop={canDrop}
+              />
+            )
           }
           onDragging={onDragging}
           data-dragging={draggingSpace}
         />
         {childItems && childItems.length > 0 ? (
-          <Box direction="Column" gap="100">
+          <Box direction="Column">
             {childItems.map((roomItem, index) => {
               const roomSummary = rooms.get(roomItem.roomId);
 
@@ -191,11 +196,14 @@ export const SpaceHierarchy = forwardRef<HTMLDivElement, SpaceHierarchyProps>(
                     />
                   }
                   after={
-                    <AfterItemDropTarget
-                      item={roomItem}
-                      nextRoomId={nextRoomId}
-                      canDrop={canDrop}
-                    />
+                    // Only while something is dragged: it lies over the rows and would take their clicks.
+                    draggingItem && (
+                      <AfterItemDropTarget
+                        item={roomItem}
+                        nextRoomId={nextRoomId}
+                        canDrop={canDrop}
+                      />
+                    )
                   }
                   data-dragging={roomDragging}
                   onDragging={onDragging}
@@ -217,10 +225,10 @@ export const SpaceHierarchy = forwardRef<HTMLDivElement, SpaceHierarchyProps>(
                 gap="100"
               >
                 <Text size="H5" align="Center">
-                  No Rooms
+                  {t('Phone.lobby.empty_title')}
                 </Text>
                 <Text align="Center" size="T300" priority="300">
-                  This space does not contains rooms yet.
+                  {t('Phone.lobby.empty_text')}
                 </Text>
               </Box>
             </SequenceCard>

@@ -271,13 +271,13 @@ export function PasswordRegisterForm({
             required
           />
           {registerError?.errcode === RegisterError.UserTaken && (
-            <FieldError message={copy.userTaken} alert={copy.isPhone} />
+            <FieldError message={copy.userTaken} />
           )}
           {registerError?.errcode === RegisterError.UserInvalid && (
-            <FieldError message={copy.userInvalid} alert={copy.isPhone} />
+            <FieldError message={copy.userInvalid} />
           )}
           {registerError?.errcode === RegisterError.UserExclusive && (
-            <FieldError message={copy.userExclusive} alert={copy.isPhone} />
+            <FieldError message={copy.userExclusive} />
           )}
         </Box>
         <ConfirmPasswordMatch initialValue>
@@ -297,24 +297,10 @@ export function PasswordRegisterForm({
                   required
                 />
                 {registerError?.errcode === RegisterError.PasswordWeak && (
-                  <FieldError
-                    message={
-                      copy.isPhone
-                        ? copy.passwordWeak
-                        : registerError.data.error ?? copy.passwordWeak
-                    }
-                    alert={copy.isPhone}
-                  />
+                  <FieldError message={copy.passwordWeak} />
                 )}
                 {registerError?.errcode === RegisterError.PasswordShort && (
-                  <FieldError
-                    message={
-                      copy.isPhone
-                        ? copy.passwordShort
-                        : registerError.data.error ?? copy.passwordShort
-                    }
-                    alert={copy.isPhone}
-                  />
+                  <FieldError message={copy.passwordShort} />
                 )}
               </Box>
               <Box direction="Column" gap="100">
@@ -382,21 +368,16 @@ export function PasswordRegisterForm({
           </Box>
         )}
         {registerError?.errcode === RegisterError.RateLimited && (
-          <FieldError message={copy.registerRateLimited} alert={copy.isPhone} />
+          <FieldError message={copy.registerRateLimited} />
         )}
         {registerError?.errcode === RegisterError.Forbidden && (
-          <FieldError message={copy.registerForbidden} alert={copy.isPhone} />
+          <FieldError message={copy.registerForbidden} />
         )}
         {registerError?.errcode === RegisterError.InvalidRequest && (
-          <FieldError message={copy.registerInvalidRequest} alert={copy.isPhone} />
+          <FieldError message={copy.registerInvalidRequest} />
         )}
         {registerError?.errcode === RegisterError.Unknown && (
-          <FieldError
-            message={
-              copy.isPhone ? copy.registerUnknown : registerError.data.error ?? copy.registerUnknown
-            }
-            alert={copy.isPhone}
-          />
+          <FieldError message={copy.registerUnknown} />
         )}
         <span data-spacing-node />
         <Button variant="Primary" size="500" type="submit">

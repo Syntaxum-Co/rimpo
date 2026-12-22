@@ -7,7 +7,7 @@ import { SidebarItem, SidebarItemTooltip, SidebarNavButton } from '../../../comp
 import { allRoomsAtom } from '../../../state/room-list/roomList';
 import { roomToUnreadAtom } from '../../../state/room/roomToUnread';
 import { IconRing } from '../../../styles/Motion.css';
-import { mentionedRooms } from '../phone/data/activity';
+import { mentionedRooms } from '../../../features/activity/data';
 import { allInvitesAtom } from '../../../state/room-list/inviteList';
 import {
   getInboxInvitesPath,

@@ -1,4 +1,5 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import { Box, Text, Chip } from 'folds';
 import { useMatrixClient } from '../../../hooks/useMatrixClient';
 import { SequenceCard } from '../../../components/sequence-card';
@@ -7,12 +8,13 @@ import { SettingTile } from '../../../components/setting-tile';
 import { copyToClipboard } from '../../../utils/dom';
 
 export function MatrixId() {
+  const { t } = useTranslation();
   const mx = useMatrixClient();
   const userId = mx.getUserId()!;
 
   return (
     <Box direction="Column" gap="100">
-      <Text size="L400">Matrix ID</Text>
+      <Text size="L400">{t('Pages.settings.address')}</Text>
       <SequenceCard
         className={SequenceCardStyle}
         variant="SurfaceVariant"
@@ -22,8 +24,8 @@ export function MatrixId() {
         <SettingTile
           title={userId}
           after={
-            <Chip variant="Secondary" radii="Pill" onClick={() => copyToClipboard(userId)}>
-              <Text size="T200">Copy</Text>
+            <Chip variant="Primary" radii="Pill" onClick={() => copyToClipboard(userId)}>
+              <Text size="T200">{t('Pages.settings.copy')}</Text>
             </Chip>
           }
         />

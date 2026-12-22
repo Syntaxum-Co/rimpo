@@ -1,6 +1,7 @@
 import React, { useCallback, useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
 import { IPushRules, RuleId } from 'matrix-js-sdk';
-import { Box, Text, Badge } from 'folds';
+import { Box, Text } from 'folds';
 import { useAccountData } from '../../../hooks/useAccountData';
 import { AccountDataEvent } from '../../../../types/matrix/accountData';
 import { SequenceCard } from '../../../components/sequence-card';
@@ -28,11 +29,12 @@ const NOTIFY_MODE_OPS: NotificationModeOptions = {
   highlight: true,
 };
 type PushRulesProps = {
+  label: string;
   ruleId: RuleId;
   pushRules: IPushRules;
   defaultPushRuleData: PushRuleData;
 };
-function MentionModeSwitcher({ ruleId, pushRules, defaultPushRuleData }: PushRulesProps) {
+function MentionModeSwitcher({ label, ruleId, pushRules, defaultPushRuleData }: PushRulesProps) {
   const mx = useMatrixClient();
 
   const { kind, pushRule } = usePushRule(pushRules, ruleId) ?? defaultPushRuleData;
@@ -46,10 +48,11 @@ function MentionModeSwitcher({ ruleId, pushRules, defaultPushRuleData }: PushRul
     [mx, getModeActions, kind, ruleId]
   );
 
-  return <NotificationModeSwitcher pushRule={pushRule} onChange={handleChange} />;
+  return <NotificationModeSwitcher label={label} pushRule={pushRule} onChange={handleChange} />;
 }
 
 export function SpecialMessagesNotifications() {
+  const { t } = useTranslation();
   const mx = useMatrixClient();
   const userId = mx.getUserId()!;
   const { displayName } = useUserProfile(userId);
@@ -61,15 +64,7 @@ export function SpecialMessagesNotifications() {
 
   return (
     <Box direction="Column" gap="100">
-      <Box alignItems="Center" justifyContent="SpaceBetween" gap="200">
-        <Text size="L400">Special Messages</Text>
-        <Box gap="100">
-          <Text size="T200">Badge: </Text>
-          <Badge radii="300" variant="Success" fill="Solid">
-            <Text size="L400">1</Text>
-          </Badge>
-        </Box>
-      </Box>
+      <Text size="L400">{t('Phone.settings.mentions_section')}</Text>
       <SequenceCard
         className={SequenceCardStyle}
         variant="SurfaceVariant"
@@ -77,9 +72,10 @@ export function SpecialMessagesNotifications() {
         gap="400"
       >
         <SettingTile
-          title={`Mention User ID ("${userId}")`}
+          title={t('Phone.settings.mentions')}
           after={
             <MentionModeSwitcher
+              label={t('Phone.settings.mentions')}
               pushRules={pushRules}
               ruleId={RuleId.IsUserMention}
               defaultPushRuleData={getDefaultIsUserMention(userId)}
@@ -94,9 +90,10 @@ export function SpecialMessagesNotifications() {
         gap="400"
       >
         <SettingTile
-          title={`Contains Displayname ${displayName ? `("${displayName}")` : ''}`}
+          title={t('Pages.settings.contains_name', { name: displayName ?? '' })}
           after={
             <MentionModeSwitcher
+              label={t('Pages.settings.contains_name', { name: displayName ?? '' })}
               pushRules={pushRules}
               ruleId={RuleId.ContainsDisplayName}
               defaultPushRuleData={DefaultContainsDisplayName}
@@ -111,9 +108,10 @@ export function SpecialMessagesNotifications() {
         gap="400"
       >
         <SettingTile
-          title={`Contains Username ("${getMxIdLocalPart(userId)}")`}
+          title={t('Pages.settings.contains_username', { name: getMxIdLocalPart(userId) })}
           after={
             <MentionModeSwitcher
+              label={t('Pages.settings.contains_username', { name: getMxIdLocalPart(userId) })}
               pushRules={pushRules}
               ruleId={RuleId.ContainsUserName}
               defaultPushRuleData={getDefaultContainsUsername(getMxIdLocalPart(userId) ?? userId)}
@@ -128,9 +126,10 @@ export function SpecialMessagesNotifications() {
         gap="400"
       >
         <SettingTile
-          title="Mention @room"
+          title={t('Phone.settings.room_mentions')}
           after={
             <MentionModeSwitcher
+              label={t('Phone.settings.room_mentions')}
               pushRules={pushRules}
               ruleId={RuleId.IsRoomMention}
               defaultPushRuleData={DefaultIsRoomMention}
@@ -145,9 +144,10 @@ export function SpecialMessagesNotifications() {
         gap="400"
       >
         <SettingTile
-          title="Contains @room"
+          title={t('Pages.settings.contains_room')}
           after={
             <MentionModeSwitcher
+              label={t('Pages.settings.contains_room')}
               pushRules={pushRules}
               ruleId={RuleId.AtRoomNotification}
               defaultPushRuleData={DefaultAtRoomNotification}

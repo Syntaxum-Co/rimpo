@@ -1,5 +1,5 @@
 import { style } from '@vanilla-extract/css';
-import { config } from 'folds';
+import { toRem } from 'folds';
 
 export const LobbyHeroTopic = style({
   display: '-webkit-box',
@@ -7,10 +7,10 @@ export const LobbyHeroTopic = style({
   WebkitBoxOrient: 'vertical',
   overflow: 'hidden',
   wordBreak: 'break-word',
+  maxWidth: toRem(560),
+  cursor: 'pointer',
 
   ':hover': {
-    cursor: 'pointer',
-    opacity: config.opacity.P500,
     textDecoration: 'underline',
   },
 });

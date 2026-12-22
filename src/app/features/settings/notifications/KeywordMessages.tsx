@@ -1,6 +1,7 @@
 import React, { ChangeEventHandler, FormEventHandler, useCallback, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { IPushRule, IPushRules, PushRuleKind } from 'matrix-js-sdk';
-import { Box, Text, Badge, Button, Input, config, IconButton, Icon, Spinner } from 'folds';
+import { Box, Text, Button, Input, config, IconButton, Icon, Spinner } from 'folds';
 import { Icons } from '../../../icons';
 import { useAccountData } from '../../../hooks/useAccountData';
 import { AccountDataEvent } from '../../../../types/matrix/accountData';
@@ -22,6 +23,7 @@ const NOTIFY_MODE_OPS: NotificationModeOptions = {
 };
 
 function KeywordInput() {
+  const { t } = useTranslation();
   const mx = useMatrixClient();
   const [keyword, setKeyword] = useState<string>('');
 
@@ -66,9 +68,10 @@ function KeywordInput() {
         <Input
           required
           name="keywordInput"
+          aria-label={t('Phone.settings.keyword')}
           value={keyword}
           onChange={handleChange}
-          variant="Secondary"
+          variant="Surface"
           radii="300"
           style={{ paddingRight: config.space.S200 }}
           readOnly={addingKeyword}
@@ -77,10 +80,11 @@ function KeywordInput() {
             !addingKeyword && (
               <IconButton
                 type="reset"
+                aria-label={t('Pages.settings.clear')}
                 onClick={handleReset}
                 size="300"
                 radii="300"
-                variant="Secondary"
+                variant="SurfaceVariant"
               >
                 <Icon src={Icons.Cross} size="100" />
               </IconButton>
@@ -90,15 +94,15 @@ function KeywordInput() {
       </Box>
       <Button
         size="400"
-        variant="Secondary"
+        variant="Primary"
         fill="Soft"
         outlined
         radii="300"
         type="submit"
         disabled={addingKeyword}
       >
-        {addingKeyword && <Spinner variant="Secondary" size="300" />}
-        <Text size="B400">Save</Text>
+        {addingKeyword && <Spinner variant="Primary" size="300" />}
+        <Text size="B400">{t('Phone.settings.add')}</Text>
       </Button>
     </Box>
   );
@@ -109,6 +113,7 @@ type PushRulesProps = {
 };
 
 function KeywordCross({ pushRule }: PushRulesProps) {
+  const { t } = useTranslation();
   const mx = useMatrixClient();
   const [removeState, remove] = useAsyncCallback(
     useCallback(
@@ -119,7 +124,14 @@ function KeywordCross({ pushRule }: PushRulesProps) {
 
   const removing = removeState.status === AsyncStatus.Loading;
   return (
-    <IconButton onClick={remove} size="300" radii="Pill" variant="Secondary" disabled={removing}>
+    <IconButton
+      aria-label={t('Phone.settings.remove_keyword')}
+      onClick={remove}
+      size="300"
+      radii="Pill"
+      variant="SurfaceVariant"
+      disabled={removing}
+    >
       {removing ? <Spinner size="100" /> : <Icon src={Icons.Cross} size="100" />}
     </IconButton>
   );
@@ -143,10 +155,17 @@ function KeywordModeSwitcher({ pushRule }: PushRulesProps) {
     [mx, getModeActions, pushRule]
   );
 
-  return <NotificationModeSwitcher pushRule={pushRule} onChange={handleChange} />;
+  return (
+    <NotificationModeSwitcher
+      label={pushRule.pattern ?? ''}
+      pushRule={pushRule}
+      onChange={handleChange}
+    />
+  );
 }
 
 export function KeywordMessagesNotifications() {
+  const { t } = useTranslation();
   const pushRulesEvt = useAccountData(AccountDataEvent.PushRules);
   const pushRules = useMemo(
     () => pushRulesEvt?.getContent<IPushRules>() ?? { global: {} },
@@ -162,15 +181,7 @@ export function KeywordMessagesNotifications() {
 
   return (
     <Box direction="Column" gap="100">
-      <Box alignItems="Center" justifyContent="SpaceBetween" gap="200">
-        <Text size="L400">Keyword Messages</Text>
-        <Box gap="100">
-          <Text size="T200">Badge: </Text>
-          <Badge radii="300" variant="Success" fill="Solid">
-            <Text size="L400">1</Text>
-          </Badge>
-        </Box>
-      </Box>
+      <Text size="L400">{t('Phone.settings.keywords_section')}</Text>
       <SequenceCard
         className={SequenceCardStyle}
         variant="SurfaceVariant"
@@ -178,8 +189,8 @@ export function KeywordMessagesNotifications() {
         gap="400"
       >
         <SettingTile
-          title="Select Keyword"
-          description="Set a notification preference for message containing given keyword."
+          title={t('Phone.settings.add_keyword')}
+          description={t('Phone.settings.keywords_note')}
         >
           <KeywordInput />
         </SettingTile>
@@ -193,7 +204,7 @@ export function KeywordMessagesNotifications() {
           gap="400"
         >
           <SettingTile
-            title={`"${pushRule.pattern}"`}
+            title={t('Phone.settings.keyword_title', { keyword: pushRule.pattern })}
             before={<KeywordCross pushRule={pushRule} />}
             after={<KeywordModeSwitcher pushRule={pushRule} />}
           />

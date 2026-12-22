@@ -4,9 +4,8 @@ import { Icon } from 'folds';
 import { useTranslation } from 'react-i18next';
 import { Icons } from '../../../../icons';
 import { Presence, useUserPresence } from '../../../../hooks/useUserPresence';
-import { RoomAvatar } from '../../../../components/room-avatar';
 import { ListRow } from '../chrome';
-import { PhoneAvatar, TintedInitials } from '../chrome/PhoneAvatar';
+import { PhoneAvatar, ConversationFace } from '../chrome/PhoneAvatar';
 import * as css from './conversations.css';
 
 type ConversationRowProps = {
@@ -74,11 +73,7 @@ export const ConversationRow = memo(
         leading={
           <span className={css.rowAvatar}>
             <PhoneAvatar size={48} shape={isDirect ? 'circle' : 'square'}>
-              <RoomAvatar
-                roomId={roomId}
-                src={avatarSrc}
-                renderFallback={() => <TintedInitials id={roomId} name={name} />}
-              />
+              <ConversationFace roomId={roomId} name={name} src={avatarSrc} userId={dmUserId} />
             </PhoneAvatar>
             {agent && (
               <span className={css.agentTag} aria-hidden>

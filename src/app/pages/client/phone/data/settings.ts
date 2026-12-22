@@ -45,37 +45,6 @@ export const isSettingsSection = (value: string | undefined): value is SettingsS
 export const ownProfileName = (userId: string, name: string | undefined): string | undefined =>
   name && name !== userId ? name : undefined;
 
-/* Theme: the phone offers the system's, light or dark */
-
-export type ThemeChoice = 'system' | 'light' | 'dark';
-
-/** Translation keys for each choice, shared by the list summary and the Appearance picker. */
-export const THEME_LABELS: Record<ThemeChoice, string> = {
-  system: 'Phone.settings.theme_system',
-  light: 'Phone.settings.theme_light',
-  dark: 'Phone.settings.theme_dark',
-};
-
-const DARK_THEME_IDS = ['dark-theme', 'butter-theme'];
-
-export const themeChoice = ({
-  useSystemTheme,
-  themeId,
-}: {
-  useSystemTheme: boolean;
-  themeId?: string;
-}): ThemeChoice => {
-  if (useSystemTheme) return 'system';
-  return DARK_THEME_IDS.includes(themeId ?? '') ? 'dark' : 'light';
-};
-
-export const themeSettings = (
-  choice: ThemeChoice
-): { useSystemTheme: boolean; themeId?: string } => {
-  if (choice === 'system') return { useSystemTheme: true };
-  return { useSystemTheme: false, themeId: choice === 'dark' ? 'dark-theme' : 'light-theme' };
-};
-
 /* Notifications: the phone sets related push rules together */
 
 export type RuleGroup = 'direct' | 'rooms' | 'mentions' | 'room_mentions';

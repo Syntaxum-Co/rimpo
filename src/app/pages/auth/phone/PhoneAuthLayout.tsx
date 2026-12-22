@@ -1,9 +1,8 @@
-import React, { ReactNode, Ref, useEffect, useState } from 'react';
+import React, { ReactNode, useEffect, useState } from 'react';
 import classNames from 'classnames';
 import { useTranslation } from 'react-i18next';
 import rimpoIcon from '../../../../../public/rimpo-icon.svg';
 import { authTheme, rimpoSidebar } from '../../../../colors.css';
-import { AuthBackground, AuthBackgroundHandle } from '../../../components/auth-background';
 import { setSystemBars } from '../../../plugins/android/ui';
 import { resolveColor } from '../../../utils/resolveColor';
 import { dropHoverStylesOnTouch } from '../../../utils/touchHover';
@@ -49,23 +48,15 @@ type PhoneAuthLayoutProps = {
   step: AuthStep;
   /** Changes whenever the sheet should slide to new content. */
   stepKey: string;
-  backgroundRef: Ref<AuthBackgroundHandle>;
-  sheetRef: Ref<HTMLDivElement>;
   /** The current step: main's server, choose, login or register content. */
   children: ReactNode;
 };
 
 /**
- * Sign-in on phones: main's dark sign-in with its grid, but the form sits in a bottom sheet that
- * rides on top of the keyboard instead of a centered card, and there is no web footer.
+ * Sign-in on phones: the desktop's flat petrol page, but the form sits in a bottom sheet that
+ * rides on top of the keyboard instead of a card beside the text, and there is no web footer.
  */
-export function PhoneAuthLayout({
-  step,
-  stepKey,
-  backgroundRef,
-  sheetRef,
-  children,
-}: PhoneAuthLayoutProps) {
+export function PhoneAuthLayout({ step, stepKey, children }: PhoneAuthLayoutProps) {
   const { t } = useTranslation();
   const back = useStepDirection(step);
 
@@ -80,7 +71,7 @@ export function PhoneAuthLayout({
     };
   }, []);
   useEffect(() => {
-    // The status bar shows the dark screen; the navigation bar sits under the sheet.
+    // The status bar shows the petrol page; the navigation bar sits under the sheet.
     const navColor = resolveColor(css.sheetColor);
     if (navColor)
       setSystemBars({
@@ -93,9 +84,6 @@ export function PhoneAuthLayout({
 
   return (
     <div className={classNames(authTheme, css.screen)} data-testid="phone-auth">
-      <div className={css.grid} data-testid="phone-auth-grid">
-        <AuthBackground ref={backgroundRef} mask={css.gridMask} cellArea={css.gridCells} />
-      </div>
       <header className={css.hero}>
         <img className={css.appTile} src={rimpoIcon} alt="" />
         <h1 className={css.headline}>
@@ -103,7 +91,7 @@ export function PhoneAuthLayout({
         </h1>
         <p className={css.description}>{t('Phone.auth.description')}</p>
       </header>
-      <section ref={sheetRef} className={css.sheet} data-testid="phone-auth-sheet">
+      <section className={css.sheet} data-testid="phone-auth-sheet">
         <StepTransition stepKey={stepKey} axis="x" back={back}>
           {children}
         </StepTransition>

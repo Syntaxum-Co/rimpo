@@ -1,19 +1,21 @@
 import { globalStyle, keyframes, style } from '@vanilla-extract/css';
 import { toRem } from 'folds';
+import { rimpoSidebar } from '../../../colors.css';
+import { duration, easing } from '../../styles/Motion.css';
 
 /** Fixed palette of the sign-in screens; they stay dark in every theme. */
 export const authColors = {
-  page: '#0E171C',
-  card: 'rgba(18, 31, 39, 0.9)',
+  page: rimpoSidebar,
+  card: '#121F27',
   cardLine: '#22343E',
-  field: '#121F27',
-  fieldLine: '#263A45',
+  field: '#0E171C',
+  fieldLine: '#33474F',
   text: '#E8EFEC',
-  muted: '#8FA3A8',
-  faint: '#6F8188',
+  muted: '#9DB0B4',
+  faint: '#7F9197',
   accent: '#8AD3B8',
   accentRing: 'rgba(138, 211, 184, 0.15)',
-  onAccent: '#182C38',
+  onAccent: rimpoSidebar,
   secondaryLine: '#2F4550',
   error: '#F2A4A4',
   errorLine: '#B55A5A',
@@ -37,44 +39,73 @@ export const AuthScroll = style({
   overflowY: 'auto',
 });
 
+/** The words on the left and the form on the right; stacked when there is no room for both. */
 export const AuthMain = style({
-  minHeight: '100vh',
-  padding: `${toRem(48)} ${toRem(20)} ${toRem(72)}`,
-  display: 'flex',
-  flexDirection: 'column',
+  boxSizing: 'border-box',
+  minHeight: '100%',
+  maxWidth: toRem(960),
+  margin: '0 auto',
+  padding: `${toRem(56)} ${toRem(40)} ${toRem(80)}`,
+  display: 'grid',
+  gridTemplateColumns: `minmax(0, 1fr) ${toRem(380)}`,
   alignItems: 'center',
-  justifyContent: 'center',
-  gap: toRem(20),
+  columnGap: toRem(72),
+  '@media': {
+    'screen and (max-width: 900px)': {
+      maxWidth: toRem(460),
+      gridTemplateColumns: 'minmax(0, 1fr)',
+      alignContent: 'center',
+      rowGap: toRem(32),
+    },
+  },
 });
+
+export const AuthIntro = style({ minWidth: 0 });
 
 export const AuthBrand = style({
   display: 'flex',
   alignItems: 'center',
-  gap: toRem(10),
-  color: authColors.text,
-  fontSize: toRem(20),
+  gap: toRem(12),
+  fontSize: toRem(18),
   fontWeight: 600,
   letterSpacing: '-0.01em',
 });
 
-export const AuthCard = style({
-  width: '100%',
-  maxWidth: toRem(360),
-  backgroundColor: authColors.card,
-  border: `1px solid ${authColors.cardLine}`,
-  borderRadius: toRem(16),
-  color: authColors.text,
-  boxShadow: '0 24px 48px -24px rgba(0, 0, 0, 0.6)',
-  backdropFilter: 'blur(2px)',
-  overflow: 'hidden',
-  transition: 'height 250ms ease-out',
+export const AuthHeadline = style({
+  margin: `${toRem(32)} 0 0`,
+  maxWidth: '12ch',
+  fontSize: toRem(44),
+  lineHeight: 1.08,
+  fontWeight: 600,
+  letterSpacing: '-0.03em',
   '@media': {
-    '(prefers-reduced-motion: reduce)': { transition: 'none' },
+    'screen and (max-width: 900px)': {
+      margin: `${toRem(20)} 0 0`,
+      maxWidth: 'none',
+      fontSize: toRem(30),
+    },
   },
 });
 
+export const AuthDescription = style({
+  margin: `${toRem(16)} 0 0`,
+  maxWidth: '36ch',
+  fontSize: toRem(16),
+  lineHeight: 1.5,
+  color: authColors.muted,
+});
+
+export const AuthCard = style({
+  width: '100%',
+  boxSizing: 'border-box',
+  backgroundColor: authColors.card,
+  borderRadius: toRem(14),
+  color: authColors.text,
+  overflow: 'hidden',
+});
+
 export const AuthCardContent = style({
-  padding: `${toRem(24)} ${toRem(22)}`,
+  padding: toRem(28),
   display: 'flex',
   flexDirection: 'column',
   gap: toRem(20),
@@ -87,7 +118,7 @@ globalStyle(field, {
   color: authColors.text,
   borderRadius: toRem(8),
   boxShadow: `inset 0 0 0 1px ${authColors.fieldLine}`,
-  transition: 'box-shadow 150ms ease',
+  transition: `box-shadow ${duration.Fast} ${easing.Standard}`,
 });
 globalStyle(`${AuthCard} div:has(> input:focus-visible), ${AuthCard} div:has(> input:focus)`, {
   boxShadow: `inset 0 0 0 1px ${authColors.accent}, 0 0 0 3px ${authColors.accentRing}`,
@@ -122,7 +153,7 @@ export const AuthFooter = style({
   flexWrap: 'wrap',
   gap: toRem(6),
   fontSize: toRem(12),
-  color: authColors.faint,
+  color: authColors.muted,
   fontVariantNumeric: 'tabular-nums',
 });
 
@@ -194,7 +225,7 @@ export const TextField = style({
   borderRadius: toRem(8),
   fontSize: toRem(14),
   fontFamily: 'inherit',
-  transition: 'border-color 150ms ease, box-shadow 150ms ease',
+  transition: `border-color ${duration.Fast} ${easing.Standard}, box-shadow ${duration.Fast} ${easing.Standard}`,
   selectors: {
     '&::placeholder': { color: authColors.faint, opacity: 1 },
     '&:focus': {
@@ -229,7 +260,7 @@ export const FieldCheck = style({
 export const FieldCheckPath = style({
   strokeDasharray: 24,
   strokeDashoffset: 24,
-  animation: `${drawCheck} 450ms ease-out forwards`,
+  animation: `${drawCheck} ${duration.Slow} ${easing.Standard} forwards`,
   '@media': {
     '(prefers-reduced-motion: reduce)': { animation: 'none', strokeDashoffset: 0 },
   },
@@ -262,7 +293,7 @@ const buttonBase = style({
   gap: toRem(8),
   cursor: 'pointer',
   textDecoration: 'none',
-  transition: 'background-color 150ms ease, border-color 150ms ease, opacity 150ms ease',
+  transition: `background-color ${duration.Fast} ${easing.Standard}, border-color ${duration.Fast} ${easing.Standard}, opacity ${duration.Fast} ${easing.Standard}`,
   selectors: {
     '&:focus-visible': focusRing,
     '&:disabled': { cursor: 'default', opacity: 0.75 },
@@ -337,7 +368,7 @@ export const Suggestions = style({
 
 export const Suggestion = style({
   padding: `${toRem(4)} ${toRem(10)}`,
-  borderRadius: toRem(999),
+  borderRadius: toRem(8),
   border: `1px solid ${authColors.secondaryLine}`,
   background: 'transparent',
   color: authColors.text,
@@ -423,11 +454,11 @@ const stepIn = keyframes({
 });
 
 export const StepExit = style({
-  animation: `${stepOut} 200ms ease-in forwards`,
+  animation: `${stepOut} ${duration.Base} ${easing.Exit} forwards`,
   pointerEvents: 'none',
 });
 export const StepEnter = style({
-  animation: `${stepIn} 250ms ease-out both`,
+  animation: `${stepIn} ${duration.Slow} ${easing.Enter} both`,
 });
 
 // Sideways, for phones: forwards leaves to the left, back leaves to the right.
@@ -443,18 +474,18 @@ const slideIn = (x: string) =>
   });
 
 export const StepExitX = style({
-  animation: `${slideOut('-32px')} 200ms ease-in forwards`,
+  animation: `${slideOut('-32px')} ${duration.Base} ${easing.Exit} forwards`,
   pointerEvents: 'none',
 });
 export const StepEnterX = style({
-  animation: `${slideIn('32px')} 250ms ease-out both`,
+  animation: `${slideIn('32px')} ${duration.Slow} ${easing.Enter} both`,
 });
 export const StepExitXBack = style({
-  animation: `${slideOut('32px')} 200ms ease-in forwards`,
+  animation: `${slideOut('32px')} ${duration.Base} ${easing.Exit} forwards`,
   pointerEvents: 'none',
 });
 export const StepEnterXBack = style({
-  animation: `${slideIn('-32px')} 250ms ease-out both`,
+  animation: `${slideIn('-32px')} ${duration.Slow} ${easing.Enter} both`,
 });
 
 export const VisuallyHidden = style({

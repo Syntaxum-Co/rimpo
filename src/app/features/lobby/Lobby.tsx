@@ -1,4 +1,5 @@
 import React, { MouseEventHandler, useCallback, useMemo, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Box, Chip, Icon, IconButton, Line, Scroll, Spinner, Text, config } from 'folds';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { useAtom, useAtomValue } from 'jotai';
@@ -9,7 +10,7 @@ import { IHierarchyRoom } from 'matrix-js-sdk/lib/@types/spaces';
 import produce from 'immer';
 import { Icons } from '../../icons';
 import { useSpace } from '../../hooks/useSpace';
-import { Page, PageContent, PageContentCenter, PageHeroSection } from '../../components/page';
+import { Page, PageContent, PageContentCenter } from '../../components/page';
 import {
   HierarchyItem,
   HierarchyItemSpace,
@@ -150,6 +151,7 @@ const useCanDropLobbyItem = (
 };
 
 export function Lobby() {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const mx = useMatrixClient();
   const mDirects = useAtomValue(mDirectAtom);
@@ -451,7 +453,7 @@ export function Lobby() {
                       radii="Pill"
                       outlined
                       size="300"
-                      aria-label="Scroll to Top"
+                      aria-label={t('Pages.lobby.to_top')}
                     >
                       <Icon src={Icons.ChevronTop} size="300" />
                     </IconButton>
@@ -462,9 +464,12 @@ export function Lobby() {
                       height: virtualizer.getTotalSize(),
                     }}
                   >
-                    <PageHeroSection ref={heroSectionRef} style={{ paddingTop: 0 }}>
+                    <div
+                      ref={heroSectionRef}
+                      style={{ padding: `0 ${config.space.S200} ${config.space.S600}` }}
+                    >
                       <LobbyHero />
-                    </PageHeroSection>
+                    </div>
                     {vItems.map((vItem) => {
                       const item = hierarchy[vItem.index];
                       if (!item) return null;
@@ -522,12 +527,12 @@ export function Lobby() {
                       justifyContent="Center"
                     >
                       <Chip
-                        variant="Secondary"
+                        variant="Primary"
                         outlined
                         radii="Pill"
-                        before={<Spinner variant="Secondary" fill="Soft" size="100" />}
+                        before={<Spinner variant="Primary" fill="Soft" size="100" />}
                       >
-                        <Text size="L400">Reordering</Text>
+                        <Text size="L400">{t('Pages.lobby.reordering')}</Text>
                       </Chip>
                     </Box>
                   )}

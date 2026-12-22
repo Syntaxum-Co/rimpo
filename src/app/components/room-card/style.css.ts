@@ -1,5 +1,5 @@
 import { style } from '@vanilla-extract/css';
-import { DefaultReset, config } from 'folds';
+import { DefaultReset, color, config, toRem } from 'folds';
 import { ContainerColor } from '../../styles/ContainerColor.css';
 
 export const CardGrid = style({
@@ -10,17 +10,18 @@ export const CardGrid = style({
 
 export const RoomCardBase = style([
   DefaultReset,
-  ContainerColor({ variant: 'SurfaceVariant' }),
+  ContainerColor({ variant: 'Surface' }),
   {
-    padding: config.space.S500,
-    borderRadius: config.radii.R500,
+    padding: config.space.S400,
+    borderRadius: toRem(12),
+    border: `${config.borderWidth.B300} solid ${color.Surface.ContainerLine}`,
   },
 ]);
 
 export const RoomCardTopic = style({
-  minHeight: `calc(3 * ${config.lineHeight.T200})`,
+  minHeight: `calc(2 * ${config.lineHeight.T200})`,
   display: '-webkit-box',
-  WebkitLineClamp: 3,
+  WebkitLineClamp: 2,
   WebkitBoxOrient: 'vertical',
   overflow: 'hidden',
   cursor: 'pointer',
@@ -28,9 +29,4 @@ export const RoomCardTopic = style({
   ':hover': {
     textDecoration: 'underline',
   },
-});
-
-export const ActionButton = style({
-  flex: '1 1 0',
-  minWidth: 1,
 });

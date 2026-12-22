@@ -1,8 +1,9 @@
 import React, { ReactNode, useLayoutEffect, useRef, useState } from 'react';
 import * as css from './styles.css';
+import { duration, easing } from '../../styles/Motion.css';
 
-const EXIT_DURATION = 200;
-const ENTER_DURATION = 250;
+const EXIT_DURATION = parseInt(duration.Base, 10);
+const ENTER_DURATION = parseInt(duration.Slow, 10);
 
 const reducedMotion = () =>
   window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
@@ -24,8 +25,8 @@ const AXIS_CLASSES = {
 };
 
 /**
- * Switches the card content between steps: the old step fades and slides up
- * (200ms), then the new one fades in from below (250ms). The wrapper follows
+ * Switches the card content between steps: the old step fades and slides up,
+ * then the new one fades in from below. The wrapper follows
  * the content's height so the card resizes smoothly.
  */
 export function StepTransition({ stepKey, children, axis = 'y', back }: StepTransitionProps) {
@@ -84,7 +85,7 @@ export function StepTransition({ stepKey, children, axis = 'y', back }: StepTran
     <div
       style={{
         height,
-        transition: reducedMotion() ? undefined : 'height 250ms ease-out',
+        transition: reducedMotion() ? undefined : `height ${duration.Slow} ${easing.Standard}`,
         overflow: height === undefined ? undefined : 'hidden',
         // Keep focus rings of the content visible inside the clipped wrapper.
         margin: -4,

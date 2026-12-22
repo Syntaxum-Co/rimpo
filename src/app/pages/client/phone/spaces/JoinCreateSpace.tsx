@@ -13,6 +13,7 @@ import { JoinAddress } from '../../../../components/join-address-prompt';
 import {
   encodeSearchParamValueArray,
   getCreatePath,
+  getExplorePath,
   getSpaceLobbyPath,
   getSpacePath,
   withSearchParam,
@@ -101,6 +102,12 @@ export function JoinCreateSpace() {
           leading={actionIcon(Icons.LogIn)}
           title={<span className={listCss.sheetAction}>{t('Phone.spaces.join_address')}</span>}
           onClick={() => setJoinOpen(true)}
+        />
+        <ListRow
+          height={56}
+          leading={actionIcon(Icons.Explore)}
+          title={<span className={listCss.sheetAction}>{t('Pages.explore.explore_spaces')}</span>}
+          onClick={() => navigate(`${getExplorePath()}?type=spaces`)}
         />
       </Section>
       <Section title={t('Phone.spaces.yours')}>

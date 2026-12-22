@@ -149,7 +149,7 @@ def exercise_registration_policy(browser, requires_captcha):
         page.locator('input[name=usernameInput]').fill("registration-smoke")
         page.locator('input[name=passwordInput]').fill("temporary-fixture-password")
         page.locator('input[name=confirmPasswordInput]').fill("temporary-fixture-password")
-        submit = page.get_by_role("button", name="Register", exact=True)
+        submit = page.locator("form").get_by_role("button", name="Create account", exact=True)
         if requires_captcha:
             submit.click()
             expect(page.get_by_text("No valid data found to proceed with ReCAPTCHA.")).to_be_visible()
@@ -174,15 +174,15 @@ with sync_playwright() as p:
     manual_page.goto(web + "/")
     # The sign-in pages use one brand theme, so there is no light/dark logo to swap anymore.
     expect(manual_page.get_by_text("rimpo", exact=True)).to_be_visible()
-    expect(manual_page.get_by_role("heading", name="Sign in to your workspace")).to_be_visible()
+    expect(manual_page.get_by_role("heading", name="Sign in", exact=True)).to_be_visible()
     field = manual_page.get_by_label("Server address", exact=True)
     expect(field).to_have_value("")
-    expect(manual_page.get_by_text("Enter your organization's server.", exact=True)).to_be_visible()
+    expect(manual_page.get_by_text("Your account lives on a server. Enter its address.", exact=True)).to_be_visible()
     assert not any("/_matrix/" in url or "matrix.org" in url for url in auth_requests)
     field.fill(hs)
     manual_page.get_by_role("button", name="Continue", exact=True).click()
     manual_page.get_by_role("button", name="Sign in", exact=True).click()
-    expect(manual_page.get_by_role("button", name="Login", exact=True)).to_be_visible()
+    expect(manual_page.locator("form").get_by_role("button", name="Sign in", exact=True)).to_be_visible()
     assert not any("/register" in url for url in auth_requests)
     manual.close()
     exercise_registration_policy(browser, requires_captcha=False)
@@ -209,7 +209,6 @@ with sync_playwright() as p:
         # The server block names the server, then its base URL (here the same address).
         expect(page.get_by_text(SERVER_LABEL, exact=True).first).to_be_visible()
         expect(page.get_by_label("Server address", exact=True)).to_have_count(0)
-        expect(page.get_by_label("Company server", exact=True)).to_have_count(0)
         expect(page.get_by_role("button", name="Create account", exact=True)).to_have_count(0)
         if phone:
             # Phones show it in the dark bottom sheet.
@@ -221,7 +220,7 @@ with sync_playwright() as p:
         page.locator('input[name=usernameInput]').fill(user, timeout=30000)
         page.locator('input[name=passwordInput]').fill(password)
         with page.expect_response(lambda response: response.url == hs + '/_matrix/client/v3/login' and response.request.method == 'POST') as result:
-            page.get_by_role('button', name='Login', exact=True).click()
+            page.locator('form').get_by_role('button', name='Sign in', exact=True).click()
         login = result.value.json()
         assert login['user_id'].startswith('@' + user + ':')
         page.wait_for_url('**/home/', timeout=60000)
@@ -231,7 +230,7 @@ with sync_playwright() as p:
             nav = page.get_by_role("navigation", name="Workspace navigation")
             expect(nav).to_have_css("background-color", "rgb(24, 44, 56)")
         page.wait_for_function('navigator.serviceWorker.controller !== null', timeout=30000)
-        assert page.get_by_role('button', name='Login', exact=True).count() == 0
+        assert page.locator('input[name=passwordInput]').count() == 0
         manifest = page.request.get(web + "/manifest.json")
         assert manifest.ok and manifest.json()["name"] == "rimpo"
         for icon in manifest.json()["icons"]:

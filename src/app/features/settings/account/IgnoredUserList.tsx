@@ -1,4 +1,5 @@
 import React, { ChangeEventHandler, FormEventHandler, useCallback, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Box, Button, Chip, Icon, IconButton, Input, Spinner, Text, config } from 'folds';
 import { Icons } from '../../../icons';
 import { SequenceCard } from '../../../components/sequence-card';
@@ -11,6 +12,7 @@ import { useIgnoredUsers } from '../../../hooks/useIgnoredUsers';
 import { useAlive } from '../../../hooks/useAlive';
 
 function IgnoreUserInput({ userList }: { userList: string[] }) {
+  const { t } = useTranslation();
   const mx = useMatrixClient();
   const [userId, setUserId] = useState<string>('');
   const alive = useAlive();
@@ -58,9 +60,11 @@ function IgnoreUserInput({ userList }: { userList: string[] }) {
         <Input
           required
           name="userIdInput"
+          aria-label={t('Pages.settings.block_person')}
+          placeholder={t('Pages.settings.address_example')}
           value={userId}
           onChange={handleChange}
-          variant="Secondary"
+          variant="Surface"
           radii="300"
           style={{ paddingRight: config.space.S200 }}
           readOnly={ignoring}
@@ -69,10 +73,11 @@ function IgnoreUserInput({ userList }: { userList: string[] }) {
             !ignoring && (
               <IconButton
                 type="reset"
+                aria-label={t('Pages.settings.clear')}
                 onClick={handleReset}
                 size="300"
                 radii="300"
-                variant="Secondary"
+                variant="SurfaceVariant"
               >
                 <Icon src={Icons.Cross} size="100" />
               </IconButton>
@@ -82,21 +87,22 @@ function IgnoreUserInput({ userList }: { userList: string[] }) {
       </Box>
       <Button
         size="400"
-        variant="Secondary"
+        variant="Primary"
         fill="Soft"
         outlined
         radii="300"
         type="submit"
         disabled={ignoring}
       >
-        {ignoring && <Spinner variant="Secondary" size="300" />}
-        <Text size="B400">Block</Text>
+        {ignoring && <Spinner variant="Primary" size="300" />}
+        <Text size="B400">{t('Pages.settings.block')}</Text>
       </Button>
     </Box>
   );
 }
 
 function IgnoredUserChip({ userId, userList }: { userId: string; userList: string[] }) {
+  const { t } = useTranslation();
   const mx = useMatrixClient();
   const [unignoreState, unignore] = useAsyncCallback(
     useCallback(
@@ -110,16 +116,17 @@ function IgnoredUserChip({ userId, userList }: { userId: string; userList: strin
   const unIgnoring = unignoreState.status === AsyncStatus.Loading;
   return (
     <Chip
-      variant="Secondary"
+      variant="Primary"
       radii="Pill"
       after={
         unIgnoring ? (
-          <Spinner variant="Secondary" size="100" />
+          <Spinner variant="Primary" size="100" />
         ) : (
           <Icon src={Icons.Cross} size="100" />
         )
       }
       onClick={handleUnignore}
+      aria-label={t('Pages.settings.unblock', { user: userId })}
       disabled={unIgnoring}
     >
       <Text size="T200" truncate>
@@ -130,13 +137,12 @@ function IgnoredUserChip({ userId, userList }: { userId: string; userList: strin
 }
 
 export function IgnoredUserList() {
+  const { t } = useTranslation();
   const ignoredUsers = useIgnoredUsers();
 
   return (
     <Box direction="Column" gap="100">
-      <Box alignItems="Center" justifyContent="SpaceBetween" gap="200">
-        <Text size="L400">Blocked Users</Text>
-      </Box>
+      <Text size="L400">{t('Pages.settings.blocked_section')}</Text>
       <SequenceCard
         className={SequenceCardStyle}
         variant="SurfaceVariant"
@@ -144,14 +150,14 @@ export function IgnoredUserList() {
         gap="400"
       >
         <SettingTile
-          title="Select User"
-          description="Prevent receiving messages or invites from user by adding their userId."
+          title={t('Pages.settings.block_person')}
+          description={t('Pages.settings.block_person_hint')}
         >
           <Box direction="Column" gap="300">
             <IgnoreUserInput userList={ignoredUsers} />
             {ignoredUsers.length > 0 && (
               <Box direction="Inherit" gap="100">
-                <Text size="L400">Users</Text>
+                <Text size="L400">{t('Pages.settings.blocked_people')}</Text>
                 <Box wrap="Wrap" gap="200">
                   {ignoredUsers.map((userId) => (
                     <IgnoredUserChip key={userId} userId={userId} userList={ignoredUsers} />

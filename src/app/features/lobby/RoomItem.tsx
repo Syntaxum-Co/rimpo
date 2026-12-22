@@ -1,4 +1,5 @@
 import React, { MouseEventHandler, ReactNode, useCallback, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   Avatar,
   Badge,
@@ -22,10 +23,8 @@ import { JoinRule, MatrixError, Room } from 'matrix-js-sdk';
 import { IHierarchyRoom } from 'matrix-js-sdk/lib/@types/spaces';
 import { Icons } from '../../icons';
 import { RoomAvatar, RoomIcon } from '../../components/room-avatar';
-import { SequenceCard } from '../../components/sequence-card';
 import { useMatrixClient } from '../../hooks/useMatrixClient';
 import { HierarchyItem } from '../../hooks/useSpaceHierarchy';
-import { millify } from '../../plugins/millify';
 import { LocalRoomSummaryLoader } from '../../components/RoomSummaryLoader';
 import { UseStateProvider } from '../../components/UseStateProvider';
 import { RoomTopicViewer } from '../../components/room-topic-viewer';
@@ -44,6 +43,7 @@ type RoomJoinButtonProps = {
   via?: string[];
 };
 function RoomJoinButton({ roomId, via }: RoomJoinButtonProps) {
+  const { t } = useTranslation();
   const mx = useMatrixClient();
 
   const [joinState, join] = useAsyncCallback<Room, MatrixError, []>(
@@ -81,17 +81,17 @@ function RoomJoinButton({ roomId, via }: RoomJoinButtonProps) {
         </TooltipProvider>
       )}
       <Chip
-        variant="Secondary"
+        variant="Primary"
         fill="Soft"
         size="400"
-        radii="Pill"
+        radii="300"
         before={
-          canJoin ? <Icon src={Icons.Plus} size="50" /> : <Spinner variant="Secondary" size="100" />
+          canJoin ? <Icon src={Icons.Plus} size="50" /> : <Spinner variant="Primary" size="100" />
         }
         onClick={join}
         disabled={!canJoin}
       >
-        <Text size="B300">Join</Text>
+        <Text size="B300">{t('Pages.lobby.join')}</Text>
       </Chip>
     </Box>
   );
@@ -99,8 +99,8 @@ function RoomJoinButton({ roomId, via }: RoomJoinButtonProps) {
 
 function RoomProfileLoading() {
   return (
-    <Box grow="Yes" gap="300">
-      <Avatar className={styleCss.AvatarPlaceholder} />
+    <Box grow="Yes" gap="300" alignItems="Center">
+      <Avatar size="300" radii="300" className={styleCss.AvatarPlaceholder} />
       <Box grow="Yes" direction="Column" gap="100">
         <Box gap="200" alignItems="Center">
           <Box className={styleCss.LinePlaceholder} shrink="No" style={{ maxWidth: toRem(80) }} />
@@ -127,9 +127,10 @@ type RoomProfileErrorProps = {
   via?: string[];
 };
 function RoomProfileError({ roomId, suggested, inaccessibleRoom, via }: RoomProfileErrorProps) {
+  const { t } = useTranslation();
   return (
-    <Box grow="Yes" gap="300">
-      <Avatar>
+    <Box grow="Yes" gap="300" alignItems="Center">
+      <Avatar size="300" radii="300">
         <RoomAvatar
           roomId={roomId}
           src={undefined}
@@ -145,25 +146,25 @@ function RoomProfileError({ roomId, suggested, inaccessibleRoom, via }: RoomProf
       </Avatar>
       <Box grow="Yes" direction="Column" className={css.ErrorNameContainer}>
         <Box gap="200" alignItems="Center">
-          <Text size="H5" truncate>
-            Unknown
+          <Text size="T300" truncate>
+            {t('Pages.lobby.unknown')}
           </Text>
           {suggested && (
             <Box shrink="No" alignItems="Center">
-              <Badge variant="Success" fill="Soft" radii="Pill" outlined>
-                <Text size="L400">Suggested</Text>
+              <Badge variant="Primary" fill="Soft" radii="300">
+                <Text size="L400">{t('Pages.lobby.suggested')}</Text>
               </Badge>
             </Box>
           )}
         </Box>
         <Box gap="200" alignItems="Center">
           {inaccessibleRoom ? (
-            <Badge variant="Secondary" fill="Soft" radii="300" size="500">
-              <Text size="L400">Inaccessible</Text>
-            </Badge>
+            <Text size="T200" priority="300" truncate>
+              {t('Pages.lobby.no_access')}
+            </Text>
           ) : (
-            <Text size="T200" truncate>
-              {roomId}
+            <Text size="T200" priority="300" truncate>
+              {t('Pages.lobby.not_loaded')}
             </Text>
           )}
         </Box>
@@ -183,6 +184,7 @@ type RoomProfileProps = {
   memberCount?: number;
   joinRule?: JoinRule;
   options?: ReactNode;
+  onOpen?: MouseEventHandler<HTMLButtonElement>;
 };
 function RoomProfile({
   roomId,
@@ -194,26 +196,42 @@ function RoomProfile({
   memberCount,
   joinRule,
   options,
+  onOpen,
 }: RoomProfileProps) {
+  const { t } = useTranslation();
   return (
-    <Box grow="Yes" gap="300">
-      <Avatar>
+    <Box grow="Yes" gap="300" alignItems="Center">
+      <Avatar size="300" radii="300">
         <RoomAvatar
           roomId={roomId}
           src={avatarUrl}
           alt={name}
-          renderFallback={() => <RoomIcon size="300" joinRule={joinRule} roomType={roomType} />}
+          renderFallback={() => <RoomIcon size="200" joinRule={joinRule} roomType={roomType} />}
         />
       </Avatar>
       <Box grow="Yes" direction="Column">
         <Box gap="200" alignItems="Center">
-          <Text size="H5" truncate>
-            {name}
-          </Text>
+          {onOpen ? (
+            <button
+              type="button"
+              className={css.RoomOpen}
+              data-room-id={roomId}
+              onClick={onOpen}
+              aria-label={t('Phone.lobby.open_named', { name })}
+            >
+              <Text as="span" size="T300" truncate style={{ display: 'block' }}>
+                {name}
+              </Text>
+            </button>
+          ) : (
+            <Text size="T300" truncate>
+              {name}
+            </Text>
+          )}
           {suggested && (
             <Box shrink="No" alignItems="Center">
-              <Badge variant="Success" fill="Soft" radii="Pill" outlined>
-                <Text size="L400">Suggested</Text>
+              <Badge variant="Primary" fill="Soft" radii="300">
+                <Text size="L400">{t('Pages.lobby.suggested')}</Text>
               </Badge>
             </Box>
           )}
@@ -221,7 +239,9 @@ function RoomProfile({
         <Box gap="200" alignItems="Center">
           {memberCount && (
             <Box shrink="No" gap="200">
-              <Text size="T200" priority="300">{`${millify(memberCount)} Members`}</Text>
+              <Text size="T200" priority="300">
+                {t('Phone.room.members', { count: memberCount })}
+              </Text>
             </Box>
           )}
           {memberCount && topic && (
@@ -232,7 +252,12 @@ function RoomProfile({
               size="400"
             />
           )}
-          {topic && (
+          {topic && onOpen && (
+            <Text size="T200" priority="300" truncate>
+              {topic}
+            </Text>
+          )}
+          {topic && !onOpen && (
             <UseStateProvider initial={false}>
               {(view, setView) => (
                 <>
@@ -322,9 +347,9 @@ export const RoomItemCard = as<'div', RoomItemCardProps>(
     const joined = room?.getMyMembership() === Membership.Join;
 
     return (
-      <SequenceCard
+      <Box
+        shrink="No"
         className={css.RoomItemCard}
-        variant="SurfaceVariant"
         gap="300"
         alignItems="Center"
         {...props}
@@ -349,24 +374,9 @@ export const RoomItemCard = as<'div', RoomItemCardProps>(
                   memberCount={localSummary.memberCount}
                   suggested={content.suggested}
                   joinRule={localSummary.joinRule}
+                  onOpen={joined ? onOpen : undefined}
                   options={
-                    joined ? (
-                      <Box shrink="No" gap="100" alignItems="Center">
-                        <Chip
-                          data-room-id={roomId}
-                          onClick={onOpen}
-                          variant="Secondary"
-                          fill="None"
-                          size="400"
-                          radii="Pill"
-                          aria-label="Open Room"
-                        >
-                          <Icon size="50" src={Icons.ArrowRight} />
-                        </Chip>
-                      </Box>
-                    ) : (
-                      <RoomJoinButton roomId={roomId} via={content.via} />
-                    )
+                    joined ? undefined : <RoomJoinButton roomId={roomId} via={content.via} />
                   }
                 />
               )}
@@ -415,9 +425,9 @@ export const RoomItemCard = as<'div', RoomItemCardProps>(
             </>
           )}
         </Box>
-        {options}
+        {options && <Box className={css.RoomActions}>{options}</Box>}
         {after}
-      </SequenceCard>
+      </Box>
     );
   }
 );

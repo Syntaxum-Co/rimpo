@@ -5,7 +5,7 @@ import { Icons } from '../../../../icons';
 import { BottomSheet, ListRow } from '../chrome';
 import * as css from './conversations.css';
 
-export type NewConversationAction = 'message' | 'room' | 'join' | 'space';
+export type NewConversationAction = 'message' | 'room' | 'join' | 'space' | 'explore';
 
 type Action = { key: NewConversationAction; label: string; icon: IconSrc; hint?: string };
 
@@ -18,6 +18,12 @@ const ACTIONS: ReadonlyArray<Action> = [
   },
   { key: 'room', label: 'Phone.new.room', icon: Icons.Hash },
   { key: 'join', label: 'Phone.new.join', icon: Icons.LogIn },
+  {
+    key: 'explore',
+    label: 'Pages.explore.explore_rooms',
+    icon: Icons.Explore,
+    hint: 'Pages.explore.explore_rooms_hint',
+  },
   { key: 'space', label: 'Phone.spaces.join_or_create', icon: Icons.Space },
 ];
 
@@ -27,7 +33,7 @@ type NewConversationSheetProps = {
   onChoose: (action: NewConversationAction) => void;
 };
 
-/** The FAB's sheet: start a direct message, create or join a room, or join or create a space. */
+/** The FAB's sheet: start a direct message, create, join or find a room, or join or create a space. */
 export function NewConversationSheet({ open, onClose, onChoose }: NewConversationSheetProps) {
   const { t } = useTranslation();
   return (

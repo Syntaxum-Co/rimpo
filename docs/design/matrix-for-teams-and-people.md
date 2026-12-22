@@ -74,8 +74,7 @@ any feature above.
 | Secret storage key | Recovery key                    | Chave de recuperação                    |
 | Unable to decrypt  | This device can't open this yet | Este dispositivo ainda não abre isto    |
 
-Today the UI mixes "User ID" and "Matrix ID", "device" and "session", and in Portuguese
-"aparelho" and "dispositivo".
+rimpo's screens use these words. "Verify" is the exception: the button still says so.
 
 ## What is rimpo's own
 

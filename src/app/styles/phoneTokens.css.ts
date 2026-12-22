@@ -45,5 +45,3 @@ export const phoneFieldLine = `color-mix(in srgb, ${color.Background.OnContainer
 /** A mention of the user in a message: coral text on a coral tint (attention only). */
 export const phoneMentionBg = `color-mix(in srgb, ${rimpoAccent.Main} 18%, transparent)`;
 export const phoneMentionOn = mentionOnVar;
-/** The content background, nearly opaque, where the bottom bar's fade ends. */
-export const phoneFade = `color-mix(in srgb, ${color.Background.Container} 94%, transparent)`;

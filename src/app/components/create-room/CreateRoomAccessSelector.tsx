@@ -1,12 +1,11 @@
 import React from 'react';
-import { Box, Text, Icon, config, IconSrc } from 'folds';
-import { Icons } from '../../icons';
-import { SequenceCard } from '../sequence-card';
-import { SettingTile } from '../setting-tile';
+import { IconSrc } from 'folds';
+import { useTranslation } from 'react-i18next';
+import { ChoiceCards } from './ChoiceCards';
 import { CreateRoomAccess } from './types';
 
 type CreateRoomAccessSelectorProps = {
-  value?: CreateRoomAccess;
+  value: CreateRoomAccess;
   onSelect: (value: CreateRoomAccess) => void;
   canRestrict?: boolean;
   disabled?: boolean;
@@ -19,73 +18,35 @@ export function CreateRoomAccessSelector({
   disabled,
   getIcon,
 }: CreateRoomAccessSelectorProps) {
+  const { t } = useTranslation();
+  const choices = [
+    {
+      value: CreateRoomAccess.Restricted,
+      title: t('Phone.create.access_space'),
+      description: t('Phone.create.access_space_text'),
+      icon: getIcon(CreateRoomAccess.Restricted),
+    },
+    {
+      value: CreateRoomAccess.Private,
+      title: t('Phone.create.access_private'),
+      description: t('Phone.create.access_private_text'),
+      icon: getIcon(CreateRoomAccess.Private),
+    },
+    {
+      value: CreateRoomAccess.Public,
+      title: t('Phone.create.access_public'),
+      description: t('Phone.create.access_public_text'),
+      icon: getIcon(CreateRoomAccess.Public),
+    },
+  ];
+
   return (
-    <Box shrink="No" direction="Column" gap="100">
-      {canRestrict && (
-        <SequenceCard
-          style={{ padding: config.space.S300 }}
-          variant={value === CreateRoomAccess.Restricted ? 'Primary' : 'SurfaceVariant'}
-          direction="Column"
-          gap="100"
-          as="button"
-          type="button"
-          aria-pressed={value === CreateRoomAccess.Restricted}
-          onClick={() => onSelect(CreateRoomAccess.Restricted)}
-          disabled={disabled}
-        >
-          <SettingTile
-            before={<Icon size="400" src={getIcon(CreateRoomAccess.Restricted)} />}
-            after={value === CreateRoomAccess.Restricted && <Icon src={Icons.Check} />}
-          >
-            <Text size="H6">Restricted</Text>
-            <Text size="T300" priority="300">
-              Only member of parent space can join.
-            </Text>
-          </SettingTile>
-        </SequenceCard>
-      )}
-      <SequenceCard
-        style={{ padding: config.space.S300 }}
-        variant={value === CreateRoomAccess.Private ? 'Primary' : 'SurfaceVariant'}
-        direction="Column"
-        gap="100"
-        as="button"
-        type="button"
-        aria-pressed={value === CreateRoomAccess.Private}
-        onClick={() => onSelect(CreateRoomAccess.Private)}
-        disabled={disabled}
-      >
-        <SettingTile
-          before={<Icon size="400" src={getIcon(CreateRoomAccess.Private)} />}
-          after={value === CreateRoomAccess.Private && <Icon src={Icons.Check} />}
-        >
-          <Text size="H6">Private</Text>
-          <Text size="T300" priority="300">
-            Only people with invite can join.
-          </Text>
-        </SettingTile>
-      </SequenceCard>
-      <SequenceCard
-        style={{ padding: config.space.S300 }}
-        variant={value === CreateRoomAccess.Public ? 'Primary' : 'SurfaceVariant'}
-        direction="Column"
-        gap="100"
-        as="button"
-        type="button"
-        aria-pressed={value === CreateRoomAccess.Public}
-        onClick={() => onSelect(CreateRoomAccess.Public)}
-        disabled={disabled}
-      >
-        <SettingTile
-          before={<Icon size="400" src={getIcon(CreateRoomAccess.Public)} />}
-          after={value === CreateRoomAccess.Public && <Icon src={Icons.Check} />}
-        >
-          <Text size="H6">Public</Text>
-          <Text size="T300" priority="300">
-            Anyone with the address can join.
-          </Text>
-        </SettingTile>
-      </SequenceCard>
-    </Box>
+    <ChoiceCards
+      label={t('Phone.create.access')}
+      choices={canRestrict ? choices : choices.slice(1)}
+      value={value}
+      onSelect={onSelect}
+      disabled={disabled}
+    />
   );
 }
