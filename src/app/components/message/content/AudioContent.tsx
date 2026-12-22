@@ -1,5 +1,6 @@
 /* eslint-disable jsx-a11y/media-has-caption */
 import React, { ReactNode, useCallback, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Badge, Chip, Icon, IconButton, ProgressBar, Spinner, Text, toRem } from 'folds';
 import { EncryptedAttachmentInfo } from 'browser-encrypt-attachment';
 import { Range } from 'react-range';
@@ -50,6 +51,7 @@ export function AudioContent({
   encInfo,
   renderMediaControl,
 }: AudioContentProps) {
+  const { t } = useTranslation();
   const mx = useMatrixClient();
   const useAuthentication = useMediaAuthentication();
 
@@ -106,7 +108,7 @@ export function AudioContent({
             {params.children}
             <ProgressBar
               as="div"
-              variant="Secondary"
+              variant="Primary"
               size="300"
               min={0}
               max={duration}
@@ -118,7 +120,7 @@ export function AudioContent({
         renderThumb={(params) => (
           <Badge
             size="300"
-            variant="Secondary"
+            variant="Primary"
             fill="Solid"
             radii="Pill"
             outlined
@@ -135,18 +137,18 @@ export function AudioContent({
       <>
         <Chip
           onClick={handlePlay}
-          variant="Secondary"
+          variant="Primary"
           radii="300"
           disabled={srcState.status === AsyncStatus.Loading}
           before={
             srcState.status === AsyncStatus.Loading || loading ? (
-              <Spinner variant="Secondary" size="50" />
+              <Spinner variant="Primary" size="50" />
             ) : (
               <Icon src={playing ? Icons.Pause : Icons.Play} size="50" filled={playing} />
             )
           }
         >
-          <Text size="B300">{playing ? 'Pause' : 'Play'}</Text>
+          <Text size="B300">{playing ? t('Room.media.pause') : t('Room.media.play')}</Text>
         </Chip>
 
         <Text size="T200">{`${secondsToMinutesAndSeconds(
@@ -161,6 +163,7 @@ export function AudioContent({
           size="300"
           radii="Pill"
           onClick={() => setMute(!mute)}
+          aria-label={mute ? t('Room.media.unmute') : t('Room.media.mute')}
           aria-pressed={mute}
         >
           <Icon src={mute ? Icons.VolumeMute : Icons.VolumeHigh} size="50" />
@@ -176,7 +179,7 @@ export function AudioContent({
               {params.children}
               <ProgressBar
                 style={{ width: toRem(48) }}
-                variant="Secondary"
+                variant="Primary"
                 size="300"
                 min={0}
                 max={1}
@@ -188,7 +191,7 @@ export function AudioContent({
           renderThumb={(params) => (
             <Badge
               size="300"
-              variant="Secondary"
+              variant="Primary"
               fill="Solid"
               radii="Pill"
               outlined

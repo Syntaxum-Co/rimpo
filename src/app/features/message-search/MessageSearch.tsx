@@ -97,6 +97,11 @@ export function MessageSearch({
     };
   }, [searchPathSearchParams, searchParamRooms, searchParamsSenders, rooms, senders]);
 
+  // The field follows the address, so a reload, Back or a link shows what was searched.
+  useEffect(() => {
+    if (searchInputRef.current) searchInputRef.current.value = msgSearchParams.term ?? '';
+  }, [msgSearchParams.term]);
+
   const searchMessages = useMessageSearch(msgSearchParams);
 
   const { status, data, error, fetchNextPage, hasNextPage, isFetchingNextPage } = useInfiniteQuery({

@@ -267,8 +267,8 @@ export const EmoticonImg = style([
 export const highlightText = style([
   DefaultReset,
   {
-    backgroundColor: 'yellow',
-    color: 'black',
+    backgroundColor: color.Warning.Container,
+    color: color.Warning.OnContainer,
   },
 ]);
 
