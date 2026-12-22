@@ -130,6 +130,49 @@ def with_permissions(text: str) -> str:
     return text
 
 
+# What other apps can share with rimpo: text, links and any file (SharedContent.kt).
+SHARE_FILTERS = "".join(
+    f"""
+            <intent-filter>
+                <action android:name="android.intent.action.{action}" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="*/*" />
+            </intent-filter>"""
+    for action in ("SEND", "SEND_MULTIPLE")
+)
+
+# Reply and Mark as read on a notification (NotificationActions.kt). Only rimpo can call it.
+ACTION_RECEIVER = """
+        <receiver
+            android:name=".NotificationActionReceiver"
+            android:exported="false" />"""
+
+
+def with_share_and_actions(text: str) -> str:
+    """Lets the main activity receive shares, and declares the notification actions' receiver."""
+    if "android.intent.action.SEND" not in text:
+        found = False
+
+        def patch(match: re.Match) -> str:
+            nonlocal found
+            tag = match.group(0)
+            if 'android:name=".MainActivity"' not in tag or tag.endswith("/>"):
+                return tag
+            found = True
+            return tag + SHARE_FILTERS
+
+        text = re.sub(r"<activity\b[^>]*>", patch, text)
+        if not found:
+            raise SystemExit("Could not locate the Android manifest's main activity.")
+    if ".NotificationActionReceiver" not in text:
+        end = text.rfind("</activity>")
+        if end < 0:
+            raise SystemExit("Could not locate the end of the Android manifest's main activity.")
+        end += len("</activity>")
+        text = text[:end] + ACTION_RECEIVER + text[end:]
+    return text
+
+
 def configure(root: Path) -> None:
     android = root / "gen/android/app"
     main = android / "src/main"
@@ -165,6 +208,7 @@ def configure(root: Path) -> None:
     text = with_adjust_resize(text)
     (main / "res/values/rimpo_splash.xml").write_text(splash_values(app_theme(text)))
     text = with_splash_theme(text)
+    text = with_share_and_actions(text)
     manifest.write_text(text)
 
     gradle = android / "build.gradle.kts"

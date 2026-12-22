@@ -972,6 +972,14 @@
       "started": "{{name}}님이 통화를 시작했어요",
       "ignore": "무시",
       "unsupported": "이 서버는 아직 통화를 지원하지 않아요."
+    },
+    "share": {
+      "title": "공유",
+      "list": "공유할 곳",
+      "continue": "계속",
+      "preparing": "준비 중…",
+      "failed": "공유한 내용을 읽지 못했어요. 다시 공유해 주세요.",
+      "too_large": "{{name}} 파일은 제외돼요. 서버에서 파일당 {{limit}}까지 허용해요."
     }
   },
   "Time": {
@@ -1202,7 +1210,9 @@
       "file": "파일",
       "summary": "대화 {{rooms}}개에 메시지 {{messages}}개",
       "public": "새 메시지",
-      "me": "나"
+      "me": "나",
+      "reply_failed": "답장을 보내지 못했어요. 대화를 열어 다시 시도하세요.",
+      "read_failed": "읽음으로 표시하지 못했어요. 대화를 열어 주세요."
     }
   },
   "Timeline": {

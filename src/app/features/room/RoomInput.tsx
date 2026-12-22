@@ -6,6 +6,7 @@ import React, {
   RefObject,
   forwardRef,
   useCallback,
+  useEffect,
   useRef,
   useState,
 } from 'react';
@@ -14,7 +15,7 @@ import { useAtom, useAtomValue } from 'jotai';
 import { isKeyHotkey } from 'is-hotkey';
 import { EventType, IContent, MsgType, RelationType, Room } from 'matrix-js-sdk';
 import { ReactEditor } from 'slate-react';
-import { Editor } from 'slate';
+import { Editor, Transforms } from 'slate';
 import {
   Box,
   Checkbox,
@@ -53,6 +54,7 @@ import {
   customHtmlEqualsPlainText,
   trimCustomHtml,
   isEmptyEditor,
+  plainToEditorInput,
   getBeginCommand,
   trimCommand,
   getMentions,
@@ -92,6 +94,7 @@ import {
   createUploadFamilyObserverAtom,
 } from '../../state/upload';
 import { getImageUrlBlob, loadImageElement } from '../../utils/dom';
+import { incomingDraftAtom } from '../../state/room/incomingDraft';
 import { safeFile } from '../../utils/mimeTypes';
 import { fulfilledPromiseSettledResult } from '../../utils/common';
 import { useSetting } from '../../state/hooks/settings';
@@ -303,6 +306,20 @@ export const RoomInput = forwardRef<HTMLDivElement, RoomInputProps>(
       setHasText(!isEmptyEditor(editor));
       saveDraft();
     }, [editor, saveDraft]);
+
+    // Shared from another app, or a reply that a notification could not send: it joins what is
+    // already written here, and the person sends it.
+    const [incoming, setIncoming] = useAtom(incomingDraftAtom);
+    useEffect(() => {
+      if (!incoming || incoming.roomId !== roomId || threadRootId) return;
+      setIncoming(undefined);
+      if (incoming.text) {
+        const text = isEmptyEditor(editor) ? incoming.text : `\n${incoming.text}`;
+        Transforms.select(editor, Editor.end(editor, []));
+        Transforms.insertFragment(editor, plainToEditorInput(text));
+      }
+      if (incoming.files?.length) handleFiles(incoming.files);
+    }, [incoming, setIncoming, roomId, threadRootId, editor, handleFiles]);
 
     const isComposing = useComposingCheck();
 

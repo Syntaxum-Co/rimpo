@@ -995,6 +995,14 @@
       "started": "{{name}} a lancé un appel",
       "ignore": "Ignorer",
       "unsupported": "Ce serveur ne prend pas encore en charge les appels."
+    },
+    "share": {
+      "title": "Partager",
+      "list": "Où partager",
+      "continue": "Continuer",
+      "preparing": "Préparation…",
+      "failed": "Impossible de lire le contenu partagé. Partagez-le à nouveau.",
+      "too_large": "{{name}} ne sera pas inclus : votre serveur accepte jusqu’à {{limit}} par fichier."
     }
   },
   "Time": {
@@ -1234,7 +1242,9 @@
       "file": "Fichier",
       "summary": "{{messages}} messages dans {{rooms}} conversations",
       "public": "Nouveau message",
-      "me": "Vous"
+      "me": "Vous",
+      "reply_failed": "Réponse non envoyée. Ouvrez la conversation pour réessayer.",
+      "read_failed": "Impossible de marquer comme lu. Ouvrez la conversation."
     }
   },
   "Timeline": {

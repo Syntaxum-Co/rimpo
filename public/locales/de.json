@@ -995,6 +995,14 @@
       "started": "{{name}} hat einen Anruf gestartet",
       "ignore": "Ignorieren",
       "unsupported": "Auf diesem Server sind noch keine Anrufe möglich."
+    },
+    "share": {
+      "title": "Teilen",
+      "list": "Wohin teilen",
+      "continue": "Weiter",
+      "preparing": "Wird vorbereitet…",
+      "failed": "Der Inhalt konnte nicht gelesen werden. Teile ihn noch einmal.",
+      "too_large": "{{name}} wird nicht mitgesendet: Dein Server erlaubt bis zu {{limit}} pro Datei."
     }
   },
   "Time": {
@@ -1234,7 +1242,9 @@
       "file": "Datei",
       "summary": "{{messages}} Nachrichten in {{rooms}} Unterhaltungen",
       "public": "Neue Nachricht",
-      "me": "Du"
+      "me": "Du",
+      "reply_failed": "Antwort nicht gesendet. Öffne die Unterhaltung, um es noch einmal zu versuchen.",
+      "read_failed": "Konnte nicht als gelesen markiert werden. Öffne die Unterhaltung."
     }
   },
   "Timeline": {

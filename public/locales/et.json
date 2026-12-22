@@ -995,6 +995,14 @@
       "started": "{{name}} alustas kõnet",
       "ignore": "Eira",
       "unsupported": "See server ei toeta veel kõnesid."
+    },
+    "share": {
+      "title": "Jaga",
+      "list": "Kuhu jagada",
+      "continue": "Jätka",
+      "preparing": "Ettevalmistamine…",
+      "failed": "Jagatud sisu ei õnnestunud lugeda. Jaga seda uuesti.",
+      "too_large": "{{name}} jääb välja: sinu server lubab kuni {{limit}} faili kohta."
     }
   },
   "Time": {
@@ -1234,7 +1242,9 @@
       "file": "Fail",
       "summary": "Sõnumeid: {{messages}}, vestlusi: {{rooms}}",
       "public": "Uus sõnum",
-      "me": "Sina"
+      "me": "Sina",
+      "reply_failed": "Vastust ei saadetud. Uuesti proovimiseks ava vestlus.",
+      "read_failed": "Loetuks märkimine ei õnnestunud. Ava vestlus."
     }
   },
   "Timeline": {

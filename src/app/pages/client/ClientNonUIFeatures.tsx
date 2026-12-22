@@ -38,6 +38,12 @@ import { getMxIdLocalPart, mxcUrlToHttp } from '../../utils/matrix';
 import { useSelectedRoom } from '../../hooks/router/useSelectedRoom';
 import { useInboxNotificationsSelected } from '../../hooks/router/useInbox';
 import { useMediaAuthentication } from '../../hooks/useMediaAuthentication';
+import {
+  AndroidNotificationActions,
+  AndroidShortcutsFeature,
+  rememberNotifiedThread,
+} from './AndroidRoomFeatures';
+import { ShareSheet } from './phone/share/ShareSheet';
 import { ApprovalWatcher } from '../../features/agents/approvals/usePendingApprovals';
 
 function SystemEmojiFeature() {
@@ -250,6 +256,7 @@ function MessageNotifications() {
       const bridge = androidNotificationBridge();
       const senderName = getMemberDisplayName(room, sender) ?? getMxIdLocalPart(sender) ?? sender;
       if (showNotifications && bridge) {
+        rememberNotifiedThread(room.roomId, mEvent.isThreadRoot ? undefined : mEvent.threadRootId);
         bridge.postMessage(
           androidNotification({
             type: 'message',
@@ -270,6 +277,7 @@ function MessageNotifications() {
               ) ?? t('Desktop.notifications.message_from', { name: senderName }),
             room: room.roomId,
             direct: mDirects.has(room.roomId),
+            canReply: room.maySendMessage(),
             labels: {
               // Android fills in the counts.
               summary: t('Desktop.notifications.summary', { messages: '%1$d', rooms: '%2$d' }),
@@ -277,6 +285,10 @@ function MessageNotifications() {
               me: t('Desktop.notifications.me'),
               channel: t('Common.channel'),
               channelDescription: t('Common.channel_description'),
+              reply: t('Phone.message.reply'),
+              read: t('Phone.roomActions.mark_read'),
+              replyFailed: t('Desktop.notifications.reply_failed'),
+              readFailed: t('Desktop.notifications.read_failed'),
             },
           })
         );
@@ -411,6 +423,9 @@ export function ClientNonUIFeatures({ children }: ClientNonUIFeaturesProps) {
       <InviteNotifications />
       <MessageNotifications />
       <AndroidNotificationFeature />
+      <AndroidNotificationActions />
+      <AndroidShortcutsFeature />
+      <ShareSheet />
       <ApprovalWatcher />
       {children}
     </>

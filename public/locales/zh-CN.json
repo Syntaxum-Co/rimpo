@@ -972,6 +972,14 @@
       "started": "{{name}} 发起了通话",
       "ignore": "忽略",
       "unsupported": "此服务器暂不支持通话。"
+    },
+    "share": {
+      "title": "分享",
+      "list": "分享到",
+      "continue": "继续",
+      "preparing": "正在准备…",
+      "failed": "无法读取分享的内容。请重新分享。",
+      "too_large": "{{name}} 不会包含在内：你的服务器允许每个文件最大 {{limit}}。"
     }
   },
   "Time": {
@@ -1202,7 +1210,9 @@
       "file": "文件",
       "summary": "{{rooms}} 个对话中有 {{messages}} 条消息",
       "public": "新消息",
-      "me": "你"
+      "me": "你",
+      "reply_failed": "回复未发送。打开对话重试。",
+      "read_failed": "无法标为已读。请打开对话。"
     }
   },
   "Timeline": {

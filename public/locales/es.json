@@ -995,6 +995,14 @@
       "started": "{{name}} inició una llamada",
       "ignore": "Ignorar",
       "unsupported": "Este servidor aún no admite llamadas."
+    },
+    "share": {
+      "title": "Compartir",
+      "list": "Dónde compartir",
+      "continue": "Continuar",
+      "preparing": "Preparando…",
+      "failed": "No se pudo leer el contenido. Compártelo de nuevo.",
+      "too_large": "{{name}} no se incluirá: tu servidor acepta hasta {{limit}} por archivo."
     }
   },
   "Time": {
@@ -1234,7 +1242,9 @@
       "file": "Archivo",
       "summary": "{{messages}} mensajes en {{rooms}} conversaciones",
       "public": "Mensaje nuevo",
-      "me": "Tú"
+      "me": "Tú",
+      "reply_failed": "Respuesta no enviada. Abre la conversación para volver a intentarlo.",
+      "read_failed": "No se pudo marcar como leído. Abre la conversación."
     }
   },
   "Timeline": {

@@ -31,6 +31,18 @@ export const haptic = (kind: HapticKind): void => {
   bridge()?.postMessage(JSON.stringify({ type: 'haptic', kind }));
 };
 
+export type RoomShortcut = { room: string; name: string; initial: string };
+
+/** The conversations shown when the app's icon is held; the first is the closest to the icon. */
+export const setRoomShortcuts = (rooms: RoomShortcut[]): void => {
+  bridge()?.postMessage(JSON.stringify({ type: 'shortcuts', rooms }));
+};
+
+/** Takes the room names off the launcher and the notifications off the screen. */
+export const signedOut = (): void => {
+  bridge()?.postMessage(JSON.stringify({ type: 'signedOut' }));
+};
+
 let readySent = false;
 
 /** Tells the activity the app has drawn its first frame, so the native splash can go. */

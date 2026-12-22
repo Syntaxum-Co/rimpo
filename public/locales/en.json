@@ -995,6 +995,14 @@
       "started": "{{name}} started a call",
       "ignore": "Ignore",
       "unsupported": "This server can't host calls yet."
+    },
+    "share": {
+      "title": "Share",
+      "list": "Where to share",
+      "continue": "Continue",
+      "preparing": "Preparing…",
+      "failed": "Couldn’t read what was shared. Share it again.",
+      "too_large": "{{name}} won’t be included: your server accepts up to {{limit}} per file."
     }
   },
   "Time": {
@@ -1234,7 +1242,9 @@
       "file": "File",
       "summary": "{{messages}} messages in {{rooms}} conversations",
       "public": "New message",
-      "me": "You"
+      "me": "You",
+      "reply_failed": "Reply not sent. Open the conversation to try again.",
+      "read_failed": "Couldn’t mark as read. Open the conversation."
     }
   },
   "Timeline": {

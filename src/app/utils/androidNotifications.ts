@@ -21,6 +21,8 @@ export type AndroidNotification =
       /** The room a tap opens; its messages share one notification. */
       room: string;
       direct: boolean;
+      /** Whether the person may write there: shows Reply. */
+      canReply: boolean;
       /** Words in the person's language for the group summary and the lock screen. */
       labels: {
         summary: string;
@@ -28,10 +30,16 @@ export type AndroidNotification =
         me: string;
         channel: string;
         channelDescription: string;
+        reply: string;
+        read: string;
+        replyFailed: string;
+        readFailed: string;
       };
     }
   | { type: 'invite'; title: string; body: string }
-  | { type: 'clear'; room: string };
+  | { type: 'clear'; room: string }
+  /** The answer to a `NotificationAction`: done, or say on the notification that it failed. */
+  | { type: 'actionDone'; id: number; ok: boolean };
 
 /** The JSON the Android app shows as a notification (title, text, and the room a tap opens). */
 export const androidNotification = (notification: AndroidNotification): string =>
@@ -39,6 +47,18 @@ export const androidNotification = (notification: AndroidNotification): string =
 
 /** The event the Android app dispatches when a notification for a room is tapped. */
 export const OPEN_ROOM_EVENT = 'rimpo-open-room';
+
+/** Reply (with a text) or Mark as read (without) was tapped on a room's notification. */
+export const NOTIFICATION_ACTION_EVENT = 'rimpo-notification-action';
+export type NotificationAction = { id: number; room: string; text?: string };
+
+/** Reads the event's detail; undefined unless it is an action on a room. */
+export const parseNotificationAction = (detail: unknown): NotificationAction | undefined => {
+  if (typeof detail !== 'object' || detail === null) return undefined;
+  const { id, room, text } = detail as Record<string, unknown>;
+  if (typeof id !== 'number' || typeof room !== 'string') return undefined;
+  return { id, room, text: typeof text === 'string' && text.trim() ? text : undefined };
+};
 
 const ASKED_KEY = 'rimpo.notificationPermissionAsked';
 

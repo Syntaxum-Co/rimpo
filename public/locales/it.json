@@ -995,6 +995,14 @@
       "started": "{{name}} ha avviato una chiamata",
       "ignore": "Ignora",
       "unsupported": "Questo server non supporta ancora le chiamate."
+    },
+    "share": {
+      "title": "Condividi",
+      "list": "Dove condividere",
+      "continue": "Continua",
+      "preparing": "Preparazione…",
+      "failed": "Impossibile leggere il contenuto. Condividilo di nuovo.",
+      "too_large": "{{name}} non sarà incluso: il tuo server accetta fino a {{limit}} per file."
     }
   },
   "Time": {
@@ -1234,7 +1242,9 @@
       "file": "File",
       "summary": "{{messages}} messaggi in {{rooms}} conversazioni",
       "public": "Nuovo messaggio",
-      "me": "Tu"
+      "me": "Tu",
+      "reply_failed": "Risposta non inviata. Apri la conversazione per riprovare.",
+      "read_failed": "Impossibile segnare come letto. Apri la conversazione."
     }
   },
   "Timeline": {

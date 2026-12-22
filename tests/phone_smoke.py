@@ -4825,6 +4825,198 @@ def agent_encryption(browser):
           "identities verified on phone and desktop with a simulated Gateway.", flush=True)
 
 
+# Stands in for the activity's share, notification and launcher bridges.
+FAKE_ANDROID_ACTIONS = """
+window.__posted = { ui: [], notifications: [], share: [] };
+window.rimpoAndroidUi = { postMessage: (m) => window.__posted.ui.push(JSON.parse(m)) };
+window.rimpoAndroidNotifications = { postMessage: (m) => {
+  if (m.startsWith('{')) window.__posted.notifications.push(JSON.parse(m));
+} };
+window.__shared = undefined;
+const listeners = new Set();
+const position = {};
+window.rimpoAndroidShare = {
+  addEventListener: (_, listener) => listeners.add(listener),
+  removeEventListener: (_, listener) => listeners.delete(listener),
+  postMessage: (text) => {
+    const m = JSON.parse(text);
+    window.__posted.share.push(m);
+    if (m.type === 'drop') { window.__shared = undefined; return; }
+    let answer;
+    if (m.type === 'take') {
+      const { contents, ...share } = window.__shared ?? {};
+      answer = window.__shared ? { share } : {};
+    } else {
+      if (m.first) position[m.file] = 0;
+      const data = window.__shared.contents[m.file][position[m.file]++];
+      answer = data === undefined ? { state: 'end' } : { state: 'data', data };
+    }
+    const data = JSON.stringify({ request: m.request, ...answer });
+    setTimeout(() => listeners.forEach((listener) => listener({ data })));
+  },
+};
+window.__share = (share) => {
+  window.__shared = share;
+  window.dispatchEvent(new Event('rimpo-share'));
+};
+"""
+
+
+def android_share_and_actions(browser):
+    """Content shared from other apps, the launcher's shortcuts and a notification's actions,
+    with fake bridges. The Kotlin side is only compiled in CI."""
+    user, password = users[0]
+    alice = api_login(user, password)
+    bob = api_login(*users[1])
+    rooms = {}
+    for kind, state in (("plain", []), ("secret", [{
+            "type": "m.room.encryption", "state_key": "",
+            "content": {"algorithm": "m.megolm.v1.aes-sha2"}}])):
+        room_id = api("/createRoom", alice["access_token"], {
+            "name": f"{kind}-share-{stamp}", "preset": "private_chat",
+            "invite": [bob["user_id"]], "initial_state": state,
+        })["room_id"]
+        api("/join/" + quote(room_id, safe=""), bob["access_token"], {})
+        rooms[kind] = room_id
+
+    def messages(kind):
+        found = api(f"/rooms/{quote(rooms[kind], safe='')}/messages?dir=b&limit=30",
+                    bob["access_token"])["chunk"]
+        return [event for event in found if event["type"] in ("m.room.message", "m.room.encrypted")]
+
+    def until(check, what):
+        for _ in range(60):
+            if check():
+                return
+            page.wait_for_timeout(250)
+        raise AssertionError(what)
+
+    page = new_page(browser, PHONE, touch=True, service_workers="block")
+    page.add_init_script(FAKE_ANDROID_ACTIONS)
+    login(page, user, password)
+    posted = lambda key: page.evaluate("(key) => window.__posted[key]", key)
+
+    # The launcher gets the most recent conversations.
+    def shortcuts():
+        sent = [m for m in posted("ui") if m["type"] == "shortcuts"]
+        return sent[-1]["rooms"] if sent else []
+    until(lambda: {rooms["plain"], rooms["secret"]} <= {r["room"] for r in shortcuts()}, "shortcuts")
+    assert 0 < len(shortcuts()) <= 4 and shortcuts()[0]["initial"].isupper(), shortcuts()
+
+    # A link: nothing is sent until the person sends it from the composer.
+    sheet = page.get_by_role("dialog", name="Share", exact=True)
+    link = "A page\nhttps://example.org/some_long_path"
+    page.evaluate("(text) => window.__share({ id: 1, text, room: null, files: [], contents: [] })", link)
+    expect(sheet.get_by_text("https://example.org/some_long_path")).to_be_visible()
+    go = sheet.get_by_role("button", name="Continue")
+    expect(go).to_be_disabled()
+    sheet.get_by_role("textbox", name="Search rooms and people").fill(f"plain-share-{stamp}")
+    sheet.get_by_role("radio").click()
+    if os.environ.get("SHOTS"):
+        page.screenshot(path=os.environ["SHOTS"] + "/share.png")
+    go.click()
+    expect(sheet).to_have_count(0)
+    composer = page.locator('[data-editable-name="RoomInput"]')
+    expect(composer).to_contain_text("https://example.org/some_long_path", timeout=20000)
+    assert posted("share")[-1] == {"type": "drop", "id": 1}, posted("share")
+    assert not messages("plain"), "nothing is sent by itself"
+    # A second one, for the open room, joins what is written there; back does not repeat it.
+    page.evaluate("window.__share({ id: 2, text: 'second part', room: null, files: [], contents: [] })")
+    sheet.get_by_role("textbox", name="Search rooms and people").fill(f"plain-share-{stamp}")
+    sheet.get_by_role("radio").click()
+    go.click()
+    expect(composer).to_contain_text("second part")
+    expect(composer).to_contain_text("A page")
+    page.get_by_role("button", name=re.compile("^send", re.I)).last.click()
+    until(lambda: messages("plain"), "the shared text is sent")
+    body = messages("plain")[0]["content"]["body"]
+    assert body == link + "\nsecond part", body
+
+    # Files, into an encrypted room. One is over the server's limit and stays out.
+    page.evaluate("""() => window.__share({ id: 3, text: null, room: null,
+      files: [{ name: 'notes.txt', mime: 'text/plain', size: -1 },
+              { name: 'film.mp4', mime: 'video/mp4', size: 9e12 }],
+      contents: [[btoa('abc'), btoa('def')], []] })""")
+    expect(sheet.get_by_role("alert")).to_contain_text("film.mp4")
+    sheet.get_by_role("textbox", name="Search rooms and people").fill(f"secret-share-{stamp}")
+    sheet.get_by_role("radio").click()
+    if os.environ.get("SHOTS"):
+        page.screenshot(path=os.environ["SHOTS"] + "/share-files.png")
+    go.click()
+    expect(sheet).to_have_count(0)
+    expect(page.get_by_text("notes.txt").first).to_be_visible(timeout=20000)
+    assert not messages("secret"), "nothing is sent by itself"
+    if os.environ.get("SHOTS"):
+        page.screenshot(path=os.environ["SHOTS"] + "/share-composer.png")
+    page.get_by_role("button", name=re.compile("^send", re.I)).last.click()
+    until(lambda: messages("secret"), "the shared file is sent")
+    assert messages("secret")[0]["type"] == "m.room.encrypted"
+
+    # Closing the sheet forgets what was shared.
+    page.evaluate("window.__share({ id: 4, text: 'never mind', room: null, files: [], contents: [] })")
+    expect(sheet).to_be_visible()
+    page.keyboard.press("Escape")
+    expect(sheet).to_have_count(0)
+    assert posted("share")[-1] == {"type": "drop", "id": 4}
+
+    # Bob writes to the other room: the notification offers a reply, which goes to that room.
+    def act(number, text):
+        page.evaluate("""(detail) => window.dispatchEvent(
+          new CustomEvent('rimpo-notification-action', { detail }))""",
+                      {"id": number, "room": rooms["plain"], "text": text})
+        done = lambda: [m for m in posted("notifications")
+                        if m["type"] == "actionDone" and m["id"] == number]
+        until(done, f"action {number} is answered")
+        return done()[0]["ok"]
+
+    def bob_says(body, relation=None):
+        content = {"msgtype": "m.text", "body": body}
+        if relation:
+            content["m.relates_to"] = relation
+        return api(f"/rooms/{quote(rooms['plain'], safe='')}/send/m.room.message/{uuid.uuid4().hex}",
+                   bob["access_token"], content, method="PUT")["event_id"]
+
+    def notified(body):
+        return [m for m in posted("notifications") if m["type"] == "message" and m["body"] == body]
+
+    root = bob_says(f"{user}: lunch?")
+    until(lambda: notified(f"{user}: lunch?"), "a notification")
+    note = notified(f"{user}: lunch?")[0]
+    assert note["canReply"] and note["labels"]["reply"] == "Reply", note
+    assert note["labels"]["read"] == "Mark as read" and note["labels"]["replyFailed"], note
+    assert act(1, "in five minutes") is True
+    last = messages("plain")[0]
+    assert last["content"]["body"] == "in five minutes", last
+    assert "m.relates_to" not in last["content"], last
+    # A message in a thread is answered in the thread.
+    bob_says(f"{user}: or later?", {"rel_type": "m.thread", "event_id": root})
+    until(lambda: notified(f"{user}: or later?"), "a thread notification")
+    assert act(2, "later") is True
+    relation = messages("plain")[0]["content"]["m.relates_to"]
+    assert (relation["rel_type"], relation["event_id"]) == ("m.thread", root), relation
+    bob_says(f"{user}: ok")
+    until(lambda: notified(f"{user}: ok"), "another notification")
+    assert act(3, None) is True
+
+    # A reply the server refuses is reported, and stays in the conversation as not sent.
+    page.context.route(re.compile("/send/m.room.message/"), lambda route: route.fulfill(
+        status=403, json={"errcode": "M_FORBIDDEN", "error": "no"}))
+    assert act(4, "never arrives") is False
+    page.context.unroute(re.compile("/send/m.room.message/"))
+
+    # A reply typed when the app was closed waits in that room's composer.
+    page.evaluate("""(room) => {
+      window.__share({ id: 5, text: 'typed on the lock screen', room, files: [], contents: [] });
+      window.dispatchEvent(new CustomEvent('rimpo-open-room', { detail: room }));
+    }""", rooms["plain"])
+    expect(composer).to_contain_text("typed on the lock screen", timeout=20000)
+    expect(page.get_by_text("never arrives").first).to_be_visible()
+    expect(sheet).to_have_count(0)
+    page.context.close()
+    print("Android: shared text and files, launcher shortcuts, and a notification's reply and "
+          "mark as read verified with fake bridges.", flush=True)
+
+
 SCENARIOS = [
     shell_tabs, conversations_and_switcher, sign_in_screen, verify_prompt, room_flow,
     thread_flow, visual_v2, agents_tab, agents_manage, agent_approvals, approval_in_room,
@@ -4832,7 +5024,7 @@ SCENARIOS = [
     agent_encryption, activity_tab, settings_flow,
     search_flow, explore_flow, native_screens, language_choice, app_feel, device_feedback, direct_and_people, back_navigation,
     system_bar_insets, agent_actions, thread_wide_content, send_status,
-    join_requests, expired_session,
+    join_requests, expired_session, android_share_and_actions,
 ]
 
 if __name__ == "__main__":

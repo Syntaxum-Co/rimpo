@@ -7,6 +7,7 @@ import importlib.util
 import shutil
 import tempfile
 import unittest
+import xml.dom.minidom
 from pathlib import Path
 
 SCRIPTS = Path(__file__).resolve().parent
@@ -134,6 +135,24 @@ class Permissions(unittest.TestCase):
             configure_android.with_permissions(MANIFEST.replace("INTERNET", "OTHER"))
 
 
+class ShareAndActions(unittest.TestCase):
+    def test_receives_shares_and_declares_the_receiver_once(self):
+        text = configure_android.with_share_and_actions(MANIFEST)
+        self.assertEqual(configure_android.with_share_and_actions(text), text)
+        activity = text[text.index("<activity"):text.index("</activity>")]
+        for action in ('action.SEND"', 'action.SEND_MULTIPLE"'):
+            self.assertEqual(activity.count(action), 1, action)
+        self.assertNotIn("<receiver", activity)
+        receiver = text[text.index("<receiver"):]
+        self.assertIn('android:exported="false"', receiver)
+        # The manifest is still well-formed XML.
+        xml.dom.minidom.parseString(text)
+
+    def test_fails_loudly_without_its_anchor(self):
+        with self.assertRaises(SystemExit):
+            configure_android.with_share_and_actions(MANIFEST.replace(".MainActivity", ".Other"))
+
+
 class DryRun(unittest.TestCase):
     def test_configures_a_generated_project_twice(self):
         source = SCRIPTS.parent / "src-tauri"
@@ -161,7 +180,8 @@ class DryRun(unittest.TestCase):
             # src-tauri/src/session/android.rs loads this class by name.
             self.assertIn("class SecureSessionPlugin(",
                           (main / "java/com/rimpo/workspace/SecureSessionPlugin.kt").read_text())
-            self.assertTrue((main / "java/com/rimpo/workspace/FileExport.kt").is_file())
+            for source in ("FileExport", "SharedContent", "RoomShortcuts", "NotificationActions"):
+                self.assertTrue((main / f"java/com/rimpo/workspace/{source}.kt").is_file(), source)
             self.assertIn("installSplashScreen",
                           (main / "java/com/rimpo/workspace/MainActivity.kt").read_text())
             self.assertIn('android:windowSoftInputMode="adjustResize"',
