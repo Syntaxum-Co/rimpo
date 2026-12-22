@@ -228,7 +228,8 @@ with sync_playwright() as p:
             skip_phone_verification(page)
         if viewport["width"] > 1124:
             nav = page.get_by_role("navigation", name="Workspace navigation")
-            expect(nav).to_have_css("background-color", "rgb(24, 44, 56)")
+            # The petrol is the one behind the bar, which also shows at the corners of the panel.
+            expect(nav.locator("xpath=../..")).to_have_css("background-color", "rgb(24, 44, 56)")
         page.wait_for_function('navigator.serviceWorker.controller !== null', timeout=30000)
         assert page.locator('input[name=passwordInput]').count() == 0
         manifest = page.request.get(web + "/manifest.json")
