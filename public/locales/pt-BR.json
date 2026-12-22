@@ -746,7 +746,7 @@
       "user_id": "ID de usuário",
       "user_id_placeholder": "@nome:servidor",
       "user_id_helper": "O ID Matrix completo, como @nome:servidor.",
-      "user_id_invalid": "Isso não é um ID de usuário. Use um como @nome:servidor.",
+      "user_id_invalid": "Isso não é um endereço. Use um como @nome:servidor.",
       "encryption": "Criptografia de ponta a ponta",
       "encryption_text": "Não pode ser desligada depois que a sala existir.",
       "start_chat": "Iniciar conversa",
@@ -1325,6 +1325,34 @@
       "list": "Lista com marcadores",
       "quote": "Citação",
       "code_block": "Bloco de código"
+    },
+    "create": {
+      "room_hint": "Um lugar para conversar e compartilhar arquivos, com quem você escolher.",
+      "space_hint": "Um espaço reúne as salas de uma equipe, uma família ou um projeto.",
+      "voice_title": "Criar sala de voz",
+      "topic_optional": "Assunto (opcional)",
+      "type": "Tipo de sala",
+      "type_text": "Mensagens",
+      "type_text_hint": "Texto, fotos e arquivos.",
+      "type_voice": "Voz (beta)",
+      "type_voice_hint": "As pessoas entram para falar, com vídeo se quiserem.",
+      "advanced": "Opções avançadas",
+      "knock": "Permitir pedidos para entrar",
+      "knock_hint": "Você aprova cada pedido.",
+      "federation": "Pessoas de outros servidores",
+      "federation_hint": "Desativado, fica só no seu servidor. Isso não pode ser mudado depois.",
+      "founders": "Fundadores",
+      "founders_hint": "Eles mantêm controle total para sempre. Só uma atualização pode mudá-los.",
+      "add_founder": "Adicionar fundador",
+      "no_people": "Ninguém para sugerir",
+      "no_people_hint": "Digite um endereço completo, como @nome:servidor.",
+      "version": "Versão",
+      "version_hint": "Já vem escolhida a mais nova que seu servidor sugere.",
+      "address_optional": "Endereço (opcional)",
+      "address_hint": "Um endereço curto que as pessoas digitam para entrar.",
+      "address_taken": "Este endereço já está em uso. Tente outro.",
+      "error_limited_one": "Muitas tentativas. Tente de novo em {{count}} minuto.",
+      "error_limited_other": "Muitas tentativas. Tente de novo em {{count}} minutos."
     }
   }
 }

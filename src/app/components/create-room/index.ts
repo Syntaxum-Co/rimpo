@@ -4,3 +4,4 @@ export * from './RoomVersionSelector';
 export * from './utils';
 export * from './AdditionalCreatorInput';
 export * from './types';
+export * from './CreateFields';

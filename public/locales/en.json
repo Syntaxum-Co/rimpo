@@ -746,7 +746,7 @@
       "user_id": "User ID",
       "user_id_placeholder": "@name:server",
       "user_id_helper": "Their full Matrix ID, like @name:server.",
-      "user_id_invalid": "That isn’t a user ID. Use one like @name:server.",
+      "user_id_invalid": "That isn’t an address. Use one like @name:server.",
       "encryption": "End-to-end encryption",
       "encryption_text": "Can’t be turned off once the room exists.",
       "start_chat": "Start chat",
@@ -1325,6 +1325,34 @@
       "list": "Bulleted list",
       "quote": "Quote",
       "code_block": "Code block"
+    },
+    "create": {
+      "room_hint": "A place to talk and share files, with whoever you choose.",
+      "space_hint": "A space keeps a team, a family or a project’s rooms together.",
+      "voice_title": "Create voice room",
+      "topic_optional": "Topic (optional)",
+      "type": "Kind of room",
+      "type_text": "Messages",
+      "type_text_hint": "Text, photos and files.",
+      "type_voice": "Voice (beta)",
+      "type_voice_hint": "People drop in to talk, with video if they like.",
+      "advanced": "Advanced options",
+      "knock": "Let people ask to join",
+      "knock_hint": "You approve each request.",
+      "federation": "People from other servers",
+      "federation_hint": "Off keeps it to your server. This can’t be changed later.",
+      "founders": "Founders",
+      "founders_hint": "They keep full control for good. Only an upgrade can change them.",
+      "add_founder": "Add a founder",
+      "no_people": "No one to suggest",
+      "no_people_hint": "Type a full address, like @name:server.",
+      "version": "Version",
+      "version_hint": "The newest your server suggests is chosen for you.",
+      "address_optional": "Address (optional)",
+      "address_hint": "A short address people can type to join.",
+      "address_taken": "This address is taken. Try another one.",
+      "error_limited_one": "Too many attempts. Try again in {{count}} minute.",
+      "error_limited_other": "Too many attempts. Try again in {{count}} minutes."
     }
   }
 }
