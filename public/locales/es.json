@@ -302,7 +302,6 @@
       "unmute": "Quitar silencio",
       "favorite": "Añadir a favoritos",
       "unfavorite": "Quitar de favoritos",
-      "leave_confirm": "¿Salir de {{name}}? Dejarás de recibir sus mensajes.",
       "error_read": "No se pudo marcar la sala como leída. Inténtalo de nuevo.",
       "error_favorite": "No se pudieron actualizar los favoritos. Inténtalo de nuevo."
     },
@@ -400,6 +399,7 @@
     "notifications": {
       "title": "Notificaciones",
       "default": "Predeterminado",
+      "default_text": "Sigue tus ajustes de notificaciones",
       "all": "Todos los mensajes",
       "mentions": "Menciones y palabras clave",
       "mute": "Silenciar"
@@ -415,7 +415,8 @@
       "unpin": "Desfijar",
       "delete": "Eliminar",
       "report": "Denunciar",
-      "delete_confirm": "¿Eliminar este mensaje? Desaparecerá para todos.",
+      "delete_title": "¿Eliminar este mensaje?",
+      "delete_text": "Desaparecerá para todos.",
       "report_confirm": "¿Denunciar este mensaje a la administración de tu servidor?",
       "error_pin": "No se pudieron actualizar los mensajes fijados. Inténtalo de nuevo.",
       "error_delete": "No se pudo eliminar el mensaje. Inténtalo de nuevo.",
@@ -910,6 +911,7 @@
       "access_knock": "Solicitar unirse",
       "access_knock_text": "La gente lo solicita y los miembros dejan entrar.",
       "encryption_off": "Desactivado. Los mensajes no están cifrados de extremo a extremo.",
+      "encryption_off_short": "Desactivado",
       "encrypt_title": "¿Activar el cifrado?",
       "encrypt_text": "Una vez activado, no se puede desactivar.",
       "encrypt": "Activar",

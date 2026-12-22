@@ -103,7 +103,7 @@ export const searchForm = style({
   display: 'flex',
   alignItems: 'center',
   gap: toRem(4),
-  height: toRem(44),
+  height: toRem(48),
   margin: `0 ${toRem(8)} 0 ${toRem(2)}`,
   padding: `0 ${toRem(2)} 0 ${toRem(16)}`,
   borderRadius: toRem(22),

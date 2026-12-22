@@ -1,5 +1,5 @@
-import React, { ReactNode } from 'react';
-import { Box, Text } from 'folds';
+import React, { cloneElement, ComponentProps, isValidElement, ReactNode, useId } from 'react';
+import { Box, Switch, Text } from 'folds';
 import { BreakWord } from '../../styles/Text.css';
 
 type SettingTileProps = {
@@ -10,12 +10,18 @@ type SettingTileProps = {
   children?: ReactNode;
 };
 export function SettingTile({ title, description, before, after, children }: SettingTileProps) {
+  const titleId = useId();
+  // A switch takes the tile's title as its accessible name.
+  const control =
+    title && isValidElement<ComponentProps<typeof Switch>>(after) && after.type === Switch
+      ? cloneElement(after, { 'aria-labelledby': after.props['aria-labelledby'] ?? titleId })
+      : after;
   return (
     <Box alignItems="Center" gap="300">
       {before && <Box shrink="No">{before}</Box>}
       <Box grow="Yes" direction="Column" gap="100">
         {title && (
-          <Text className={BreakWord} size="T300">
+          <Text id={titleId} className={BreakWord} size="T300">
             {title}
           </Text>
         )}
@@ -26,7 +32,7 @@ export function SettingTile({ title, description, before, after, children }: Set
         )}
         {children}
       </Box>
-      {after && <Box shrink="No">{after}</Box>}
+      {control && <Box shrink="No">{control}</Box>}
     </Box>
   );
 }

@@ -8,7 +8,7 @@ export const search = style({
   flexShrink: 0,
   padding: `${toRem(4)} ${toRem(16)} 0`,
 });
-globalStyle(`${search} ${searchForm}`, { margin: 0, height: toRem(46), borderRadius: toRem(23) });
+globalStyle(`${search} ${searchForm}`, { margin: 0, height: toRem(48), borderRadius: toRem(24) });
 
 export const list = style({
   flexGrow: 1,

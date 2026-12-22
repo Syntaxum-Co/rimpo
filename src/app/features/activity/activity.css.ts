@@ -75,10 +75,13 @@ export const filters = style({
   gap: 'inherit',
   overflowX: 'auto',
   scrollbarWidth: 'none',
+  // Room for the chips' 48 dp targets, which this scroller would clip.
+  selectors: { [`${touch} &`]: { paddingBlock: toRem(7) } },
 });
 
 export const filter = style({
   ...resetButton,
+  position: 'relative',
   flexShrink: 0,
   display: 'flex',
   alignItems: 'center',
@@ -96,6 +99,7 @@ export const filter = style({
     '&:hover': { backgroundColor: color.Background.ContainerActive },
     '&[aria-pressed="true"]': { backgroundColor: phoneSelectedBg, color: phoneSelectedOn },
     ...resetButton.selectors,
+    [`${touch} &::after`]: { content: '""', position: 'absolute', inset: `${toRem(-7)} 0` },
     [`${touch} &`]: {
       height: toRem(34),
       padding: `0 ${toRem(14)}`,

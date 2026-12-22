@@ -1,7 +1,5 @@
 import React, { useState } from 'react';
-import { Icon } from 'folds';
 import { useTranslation } from 'react-i18next';
-import { Icons } from '../../../../icons';
 import { useMatrixClient } from '../../../../hooks/useMatrixClient';
 import {
   getRoomNotificationMode,
@@ -10,7 +8,7 @@ import {
   useRoomsNotificationPreferencesContext,
 } from '../../../../hooks/useRoomsNotificationPreferences';
 import { haptic } from '../../../../plugins/android/ui';
-import { BottomSheet, ListRow } from '../chrome';
+import { PickerSheet } from '../chrome/forms';
 import * as listCss from '../conversations/conversations.css';
 
 /** Translation keys of the notification modes. */
@@ -66,23 +64,24 @@ export function RoomNotificationsSheet({ roomId, open, onClose }: RoomNotificati
   };
 
   return (
-    <BottomSheet open={open} onClose={onClose} title={t('Phone.notifications.title')}>
-      {MODES.map((mode) => (
-        <ListRow
-          key={mode}
-          height={56}
-          title={t(NOTIFICATION_MODE_LABELS[mode])}
-          trailing={
-            mode === current ? (
-              <span role="img" aria-label={t('Phone.common.selected')} className={listCss.check}>
-                <Icon src={Icons.Check} size="200" />
-              </span>
-            ) : undefined
-          }
-          onClick={() => choose(mode)}
-        />
-      ))}
-      {error && <div className={`${listCss.confirm} ${listCss.error}`}>{error}</div>}
-    </BottomSheet>
+    <PickerSheet
+      open={open}
+      title={t('Phone.notifications.title')}
+      selected={current}
+      options={MODES.map((mode) => ({
+        value: mode,
+        label: t(NOTIFICATION_MODE_LABELS[mode]),
+        description:
+          mode === RoomNotificationMode.Unset ? t('Phone.notifications.default_text') : undefined,
+      }))}
+      onSelect={choose}
+      onClose={onClose}
+    >
+      {error && (
+        <div className={`${listCss.confirm} ${listCss.error}`} role="alert">
+          {error}
+        </div>
+      )}
+    </PickerSheet>
   );
 }

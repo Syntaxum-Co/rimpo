@@ -152,7 +152,7 @@ export const tonalButton = style([
     // 16 dp tall corners outside, so the visible 40 dp pill keeps 12 dp corners.
     borderRadius: `${toRem(12)} / ${toRem(16)}`,
     backgroundColor: `color-mix(in srgb, ${color.Primary.Main} 16%, transparent)`,
-    color: color.Primary.Main,
+    color: color.Primary.OnContainer,
     fontSize: toRem(14.5),
     fontWeight: 650,
   },
@@ -175,7 +175,7 @@ export const textAction = style([
     minHeight: toRem(48),
     padding: `0 ${toRem(16)}`,
     borderRadius: toRem(24),
-    color: color.Primary.Main,
+    color: color.Primary.OnContainer,
     fontSize: toRem(14.5),
     fontWeight: 650,
     selectors: {
@@ -227,7 +227,7 @@ export const details = style({
   flexDirection: 'column',
   gap: toRem(12),
   margin: 0,
-  padding: `0 ${toRem(24)} ${toRem(12)}`,
+  padding: `0 ${toRem(16)} ${toRem(12)}`,
 });
 
 export const detailLabel = style({

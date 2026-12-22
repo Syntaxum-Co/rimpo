@@ -231,7 +231,7 @@ export const confirm = style({
   display: 'flex',
   flexDirection: 'column',
   gap: toRem(16),
-  padding: `0 ${toRem(24)} ${toRem(16)}`,
+  padding: `0 ${toRem(16)} ${toRem(16)}`,
   fontSize: toRem(14),
   lineHeight: toRem(20),
 });

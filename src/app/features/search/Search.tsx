@@ -426,7 +426,7 @@ export function Search({ requestClose, onDialog }: SearchProps) {
             {queryHighlighRegex ? highlightText(queryHighlighRegex, [room.name]) : room.name}
           </Text>
           {dmUsername && dmUsername.toLowerCase() !== room.name.toLowerCase() && (
-            <Text as="span" size="T200" priority="300" truncate>
+            <Text as="span" size="T200" priority="400" truncate>
               @{queryHighlighRegex ? highlightText(queryHighlighRegex, [dmUsername]) : dmUsername}
             </Text>
           )}

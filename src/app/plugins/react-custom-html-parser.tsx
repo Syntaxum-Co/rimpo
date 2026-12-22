@@ -23,6 +23,7 @@ import Linkify from 'linkify-react';
 import { ErrorBoundary } from 'react-error-boundary';
 import { ChildNode } from 'domhandler';
 import { Icons } from '../icons';
+import { TouchTarget } from '../styles/TouchTarget.css';
 import * as css from '../styles/CustomHtml.css';
 import {
   getMxIdLocalPart,
@@ -277,6 +278,7 @@ export function CodeBlock({
             variant={copied ? 'Success' : 'Surface'}
             fill="None"
             radii="Pill"
+            className={TouchTarget}
             onClick={handleCopy}
             before={copied && <Icon size="50" src={Icons.Check} />}
           >

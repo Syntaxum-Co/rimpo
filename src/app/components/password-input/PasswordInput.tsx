@@ -2,6 +2,7 @@ import React, { ComponentProps, forwardRef } from 'react';
 import { Icon, IconButton, Input, config } from 'folds';
 import { useTranslation } from 'react-i18next';
 import { Icons } from '../../icons';
+import { TouchTarget } from '../../styles/TouchTarget.css';
 import { UseStateProvider } from '../UseStateProvider';
 
 type PasswordInputProps = Omit<ComponentProps<typeof Input>, 'type' | 'size'> & {
@@ -26,6 +27,7 @@ export const PasswordInput = forwardRef<HTMLInputElement, PasswordInputProps>(
               <>
                 {after}
                 <IconButton
+                  className={TouchTarget}
                   onClick={() => setVisible(!visible)}
                   aria-label={
                     visible ? t('Pages.manage.password_hide') : t('Pages.manage.password_show')

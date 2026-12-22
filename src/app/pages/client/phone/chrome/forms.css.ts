@@ -1,7 +1,13 @@
-import { style } from '@vanilla-extract/css';
+import { globalStyle, style } from '@vanilla-extract/css';
 import { color, toRem } from 'folds';
 import { duration, easing } from '../../../../styles/Motion.css';
-import { phoneFieldLine, phoneMuted, phoneRaised, sheetActionButton } from './chrome.css';
+import {
+  listRowContent,
+  phoneFieldLine,
+  phoneMuted,
+  phoneRaised,
+  sheetActionButton,
+} from './chrome.css';
 
 /*
  * Native phone forms, shared by the Agent Manager and Settings: grouped sections, 56 dp
@@ -99,7 +105,7 @@ export const sheetForm = style({
   display: 'flex',
   flexDirection: 'column',
   gap: toRem(4),
-  padding: `0 ${toRem(8)} ${toRem(16)}`,
+  paddingBottom: toRem(16),
 });
 
 /* Sections */
@@ -108,6 +114,9 @@ export const section = style({
   paddingBottom: toRem(8),
   selectors: { '& + &': { borderTop: `${toRem(8)} solid ${color.Background.Container}` } },
 });
+
+// The section already groups its rows, so they carry no line between them.
+globalStyle(`${section} ${listRowContent}`, { borderBottomColor: 'transparent' });
 
 export const sectionTitle = style({
   margin: 0,
@@ -165,7 +174,7 @@ const boxStates = {
     boxShadow: `inset 0 0 0 ${toRem(1)} ${color.Critical.Main}`,
   },
   '&[readonly]': { borderStyle: 'dashed', color: phoneMuted },
-  '&::placeholder': { color: 'inherit', opacity: 0.48 },
+  '&::placeholder': { color: phoneMuted, opacity: 1 },
 };
 
 export const input = style({ ...box, selectors: boxStates });
@@ -196,6 +205,7 @@ export const error = style({
 export const valueTitle = style({
   fontSize: toRem(16),
   lineHeight: toRem(22),
+  fontWeight: 500,
 });
 
 export const valueText = style({
@@ -350,7 +360,7 @@ export const radioRow = style({
   gap: toRem(16),
   width: '100%',
   minHeight: toRem(56),
-  padding: `${toRem(8)} ${toRem(24)}`,
+  padding: `${toRem(8)} ${toRem(16)}`,
   textAlign: 'left',
 });
 
@@ -386,7 +396,7 @@ export const confirm = style({
   display: 'flex',
   flexDirection: 'column',
   gap: toRem(16),
-  padding: `0 ${toRem(24)} ${toRem(16)}`,
+  padding: `0 ${toRem(16)} ${toRem(16)}`,
   fontSize: toRem(14),
   lineHeight: toRem(20),
 });
@@ -425,4 +435,4 @@ export const sheetText = style({
 });
 
 /** An edit sheet's Cancel and Done. */
-export const sheetActions = confirmActions;
+export const sheetActions = style([confirmActions, { padding: `0 ${toRem(16)}` }]);

@@ -6,7 +6,7 @@ export const head = style({
   display: 'flex',
   alignItems: 'center',
   gap: toRem(16),
-  padding: `0 ${toRem(24)} ${toRem(12)}`,
+  padding: `0 ${toRem(16)} ${toRem(12)}`,
 });
 
 export const headText = style({
@@ -33,7 +33,7 @@ export const status = style({
 /** Membership news about this person (banned, invited), in the warning color. */
 export const note = style({
   margin: 0,
-  padding: `0 ${toRem(24)} ${toRem(12)}`,
+  padding: `0 ${toRem(16)} ${toRem(12)}`,
   fontSize: toRem(14),
   lineHeight: toRem(20),
   color: color.Warning.Main,

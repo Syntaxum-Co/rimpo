@@ -302,7 +302,6 @@
       "unmute": "Lõpeta vaigistus",
       "favorite": "Lisa lemmikutesse",
       "unfavorite": "Eemalda lemmikutest",
-      "leave_confirm": "Kas lahkuda jututoast {{name}}? Sa ei saa enam selle sõnumeid.",
       "error_read": "Jututuba ei õnnestunud loetuks märkida. Proovi uuesti.",
       "error_favorite": "Lemmikuid ei õnnestunud muuta. Proovi uuesti."
     },
@@ -400,6 +399,7 @@
     "notifications": {
       "title": "Teavitused",
       "default": "Vaikimisi",
+      "default_text": "Järgib sinu teavituste seadeid",
       "all": "Kõik sõnumid",
       "mentions": "Mainimised ja märksõnad",
       "mute": "Vaigista"
@@ -415,7 +415,8 @@
       "unpin": "Eemalda klammerdus",
       "delete": "Kustuta",
       "report": "Teata",
-      "delete_confirm": "Kas kustutada see sõnum? See kaob kõigi jaoks.",
+      "delete_title": "Kas kustutada see sõnum?",
+      "delete_text": "See kaob kõigi jaoks.",
       "report_confirm": "Kas teatada sellest sõnumist serveri administraatoritele?",
       "error_pin": "Klammerdatud sõnumeid ei õnnestunud muuta. Proovi uuesti.",
       "error_delete": "Sõnumit ei õnnestunud kustutada. Proovi uuesti.",
@@ -910,6 +911,7 @@
       "access_knock": "Liitumistaotlusega",
       "access_knock_text": "Inimesed taotlevad liitumist ja liikmed lubavad nad sisse.",
       "encryption_off": "Väljas. Sõnumid pole läbivalt krüptitud.",
+      "encryption_off_short": "Väljas",
       "encrypt_title": "Kas lülitada krüptimine sisse?",
       "encrypt_text": "Pärast sisselülitamist ei saa seda enam välja lülitada.",
       "encrypt": "Lülita sisse",

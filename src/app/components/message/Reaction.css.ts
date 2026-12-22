@@ -24,6 +24,19 @@ export const Reaction = style([
     border: `${config.borderWidth.B300} solid ${ContainerLine}`,
     borderRadius: toRem(8),
     fontVariantNumeric: 'tabular-nums',
+    position: 'relative',
+    '@media': {
+      '(pointer: coarse)': {
+        // Drawn small between lines of text; taps count over a taller area.
+        selectors: {
+          'button&::after': {
+            content: '""',
+            position: 'absolute',
+            inset: `${toRem(-8)} 0 ${toRem(-4)}`,
+          },
+        },
+      },
+    },
 
     selectors: {
       'button&': {

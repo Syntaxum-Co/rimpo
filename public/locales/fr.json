@@ -302,7 +302,6 @@
       "unmute": "Retirer la sourdine",
       "favorite": "Ajouter aux favoris",
       "unfavorite": "Retirer des favoris",
-      "leave_confirm": "Quitter {{name}} ? Vous ne recevrez plus ses messages.",
       "error_read": "Impossible de marquer le salon comme lu. Réessayez.",
       "error_favorite": "Impossible de mettre à jour les favoris. Réessayez."
     },
@@ -400,6 +399,7 @@
     "notifications": {
       "title": "Notifications",
       "default": "Par défaut",
+      "default_text": "Suit vos réglages de notifications",
       "all": "Tous les messages",
       "mentions": "Mentions et mots-clés",
       "mute": "En sourdine"
@@ -415,7 +415,8 @@
       "unpin": "Désépingler",
       "delete": "Supprimer",
       "report": "Signaler",
-      "delete_confirm": "Supprimer ce message ? Il disparaîtra pour tout le monde.",
+      "delete_title": "Supprimer ce message ?",
+      "delete_text": "Il disparaîtra pour tout le monde.",
       "report_confirm": "Signaler ce message aux admins de votre serveur ?",
       "error_pin": "Impossible de mettre à jour les messages épinglés. Réessayez.",
       "error_delete": "Impossible de supprimer le message. Réessayez.",
@@ -910,6 +911,7 @@
       "access_knock": "Demander à entrer",
       "access_knock_text": "On demande à entrer, et les membres acceptent.",
       "encryption_off": "Désactivé. Les messages ne sont pas chiffrés de bout en bout.",
+      "encryption_off_short": "Désactivé",
       "encrypt_title": "Activer le chiffrement ?",
       "encrypt_text": "Une fois activé, il ne peut plus être désactivé.",
       "encrypt": "Activer",

@@ -171,12 +171,13 @@ export function PasswordResetForm({ defaultEmail }: PasswordResetFormProps) {
         {t('Pages.auth.reset_note', { server: server.replace(/^https?:\/\//i, '') })}
       </Text>
       <Box direction="Column" gap="100">
-        <Text as="label" size="L400" priority="300">
+        <Text as="label" htmlFor="emailInput" size="L400" priority="300">
           {t('Phone.auth.form.email')}
         </Text>
         <Input
           defaultValue={defaultEmail}
           type="email"
+          id="emailInput"
           name="emailInput"
           variant="Background"
           size="500"
@@ -197,12 +198,13 @@ export function PasswordResetForm({ defaultEmail }: PasswordResetFormProps) {
         {(match, doMatch, passRef, confPassRef) => (
           <>
             <Box direction="Column" gap="100">
-              <Text as="label" size="L400" priority="300">
+              <Text as="label" htmlFor="passwordInput" size="L400" priority="300">
                 {t('Pages.auth.new_password')}
               </Text>
               <PasswordInput
                 ref={passRef}
                 onChange={doMatch}
+                id="passwordInput"
                 name="passwordInput"
                 variant="Background"
                 size="500"
@@ -211,12 +213,13 @@ export function PasswordResetForm({ defaultEmail }: PasswordResetFormProps) {
               />
             </Box>
             <Box direction="Column" gap="100">
-              <Text as="label" size="L400" priority="300">
+              <Text as="label" htmlFor="confirmPasswordInput" size="L400" priority="300">
                 {t('Phone.auth.form.confirm_password')}
               </Text>
               <PasswordInput
                 ref={confPassRef}
                 onChange={doMatch}
+                id="confirmPasswordInput"
                 name="confirmPasswordInput"
                 variant="Background"
                 size="500"

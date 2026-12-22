@@ -259,12 +259,13 @@ export function PasswordRegisterForm({
     <>
       <Box as="form" onSubmit={handleSubmit} direction="Inherit" gap="400">
         <Box direction="Column" gap="100">
-          <Text as="label" size="L400" priority="300">
+          <Text as="label" htmlFor="usernameInput" size="L400" priority="300">
             {copy.username}
           </Text>
           <Input
             variant="Background"
             defaultValue={defaultUsername}
+            id="usernameInput"
             name="usernameInput"
             size="500"
             outlined
@@ -284,12 +285,13 @@ export function PasswordRegisterForm({
           {(match, doMatch, passRef, confPassRef) => (
             <>
               <Box direction="Column" gap="100">
-                <Text as="label" size="L400" priority="300">
+                <Text as="label" htmlFor="passwordInput" size="L400" priority="300">
                   {copy.password}
                 </Text>
                 <PasswordInput
                   ref={passRef}
                   onChange={doMatch}
+                  id="passwordInput"
                   name="passwordInput"
                   variant="Background"
                   size="500"
@@ -304,12 +306,13 @@ export function PasswordRegisterForm({
                 )}
               </Box>
               <Box direction="Column" gap="100">
-                <Text as="label" size="L400" priority="300">
+                <Text as="label" htmlFor="confirmPasswordInput" size="L400" priority="300">
                   {copy.confirmPassword}
                 </Text>
                 <PasswordInput
                   ref={confPassRef}
                   onChange={doMatch}
+                  id="confirmPasswordInput"
                   name="confirmPasswordInput"
                   variant="Background"
                   size="500"
@@ -323,7 +326,7 @@ export function PasswordRegisterForm({
         </ConfirmPasswordMatch>
         {hasStageInFlows(uiaFlows, AuthType.RegistrationToken) && (
           <Box direction="Column" gap="100">
-            <Text as="label" size="L400" priority="300">
+            <Text as="label" htmlFor="tokenInput" size="L400" priority="300">
               {requiredStageInFlows(uiaFlows, AuthType.RegistrationToken)
                 ? copy.token
                 : copy.tokenOptional}
@@ -331,6 +334,7 @@ export function PasswordRegisterForm({
             <Input
               variant="Background"
               defaultValue={defaultRegisterToken}
+              id="tokenInput"
               name="tokenInput"
               size="500"
               required={requiredStageInFlows(uiaFlows, AuthType.RegistrationToken)}
@@ -340,12 +344,13 @@ export function PasswordRegisterForm({
         )}
         {hasStageInFlows(uiaFlows, AuthType.Email) && (
           <Box direction="Column" gap="100">
-            <Text as="label" size="L400" priority="300">
+            <Text as="label" htmlFor="emailInput" size="L400" priority="300">
               {requiredStageInFlows(uiaFlows, AuthType.Email) ? copy.email : copy.emailOptional}
             </Text>
             <Input
               variant="Background"
               defaultValue={defaultEmail}
+              id="emailInput"
               name="emailInput"
               type="email"
               size="500"

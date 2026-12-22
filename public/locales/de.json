@@ -302,7 +302,6 @@
       "unmute": "Stummschaltung aufheben",
       "favorite": "Zu Favoriten hinzufügen",
       "unfavorite": "Aus Favoriten entfernen",
-      "leave_confirm": "{{name}} verlassen? Du bekommst dann keine Nachrichten mehr daraus.",
       "error_read": "Der Raum konnte nicht als gelesen markiert werden. Versuch es noch einmal.",
       "error_favorite": "Die Favoriten konnten nicht geändert werden. Versuch es noch einmal."
     },
@@ -400,6 +399,7 @@
     "notifications": {
       "title": "Benachrichtigungen",
       "default": "Standard",
+      "default_text": "Folgt deinen Benachrichtigungseinstellungen",
       "all": "Alle Nachrichten",
       "mentions": "Erwähnungen und Schlüsselwörter",
       "mute": "Stummschalten"
@@ -415,7 +415,8 @@
       "unpin": "Lösen",
       "delete": "Löschen",
       "report": "Melden",
-      "delete_confirm": "Diese Nachricht löschen? Sie wird für alle entfernt.",
+      "delete_title": "Diese Nachricht löschen?",
+      "delete_text": "Sie wird für alle entfernt.",
       "report_confirm": "Diese Nachricht den Admins deines Servers melden?",
       "error_pin": "Die angehefteten Nachrichten konnten nicht geändert werden. Versuch es noch einmal.",
       "error_delete": "Die Nachricht konnte nicht gelöscht werden. Versuch es noch einmal.",
@@ -910,6 +911,7 @@
       "access_knock": "Beitritt anfragen",
       "access_knock_text": "Interessierte fragen an, Mitglieder lassen sie herein.",
       "encryption_off": "Aus. Nachrichten sind nicht Ende-zu-Ende-verschlüsselt.",
+      "encryption_off_short": "Aus",
       "encrypt_title": "Verschlüsselung einschalten?",
       "encrypt_text": "Einmal eingeschaltet, lässt sie sich nicht mehr ausschalten.",
       "encrypt": "Einschalten",

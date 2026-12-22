@@ -127,7 +127,12 @@ export const topAppBarHeadingTappable = style({ position: 'relative' });
 
 export const topAppBarHeadingHit = style({
   position: 'absolute',
-  inset: `${toRem(4)} 0`,
+  // 48 dp tall whatever the height of the text it covers.
+  top: '50%',
+  left: 0,
+  right: 0,
+  height: toRem(48),
+  transform: 'translateY(-50%)',
   zIndex: 1,
   padding: 0,
   border: 'none',
@@ -306,7 +311,7 @@ export const searchPill = style({
   alignItems: 'center',
   gap: toRem(10),
   width: '100%',
-  height: toRem(46),
+  height: toRem(48),
   marginTop: toRem(6),
   padding: `0 ${toRem(16)}`,
   border: 'none',
@@ -561,7 +566,8 @@ export const sheetHandle = style({
 export const sheetTitle = style({
   ...ellipsis,
   margin: 0,
-  padding: `0 ${toRem(24)} ${toRem(12)}`,
+  // On the same edge as the rows below it.
+  padding: `0 ${toRem(16)} ${toRem(12)}`,
   fontSize: toRem(17),
   lineHeight: toRem(24),
   fontWeight: 650,
@@ -619,6 +625,17 @@ export const listRow = style({
   selectors: { '&:focus-visible': focusRing },
 });
 
+/** An action that removes or leaves something: red, and set apart from the rows above it. */
+export const listRowCritical = style({
+  color: color.Critical.Main,
+  selectors: {
+    '*:not(&) + &': {
+      marginTop: toRem(8),
+      borderTop: `${toRem(1)} solid ${color.Surface.ContainerLine}`,
+    },
+  },
+});
+
 export const listRowHeight = styleVariants({
   56: { minHeight: toRem(56) },
   72: { minHeight: toRem(72) },
@@ -631,6 +648,7 @@ export const listRowLeading = style({
 });
 
 // The divider sits under the text column, not under the avatar, and not after the last row.
+// Actions in a sheet have none: space separates them (docs/design/ux-guide.md, Lines).
 export const listRowContent = style({
   flexGrow: 1,
   minWidth: 0,
@@ -640,7 +658,10 @@ export const listRowContent = style({
   gap: toRem(12),
   paddingRight: toRem(16),
   borderBottom: `${toRem(1)} solid ${color.Surface.ContainerLine}`,
-  selectors: { [`${listRow}:last-child &`]: { borderBottomColor: 'transparent' } },
+  selectors: {
+    [`${listRow}:last-child &`]: { borderBottomColor: 'transparent' },
+    [`${sheetBody} &`]: { borderBottomColor: 'transparent' },
+  },
 });
 
 export const listRowText = style({

@@ -302,7 +302,6 @@
       "unmute": "Unmute",
       "favorite": "Favorite",
       "unfavorite": "Remove from favorites",
-      "leave_confirm": "Leave {{name}}? You will stop getting its messages.",
       "error_read": "Couldn’t mark the room as read. Try again.",
       "error_favorite": "Couldn’t update favorites. Try again."
     },
@@ -400,6 +399,7 @@
     "notifications": {
       "title": "Notifications",
       "default": "Default",
+      "default_text": "Follows your notification settings",
       "all": "All messages",
       "mentions": "Mentions and keywords",
       "mute": "Mute"
@@ -415,7 +415,8 @@
       "unpin": "Unpin",
       "delete": "Delete",
       "report": "Report",
-      "delete_confirm": "Delete this message? It will be removed for everyone.",
+      "delete_title": "Delete this message?",
+      "delete_text": "It will be removed for everyone.",
       "report_confirm": "Report this message to your server admins?",
       "error_pin": "Couldn’t update pinned messages. Try again.",
       "error_delete": "Couldn’t delete the message. Try again.",
@@ -910,6 +911,7 @@
       "access_knock": "Ask to join",
       "access_knock_text": "People ask, and members let them in.",
       "encryption_off": "Off. Messages are not end-to-end encrypted.",
+      "encryption_off_short": "Off",
       "encrypt_title": "Turn on encryption?",
       "encrypt_text": "Once it’s on, it can’t be turned off.",
       "encrypt": "Turn on",

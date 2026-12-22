@@ -170,7 +170,7 @@ export function About({ requestClose }: AboutProps) {
                 <Text size="T300">
                   <ExternalLink href={href}>{name}</ExternalLink>
                 </Text>
-                <Text size="T200" priority="300">
+                <Text size="T200">
                   ©{' '}
                   <ExternalLink href={ownerHref}>
                     {shared ? t('Pages.about.contributors', { name: owner }) : owner}

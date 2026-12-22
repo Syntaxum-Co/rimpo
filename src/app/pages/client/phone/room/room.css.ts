@@ -1,6 +1,7 @@
 import { globalStyle, style } from '@vanilla-extract/css';
 import { DefaultReset, FocusOutline, color, toRem } from 'folds';
 import {
+  listRowContent,
   phoneFieldLine,
   phoneMuted,
   phoneRaised,
@@ -67,7 +68,7 @@ export const quickReaction = style({
 });
 
 export const preview = style({
-  margin: `0 ${toRem(24)} ${toRem(8)}`,
+  margin: `0 ${toRem(16)} ${toRem(8)}`,
   fontSize: toRem(14),
   lineHeight: toRem(20),
   opacity: 0.72,
@@ -107,7 +108,7 @@ export const note = style({
 
 export const sheetNote = style({
   margin: 0,
-  padding: `${toRem(4)} ${toRem(24)} ${toRem(12)}`,
+  padding: `${toRem(4)} ${toRem(16)} ${toRem(12)}`,
   fontSize: toRem(15),
   lineHeight: toRem(20),
   color: phoneMuted,
@@ -151,6 +152,8 @@ export const infoTopic = style({
 export const group = style({
   borderTop: `${toRem(8)} solid ${color.Background.Container}`,
 });
+
+globalStyle(`${group} ${listRowContent}`, { borderBottomColor: 'transparent' });
 
 export const groupTitle = style({
   margin: 0,

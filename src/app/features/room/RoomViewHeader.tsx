@@ -587,7 +587,7 @@ export function RoomViewHeader({ callView }: { callView?: boolean }) {
                         onClick={() => setViewTopic(true)}
                         className={css.HeaderTopic}
                         size="T200"
-                        priority="300"
+                        priority="400"
                         align="Left"
                         truncate
                       >

@@ -223,7 +223,7 @@ function ProfileBody({
       )}
       {!me && canKick && (membership === Membership.Join || membership === Membership.Invite) && (
         <ActionRow
-          icon={Icons.LogOut}
+          icon={Icons.ArrowGoRightCross}
           label={
             membership === Membership.Invite ? t('Phone.profile.uninvite') : t('Phone.profile.kick')
           }

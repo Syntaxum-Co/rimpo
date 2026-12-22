@@ -174,8 +174,8 @@ export function MessageActionsSheet({
     report: () => setConfirm('report'),
   };
 
-  const confirmText: Record<Confirm, string> = {
-    delete: t('Phone.message.delete_confirm'),
+  const confirmTitle: Record<Confirm, string> = {
+    delete: t('Phone.message.delete_title'),
     report: t('Phone.message.report_confirm'),
   };
 
@@ -193,10 +193,15 @@ export function MessageActionsSheet({
   };
 
   return (
-    <BottomSheet open={!!openEvent} onClose={onClose} label={t('Phone.message.title')}>
+    <BottomSheet
+      open={!!openEvent}
+      onClose={onClose}
+      title={confirm && confirmTitle[confirm]}
+      label={confirm ? undefined : t('Phone.message.title')}
+    >
       {confirm ? (
         <div className={listCss.confirm}>
-          <span>{confirmText[confirm]}</span>
+          {confirm === 'delete' && <span>{t('Phone.message.delete_text')}</span>}
           {error && (
             <span className={listCss.error} role="alert">
               {error}

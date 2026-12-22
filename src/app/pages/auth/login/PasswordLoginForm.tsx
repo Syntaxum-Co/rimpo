@@ -33,6 +33,7 @@ import {
   login,
   useLoginComplete,
 } from './loginUtil';
+import { TouchTarget } from '../../../styles/TouchTarget.css';
 import { PasswordInput } from '../../../components/password-input';
 import { FieldError } from '../FiledError';
 import { getResetPasswordPath } from '../../pathUtils';
@@ -94,6 +95,7 @@ function UsernameHint({ server }: { server: string }) {
       }
     >
       <IconButton
+        className={TouchTarget}
         tabIndex={-1}
         onClick={handleOpenMenu}
         type="button"
@@ -208,12 +210,13 @@ export function PasswordLoginForm({ defaultUsername, defaultEmail }: PasswordLog
   return (
     <Box as="form" onSubmit={handleSubmit} direction="Inherit" gap="400">
       <Box direction="Column" gap="100">
-        <Text as="label" size="L400" priority="300">
+        <Text as="label" htmlFor="usernameInput" size="L400" priority="300">
           {copy.username}
         </Text>
         <Input
           defaultValue={defaultUsername ?? defaultEmail}
           style={{ paddingRight: config.space.S300 }}
+          id="usernameInput"
           name="usernameInput"
           variant="Background"
           size="500"
@@ -233,10 +236,17 @@ export function PasswordLoginForm({ defaultUsername, defaultEmail }: PasswordLog
         )}
       </Box>
       <Box direction="Column" gap="100">
-        <Text as="label" size="L400" priority="300">
+        <Text as="label" htmlFor="passwordInput" size="L400" priority="300">
           {copy.password}
         </Text>
-        <PasswordInput name="passwordInput" variant="Background" size="500" outlined required />
+        <PasswordInput
+          id="passwordInput"
+          name="passwordInput"
+          variant="Background"
+          size="500"
+          outlined
+          required
+        />
         <Box alignItems="Start" justifyContent="SpaceBetween" gap="200">
           {loginState.status === AsyncStatus.Error && (
             <>

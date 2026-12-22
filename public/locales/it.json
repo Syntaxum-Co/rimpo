@@ -302,7 +302,6 @@
       "unmute": "Riattiva notifiche",
       "favorite": "Aggiungi ai preferiti",
       "unfavorite": "Rimuovi dai preferiti",
-      "leave_confirm": "Uscire da {{name}}? Non riceverai più i suoi messaggi.",
       "error_read": "Impossibile segnare la stanza come letta. Riprova.",
       "error_favorite": "Impossibile aggiornare i preferiti. Riprova."
     },
@@ -400,6 +399,7 @@
     "notifications": {
       "title": "Notifiche",
       "default": "Predefinite",
+      "default_text": "Segue le tue impostazioni di notifica",
       "all": "Tutti i messaggi",
       "mentions": "Menzioni e parole chiave",
       "mute": "Silenzia"
@@ -415,7 +415,8 @@
       "unpin": "Non fissare più",
       "delete": "Elimina",
       "report": "Segnala",
-      "delete_confirm": "Eliminare questo messaggio? Verrà rimosso per tutti.",
+      "delete_title": "Eliminare questo messaggio?",
+      "delete_text": "Verrà rimosso per tutti.",
       "report_confirm": "Segnalare questo messaggio agli admin del tuo server?",
       "error_pin": "Impossibile aggiornare i messaggi fissati. Riprova.",
       "error_delete": "Impossibile eliminare il messaggio. Riprova.",
@@ -910,6 +911,7 @@
       "access_knock": "Su richiesta",
       "access_knock_text": "Le persone chiedono e i membri le fanno entrare.",
       "encryption_off": "Disattivata. I messaggi non sono crittografati end-to-end.",
+      "encryption_off_short": "Disattivata",
       "encrypt_title": "Attivare la crittografia?",
       "encrypt_text": "Una volta attivata, non si può disattivare.",
       "encrypt": "Attiva",

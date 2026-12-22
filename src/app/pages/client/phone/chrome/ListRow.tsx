@@ -14,6 +14,8 @@ type ListRowProps = {
   onClick?: () => void;
   onLongPress?: () => void;
   height?: 56 | 72;
+  /** Removes or leaves something: red, under a divider. Put these rows last. */
+  critical?: boolean;
 };
 
 /** A list row with ripple, and a 500 ms long-press that ticks and swallows the next click. */
@@ -25,6 +27,7 @@ export function ListRow({
   onClick,
   onLongPress,
   height = 72,
+  critical,
 }: ListRowProps) {
   const { ref, onPointerDown: ripple } = useRipple<HTMLButtonElement>();
   const longPress = useLongPress<HTMLButtonElement>(
@@ -54,7 +57,11 @@ export function ListRow({
     </>
   );
 
-  const className = classNames(css.listRow, css.listRowHeight[height]);
+  const className = classNames(
+    css.listRow,
+    css.listRowHeight[height],
+    critical && css.listRowCritical
+  );
 
   if (!onClick && !onLongPress) {
     return <div className={className}>{content}</div>;

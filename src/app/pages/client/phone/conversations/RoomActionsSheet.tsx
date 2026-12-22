@@ -37,12 +37,13 @@ export function ActionRow({
   return (
     <ListRow
       height={56}
+      critical={critical}
       leading={
-        <span className={classNames(css.sheetIcon, critical && css.sheetCritical)}>
+        <span className={css.sheetIcon}>
           <Icon src={icon} size="200" />
         </span>
       }
-      title={<span className={classNames(critical && css.sheetCritical)}>{label}</span>}
+      title={label}
       onClick={onClick}
     />
   );
@@ -136,10 +137,14 @@ export function RoomActionsSheet({ roomId, onClose }: RoomActionsSheetProps) {
   };
 
   return (
-    <BottomSheet open={!!roomId} onClose={onClose} title={room.name}>
+    <BottomSheet
+      open={!!roomId}
+      onClose={onClose}
+      title={confirmLeave ? t('Phone.roomInfo.leave_title', { name: room.name }) : room.name}
+    >
       {confirmLeave ? (
         <div className={css.confirm}>
-          <span>{t('Phone.roomActions.leave_confirm', { name: room.name })}</span>
+          <span>{t('Phone.roomInfo.leave_text')}</span>
           {error && <span className={css.error}>{error}</span>}
           <div className={css.confirmActions}>
             <button type="button" className={css.flatButton} onClick={() => setConfirmLeave(false)}>

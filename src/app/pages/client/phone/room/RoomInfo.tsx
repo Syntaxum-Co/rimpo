@@ -72,11 +72,9 @@ function Group({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-function RowIcon({ src, critical }: { src: IconSrc; critical?: boolean }) {
+function RowIcon({ src }: { src: IconSrc }) {
   return (
-    <span
-      className={critical ? `${listCss.sheetIcon} ${listCss.sheetCritical}` : listCss.sheetIcon}
-    >
+    <span className={listCss.sheetIcon}>
       <Icon src={src} size="200" />
     </span>
   );
@@ -312,8 +310,7 @@ export function RoomInfo() {
           <ListRow
             height={56}
             leading={<RowIcon src={Icons.Pin} />}
-            title={t('Phone.room.pinned')}
-            subtitle={t('Phone.roomInfo.pinned_count', { count: pinned.length })}
+            title={t('Phone.roomInfo.pinned_count', { count: pinned.length })}
             onClick={() => setSheet('pinned')}
           />
         </Group>
@@ -377,8 +374,9 @@ export function RoomInfo() {
           />
           <ListRow
             height={56}
-            leading={<RowIcon src={Icons.LogOut} critical />}
-            title={<span className={listCss.sheetCritical}>{t('Phone.roomInfo.leave')}</span>}
+            critical
+            leading={<RowIcon src={Icons.LogOut} />}
+            title={t('Phone.roomInfo.leave')}
             onClick={() => {
               setError(undefined);
               setSheet('leave');

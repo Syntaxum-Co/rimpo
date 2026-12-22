@@ -25,6 +25,6 @@ export const Tint = style({
   width: '100%',
   height: '100%',
   backgroundColor: `color-mix(in srgb, var(--room-hue) 30%, ${color.Background.Container})`,
-  color: 'var(--room-hue)',
+  color: `color-mix(in srgb, var(--room-hue) 72%, ${color.Background.OnContainer})`,
   fontWeight: 700,
 });

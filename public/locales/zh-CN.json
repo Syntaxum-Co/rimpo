@@ -295,7 +295,6 @@
       "unmute": "取消免打扰",
       "favorite": "收藏",
       "unfavorite": "取消收藏",
-      "leave_confirm": "退出 {{name}}？你将不再收到其中的消息。",
       "error_read": "无法将房间标为已读，请重试。",
       "error_favorite": "无法更新收藏，请重试。"
     },
@@ -389,6 +388,7 @@
     "notifications": {
       "title": "通知",
       "default": "默认",
+      "default_text": "遵循你的通知设置",
       "all": "所有消息",
       "mentions": "提及和关键词",
       "mute": "免打扰"
@@ -404,7 +404,8 @@
       "unpin": "取消置顶",
       "delete": "删除",
       "report": "举报",
-      "delete_confirm": "删除这条消息？所有人都将无法再看到它。",
+      "delete_title": "删除这条消息？",
+      "delete_text": "所有人都将无法再看到它。",
       "report_confirm": "向服务器管理员举报这条消息？",
       "error_pin": "无法更新置顶消息，请重试。",
       "error_delete": "无法删除消息，请重试。",
@@ -888,6 +889,7 @@
       "access_knock": "申请加入",
       "access_knock_text": "其他人提出申请，由成员批准加入。",
       "encryption_off": "已关闭。消息未端到端加密。",
+      "encryption_off_short": "已关闭",
       "encrypt_title": "开启加密？",
       "encrypt_text": "开启后无法关闭。",
       "encrypt": "开启",

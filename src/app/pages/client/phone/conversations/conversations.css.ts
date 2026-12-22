@@ -104,7 +104,7 @@ export const chips = style({
   flexShrink: 0,
   display: 'flex',
   gap: toRem(8),
-  padding: `${toRem(12)} ${toRem(16)} ${toRem(6)}`,
+  padding: `${toRem(12)} ${toRem(16)} ${toRem(7)}`,
   overflowX: 'auto',
   scrollbarWidth: 'none',
   selectors: { '&::-webkit-scrollbar': { display: 'none' } },
@@ -112,6 +112,7 @@ export const chips = style({
 
 export const chip = style({
   ...resetButton,
+  position: 'relative',
   flexShrink: 0,
   display: 'flex',
   alignItems: 'center',
@@ -128,6 +129,8 @@ export const chip = style({
   transition: `background-color ${duration.Fast} ${easing.Standard}, color ${duration.Fast} ${easing.Standard}`,
   selectors: {
     ...resetButton.selectors,
+    // A 34 dp pill that takes taps over 48 dp.
+    '&::after': { content: '""', position: 'absolute', inset: `${toRem(-7)} 0` },
     '&[aria-pressed="true"]': {
       backgroundColor: phoneSelectedBg,
       color: phoneSelectedOn,
@@ -333,7 +336,7 @@ export const mutedIcon = style({
 /* Sheets */
 
 export const sheetSection = style({
-  padding: `${toRem(8)} ${toRem(24)} ${toRem(4)}`,
+  padding: `${toRem(8)} ${toRem(16)} ${toRem(4)}`,
   fontSize: toRem(12),
   lineHeight: toRem(16),
   fontWeight: 600,
@@ -408,7 +411,7 @@ export const form = style({
   display: 'flex',
   flexDirection: 'column',
   gap: toRem(16),
-  padding: `${toRem(4)} ${toRem(24)} ${toRem(16)}`,
+  padding: `${toRem(4)} ${toRem(16)} ${toRem(16)}`,
 });
 
 export const field = style({
@@ -445,7 +448,7 @@ export const fieldInput = style({
       borderColor: color.Critical.Main,
       boxShadow: `inset 0 0 0 ${toRem(1)} ${color.Critical.Main}`,
     },
-    '&::placeholder': { color: 'inherit', opacity: 0.48 },
+    '&::placeholder': { color: phoneMuted, opacity: 1 },
   },
 });
 

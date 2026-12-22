@@ -273,6 +273,7 @@ export function SpaceLobby() {
       <Section>
         <ListRow
           height={56}
+          critical
           leading={<RowIcon src={Icons.LogOut} />}
           title={t('Phone.lobby.leave')}
           onClick={() => setSheet('leave')}

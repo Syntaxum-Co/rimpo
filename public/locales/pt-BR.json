@@ -302,7 +302,6 @@
       "unmute": "Reativar notificações",
       "favorite": "Favoritar",
       "unfavorite": "Remover das favoritas",
-      "leave_confirm": "Sair de {{name}}? Você vai parar de receber as mensagens dela.",
       "error_read": "Não foi possível marcar a sala como lida. Tente de novo.",
       "error_favorite": "Não foi possível atualizar as favoritas. Tente de novo."
     },
@@ -400,6 +399,7 @@
     "notifications": {
       "title": "Notificações",
       "default": "Padrão",
+      "default_text": "Segue suas configurações de notificação",
       "all": "Todas as mensagens",
       "mentions": "Menções e palavras-chave",
       "mute": "Silenciar"
@@ -415,7 +415,8 @@
       "unpin": "Desafixar",
       "delete": "Apagar",
       "report": "Denunciar",
-      "delete_confirm": "Apagar esta mensagem? Ela será removida para todos.",
+      "delete_title": "Apagar esta mensagem?",
+      "delete_text": "Ela será removida para todos.",
       "report_confirm": "Denunciar esta mensagem aos administradores do servidor?",
       "error_pin": "Não foi possível atualizar as mensagens fixadas. Tente de novo.",
       "error_delete": "Não foi possível apagar a mensagem. Tente de novo.",
@@ -910,6 +911,7 @@
       "access_knock": "Pedir para entrar",
       "access_knock_text": "As pessoas pedem e os membros as deixam entrar.",
       "encryption_off": "Desligada. As mensagens não têm criptografia de ponta a ponta.",
+      "encryption_off_short": "Desligada",
       "encrypt_title": "Ligar a criptografia?",
       "encrypt_text": "Depois de ligada, não pode ser desligada.",
       "encrypt": "Ligar",

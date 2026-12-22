@@ -187,7 +187,9 @@ export function RoomSettings() {
           leading={<RowIcon src={Icons.Lock} />}
           title={t('Phone.roomInfo.encryption')}
           value={
-            encrypted ? t('Phone.roomInfo.encrypted_text') : t('Phone.roomSettings.encryption_off')
+            encrypted
+              ? t('Phone.roomInfo.encrypted_text')
+              : t('Phone.roomSettings.encryption_off_short')
           }
           onClick={
             !encrypted && can(StateEvent.RoomEncryption) ? () => open('encryption') : undefined
