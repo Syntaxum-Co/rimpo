@@ -5012,6 +5012,17 @@ def android_share_and_actions(browser):
     expect(composer).to_contain_text("typed on the lock screen", timeout=20000)
     expect(page.get_by_text("never arrives").first).to_be_visible()
     expect(sheet).to_have_count(0)
+
+    # Forwarding a message chooses from the same list of rooms.
+    before = len(messages("secret"))
+    long_press(page, page.locator("[data-message-id]", has_text="in five minutes").first)
+    page.get_by_role("button", name="Forward", exact=True).click()
+    forward = page.get_by_role("dialog", name="Forward message")
+    forward.get_by_role("textbox", name="Search rooms and people").fill(f"secret-share-{stamp}")
+    forward.get_by_role("radio").click()
+    forward.get_by_role("button", name="Forward", exact=True).click()
+    expect(forward).to_have_count(0)
+    until(lambda: len(messages("secret")) == before + 1, "the message is forwarded")
     page.context.close()
     print("Android: shared text and files, launcher shortcuts, and a notification's reply and "
           "mark as read verified with fake bridges.", flush=True)

@@ -28,7 +28,10 @@ fun roomNotificationId(room: String): Int = room.hashCode().let {
 fun openRoomIntent(context: Context, room: String?, requestCode: Int, draft: String? = null): PendingIntent {
     val openApp = Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP)
     if (room != null) openApp.putExtra(EXTRA_ROOM, room)
-    if (draft != null) openApp.putExtra(SharedContent.EXTRA_DRAFT, draft)
+    // Its own action, so the room's ordinary intent never replaces the text it carries.
+    if (draft != null) {
+        openApp.setAction("com.rimpo.workspace.DRAFT").putExtra(SharedContent.EXTRA_DRAFT, draft)
+    }
     return PendingIntent.getActivity(
         context, requestCode, openApp, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
     )
@@ -70,7 +73,8 @@ class NotificationActionReceiver : BroadcastReceiver() {
     }
 
     private fun keepReply(context: Context, room: String, title: String?, failed: String, text: String) {
-        val id = roomNotificationId(room)
+        // Apart from the room's notification, which the next message would write over.
+        val id = System.currentTimeMillis().toInt()
         val notification = NotificationCompat.Builder(context, MESSAGES_CHANNEL)
             .setSmallIcon(R.drawable.rimpo_notification)
             .setContentTitle(title ?: "Rimpo")
@@ -80,7 +84,9 @@ class NotificationActionReceiver : BroadcastReceiver() {
             .setContentIntent(openRoomIntent(context, room, id, text))
             .setAutoCancel(true)
             .build()
-        context.getSystemService(NotificationManager::class.java).notify(id, notification)
+        val manager = context.getSystemService(NotificationManager::class.java)
+        manager.cancel(roomNotificationId(room))
+        manager.notify("draft", id, notification)
     }
 
     companion object {
