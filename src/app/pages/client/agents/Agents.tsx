@@ -11,6 +11,7 @@ import { Page, PageContent, PageContentCenter } from '../../../components/page';
 import { UserAvatar } from '../../../components/user-avatar';
 import { PROVIDER_NAMES } from '../../../features/agents/providers';
 import { Settings, SettingsPages } from '../../../features/settings';
+import { AgentLog, ToolApprovals } from '../../../features/agents/approvals/ToolApprovals';
 import { nameInitials } from '../../../utils/common';
 import { mxcUrlToHttp } from '../../../utils/matrix';
 import { useAgentDirectory } from '../phone/agents/useAgentDirectory';
@@ -145,6 +146,7 @@ export function Agents() {
                     )}
                   </Box>
                 </Box>
+                <ToolApprovals agents={everywhere} />
                 {unavailable && (
                   <Text role="status" size="T300" className={css.Notice}>
                     {t('Desktop.shell.agents_page.unavailable')}
@@ -215,6 +217,7 @@ export function Agents() {
                     </div>
                   </Box>
                 )}
+                <AgentLog />
               </Box>
             </PageContentCenter>
           </PageContent>

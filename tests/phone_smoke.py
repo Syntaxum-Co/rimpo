@@ -11,6 +11,7 @@ import time
 import urllib.error
 import urllib.request
 import uuid
+from datetime import datetime, timezone
 from urllib.parse import quote, unquote
 from playwright.sync_api import expect, sync_playwright
 
@@ -4163,9 +4164,85 @@ def send_status(browser):
     for encrypted in (False, True):
         send_status_in(browser, alice, bob, encrypted)
 
+def agent_approvals(browser):
+    """An administrator sees a waiting tool call from any screen, with everything it would do,
+    and decides it; their own request is not theirs to approve. The Gateway is simulated here:
+    its rules are covered by gateway/tests."""
+    (user, password), (other, other_password) = users
+    alice = api_login(user, password)
+    bob = api_login(other, other_password)
+    room_id = api("/createRoom", alice["access_token"], {
+        "name": f"approvals-{stamp}", "preset": "private_chat", "invite": [bob["user_id"]]
+    }, method="POST")["room_id"]
+    api(f"/join/{quote(room_id, safe='')}", bob["access_token"], {}, method="POST")
+    expires = datetime.fromtimestamp(time.time() + 600, timezone.utc).isoformat()
+
+    def waiting(identifier, requester, tool, risk="low"):
+        return {"version": 1, "id": identifier, "status": "pending", "agent_id": "sentinel",
+                "room_id": room_id, "requester": requester, "tool_id": "t" * 32,
+                "tool_version": 2, "tool_name": tool, "risk": risk,
+                "parameters": {"service": "billing", "replicas": 3}, "created_at": expires,
+                "expires_at": expires}
+
+    config = {"agentManager": {"homeserverUrl": hs, "gatewayUrl": "https://gateway.invalid"}}
+    for viewport, scheme in ((PHONE, "light"), (DESKTOP, "dark")):
+        theirs, mine = "a" * 32, "b" * 32
+        pending = [waiting(theirs, bob["user_id"], "restart_service", "high"),
+                   waiting(mine, alice["user_id"], "count_orders")]
+        decided = []
+
+        def gateway(route):
+            path = route.request.url.split("/rimpo-gateway/v1/workspace", 1)[-1].split("?")[0]
+            decision = re.fullmatch(r"/approvals/([0-9a-f]{32})/decision", path)
+            if decision and route.request.method == "POST":
+                decided.append((decision.group(1), route.request.post_data_json))
+                pending[:] = [item for item in pending if item["id"] != decision.group(1)]
+                route.fulfill(json={})
+            elif path == "/approvals":
+                route.fulfill(json=pending)
+            elif path == "/audit":
+                route.fulfill(json=[{
+                    "id": "c" * 24, "version": 1, "created_at": expires, "actor": bob["user_id"],
+                    "action": "tool.run", "outcome": "failed", "target": "sentinel",
+                    "details": {"tool_name": "restart_service"}}])
+            elif path in ("/agents", "/directory/agents"):
+                route.fulfill(json=[])
+            else:
+                route.fulfill(status=404, body="")
+
+        page = new_page(browser, viewport, client_config=config, color_scheme=scheme)
+        page.context.route("**/rimpo-gateway/**", gateway)
+        login(page, user, password)
+        # The way in says that something waits, on whatever screen.
+        name = "Agents, 2 approvals waiting" if viewport is PHONE else re.compile("^Agents, 2 ")
+        page.get_by_role("button" if viewport is PHONE else "link", name=name).click(timeout=60000)
+        region = page.get_by_role("region", name="Approvals")
+        cards = region.locator("[data-approval]")
+        expect(cards).to_have_count(2)
+        card = region.locator(f"[data-approval='{theirs}']")
+        for text in ("restart_service", "high risk", "service", "billing", "replicas"):
+            expect(card).to_contain_text(text)
+        own = region.locator(f"[data-approval='{mine}']")
+        expect(own).to_contain_text("Another administrator has to approve")
+        expect(own.get_by_role("button", name="Approve")).to_have_count(0)
+        shot(page, f"approvals-{scheme}.png")
+        card.get_by_role("button", name="Approve", exact=True).click()
+        expect(cards).to_have_count(1)
+        own.get_by_role("button", name="Deny", exact=True).click()
+        expect(region).to_have_count(0)
+        assert decided == [(theirs, {"decision": "approve"}), (mine, {"decision": "deny"})], decided
+        log = page.get_by_role("region", name="Activity log")
+        log.get_by_role("button", name="Show the log").click()
+        expect(log.get_by_role("list")).to_contain_text("ran a tool · restart_service · failed")
+        expect(log.get_by_role("button")).to_have_count(0)
+        shot(page, f"approvals-log-{scheme}.png")
+        page.context.close()
+    print("Agents: tool approvals and the activity log verified on phone and desktop.", flush=True)
+
+
 SCENARIOS = [
     shell_tabs, conversations_and_switcher, sign_in_screen, verify_prompt, room_flow,
-    thread_flow, visual_v2, agents_tab, agents_manage, activity_tab, settings_flow,
+    thread_flow, visual_v2, agents_tab, agents_manage, agent_approvals, activity_tab, settings_flow,
     search_flow, explore_flow, native_screens, app_feel, device_feedback, direct_and_people, back_navigation,
     system_bar_insets, agent_actions, thread_wide_content, send_status,
 ]

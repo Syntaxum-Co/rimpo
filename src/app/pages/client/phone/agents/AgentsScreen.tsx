@@ -10,6 +10,7 @@ import { mxcUrlToHttp } from '../../../../utils/matrix';
 import { nameInitials } from '../../../../utils/common';
 import { UserAvatar } from '../../../../components/user-avatar';
 import { PROVIDER_NAMES } from '../../../../features/agents/providers';
+import { AgentLog, ToolApprovals } from '../../../../features/agents/approvals/ToolApprovals';
 import { useCanManageAgents } from '../../welcome/useCanManageAgents';
 import { getAgentPath, getAgentsManagePath, getSpacesPath } from '../../../pathUtils';
 import { EmptyState, ListRow, TopAppBar } from '../chrome';
@@ -138,7 +139,7 @@ export function AgentsScreen() {
   const closeSwitcher = useCallback(() => setSwitcher(false), []);
   const entryName = useEntryName(entry);
   const roomLabel = useRoomLabel();
-  const { agents, source, unavailable, loading } = useAgentDirectory();
+  const { agents, everywhere, source, unavailable, loading } = useAgentDirectory();
   const activity = useRecentAgentActivity(agents);
   const now = useMinuteNow();
   // The Gateway decides who administers; the row waits for its directory to answer, too.
@@ -164,6 +165,7 @@ export function AgentsScreen() {
         headingLabel={t('Phone.conversations.switch_space', { name: entryName })}
       />
       <div className={css.list} aria-busy={loading}>
+        <ToolApprovals agents={everywhere} phone />
         {unavailable && (
           <div role="status" className={css.notice}>
             <span className={css.noticeIcon}>
@@ -217,6 +219,7 @@ export function AgentsScreen() {
             </div>
           </section>
         )}
+        <AgentLog phone />
       </div>
       <SpaceSwitcherSheet
         open={switcher}

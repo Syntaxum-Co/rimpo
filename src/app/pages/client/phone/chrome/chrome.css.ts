@@ -787,3 +787,14 @@ export const actionListRow = style({
   flexGrow: 1,
   minWidth: 0,
 });
+
+/** On an app bar icon: what it opens needs you. */
+export const actionDot = style({
+  position: 'absolute',
+  top: toRem(11),
+  right: toRem(11),
+  width: toRem(8),
+  height: toRem(8),
+  borderRadius: '50%',
+  backgroundColor: rimpoAccent.Main,
+});

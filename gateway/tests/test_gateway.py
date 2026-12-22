@@ -609,7 +609,7 @@ async def test_workspace_cors_allows_only_listed_origins(monkeypatch):
         assert (
             allowed.headers["access-control-allow-origin"] == "https://tauri.localhost"
         )
-        assert allowed.headers["access-control-allow-methods"] == "GET, PUT, DELETE"
+        assert allowed.headers["access-control-allow-methods"] == "GET, POST, PUT, DELETE"
         assert (
             allowed.headers["access-control-allow-headers"]
             == "Authorization, Content-Type"

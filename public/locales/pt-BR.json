@@ -1596,7 +1596,7 @@
       "denied": "O microfone está bloqueado. Permita o acesso nas configurações do navegador ou do sistema.",
       "no_microphone": "Nenhum microfone encontrado. Conecte um e tente de novo.",
       "busy": "Outro app está usando o microfone.",
-      "unsupported": "Este aparelho não grava mensagens de voz.",
+      "unsupported": "Este dispositivo não grava mensagens de voz.",
       "broken": "A gravação falhou."
     },
     "said": {
@@ -1935,16 +1935,59 @@
       "unpin": "Desafixar da barra lateral",
       "to_top": "Voltar ao topo",
       "reordering": "Salvando a nova ordem…"
+    },
+    "approvals": {
+      "title": "Aprovações",
+      "ask": "<strong>{{person}}</strong> quer executar <strong>{{tool}}</strong>",
+      "ask_own": "Você pediu para executar <strong>{{tool}}</strong>",
+      "own": "Outro administrador precisa aprovar o seu pedido.",
+      "version": "versão {{version}}",
+      "high_risk": "risco alto",
+      "expires_one": "{{count}} minuto restante",
+      "expires_other": "{{count}} minutos restantes",
+      "parameters": "Dados usados na execução",
+      "approve": "Aprovar",
+      "deny": "Negar",
+      "gone": "Este pedido já foi respondido ou expirou.",
+      "failed": "Não deu certo. Tente de novo.",
+      "waiting_one": "{{count}} aprovação pendente",
+      "waiting_other": "{{count}} aprovações pendentes",
+      "log": "Registro de atividades",
+      "log_show": "Mostrar o registro",
+      "log_more": "Mostrar mais",
+      "log_empty": "Nada aconteceu ainda.",
+      "log_failed": "Não foi possível carregar o registro. Tente de novo.",
+      "operator": "Operador do servidor",
+      "action": {
+        "agent_save": "salvou um agente",
+        "agent_delete": "excluiu um agente",
+        "encryption_reset": "redefiniu a criptografia de um agente",
+        "encryption_cross_sign": "substituiu a identidade de um agente",
+        "encryption_accept_identity": "aceitou a nova identidade de uma pessoa",
+        "memory_clear": "apagou as notas de um agente",
+        "tool_publish": "compartilhou uma ferramenta",
+        "tool_rollback": "voltou uma ferramenta para uma versão anterior",
+        "tool_run": "executou uma ferramenta",
+        "approval_request": "pediu aprovação",
+        "approval_decide": "respondeu a um pedido"
+      },
+      "outcome": {
+        "approved": "aprovado",
+        "denied": "negado",
+        "refused": "recusado",
+        "started": "iniciado",
+        "failed": "falhou"
+      }
     }
   },
   "SecureSession": {
     "waiting_title": "Aguardando o cofre de senhas",
-    "waiting_body": "O Rimpo guarda sua sessão no armazenamento seguro deste aparelho. Desbloqueie-o se o sistema pedir.",
+    "waiting_body": "O Rimpo guarda sua sessão no armazenamento seguro deste dispositivo. Desbloqueie-o se o sistema pedir.",
     "failed_title": "Não foi possível ler sua sessão",
-    "failed_body": "O Rimpo a guarda no armazenamento seguro deste aparelho, que não a devolveu. Nada foi apagado: desbloqueie o armazenamento e tente de novo.",
+    "failed_body": "O Rimpo a guarda no armazenamento seguro deste dispositivo, que não a devolveu. Nada foi apagado: desbloqueie o armazenamento e tente de novo.",
     "retry": "Tentar de novo",
     "sign_in": "Entrar novamente",
-    "sign_in_warning": "Isso remove as chaves de criptografia deste aparelho. Mensagens sem backup podem ficar ilegíveis.",
+    "sign_in_warning": "Isso remove as chaves de criptografia deste dispositivo. Mensagens sem backup podem ficar ilegíveis.",
     "sign_in_confirm": "Remover chaves e entrar"
   }
 }

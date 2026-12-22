@@ -7,6 +7,7 @@ const PHONE_DIRS = [
   'src/app/pages/client/phone',
   'src/app/pages/auth',
   'src/app/features/activity',
+  'src/app/features/agents/approvals',
   'src/app/features/room',
   'src/app/features/voice-message',
   'src/app/pages/client/inbox',
