@@ -5326,6 +5326,7 @@ def csv_preview(browser):
               - el.firstChild.getBoundingClientRect().right""") < 16, "numbers go to the right"
             assert grid.get_by_role("row").count() < 60, "rows out of view are in the page"
             assert grid.locator("a, b").count() == 0, "cell text became markup"
+            wait_settled(viewer)
             shot(page, f"csv_{kind}.png")
             if phone:
                 box = viewer.bounding_box()
@@ -5531,7 +5532,7 @@ def work_notice_cards(browser):
     sheet = page.get_by_role("dialog", name="Trusted accounts")
     trust = sheet.get_by_role("button", name=re.compile("Hookshot.*Trust"))
     expect(trust).to_be_visible()
-    trust.click(trial=True)  # the sheet has stopped sliding
+    wait_settled(sheet)
     shot(page, "work-sources-sheet.png")
     assert_touch_target(page, trust)
     trust.click()
