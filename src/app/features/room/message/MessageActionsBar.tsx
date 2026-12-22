@@ -32,6 +32,7 @@ import { FadeIn, RiseIn } from '../../../styles/Motion.css';
 import { forwardMessageAtom } from '../forward/forwardMessageAtom';
 import { remindMessageAtom } from '../../reminders/reminderAtoms';
 import { useReminder } from '../../reminders/useReminders';
+import { taskEditorAtom } from '../../tasks/taskEditorAtom';
 import { useSaveMessage } from '../saved/useSaveMessage';
 import {
   getEventFacts,
@@ -149,6 +150,7 @@ export function MessageActionsBar({
   const forward = useSetAtom(forwardMessageAtom);
   const reminder = !!useReminder(room.roomId, eventId);
   const remind = useSetAtom(remindMessageAtom);
+  const makeTask = useSetAtom(taskEditorAtom);
   const [copied, setCopied] = useState(false);
   const labels = getMessageActionLabels(t, { saved, pinned, reminder });
   const actions = getMessageActions({
@@ -188,6 +190,7 @@ export function MessageActionsBar({
     forward: () => forward({ room, mEvent }),
     save: () => toggleSaved(),
     remind: () => remind({ room_id: room.roomId, event_id: eventId }),
+    task: () => makeTask({ room, source: mEvent }),
     edit: () => onEditId?.(mEvent.getId()),
   };
 

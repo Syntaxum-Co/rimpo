@@ -9,7 +9,12 @@ import { settingsAtom } from '../../../../state/settings';
 import { clientVersion } from '../../../../clientVersion';
 import { logoutClient } from '../../../../../client/initMatrix';
 import { useCanManageAgents } from '../../welcome/useCanManageAgents';
-import { getAgentsManagePath, getSavedPath, getSettingsSectionPath } from '../../../pathUtils';
+import {
+  getAgentsManagePath,
+  getSavedPath,
+  getSettingsSectionPath,
+  getTasksPath,
+} from '../../../pathUtils';
 import { ConfirmSheet, FormScreen, Section, useRipple, WarningNote } from '../chrome';
 import { usePhoneBack } from '../hooks/usePhoneBack';
 import { useThisDeviceVerification } from '../hooks/useThisDeviceVerification';
@@ -142,6 +147,12 @@ export function SettingsList() {
           title={t('Room.header.saved')}
           summary={t('Pages.settings.saved_summary')}
           onClick={() => navigate(getSavedPath())}
+        />
+        <SettingsRow
+          icon={Icons.Tasks}
+          title={t('Tasks.mine')}
+          summary={t('Tasks.mine_summary')}
+          onClick={() => navigate(getTasksPath())}
         />
       </Section>
       <Section>

@@ -13,6 +13,7 @@ import { forwardMessageAtom } from '../../../../features/room/forward/forwardMes
 import { useDownloadMessage } from '../../../../features/room/message/messageFile';
 import { remindMessageAtom } from '../../../../features/reminders/reminderAtoms';
 import { useReminder } from '../../../../features/reminders/useReminders';
+import { taskEditorAtom } from '../../../../features/tasks/taskEditorAtom';
 import { useSaveMessage } from '../../../../features/room/saved/useSaveMessage';
 import {
   getEventFacts,
@@ -83,6 +84,7 @@ export function MessageActionsSheet({
   const pinnedEvents = useRoomPinnedEvents(room);
   const setForward = useSetAtom(forwardMessageAtom);
   const setRemind = useSetAtom(remindMessageAtom);
+  const makeTask = useSetAtom(taskEditorAtom);
   const [confirm, setConfirm] = useState<Confirm>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
@@ -173,6 +175,7 @@ export function MessageActionsSheet({
     forward: () => act(() => setForward({ room, mEvent })),
     save: handleSave,
     remind: () => act(() => setRemind({ room_id: room.roomId, event_id: id })),
+    task: () => act(() => makeTask({ room, source: mEvent })),
     pin: handlePin,
     edit: () => act(() => onEdit(id)),
     delete: () => setConfirm('delete'),

@@ -2655,5 +2655,58 @@
       "no_match": "此房间中没有其他匹配的成员。",
       "count_other": "{{count}} 个账号"
     }
+  },
+  "Tasks": {
+    "tab": "任务",
+    "task": "任务",
+    "mine": "我的任务",
+    "mine_summary": "所有房间中未完成的任务",
+    "create": "创建任务",
+    "change": "更改任务",
+    "save": "保存",
+    "saving": "正在保存…",
+    "failed": "无法保存任务。请重试。",
+    "back": "返回",
+    "title_label": "要做的事",
+    "title_placeholder": "要做什么？",
+    "owner": "负责人",
+    "you": "你",
+    "find_person": "查找成员",
+    "no_person": "这里没有叫这个名字的人。",
+    "due_date": "截止日期",
+    "no_date": "无日期",
+    "today": "今天",
+    "tomorrow": "明天",
+    "next_week": "下周",
+    "other_date": "选择日期",
+    "use_date": "使用此日期",
+    "done": "已完成",
+    "open": "未完成",
+    "done_name": "已完成：{{title}}",
+    "task_name": "任务：{{title}}",
+    "owner_left": "{{name}}（不在房间中）",
+    "overdue_since": "已逾期：{{date}}",
+    "group": {
+      "overdue": "已逾期",
+      "week": "未来 7 天",
+      "later": "以后"
+    },
+    "empty_title": "没有待办任务",
+    "empty_text": "任何房间里分配给你的任务都会显示在这里。",
+    "gaps": "{{rooms}} 中较早的消息尚未检查是否有任务。",
+    "look_further": "继续往前查找",
+    "looking": "正在查找…",
+    "retry": "重试",
+    "unread_other": "有 {{count}} 个任务目前无法在此设备上读取。",
+    "full": "列表已满。完成一些任务后，新任务才会显示在这里。",
+    "body": {
+      "task": "任务：{{title}}",
+      "owner": "负责人：{{name}}",
+      "due": "截止日期：{{date}}",
+      "no_due": "无截止日期",
+      "done": "已完成：{{title}}",
+      "reopened": "已重新打开：{{title}}",
+      "changed": "任务已更改：{{title}}"
+    }
   }
 }

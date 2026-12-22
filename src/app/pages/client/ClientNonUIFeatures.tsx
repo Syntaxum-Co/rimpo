@@ -48,6 +48,7 @@ import {
 import { ShareSheet } from './phone/share/ShareSheet';
 import { NotesRoomFeature } from '../../features/notes/useNotes';
 import { RemindersFeature } from '../../features/reminders/RemindersFeature';
+import { TasksFeature } from '../../features/tasks/TasksFeature';
 import { ApprovalWatcher } from '../../features/agents/approvals/usePendingApprovals';
 
 function SystemEmojiFeature() {
@@ -413,6 +414,7 @@ export function ClientNonUIFeatures({ children }: ClientNonUIFeaturesProps) {
       <NotesRoomFeature />
       <ApprovalWatcher />
       <RemindersFeature />
+      <TasksFeature />
       {children}
     </>
   );

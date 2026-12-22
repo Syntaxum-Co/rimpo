@@ -9,6 +9,7 @@ const facts = {
   hasText: true,
   hasFile: true,
   forwardable: true,
+  taskable: true,
   canReact: true,
   canPin: true,
   canEdit: true,
@@ -27,6 +28,7 @@ describe('getMessageActions', () => {
       'forward',
       'save',
       'remind',
+      'task',
       'pin',
       'report',
     ]);

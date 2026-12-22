@@ -2655,5 +2655,58 @@
       "no_match": "이 채팅방에 일치하는 사람이 더 없어요.",
       "count_other": "계정 {{count}}개"
     }
+  },
+  "Tasks": {
+    "tab": "할 일",
+    "task": "할 일",
+    "mine": "내 할 일",
+    "mine_summary": "모든 방의 끝내지 않은 일",
+    "create": "할 일 만들기",
+    "change": "할 일 변경",
+    "save": "저장",
+    "saving": "저장 중…",
+    "failed": "할 일을 저장하지 못했습니다. 다시 시도하세요.",
+    "back": "뒤로",
+    "title_label": "해야 할 일",
+    "title_placeholder": "무엇을 해야 하나요?",
+    "owner": "담당자",
+    "you": "나",
+    "find_person": "사람 찾기",
+    "no_person": "여기에 그런 이름을 가진 사람이 없습니다.",
+    "due_date": "기한",
+    "no_date": "기한 없음",
+    "today": "오늘",
+    "tomorrow": "내일",
+    "next_week": "다음 주",
+    "other_date": "날짜 선택",
+    "use_date": "이 날짜 사용",
+    "done": "완료",
+    "open": "미완료",
+    "done_name": "완료: {{title}}",
+    "task_name": "할 일: {{title}}",
+    "owner_left": "{{name}}(방에 없음)",
+    "overdue_since": "기한 지남: {{date}}",
+    "group": {
+      "overdue": "기한 지남",
+      "week": "앞으로 7일",
+      "later": "나중에"
+    },
+    "empty_title": "할 일이 없습니다",
+    "empty_text": "어느 방에서든 나에게 맡겨진 할 일이 여기에 표시됩니다.",
+    "gaps": "{{rooms}}의 이전 메시지 중 할 일을 아직 확인하지 않은 것이 있습니다.",
+    "look_further": "더 이전까지 찾기",
+    "looking": "찾는 중…",
+    "retry": "다시 시도",
+    "unread_other": "지금 이 기기에서 읽을 수 없는 할 일이 {{count}}개 있습니다.",
+    "full": "목록이 가득 찼습니다. 몇 가지를 끝내야 새 할 일이 여기에 표시됩니다.",
+    "body": {
+      "task": "할 일: {{title}}",
+      "owner": "담당자: {{name}}",
+      "due": "기한: {{date}}",
+      "no_due": "기한 없음",
+      "done": "완료: {{title}}",
+      "reopened": "다시 열림: {{title}}",
+      "changed": "할 일 변경됨: {{title}}"
+    }
   }
 }

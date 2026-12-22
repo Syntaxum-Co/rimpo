@@ -7,6 +7,7 @@ export const PhoneThread = lazyNamed(() => import('./room/PhoneThread'), 'PhoneT
 export const RoomInfo = lazyNamed(() => import('./room/RoomInfo'), 'RoomInfo');
 export const RoomSettings = lazyNamed(() => import('./room/RoomSettings'), 'RoomSettings');
 export const SavedScreen = lazyNamed(() => import('./room/SavedScreen'), 'SavedScreen');
+export const TasksScreen = lazyNamed(() => import('./tasks/TasksScreen'), 'TasksScreen');
 export const PhoneSearch = lazyNamed(() => import('./search/PhoneSearch'), 'PhoneSearch');
 export const PhoneSettings = lazyNamed(() => import('./settings/PhoneSettings'), 'PhoneSettings');
 export const ProtectDevice = lazyNamed(() => import('./verify/ProtectDevice'), 'ProtectDevice');
@@ -38,6 +39,7 @@ const screens = [
   RoomInfo,
   RoomSettings,
   SavedScreen,
+  TasksScreen,
   PhoneSearch,
   PhoneSettings,
   ProtectDevice,

@@ -68,6 +68,10 @@ Votes are read with the relations API and counted in `pollTally.ts`, not with th
 
 Limits: the server's search and unread counts know only messages, so a poll cannot be found by its words and does not raise the count by itself. Notifications shown by the client apply the rules of a message to a new poll. Server push for polls needs MSC3930 rules on the server.
 
+### Tasks
+
+A task is an ordinary room message with a versioned `com.rimpo.task` key, and each change to it is a message that references it (`src/app/features/tasks/`). Every client works out the same state from the events, so no server component is involved. The person's open tasks are found through private account data that holds IDs only. [Tasks](docs/tasks.md) has the contract, who may change what, and what the list can miss.
+
 ## Standalone Gateway
 
 The Agent Gateway in `gateway/` runs FastAPI and an async worker in the same process. Each agent has its own Matrix account on the configured homeserver. The Matrix client keeps talking to the homeserver directly. The worker reads `/sync` through the Client-Server API, saves its cursor after queuing events, and drops the backlog from the first sync. It serves encrypted rooms only for agents that an administrator gave a lasting Matrix device. A sidecar process per agent runs the Matrix.org Rust crypto library and keeps the keys in an encrypted store on disk; the Gateway makes all requests and decisions. New keys are on disk before the cursor moves, and requests from encrypted rooms are queued encrypted. [Encrypted rooms](gateway/ENCRYPTED_ROOMS.md) has the library comparison, the trust policy and what is stored where.

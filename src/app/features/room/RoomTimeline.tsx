@@ -152,6 +152,8 @@ import { usePowerLevelTags } from '../../hooks/usePowerLevelTags';
 import { useRoomAgentDirectory } from '../agents/RoomAgentDirectory';
 import { readWorkNotice } from '../work-notices/workNotices';
 import { useWorkSources } from '../work-notices/useWorkSources';
+import { TaskCard } from '../tasks/TaskCard';
+import { taskOf } from '../tasks/taskContent';
 import { WorkNoticeCard } from '../work-notices/WorkNoticeCard';
 import {
   AGENT_REPORT_EVENT,
@@ -1338,6 +1340,7 @@ export function RoomTimeline({
         />
       );
     }
+    if (taskOf(mEvent)) return <TaskCard room={room} mEvent={mEvent} />;
     const notice = getWorkNotice(mEvent, getContent);
     if (notice?.complete) return <WorkNoticeCard notice={notice} />;
     const agent = roomAgents.find(({ matrixUserId }) => matrixUserId === mEvent.getSender());

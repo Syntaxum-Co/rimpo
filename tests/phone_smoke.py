@@ -6558,6 +6558,195 @@ def polls(browser):
         polls_in(browser, alice, bob, encrypted)
 
 
+def task_message(title, owner, due=None):
+    """A task as another client could send it."""
+    return {"msgtype": "m.text", "body": f"Task: {title}", "m.mentions": {},
+            "com.rimpo.task": {"version": 1, "title": title, "owner": owner,
+                               **({"due": due} if due else {})}}
+
+
+def tasks_in(browser, alice, bob, alice_page, bob_page, encrypted):
+    """A task made from a message on a phone, done by its owner on a desktop. Returns the room."""
+    kind = "encrypted" if encrypted else "plain"
+    name = f"Print shop {kind} {stamp}"
+    room_id = api("/createRoom", alice["access_token"], {
+        "name": name, "preset": "private_chat", "invite": [bob["user_id"]],
+        "initial_state": [{"type": "m.room.encryption", "state_key": "",
+                           "content": {"algorithm": "m.megolm.v1.aes-sha2"}}] if encrypted else [],
+    })["room_id"]
+    room = quote(room_id, safe="")
+    api(f"/join/{room}", bob["access_token"], {})
+
+    def sent(user, content):
+        return api(f"/rooms/{room}/send/m.room.message/{uuid.uuid4().hex}", user["access_token"],
+                   content, "PUT")["event_id"]
+
+    # Bob writes, Alice makes it a task for him: four taps after the long press.
+    ask = f"Send the poster to the printer {kind}"
+    bob_page.goto(f"{web}/home/{room}/")
+    bob_field = bob_page.locator("[contenteditable=true]").last
+    expect(bob_field).to_be_visible(timeout=30000)
+    alice_page.goto(f"{web}/home/{room}/")
+    expect(alice_page.locator("[data-phone-composer] [contenteditable=true]")).to_be_visible(
+        timeout=30000)
+    bob_field.click()
+    bob_page.keyboard.type(ask)
+    bob_page.keyboard.press("Enter")
+    message = alice_page.get_by_text(ask, exact=True).last
+    expect(message).to_be_visible(timeout=30000)
+    alice_page.wait_for_timeout(800)
+    long_press(alice_page, message)
+    alice_page.get_by_role("button", name="Create task", exact=True).click()
+    sheet = alice_page.get_by_role("dialog", name="Create task")
+    wait_settled(sheet)
+    expect(sheet.get_by_role("textbox")).to_have_value(ask)
+    shot(alice_page, f"tasks-{kind}-form.png")
+    sheet.get_by_role("button", name=re.compile("^Owner")).click()
+    owners = alice_page.get_by_role("dialog", name="Owner")
+    # The person who wrote the message comes right after oneself.
+    expect(owners.get_by_role("radio").nth(1)).to_contain_text(users[1][0])
+    assert_touch_target(alice_page, owners.get_by_role("radio").nth(1))
+    shot(alice_page, f"tasks-{kind}-owner.png")
+    owners.get_by_role("radio").nth(1).click()
+    sheet.get_by_role("button", name=re.compile("^Due date")).click()
+    dates = alice_page.get_by_role("dialog", name="Due date")
+    expect(dates.get_by_role("radio", name=re.compile("^Tomorrow"))).to_be_visible()
+    shot(alice_page, f"tasks-{kind}-due.png")
+    # Back leaves the dates, not the task.
+    alice_page.go_back()
+    expect(sheet.get_by_role("textbox")).to_have_value(ask)
+    sheet.get_by_role("button", name=re.compile("^Due date")).click()
+    dates.get_by_role("radio", name=re.compile("^Tomorrow")).click()
+    sheet.get_by_role("button", name="Create task", exact=True).click()
+    expect(sheet).to_have_count(0)
+
+    card = alice_page.get_by_role("group", name=f"Task: {ask}")
+    expect(card).to_be_visible(timeout=30000)
+    expect(card).to_contain_text("Tomorrow")
+    check = card.get_by_role("checkbox")
+    expect(check).to_be_enabled(timeout=30000)
+    alice_page.wait_for_timeout(500)
+    assert_touch_target(alice_page, check)
+    shot(alice_page, f"tasks-{kind}-card.png")
+
+    events = api(f"/rooms/{room}/messages?dir=b&limit=20", bob["access_token"])["chunk"]
+    if encrypted:
+        assert not any(e["type"] == "m.room.message" for e in events), "a task left unencrypted"
+    else:
+        # What other Matrix clients show, and whom they notify.
+        content = next(e["content"] for e in events if "com.rimpo.task" in e["content"])
+        lines = content["body"].split("\n")
+        assert lines[0] == f"Task: {ask}" and lines[1].startswith("Owner: "), content
+        assert lines[2].startswith("Due: ") and content["msgtype"] == "m.text", content
+        assert content["m.mentions"] == {"user_ids": [bob["user_id"]]}, content
+        assert content["com.rimpo.task"]["owner"] == bob["user_id"], content
+
+    # On Bob's list, by date, and done from there; Alice sees it.
+    bob_page.get_by_role("link", name="Tasks", exact=True).click()
+    row = bob_page.get_by_role("listitem").filter(has_text=ask)
+    expect(row).to_be_visible(timeout=30000)
+    expect(row).to_contain_text(f"#{name}")
+    expect(bob_page.get_by_role("region", name="Next 7 days")).to_contain_text(ask)
+    row.get_by_role("checkbox").click()
+    expect(row.get_by_role("checkbox")).to_be_checked()
+    expect(card.get_by_role("checkbox")).to_be_checked(timeout=30000)
+    # Finished here, it stays until the screen closes, so that a slip can be undone.
+    row.get_by_role("checkbox").click()
+    expect(card.get_by_role("checkbox")).not_to_be_checked(timeout=30000)
+    row.get_by_role("button").click()
+    expect(bob_page.get_by_role("group", name=f"Task: {ask}")).to_be_visible(timeout=30000)
+
+    if not encrypted:
+        # Bob may not change what Alice keeps for herself, whatever another client sends.
+        late = f"Pay the deposit {stamp}"
+        yesterday = datetime.fromtimestamp(time.time() - 2 * 86400).strftime("%Y-%m-%d")
+        task_id = sent(alice, task_message(late, alice["user_id"], yesterday))
+        sent(bob, {"msgtype": "m.notice", "body": f"Done: {late}",
+                   "m.relates_to": {"rel_type": "m.reference", "event_id": task_id},
+                   "com.rimpo.task.change": {"version": 1, "done": True}})
+        sent(bob, task_message("Broken", "nobody"))
+        expect(alice_page.get_by_text("Task: Broken")).to_be_visible(timeout=30000)
+        expect(alice_page.get_by_text(f"Done: {late}")).to_be_visible(timeout=30000)
+        overdue = alice_page.get_by_role("group", name=f"Task: {late}")
+        expect(overdue.get_by_role("checkbox")).not_to_be_checked()
+        expect(overdue).to_contain_text("Overdue: ")
+        shot(alice_page, "tasks-overdue.png")
+        others = bob_page.get_by_role("group", name=f"Task: {late}")
+        expect(others).to_be_visible(timeout=30000)
+        expect(others.get_by_role("checkbox")).to_have_count(0)
+        expect(others.get_by_role("button")).to_have_count(0)
+
+        # Alice hands it to Bob, who may then finish it.
+        overdue.get_by_role("button").click()
+        change = alice_page.get_by_role("dialog", name="Change task")
+        expect(change.get_by_role("button", name="Save")).to_be_disabled()
+        change.get_by_role("button", name=re.compile("^Owner")).click()
+        alice_page.get_by_role("dialog", name="Owner").get_by_role("radio").nth(1).click()
+        shot(alice_page, "tasks-change.png")
+        change.get_by_role("button", name="Save").click()
+        others.get_by_role("checkbox").click(timeout=30000)
+        expect(overdue.get_by_role("checkbox")).to_be_checked(timeout=30000)
+    return room_id, ask
+
+
+def tasks(browser):
+    """Tasks: made from a message, changed by those who may, and listed across rooms until
+    their room is left. In a plain and in an encrypted room."""
+    alice, bob = (api_login(*user) for user in users[:2])
+    index = f"/user/{quote(bob['user_id'])}/account_data/com.rimpo.my_tasks"
+
+    def listed():
+        try:
+            return api(index, bob["access_token"]).get("items", [])
+        except urllib.error.HTTPError:
+            return []
+
+    for user in (alice, bob):
+        api(f"/user/{quote(user['user_id'])}/account_data/com.rimpo.my_tasks",
+            user["access_token"], {}, "PUT")
+    alice_page, bob_page = new_page(browser, PHONE, touch=True), new_page(browser, DESKTOP)
+    login(alice_page, *users[0])
+    login(bob_page, *users[1])
+    plain, plain_ask = tasks_in(browser, alice, bob, alice_page, bob_page, False)
+    secret, secret_ask = tasks_in(browser, alice, bob, alice_page, bob_page, True)
+
+    # Both rooms on one list. The account holds IDs only, as it isn't encrypted.
+    bob_page.get_by_role("link", name="Tasks", exact=True).click()
+    for ask in (plain_ask, secret_ask):
+        expect(bob_page.get_by_role("listitem").filter(has_text=ask)).to_be_visible(timeout=30000)
+    shot(bob_page, "tasks-mine-desktop.png")
+    poll_api(lambda: {item["room_id"] for item in listed()} == {plain, secret}, "not on the list")
+    assert all(set(item) == {"room_id", "event_id"} for item in listed()), listed()
+
+    # A new device has the same list. The encrypted task waits for its key; it is not left out
+    # without a word.
+    phone = new_page(browser, PHONE, touch=True)
+    login(phone, *users[1])
+    phone.goto(web + "/tasks/")
+    expect(phone.get_by_role("listitem").filter(has_text=plain_ask)).to_be_visible(timeout=30000)
+    expect(phone.get_by_role("listitem").filter(has_text=secret_ask).or_(
+        phone.get_by_text("1 task can’t be read on this device right now."))).to_be_visible(
+            timeout=30000)
+    assert_touch_target(phone, phone.get_by_role("checkbox").first)
+    shot(phone, "tasks-mine-phone.png")
+
+    # Tasks of a room that was left go away.
+    api(f"/rooms/{quote(plain, safe='')}/leave", bob["access_token"], {})
+    for page in (bob_page, phone):
+        expect(page.get_by_role("listitem").filter(has_text=plain_ask)).to_have_count(
+            0, timeout=30000)
+    expect(bob_page.get_by_role("listitem").filter(has_text=secret_ask)).to_be_visible()
+    for page in (alice_page, bob_page, phone):
+        page.context.close()
+    for user in (bob, alice):
+        leave_and_forget(user, plain)
+        leave_and_forget(user, secret)
+        api(f"/user/{quote(user['user_id'])}/account_data/com.rimpo.my_tasks",
+            user["access_token"], {}, "PUT")
+    print("Tasks: made from messages in a plain and an encrypted room, done and reopened, refused "
+          "to others, listed across rooms, gone with the room.", flush=True)
+
+
 SCENARIOS = [
     shell_tabs, conversations_and_switcher, sign_in_screen, verify_prompt, room_flow,
     thread_flow, visual_v2, agents_tab, agents_manage, agent_approvals, approval_in_room,
@@ -6573,6 +6762,7 @@ SCENARIOS = [
     personal_notes,
     reminders,
     polls,
+    tasks,
 ]
 
 if __name__ == "__main__":

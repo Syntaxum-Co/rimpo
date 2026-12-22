@@ -440,6 +440,8 @@ export const canEditEvent = (mx: MatrixClient, mEvent: MatrixEvent) => {
   const relationType = content['m.relates_to']?.rel_type;
   return (
     mEvent.getSender() === mx.getUserId() &&
+    // A task's words stay as they are; its owner and date have their own form.
+    !('com.rimpo.task' in content) &&
     (!relationType || relationType === RelationType.Thread) &&
     mEvent.getType() === MessageEvent.RoomMessage &&
     (content.msgtype === MsgType.Text ||

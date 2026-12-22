@@ -10,3 +10,4 @@ export * from './SpacesTab';
 export * from './AgentsTab';
 export * from './CreateTab';
 export * from './SavedTab';
+export * from './TasksTab';

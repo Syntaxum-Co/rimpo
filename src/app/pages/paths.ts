@@ -94,6 +94,8 @@ export const INBOX_INVITES_PATH = `/inbox/${_INVITES_PATH}`;
 
 /** Messages the account saved for later, on desktop and phones. */
 export const SAVED_PATH = '/saved/';
+/** The account's open tasks in every room, on desktop and phones. */
+export const TASKS_PATH = '/tasks/';
 
 /** The agents you can call, on the phone and on desktop. */
 export const AGENTS_PATH = '/agents/';
