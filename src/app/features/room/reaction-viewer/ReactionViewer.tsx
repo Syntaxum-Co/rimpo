@@ -142,7 +142,7 @@ export const ReactionViewer = as<'div', ReactionViewerProps>(
                         );
                       }}
                       before={
-                        <Avatar size="200">
+                        <Avatar size="200" radii="Pill">
                           <UserAvatar userId={senderId} src={avatarUrl ?? undefined} alt={name} />
                         </Avatar>
                       }

@@ -27,6 +27,7 @@ import { TopAppBar } from '../chrome';
 import { roomPathOfThread } from '../data/roomInfo';
 import { usePhoneComposer, usePhoneTimeline } from './PhoneRoom';
 import { usePhoneBack } from '../hooks/usePhoneBack';
+import { ForwardSheet } from './ForwardSheet';
 import * as css from './room.css';
 
 /**
@@ -112,6 +113,7 @@ function PhoneThreadView({ room, rootId }: { room: Room; rootId: string }) {
         )}
       </Page>
       {attachSheet}
+      <ForwardSheet />
     </RoomAgentDirectory>
   );
 }

@@ -78,7 +78,7 @@ export const EventReaders = as<'div', EventReadersProps>(
                       );
                     }}
                     before={
-                      <Avatar size="200">
+                      <Avatar size="200" radii="Pill">
                         <UserAvatar userId={readerId} src={avatarUrl ?? undefined} alt={name} />
                       </Avatar>
                     }

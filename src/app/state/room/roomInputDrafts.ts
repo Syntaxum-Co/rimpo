@@ -6,6 +6,7 @@ import { IEventRelation } from 'matrix-js-sdk';
 import { createUploadAtomFamily } from '../upload';
 import { TUploadContent } from '../../utils/matrix';
 import { createListAtom } from '../list';
+import { readStoredDraft, readStoredDraftKeys } from './draftStorage';
 
 export type TUploadMetadata = {
   markedAsSpoiler: boolean;
@@ -35,10 +36,25 @@ export type RoomIdToMsgAction =
       roomId: string;
     };
 
-const createMsgDraftAtom = () => atom<Descendant[]>([]);
+const createMsgDraftAtom = (draftKey: string) => atom<Descendant[]>(readStoredDraft(draftKey));
 export type TMsgDraftAtom = ReturnType<typeof createMsgDraftAtom>;
-export const roomIdToMsgDraftAtomFamily = atomFamily<string, TMsgDraftAtom>(() =>
-  createMsgDraftAtom()
+export const roomIdToMsgDraftAtomFamily = atomFamily<string, TMsgDraftAtom>(createMsgDraftAtom);
+
+const draftKeysBaseAtom = atom<ReadonlySet<string> | undefined>(undefined);
+/**
+ * The composers with unsent text (see `getComposerDraftKey`), encrypted rooms included. Room
+ * lists can mark a room with `useAtomValue(composerDraftKeysAtom).has(roomId)`.
+ */
+export const composerDraftKeysAtom = atom(
+  (get): ReadonlySet<string> => get(draftKeysBaseAtom) ?? new Set(readStoredDraftKeys()),
+  (get, set, draftKey: string, hasDraft: boolean) => {
+    const keys = get(composerDraftKeysAtom);
+    if (keys.has(draftKey) === hasDraft) return;
+    const next = new Set(keys);
+    if (hasDraft) next.add(draftKey);
+    else next.delete(draftKey);
+    set(draftKeysBaseAtom, next);
+  }
 );
 
 export type IReplyDraft = {

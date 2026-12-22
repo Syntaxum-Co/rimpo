@@ -1,5 +1,6 @@
 /* eslint-disable react/destructuring-assignment */
 import React, { MouseEventHandler, useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
 import { IEventWithRoomId, JoinRule, RelationType, Room } from 'matrix-js-sdk';
 import { HTMLReactParserOptions } from 'html-react-parser';
 import { Avatar, Box, Chip, Header, Text, config } from 'folds';
@@ -74,6 +75,7 @@ export function SearchResultGroup({
   hour24Clock,
   dateFormatString,
 }: SearchResultGroupProps) {
+  const { t } = useTranslation();
   const mx = useMatrixClient();
   const useAuthentication = useMediaAuthentication();
   const highlightRegex = useMemo(() => makeHighlightRegex(highlights), [highlights]);
@@ -258,7 +260,7 @@ export function SearchResultGroup({
               <ModernLayout
                 before={
                   <AvatarBase>
-                    <Avatar size="300">
+                    <Avatar size="300" radii="Pill">
                       <UserAvatar
                         userId={event.sender}
                         src={
@@ -299,10 +301,11 @@ export function SearchResultGroup({
                     <Chip
                       data-event-id={mainEventId}
                       onClick={handleOpenClick}
-                      variant="Secondary"
-                      radii="400"
+                      variant="SurfaceVariant"
+                      outlined
+                      radii="300"
                     >
-                      <Text size="T200">Open</Text>
+                      <Text size="T200">{t('Room.search.open')}</Text>
                     </Chip>
                   </Box>
                 </Box>

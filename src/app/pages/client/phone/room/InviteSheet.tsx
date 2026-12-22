@@ -14,7 +14,9 @@ import { sheetActionButton } from '../chrome/chrome.css';
 import { failureKey } from '../data/native';
 import { parseUserAddress, peopleSuggestions, PersonSuggestion } from '../data/people';
 import { useKnownPeople, useUserDirectory } from '../hooks/usePeople';
+import { InviteFacts } from '../../../../components/invite-user-prompt/InviteFacts';
 import * as formCss from '../chrome/forms.css';
+import * as css from './room.css';
 
 type InviteSheetProps = { room: Room; open: boolean; onClose: () => void };
 
@@ -125,6 +127,9 @@ export function InviteSheet({ room, open, onClose }: InviteSheetProps) {
             {t('Phone.invite.sent', { user: lastName })}
           </p>
         )}
+        <div className={css.inviteFacts}>
+          <InviteFacts room={room} />
+        </div>
         {suggestions.length > 0 && (
           <div role="group" aria-label={t('Phone.invite.suggestions')}>
             {suggestions.map((person) => {

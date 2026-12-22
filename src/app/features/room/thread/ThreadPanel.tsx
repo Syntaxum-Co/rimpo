@@ -99,12 +99,12 @@ export function ThreadPanel({ room, rootId, onClose, fullScreen }: ThreadPanelPr
       direction="Column"
       shrink="No"
       role="complementary"
-      aria-label="Thread"
+      aria-label={t('Room.thread.title')}
     >
       <Header className={css.ThreadPanelHeader} variant="Background" size="600">
         <Box grow="Yes" alignItems="Center" gap="200">
           {fullScreen && (
-            <IconButton variant="Background" onClick={onClose} aria-label="Back">
+            <IconButton variant="Background" onClick={onClose} aria-label={t('Room.thread.back')}>
               <Icon src={Icons.ArrowLeft} />
             </IconButton>
           )}
@@ -132,7 +132,7 @@ export function ThreadPanel({ room, rootId, onClose, fullScreen }: ThreadPanelPr
                   ref={triggerRef}
                   variant="Background"
                   onClick={onClose}
-                  aria-label="Close thread"
+                  aria-label={t('Room.info.close')}
                 >
                   <Icon src={Icons.Cross} />
                 </IconButton>

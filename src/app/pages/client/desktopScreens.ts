@@ -16,6 +16,10 @@ export const FeaturedRooms = lazyNamed(() => import('./explore/Featured'), 'Feat
 export const PublicRooms = lazyNamed(() => import('./explore/Server'), 'PublicRooms');
 export const Inbox = lazyNamed(() => import('./inbox/Inbox'), 'Inbox');
 export const Notifications = lazyNamed(() => import('./inbox/Notifications'), 'Notifications');
+export const SavedMessages = lazyNamed(
+  () => import('../../features/room/saved/SavedMessages'),
+  'SavedMessages'
+);
 export const Invites = lazyNamed(() => import('./inbox/Invites'), 'Invites');
 export const Create = lazyNamed(() => import('./create/Create'), 'Create');
 export const WelcomePage = lazyNamed(() => import('./WelcomePage'), 'WelcomePage');
@@ -61,6 +65,7 @@ const screens = [
   PublicRooms,
   Inbox,
   Notifications,
+  SavedMessages,
   Invites,
   Create,
   WelcomePage,

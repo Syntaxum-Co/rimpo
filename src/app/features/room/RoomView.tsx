@@ -2,6 +2,7 @@ import React, { ReactNode, useCallback, useRef } from 'react';
 import { Box, Text, config } from 'folds';
 import { EventType } from 'matrix-js-sdk';
 import { ReactEditor } from 'slate-react';
+import { useTranslation } from 'react-i18next';
 import { isKeyHotkey } from 'is-hotkey';
 import { RoomAgentDirectory } from '../agents/RoomAgentDirectory';
 import { useStateEvent } from '../../hooks/useStateEvent';
@@ -15,6 +16,7 @@ import { RoomViewTyping } from './RoomViewTyping';
 import { RoomTombstone } from './RoomTombstone';
 import { PhoneComposerOptions, RoomInput } from './RoomInput';
 import * as inputCss from './RoomInput.css';
+import { ContentColumn } from './ContentColumn.css';
 import { RoomViewFollowing, RoomViewFollowingPlaceholder } from './RoomViewFollowing';
 import { Page } from '../../components/page';
 import { useKeyDown } from '../../hooks/useKeyDown';
@@ -25,6 +27,7 @@ import { useRoomPermissions } from '../../hooks/useRoomPermissions';
 import { useRoomCreators } from '../../hooks/useRoomCreators';
 import { useRoom } from '../../hooks/useRoom';
 import { useThreadParams } from './thread/useThreadParams';
+import { ForwardDialog } from './forward/ForwardDialog';
 
 const FN_KEYS_REGEX = /^F\d+$/;
 const shouldFocusMessageField = (evt: KeyboardEvent): boolean => {
@@ -82,6 +85,7 @@ export function RoomView({ eventId, phone }: { eventId?: string; phone?: RoomVie
   const editor = useEditor();
 
   const mx = useMatrixClient();
+  const { t } = useTranslation();
 
   const tombstoneEvent = useStateEvent(room, StateEvent.RoomTombstone);
   const powerLevels = usePowerLevelsContext();
@@ -131,7 +135,7 @@ export function RoomView({ eventId, phone }: { eventId?: string; phone?: RoomVie
           alignItems="Center"
           justifyContent="Center"
         >
-          <Text align="Center">You do not have permission to post in this room</Text>
+          <Text align="Center">{t('Room.composer.no_permission')}</Text>
         </RoomInputPlaceholder>
       )}
     </>
@@ -157,11 +161,18 @@ export function RoomView({ eventId, phone }: { eventId?: string; phone?: RoomVie
           <div className={inputCss.PhoneComposerDock}>{composerJSX}</div>
         ) : (
           <Box shrink="No" direction="Column">
-            <div style={{ padding: `0 ${config.space.S400}` }}>{composerJSX}</div>
-            {hideActivity ? <RoomViewFollowingPlaceholder /> : <RoomViewFollowing room={room} />}
+            <div className={ContentColumn} style={{ padding: `0 ${config.space.S400}` }}>
+              {composerJSX}
+            </div>
+            {hideActivity ? (
+              <RoomViewFollowingPlaceholder />
+            ) : (
+              <RoomViewFollowing className={ContentColumn} room={room} />
+            )}
           </Box>
         )}
       </Page>
+      {!phone && <ForwardDialog />}
     </RoomAgentDirectory>
   );
 }

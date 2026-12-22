@@ -20,6 +20,7 @@ import { EmojiSheet } from './EmojiSheet';
 import { ReactionSheet } from './ReactionSheet';
 import { PhoneRoomIntro } from './PhoneRoomIntro';
 import { InviteSheet } from './InviteSheet';
+import { ForwardSheet } from './ForwardSheet';
 import {
   threadComposerFocusAtom,
   useThreadParams,
@@ -141,6 +142,7 @@ export function PhoneRoom() {
         <RoomView eventId={eventId} phone={phone} />
       </div>
       {attachSheet}
+      <ForwardSheet />
       <InviteSheet room={room} open={inviteOpen} onClose={closeInvite} />
     </PowerLevelsContextProvider>
   );

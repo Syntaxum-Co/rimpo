@@ -17,7 +17,7 @@ import {
 } from 'html-react-parser';
 import { MatrixClient } from 'matrix-js-sdk';
 import classNames from 'classnames';
-import { Box, Chip, config, Header, Icon, IconButton, Scroll, Text, toRem } from 'folds';
+import { Box, Chip, Header, Icon, Scroll, Text, toRem } from 'folds';
 import { IntermediateRepresentation, Opts as LinkifyOpts, OptFn } from 'linkifyjs';
 import Linkify from 'linkify-react';
 import { ErrorBoundary } from 'react-error-boundary';
@@ -282,24 +282,11 @@ export function CodeBlock({
           >
             <Text size="B300">{t(copied ? 'Timeline.code.copied' : 'Timeline.code.copy')}</Text>
           </Chip>
-          {largeCodeBlock && (
-            <IconButton
-              size="300"
-              variant="SurfaceVariant"
-              outlined
-              radii="300"
-              onClick={toggleExpand}
-              aria-label={t(expanded ? 'Timeline.code.collapse' : 'Timeline.code.expand')}
-            >
-              <Icon size="50" src={expanded ? Icons.ChevronTop : Icons.ChevronBottom} />
-            </IconButton>
-          )}
         </Box>
       </Header>
       <Scroll
         style={{
           maxHeight: largeCodeBlock && !expanded ? toRem(300) : undefined,
-          paddingBottom: largeCodeBlock ? config.space.S400 : undefined,
         }}
         direction="Both"
         variant="SurfaceVariant"
@@ -311,7 +298,17 @@ export function CodeBlock({
           {domToReact(children, opts)}
         </div>
       </Scroll>
-      {largeCodeBlock && !expanded && <Box className={css.CodeBlockBottomShadow} />}
+      {largeCodeBlock && (
+        <button
+          type="button"
+          className={css.CodeBlockToggle}
+          aria-expanded={expanded}
+          onClick={toggleExpand}
+        >
+          <Icon size="50" src={expanded ? Icons.ChevronTop : Icons.ChevronBottom} />
+          {t(expanded ? 'Timeline.code.collapse' : 'Timeline.code.expand')}
+        </button>
+      )}
     </Text>
   );
 }

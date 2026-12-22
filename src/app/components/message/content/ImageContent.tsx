@@ -1,4 +1,5 @@
 import React, { ReactNode, useCallback, useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   Badge,
   Box,
@@ -76,6 +77,7 @@ export const ImageContent = as<'div', ImageContentProps>(
     },
     ref
   ) => {
+    const { t } = useTranslation();
     const mx = useMatrixClient();
     const useAuthentication = useMediaAuthentication();
     const blurHash = validBlurHash(info?.[MATRIX_BLUR_HASH_PROPERTY_NAME]);
@@ -156,14 +158,14 @@ export const ImageContent = as<'div', ImageContentProps>(
         {!autoPlay && !markedAsSpoiler && srcState.status === AsyncStatus.Idle && (
           <Box className={css.AbsoluteContainer} alignItems="Center" justifyContent="Center">
             <Button
-              variant="Secondary"
+              variant="Primary"
               fill="Solid"
               radii="300"
               size="300"
               onClick={loadSrc}
               before={<Icon size="Inherit" src={Icons.Photo} filled />}
             >
-              <Text size="B300">View</Text>
+              <Text size="B300">{t('Room.media.view')}</Text>
             </Button>
           </Box>
         )}
@@ -185,7 +187,7 @@ export const ImageContent = as<'div', ImageContentProps>(
             <TooltipProvider
               tooltip={
                 typeof spoilerReason === 'string' && (
-                  <Tooltip variant="Secondary">
+                  <Tooltip>
                     <Text>{spoilerReason}</Text>
                   </Tooltip>
                 )
@@ -196,7 +198,7 @@ export const ImageContent = as<'div', ImageContentProps>(
               {(triggerRef) => (
                 <Chip
                   ref={triggerRef}
-                  variant="Secondary"
+                  variant="Primary"
                   radii="Pill"
                   size="500"
                   outlined
@@ -207,7 +209,7 @@ export const ImageContent = as<'div', ImageContentProps>(
                     }
                   }}
                 >
-                  <Text size="B300">Spoiler</Text>
+                  <Text size="B300">{t('Room.media.spoiler')}</Text>
                 </Chip>
               )}
             </TooltipProvider>
@@ -217,7 +219,7 @@ export const ImageContent = as<'div', ImageContentProps>(
           !load &&
           !blurred && (
             <Box className={css.AbsoluteContainer} alignItems="Center" justifyContent="Center">
-              <Spinner variant="Secondary" />
+              <Spinner variant="Primary" />
             </Box>
           )}
         {(error || srcState.status === AsyncStatus.Error) && (
@@ -225,7 +227,7 @@ export const ImageContent = as<'div', ImageContentProps>(
             <TooltipProvider
               tooltip={
                 <Tooltip variant="Critical">
-                  <Text>Failed to load image!</Text>
+                  <Text>{t('Room.media.image_failed')}</Text>
                 </Tooltip>
               }
               position="Top"
@@ -242,7 +244,7 @@ export const ImageContent = as<'div', ImageContentProps>(
                   onClick={handleRetry}
                   before={<Icon size="Inherit" src={Icons.Warning} filled />}
                 >
-                  <Text size="B300">Retry</Text>
+                  <Text size="B300">{t('Room.info.retry')}</Text>
                 </Button>
               )}
             </TooltipProvider>

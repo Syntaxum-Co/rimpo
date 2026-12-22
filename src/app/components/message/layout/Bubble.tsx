@@ -29,11 +29,13 @@ function BubbleLeftArrow({ variant }: BubbleArrowProps) {
 type BubbleLayoutProps = {
   hideBubble?: boolean;
   before?: ReactNode;
+  /** Points the bubble at the avatar; grouped messages have none to point at. */
+  arrow?: boolean;
   header?: ReactNode;
 };
 
 export const BubbleLayout = as<'div', BubbleLayoutProps>(
-  ({ hideBubble, before, header, children, ...props }, ref) => (
+  ({ hideBubble, before, arrow = !!before, header, children, ...props }, ref) => (
     <Box gap="300" {...props} ref={ref}>
       <Box className={css.BubbleBefore} shrink="No">
         {before}
@@ -48,11 +50,11 @@ export const BubbleLayout = as<'div', BubbleLayoutProps>(
               className={
                 hideBubble
                   ? undefined
-                  : classNames(css.BubbleContent, before ? css.BubbleContentArrowLeft : undefined)
+                  : classNames(css.BubbleContent, arrow ? css.BubbleContentArrowLeft : undefined)
               }
               direction="Column"
             >
-              {before ? <BubbleLeftArrow variant="SurfaceVariant" /> : null}
+              {arrow ? <BubbleLeftArrow variant="SurfaceVariant" /> : null}
               {children}
             </Box>
           </Box>

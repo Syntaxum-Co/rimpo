@@ -38,6 +38,7 @@ import {
   AGENTS_MANAGE_NEW_PATH,
   AGENTS_MANAGE_AGENT_PATH,
   AGENT_PATH,
+  SAVED_PATH,
   SETTINGS_PATH,
   SETTINGS_SECTION_PATH,
   VERIFY_DEVICE_PATH,
@@ -89,6 +90,7 @@ import {
   ProtectDevice,
   RoomInfo,
   RoomSettings,
+  SavedScreen,
   SpaceLobby,
 } from './client/phone/lazyScreens';
 import {
@@ -106,6 +108,7 @@ import {
   Invites,
   Lobby,
   Notifications,
+  SavedMessages,
   preloadDesktopScreens,
   PublicRooms,
   Room,
@@ -456,6 +459,7 @@ export const createRouter = (clientConfig: ClientConfig, screenSize: ScreenSize)
             <Route path={_INVITES_PATH} element={<Invites />} />
           </Route>
         )}
+        <Route path={SAVED_PATH} element={mobile ? <SavedScreen /> : <SavedMessages />} />
         {mobile && <Route path={AGENTS_PATH} element={<AgentsScreen />} />}
         {mobile && <Route path={AGENTS_MANAGE_PATH} element={<ManageAgents />} />}
         {mobile && <Route path={AGENTS_MANAGE_NEW_PATH} element={<AgentEditor />} />}

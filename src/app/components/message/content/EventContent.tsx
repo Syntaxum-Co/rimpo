@@ -24,7 +24,8 @@ export function EventContent({ messageLayout, time, iconSrc, content }: EventCon
   );
 
   const msgContentJSX = (
-    <Box justifyContent="SpaceBetween" alignItems="Baseline" gap="200">
+    // The time follows the text, as it follows the name on a message.
+    <Box alignItems="Baseline" gap="200">
       {content}
       {messageLayout !== MessageLayout.Compact && time}
     </Box>

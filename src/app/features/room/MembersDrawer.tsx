@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import React, {
   ChangeEventHandler,
   MouseEventHandler,
@@ -42,9 +43,8 @@ import { useDebounce } from '../../hooks/useDebounce';
 import { TypingIndicator } from '../../components/typing-indicator';
 import { getMemberDisplayName, getMemberSearchStr } from '../../utils/room';
 import { getMxIdLocalPart } from '../../utils/matrix';
-import { useSetting } from '../../state/hooks/settings';
+import { useSetSetting, useSetting } from '../../state/hooks/settings';
 import { settingsAtom } from '../../state/settings';
-import { millify } from '../../plugins/millify';
 import { ScrollTopContainer } from '../../components/scroll-top-container';
 import { UserAvatar } from '../../components/user-avatar';
 import { useRoomTypingMember } from '../../hooks/useRoomTypingMembers';
@@ -59,20 +59,21 @@ import { useSpaceOptionally } from '../../hooks/useSpace';
 import { ContainerColor } from '../../styles/ContainerColor.css';
 import { useFlattenPowerTagMembers, useGetMemberPowerTag } from '../../hooks/useMemberPowerTag';
 import { useRoomCreators } from '../../hooks/useRoomCreators';
-import { useRoomPeopleDrawer } from '../../state/roomPeopleDrawer';
 
 type MemberDrawerHeaderProps = {
   room: Room;
 };
 function MemberDrawerHeader({ room }: MemberDrawerHeaderProps) {
-  const [, setPeopleDrawer] = useRoomPeopleDrawer(room.roomId);
+  const { t } = useTranslation();
+  const count = room.getJoinedMemberCount();
+  const setPeopleDrawer = useSetSetting(settingsAtom, 'isPeopleDrawer');
 
   return (
     <Header className={css.MembersDrawerHeader} variant="Background" size="600">
       <Box grow="Yes" alignItems="Center" gap="200">
         <Box grow="Yes" alignItems="Center" gap="200">
-          <Text title={`${room.getJoinedMemberCount()} Members`} size="H5" truncate>
-            {`${millify(room.getJoinedMemberCount())} Members`}
+          <Text size="H5" truncate>
+            {t('Room.members.title', { count })}
           </Text>
         </Box>
         <Box shrink="No" alignItems="Center">
@@ -82,7 +83,7 @@ function MemberDrawerHeader({ room }: MemberDrawerHeaderProps) {
             offset={4}
             tooltip={
               <Tooltip>
-                <Text>Close</Text>
+                <Text>{t('Room.members.close')}</Text>
               </Tooltip>
             }
           >
@@ -90,6 +91,7 @@ function MemberDrawerHeader({ room }: MemberDrawerHeaderProps) {
               <IconButton
                 ref={triggerRef}
                 variant="Background"
+                aria-label={t('Room.members.close')}
                 onClick={() => setPeopleDrawer(false)}
               >
                 <Icon src={Icons.Cross} />
@@ -136,7 +138,7 @@ function MemberItem({
       radii="400"
       onClick={onClick}
       before={
-        <Avatar size="200">
+        <Avatar size="200" radii="Pill">
           <UserAvatar userId={member.userId} src={avatarUrl ?? undefined} alt={name} />
         </Avatar>
       }
@@ -171,8 +173,11 @@ const getRoomMemberStr: SearchItemStrGetter<RoomMember> = (m, query) =>
 type MembersDrawerProps = {
   room: Room;
   members: RoomMember[];
+  /** Fills a panel that has its own title and close button. */
+  embedded?: boolean;
 };
-export function MembersDrawer({ room, members }: MembersDrawerProps) {
+export function MembersDrawer({ room, members, embedded }: MembersDrawerProps) {
+  const { t } = useTranslation();
   const mx = useMatrixClient();
   const useAuthentication = useMediaAuthentication();
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -242,11 +247,15 @@ export function MembersDrawer({ room, members }: MembersDrawerProps) {
 
   return (
     <Box
-      className={classNames(css.MembersDrawer, ContainerColor({ variant: 'Background' }))}
-      shrink="No"
+      className={classNames(
+        embedded ? css.MembersEmbedded : css.MembersDrawer,
+        ContainerColor({ variant: 'Background' })
+      )}
+      shrink={embedded ? 'Yes' : 'No'}
+      grow={embedded ? 'Yes' : undefined}
       direction="Column"
     >
-      <MemberDrawerHeader room={room} />
+      {!embedded && <MemberDrawerHeader room={room} />}
       <Box className={css.MemberDrawerContentBase} grow="Yes">
         <Scroll ref={scrollRef} variant="Background" size="300" visibility="Hover" hideTrack>
           <Box className={css.MemberDrawerContent} direction="Column" gap="200">
@@ -322,7 +331,8 @@ export function MembersDrawer({ room, members }: MembersDrawerProps) {
                   ref={searchInputRef}
                   onChange={handleSearchChange}
                   style={{ paddingRight: config.space.S200 }}
-                  placeholder="Type name..."
+                  placeholder={t('Room.members.search')}
+                  aria-label={t('Room.members.search')}
                   variant="Surface"
                   size="400"
                   radii="400"
@@ -330,7 +340,7 @@ export function MembersDrawer({ room, members }: MembersDrawerProps) {
                   after={
                     result && (
                       <Chip
-                        variant={result.items.length > 0 ? 'Success' : 'Critical'}
+                        variant={result.items.length > 0 ? 'Primary' : 'Critical'}
                         size="400"
                         radii="Pill"
                         aria-pressed
@@ -343,9 +353,9 @@ export function MembersDrawer({ room, members }: MembersDrawerProps) {
                         }}
                         after={<Icon size="50" src={Icons.Cross} />}
                       >
-                        <Text size="B300">{`${result.items.length || 'No'} ${
-                          result.items.length === 1 ? 'Result' : 'Results'
-                        }`}</Text>
+                        <Text size="B300">
+                          {t('Room.members.results', { count: result.items.length })}
+                        </Text>
                       </Chip>
                     )
                   }
@@ -360,7 +370,7 @@ export function MembersDrawer({ room, members }: MembersDrawerProps) {
                 radii="Pill"
                 outlined
                 size="300"
-                aria-label="Scroll to Top"
+                aria-label={t('Room.members.to_top')}
               >
                 <Icon src={Icons.ChevronTop} size="300" />
               </IconButton>
@@ -368,7 +378,7 @@ export function MembersDrawer({ room, members }: MembersDrawerProps) {
 
             {!fetchingMembers && !result && processMembers.length === 0 && (
               <Text style={{ padding: config.space.S300 }} align="Center">
-                {`No "${membershipFilter.name}" Members`}
+                {t('Room.members.none')}
               </Text>
             )}
 
