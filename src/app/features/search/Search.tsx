@@ -4,11 +4,13 @@ import {
   Box,
   config,
   Icon,
+  IconSrc,
   Input,
   Line,
   MenuItem,
   Modal,
   Overlay,
+  OverlayBackdrop,
   OverlayCenter,
   Scroll,
   Text,
@@ -17,7 +19,6 @@ import {
 import React, {
   ChangeEventHandler,
   KeyboardEventHandler,
-  MouseEventHandler,
   useCallback,
   useEffect,
   useMemo,
@@ -27,7 +28,32 @@ import React, {
 import { isKeyHotkey } from 'is-hotkey';
 import { useAtom, useAtomValue } from 'jotai';
 import { Room } from 'matrix-js-sdk';
+import { useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { Icons } from '../../icons';
+import { RiseIn } from '../../styles/Motion.css';
+import { Modal500 } from '../../components/Modal500';
+import { useSelectedRoom } from '../../hooks/router/useSelectedRoom';
+import { useOpenCreateRoomModal } from '../../state/hooks/createRoomModal';
+import { useOpenCreateSpaceModal } from '../../state/hooks/createSpaceModal';
+import {
+  getDirectCreatePath,
+  getExplorePath,
+  getHomeSearchPath,
+  getInboxPath,
+} from '../../pages/pathUtils';
+import { Settings } from '../settings';
+import {
+  matchesLabel,
+  SWITCHER_ACTIONS,
+  SwitcherAction,
+  switcherGroups,
+  SwitcherItem,
+  SwitcherSection,
+} from './items';
+import { Keys } from './Kbd';
+import { ShortcutsDialog } from './ShortcutsDialog';
+import * as css from './search.css';
 import { useDirects, useOrphanSpaces, useRooms, useSpaces } from '../../state/hooks/roomList';
 import { useMatrixClient } from '../../hooks/useMatrixClient';
 import { mDirectAtom } from '../../state/mDirectList';
@@ -57,8 +83,6 @@ import { UnreadBadge, UnreadBadgeCenter } from '../../components/unread-badge';
 import { searchModalAtom } from '../../state/searchModal';
 import { useKeyDown } from '../../hooks/useKeyDown';
 import { useMediaAuthentication } from '../../hooks/useMediaAuthentication';
-import { KeySymbol } from '../../utils/key-symbol';
-import { isMacOS } from '../../utils/user-agent';
 
 enum SearchRoomType {
   Rooms = '#',
@@ -73,11 +97,15 @@ const getSearchPrefixToRoomType = (prefix: string): SearchRoomType | undefined =
   return undefined;
 };
 
+/** The conversations offered before anything is typed. */
+const RECENT_COUNT = 7;
+
 const useTopActiveRooms = (
   searchRoomType: SearchRoomType | undefined,
   rooms: string[],
   directs: string[],
-  spaces: string[]
+  spaces: string[],
+  openRoom?: string
 ) => {
   const mx = useMatrixClient();
 
@@ -91,8 +119,11 @@ const useTopActiveRooms = (
     if (searchRoomType === SearchRoomType.Rooms) {
       return [...rooms].sort(factoryRoomIdByActivity(mx)).slice(0, 20);
     }
-    return [...rooms, ...directs].sort(factoryRoomIdByActivity(mx)).slice(0, 20);
-  }, [mx, rooms, directs, spaces, searchRoomType]);
+    return [...rooms, ...directs]
+      .filter((roomId) => roomId !== openRoom)
+      .sort(factoryRoomIdByActivity(mx))
+      .slice(0, RECENT_COUNT);
+  }, [mx, rooms, directs, spaces, searchRoomType, openRoom]);
 };
 
 const getDmUserId = (
@@ -131,10 +162,38 @@ const SEARCH_OPTIONS: UseAsyncSearchOptions = {
   },
 };
 
+/** Things the switcher opens in its own place, once it has closed. */
+type SwitcherDialog = 'settings' | 'shortcuts';
+
+const ACTION_ICONS: Record<SwitcherAction, IconSrc> = {
+  message: Icons.SquarePen,
+  room: Icons.Hash,
+  space: Icons.Space,
+  activity: Icons.Bell,
+  explore: Icons.Explore,
+  messages: Icons.Search,
+  settings: Icons.Setting,
+  shortcuts: Icons.Keyboard,
+};
+
+const SECTION_LABELS: Record<SwitcherSection, string> = {
+  recent: 'Pages.switcher.recent',
+  direct: 'Pages.switcher.direct',
+  rooms: 'Pages.switcher.rooms',
+  spaces: 'Pages.switcher.spaces',
+  actions: 'Pages.switcher.actions',
+};
+
 type SearchProps = {
   requestClose: () => void;
+  onDialog: (dialog: SwitcherDialog) => void;
 };
-export function Search({ requestClose }: SearchProps) {
+export function Search({ requestClose, onDialog }: SearchProps) {
+  const { t } = useTranslation();
+  const navigate = useNavigate();
+  const openRoom = useSelectedRoom();
+  const openCreateRoom = useOpenCreateRoomModal();
+  const openCreateSpace = useOpenCreateSpaceModal();
   const mx = useMatrixClient();
   const useAuthentication = useMediaAuthentication();
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -154,7 +213,7 @@ export function Search({ requestClose }: SearchProps) {
   const spaces = useSpaces(mx, allRoomsAtom);
   const directs = useDirects(mx, allRoomsAtom, mDirects);
 
-  const topActiveRooms = useTopActiveRooms(searchRoomType, rooms, directs, spaces);
+  const topActiveRooms = useTopActiveRooms(searchRoomType, rooms, directs, spaces, openRoom);
   const targetRooms = useSearchTargetRooms(searchRoomType, rooms, directs, spaces);
 
   const getTargetStr: SearchItemStrGetter<string> = useCallback(
@@ -171,8 +230,23 @@ export function Search({ requestClose }: SearchProps) {
   );
 
   const [result, search, resetSearch] = useAsyncSearch(targetRooms, getTargetStr, SEARCH_OPTIONS);
-  const roomsToRender = result ? result.items : topActiveRooms;
-  const listFocus = useListFocusIndex(roomsToRender.length, 0);
+  const [query, setQuery] = useState('');
+  const groups = switcherGroups({
+    results: query && result ? result.items : undefined,
+    recent: topActiveRooms,
+    // A prefix asks for one kind of room, so it leaves the actions out.
+    actions: searchRoomType
+      ? []
+      : SWITCHER_ACTIONS.filter(({ label }) => !query || matchesLabel(t(label), query)).map(
+          ({ key }) => key
+        ),
+    kindOf: (roomId) => {
+      if (mDirects.has(roomId)) return 'direct';
+      return getRoom(roomId)?.isSpaceRoom() ? 'spaces' : 'rooms';
+    },
+  });
+  const items = groups.flatMap((group) => group.items);
+  const listFocus = useListFocusIndex(items.length, 0);
 
   const queryHighlighRegex = result?.query
     ? makeHighlightRegex(result.query.split(' '))
@@ -182,6 +256,22 @@ export function Search({ requestClose }: SearchProps) {
     if (isSpace) navigateSpace(roomId);
     else navigateRoom(roomId);
     requestClose();
+  };
+
+  const runAction = (action: SwitcherAction) => {
+    requestClose();
+    if (action === 'message') navigate(getDirectCreatePath());
+    if (action === 'room') openCreateRoom();
+    if (action === 'space') openCreateSpace();
+    if (action === 'activity') navigate(getInboxPath());
+    if (action === 'explore') navigate(getExplorePath());
+    if (action === 'messages') navigate(getHomeSearchPath());
+    if (action === 'settings' || action === 'shortcuts') onDialog(action);
+  };
+
+  const openItem = (item: SwitcherItem) => {
+    if (item.kind === 'action') runAction(item.action);
+    else openRoomId(item.roomId, spaces.includes(item.roomId));
   };
 
   const handleInputChange: ChangeEventHandler<HTMLInputElement> = (evt) => {
@@ -198,6 +288,7 @@ export function Search({ requestClose }: SearchProps) {
       setSearchRoomType(undefined);
     }
 
+    setQuery(value);
     if (value === '') {
       resetSearch();
       return;
@@ -206,9 +297,10 @@ export function Search({ requestClose }: SearchProps) {
   };
 
   const handleInputKeyDown: KeyboardEventHandler<HTMLInputElement> = (evt) => {
-    const roomId = roomsToRender[listFocus.index];
-    if (isKeyHotkey('enter', evt) && roomId) {
-      openRoomId(roomId, spaces.includes(roomId));
+    const item = items[listFocus.index];
+    if (isKeyHotkey('enter', evt) && item) {
+      evt.preventDefault();
+      openItem(item);
       return;
     }
     if (isKeyHotkey('arrowdown', evt)) {
@@ -222,27 +314,140 @@ export function Search({ requestClose }: SearchProps) {
     }
   };
 
-  const handleRoomClick: MouseEventHandler<HTMLButtonElement> = (evt) => {
-    const target = evt.currentTarget;
-    const roomId = target.getAttribute('data-room-id');
-    const isSpace = target.getAttribute('data-space') === 'true';
-    if (!roomId) return;
-    openRoomId(roomId, isSpace);
-  };
-
   useEffect(() => {
     const scrollView = scrollRef.current;
     const focusedItem = scrollView?.querySelector(`[data-focus-index="${listFocus.index}"]`);
 
     if (focusedItem && scrollView) {
       focusedItem.scrollIntoView({
-        block: 'center',
+        block: 'nearest',
       });
     }
   }, [listFocus.index]);
 
+  const ownServer = getMxIdServer(mx.getSafeUserId());
+
+  const renderAction = (action: SwitcherAction, index: number) => (
+    <MenuItem
+      key={action}
+      as="button"
+      className={css.Row}
+      role="option"
+      id={`switcher-${index}`}
+      data-focus-index={index}
+      onClick={() => runAction(action)}
+      variant="Surface"
+      aria-selected={listFocus.index === index}
+      radii="300"
+      before={
+        <span className={css.ActionIcon}>
+          <Icon size="100" src={ACTION_ICONS[action]} />
+        </span>
+      }
+      after={action === 'shortcuts' ? <Keys hotkey="mod+/" /> : undefined}
+    >
+      <Box grow="Yes">
+        <Text size="T300" truncate>
+          {t(SWITCHER_ACTIONS.find(({ key }) => key === action)?.label ?? action)}
+        </Text>
+      </Box>
+    </MenuItem>
+  );
+
+  const renderRoom = (roomId: string, index: number) => {
+    const room = getRoom(roomId);
+    if (!room) return null;
+
+    const dm = mDirects.has(roomId);
+    const dmUserId = dm && getDmUserId(roomId, getRoom, mx.getSafeUserId());
+    const dmUsername = dmUserId && getMxIdLocalPart(dmUserId);
+    const dmUserServer = dmUserId && getMxIdServer(dmUserId);
+
+    const allParents = getAllParents(roomToParents, roomId);
+    const orphanParents = allParents && orphanSpaces.filter((o) => allParents.has(o));
+    const perfectOrphanParent = orphanParents && guessPerfectParent(mx, roomId, orphanParents);
+
+    const exactParents = roomToParents.get(roomId);
+    const perfectParent = exactParents && guessPerfectParent(mx, roomId, Array.from(exactParents));
+
+    const unread = roomToUnread.get(roomId);
+
+    return (
+      <MenuItem
+        key={roomId}
+        as="button"
+        className={css.Row}
+        role="option"
+        id={`switcher-${index}`}
+        data-focus-index={index}
+        data-room-id={roomId}
+        onClick={() => openRoomId(roomId, room.isSpaceRoom())}
+        variant="Surface"
+        aria-selected={listFocus.index === index}
+        radii="300"
+        after={
+          <Box gap="100">
+            {dmUserServer && dmUserServer !== ownServer && (
+              <Text size="T200" priority="300" truncate>
+                {dmUserServer}
+              </Text>
+            )}
+            {!dm && perfectOrphanParent && (
+              <Text size="T200" priority="300" truncate>
+                {getRoom(perfectOrphanParent)?.name ?? perfectOrphanParent}
+              </Text>
+            )}
+            {unread && (
+              <UnreadBadgeCenter>
+                <UnreadBadge highlight={unread.highlight > 0} count={unread.total} />
+              </UnreadBadgeCenter>
+            )}
+          </Box>
+        }
+        before={
+          <Avatar size="200" radii={dm ? 'Pill' : '300'}>
+            {dm || room.isSpaceRoom() ? (
+              <RoomAvatar
+                roomId={room.roomId}
+                src={
+                  dm
+                    ? getDirectRoomAvatarUrl(mx, room, 32, useAuthentication)
+                    : getRoomAvatarUrl(mx, room, 32, useAuthentication)
+                }
+                alt={room.name}
+                renderFallback={() => (
+                  <Text as="span" size="H6">
+                    {nameInitials(room.name)}
+                  </Text>
+                )}
+              />
+            ) : (
+              <RoomIcon size="100" joinRule={room.getJoinRule()} roomType={room.getType()} />
+            )}
+          </Avatar>
+        }
+      >
+        <Box grow="Yes" alignItems="Center" gap="100">
+          <Text size="T300" truncate>
+            {queryHighlighRegex ? highlightText(queryHighlighRegex, [room.name]) : room.name}
+          </Text>
+          {dmUsername && dmUsername.toLowerCase() !== room.name.toLowerCase() && (
+            <Text as="span" size="T200" priority="300" truncate>
+              @{queryHighlighRegex ? highlightText(queryHighlighRegex, [dmUsername]) : dmUsername}
+            </Text>
+          )}
+          {!dm && perfectParent && perfectParent !== perfectOrphanParent && (
+            <Text size="T200" priority="300" truncate>
+              — {getRoom(perfectParent)?.name ?? perfectParent}
+            </Text>
+          )}
+        </Box>
+      </MenuItem>
+    );
+  };
+
   return (
-    <Overlay open>
+    <Overlay open backdrop={<OverlayBackdrop />}>
       <OverlayCenter>
         <FocusTrap
           focusTrapOptions={{
@@ -257,7 +462,13 @@ export function Search({ requestClose }: SearchProps) {
             },
           }}
         >
-          <Modal size="400" style={{ maxHeight: toRem(400), borderRadius: config.radii.R500 }}>
+          <Modal
+            className={RiseIn}
+            size="400"
+            role="dialog"
+            aria-label={t('Pages.switcher.title')}
+            style={{ maxHeight: toRem(520), borderRadius: toRem(14) }}
+          >
             <Box
               shrink="No"
               style={{ padding: config.space.S400, paddingBottom: 0 }}
@@ -269,138 +480,60 @@ export function Search({ requestClose }: SearchProps) {
                 variant="Background"
                 radii="400"
                 outlined
-                placeholder="Search"
+                placeholder={t('Pages.switcher.placeholder')}
+                aria-label={t('Pages.switcher.placeholder')}
+                role="combobox"
+                aria-expanded
+                aria-controls="switcher-list"
+                aria-activedescendant={items.length > 0 ? `switcher-${listFocus.index}` : undefined}
                 before={<Icon size="200" src={Icons.Search} />}
                 onChange={handleInputChange}
                 onKeyDown={handleInputKeyDown}
               />
             </Box>
             <Box grow="Yes">
-              {roomsToRender.length === 0 && (
+              {items.length === 0 ? (
                 <Box
-                  style={{ paddingTop: config.space.S700 }}
+                  style={{ padding: `${config.space.S700} ${config.space.S400}` }}
                   grow="Yes"
-                  alignItems="Center"
-                  justifyContent="Center"
                   direction="Column"
+                  alignItems="Center"
                   gap="100"
                 >
-                  <Icon size="400" src={result ? Icons.Search : Icons.Hash} />
-                  <Text size="H6" align="Center">
-                    {result ? 'No Match Found' : 'No Rooms'}
+                  <Text size="T300">
+                    {query ? t('Pages.switcher.none', { query }) : t('Pages.switcher.none_of_kind')}
                   </Text>
-                  <Text size="T200" align="Center">
-                    {result
-                      ? `No match found for "${result.query}".`
-                      : `You do not have any Rooms to display yet.`}
+                  <Text size="T200" priority="300">
+                    {t('Pages.switcher.none_hint')}
                   </Text>
                 </Box>
-              )}
-              {roomsToRender.length > 0 && (
+              ) : (
                 <Scroll ref={scrollRef} size="300" hideTrack>
-                  <div style={{ padding: config.space.S400, paddingRight: config.space.S200 }}>
-                    {roomsToRender.map((roomId, index) => {
-                      const room = getRoom(roomId);
-                      if (!room) return null;
-
-                      const dm = mDirects.has(roomId);
-                      const dmUserId = dm && getDmUserId(roomId, getRoom, mx.getSafeUserId());
-                      const dmUsername = dmUserId && getMxIdLocalPart(dmUserId);
-                      const dmUserServer = dmUserId && getMxIdServer(dmUserId);
-
-                      const allParents = getAllParents(roomToParents, roomId);
-                      const orphanParents =
-                        allParents && orphanSpaces.filter((o) => allParents.has(o));
-                      const perfectOrphanParent =
-                        orphanParents && guessPerfectParent(mx, roomId, orphanParents);
-
-                      const exactParents = roomToParents.get(roomId);
-                      const perfectParent =
-                        exactParents && guessPerfectParent(mx, roomId, Array.from(exactParents));
-
-                      const unread = roomToUnread.get(roomId);
-
+                  <div
+                    id="switcher-list"
+                    role="listbox"
+                    aria-label={t('Pages.switcher.title')}
+                    style={{ padding: config.space.S200 }}
+                  >
+                    {groups.map((group, groupIndex) => {
+                      const start = groups
+                        .slice(0, groupIndex)
+                        .reduce((sum, { items: before }) => sum + before.length, 0);
                       return (
-                        <MenuItem
-                          key={roomId}
-                          as="button"
-                          data-focus-index={index}
-                          data-room-id={roomId}
-                          data-space={room.isSpaceRoom()}
-                          onClick={handleRoomClick}
-                          variant={listFocus.index === index ? 'Primary' : 'Surface'}
-                          aria-pressed={listFocus.index === index}
-                          radii="400"
-                          after={
-                            <Box gap="100">
-                              {dmUserServer && (
-                                <Text size="T200" priority="300" truncate>
-                                  <b>{dmUserServer}</b>
-                                </Text>
-                              )}
-                              {!dm && perfectOrphanParent && (
-                                <Text size="T200" priority="300" truncate>
-                                  <b>{getRoom(perfectOrphanParent)?.name ?? perfectOrphanParent}</b>
-                                </Text>
-                              )}
-                              {unread && (
-                                <UnreadBadgeCenter>
-                                  <UnreadBadge
-                                    highlight={unread.highlight > 0}
-                                    count={unread.total}
-                                  />
-                                </UnreadBadgeCenter>
-                              )}
-                            </Box>
-                          }
-                          before={
-                            <Avatar size="200" radii={dm ? '400' : '300'}>
-                              {dm || room.isSpaceRoom() ? (
-                                <RoomAvatar
-                                  roomId={room.roomId}
-                                  src={
-                                    dm
-                                      ? getDirectRoomAvatarUrl(mx, room, 32, useAuthentication)
-                                      : getRoomAvatarUrl(mx, room, 32, useAuthentication)
-                                  }
-                                  alt={room.name}
-                                  renderFallback={() => (
-                                    <Text as="span" size="H6">
-                                      {nameInitials(room.name)}
-                                    </Text>
-                                  )}
-                                />
-                              ) : (
-                                <RoomIcon
-                                  size="100"
-                                  joinRule={room.getJoinRule()}
-                                  roomType={room.getType()}
-                                />
-                              )}
-                            </Avatar>
-                          }
+                        <div
+                          key={group.section}
+                          role="group"
+                          aria-label={t(SECTION_LABELS[group.section])}
                         >
-                          <Box grow="Yes" alignItems="Center" gap="100">
-                            <Text size="T400" truncate>
-                              {queryHighlighRegex
-                                ? highlightText(queryHighlighRegex, [room.name])
-                                : room.name}
-                            </Text>
-                            {dmUsername && (
-                              <Text as="span" size="T200" priority="300" truncate>
-                                @
-                                {queryHighlighRegex
-                                  ? highlightText(queryHighlighRegex, [dmUsername])
-                                  : dmUsername}
-                              </Text>
-                            )}
-                            {!dm && perfectParent && perfectParent !== perfectOrphanParent && (
-                              <Text size="T200" priority="300" truncate>
-                                — {getRoom(perfectParent)?.name ?? perfectParent}
-                              </Text>
-                            )}
-                          </Box>
-                        </MenuItem>
+                          <Text className={css.SectionLabel} size="L400" priority="300">
+                            {t(SECTION_LABELS[group.section])}
+                          </Text>
+                          {group.items.map((item, itemIndex) =>
+                            item.kind === 'action'
+                              ? renderAction(item.action, start + itemIndex)
+                              : renderRoom(item.roomId, start + itemIndex)
+                          )}
+                        </div>
                       );
                     })}
                   </div>
@@ -408,10 +541,23 @@ export function Search({ requestClose }: SearchProps) {
               )}
             </Box>
             <Line size="300" />
-            <Box shrink="No" justifyContent="Center" style={{ padding: config.space.S200 }}>
-              <Text size="T200" priority="300">
-                Type <b>#</b> for rooms, <b>@</b> for DMs and <b>*</b> for spaces. Hotkey:{' '}
-                <b>{isMacOS() ? KeySymbol.Command : 'Ctrl'} + k</b>
+            <Box
+              shrink="No"
+              wrap="Wrap"
+              gap="400"
+              style={{ padding: `${config.space.S200} ${config.space.S400}` }}
+            >
+              <Text as="span" size="T200" priority="300" className={css.Hint}>
+                <kbd className={css.Kbd}>↑</kbd>
+                <kbd className={css.Kbd}>↓</kbd> {t('Pages.switcher.hint_move')}
+              </Text>
+              <Text as="span" size="T200" priority="300" className={css.Hint}>
+                <kbd className={css.Kbd}>Enter</kbd> {t('Pages.switcher.hint_open')}
+              </Text>
+              <Text as="span" size="T200" priority="300" className={css.Hint}>
+                <kbd className={css.Kbd}>#</kbd> {t('Pages.switcher.rooms')}
+                <kbd className={css.Kbd}>@</kbd> {t('Pages.switcher.direct')}
+                <kbd className={css.Kbd}>*</kbd> {t('Pages.switcher.spaces')}
               </Text>
             </Box>
           </Modal>
@@ -421,30 +567,47 @@ export function Search({ requestClose }: SearchProps) {
   );
 }
 
+/** The quick switcher (mod+k), the shortcuts list (mod+/) and what the switcher opens. */
 export function SearchModalRenderer() {
   const [opened, setOpen] = useAtom(searchModalAtom);
+  const [dialog, setDialog] = useState<SwitcherDialog>();
+  const closeDialog = () => setDialog(undefined);
 
   useKeyDown(
     window,
     useCallback(
       (event) => {
-        if (isKeyHotkey('mod+k', event)) {
-          event.preventDefault();
-          if (opened) {
-            setOpen(false);
-            return;
-          }
-
-          const portalContainer = document.getElementById('portalContainer');
-          if (portalContainer && portalContainer.children.length > 0) {
-            return;
-          }
-          setOpen(true);
+        const switcher = isKeyHotkey('mod+k', event);
+        // Some keyboards type "/" with shift.
+        const shortcuts = isKeyHotkey(['mod+/', 'mod+shift+/'], event);
+        if (!switcher && !shortcuts) return;
+        event.preventDefault();
+        if (switcher && opened) {
+          setOpen(false);
+          return;
         }
+        if (shortcuts && dialog === 'shortcuts') {
+          setDialog(undefined);
+          return;
+        }
+        const portalContainer = document.getElementById('portalContainer');
+        if (portalContainer && portalContainer.children.length > 0) return;
+        if (switcher) setOpen(true);
+        else setDialog('shortcuts');
       },
-      [opened, setOpen]
+      [opened, setOpen, dialog]
     )
   );
 
-  return opened && <Search requestClose={() => setOpen(false)} />;
+  return (
+    <>
+      {opened && <Search requestClose={() => setOpen(false)} onDialog={setDialog} />}
+      {dialog === 'shortcuts' && <ShortcutsDialog requestClose={closeDialog} />}
+      {dialog === 'settings' && (
+        <Modal500 requestClose={closeDialog}>
+          <Settings requestClose={closeDialog} />
+        </Modal500>
+      )}
+    </>
+  );
 }
