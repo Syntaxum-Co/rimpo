@@ -87,6 +87,7 @@ Notices reuse [Hookshot](https://github.com/matrix-org/matrix-hookshot), the exi
 
 Nothing here needs an outside service. Reminders and templates are private to the person.
 
+- [ ] Keep personal notes in a private, encrypted conversation with oneself, on every device, with nothing stored only on one of them.
 - [ ] Set a reminder on a message and find it in Activity when due, on another device too.
 - [ ] Say that a reminder can't notify while the app is closed, where that is the case.
 - [ ] Turn a message into a task with an owner and a date, readable as text in other Matrix clients.
@@ -113,24 +114,3 @@ Plain notices use Hookshot. The Gateway receives signed events that become cards
 - [ ] Collect standup answers and post one summary that names who didn't answer.
 - [ ] Summarize what I missed in a room after confirming what goes to the provider, with links to the messages.
 - [ ] Propose tasks from a meeting transcript, and create only the ones a person confirms.
-
-## 12. Business tools
-
-Each one waits for a team that uses it. Questions go through MCP servers the operator lists.
-
-- [ ] Connect a service with a person's own authorization, and answer in private when the room may see less than they do.
-- [ ] Send a document for signature after a single-use approval that shows the file, signers and order, and post when it is signed.
-- [ ] Ask a CRM about a customer with the asker's own permissions.
-- [ ] Answer a question from a database with queries the operator wrote and a read-only account.
-- [ ] Show new support conversations as cards, without customer data beyond what the room needs.
-- [ ] Approve a GitHub deployment as the linked GitHub reviewer, never as the Gateway.
-
-Not planned: WhatsApp through unofficial clients, which its terms forbid; moving money or issuing invoices from chat; queries written by the model.
-
-## 13. Court notices (Brazil)
-
-Needs a legal review, and permission to use the source commercially, before it is offered to anyone.
-
-- [ ] Find new publications in the national court gazette (DJEN) for a lawyer's registration, each with its source link.
-- [ ] Propose a deadline with the rule used, and record it only after a lawyer confirms.
-- [ ] Warn when a check fails or is late, so silence is never read as "nothing new".
