@@ -596,7 +596,7 @@ def set_up_secure_messaging(page, password):
         # Left over from an earlier run: reset it, so this run knows the recovery key.
         reset.click()
         page.get_by_role("button", name="Reset…", exact=True).click()  # the menu item
-        expect(page.get_by_role("dialog").get_by_text("This can’t be undone.")).to_be_visible()
+        expect(page.get_by_text("This can’t be undone.")).to_be_visible()
         page.get_by_role("button", name="Reset", exact=True).click()
     page.get_by_role("button", name="Continue", exact=True).click()
     # Synapse asks for the password only when keys are replaced, not on the first upload.
