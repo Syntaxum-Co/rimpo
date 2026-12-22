@@ -57,7 +57,16 @@ const quoted = style({
   borderLeft: `${toRem(3)} solid ${color.Surface.ContainerLine}`,
 });
 
-export const parameters = style([quoted, { fontSize: toRem(13), lineHeight: toRem(19) }]);
+export const parameters = style([
+  quoted,
+  {
+    display: 'flex',
+    flexDirection: 'column',
+    gap: toRem(6),
+    fontSize: toRem(13),
+    lineHeight: toRem(19),
+  },
+]);
 
 export const draft = style([
   quoted,
@@ -86,6 +95,9 @@ export const label = style({
 });
 
 export const parameter = style({ display: 'flex', flexWrap: 'wrap', columnGap: toRem(8) });
+
+/** Text of several lines goes under its name, along the same edge as everything else. */
+export const parameterLong = style({ flexDirection: 'column' });
 
 export const parameterName = style({ opacity: 0.75 });
 

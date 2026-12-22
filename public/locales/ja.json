@@ -1008,7 +1008,10 @@
       "unknown_hint": "GitHubから確認が取れませんでした。もう一度依頼する前にGitHubをご確認ください。",
       "step_issue": "Issue作成の承認を依頼",
       "log_issue": "Issueを作成",
-      "log_unknown": "未確認"
+      "log_unknown": "未確認",
+      "sends_call": "以下を {{hosts}} に送信します",
+      "step_use": "連携サービスを使用しました",
+      "log_use": "連携サービスを使用しました"
     },
     "connections": {
       "step": "連携サービスを読み取り",

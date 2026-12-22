@@ -1031,7 +1031,10 @@
       "unknown_hint": "GitHub ne l’a pas confirmé. Vérifiez sur place avant de redemander.",
       "step_issue": "A demandé l’autorisation de créer un ticket",
       "log_issue": "a créé un ticket",
-      "log_unknown": "non confirmé"
+      "log_unknown": "non confirmé",
+      "sends_call": "Envoie ceci à {{hosts}}",
+      "step_use": "A utilisé un service connecté",
+      "log_use": "a utilisé un service connecté"
     },
     "connections": {
       "step": "A lu un service connecté",

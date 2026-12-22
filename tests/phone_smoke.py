@@ -4533,6 +4533,63 @@ def issue_approval(browser):
     print("Agents: an issue approved word for word and its link verified.", flush=True)
 
 
+def server_tool_approval(browser):
+    """A call of an outside server's tool, on the Agents screen: every argument at full length and
+    where it goes, before the buttons, also in long languages. The Gateway is simulated."""
+    user, password = users[0]
+    config = {"agentManager": {"homeserverUrl": hs, "gatewayUrl": "https://gateway.invalid"}}
+    later = datetime.fromtimestamp(time.time() + 600, timezone.utc).isoformat()
+    token = api_login(user, password)["access_token"]
+    room_id = api("/createRoom", token, {"name": f"tracker-{stamp}"})["room_id"]
+    description = ("Since version 4.2 the form is empty after ten seconds.\n\n" * 12) + "END OF TEXT"
+    base = {"version": 1, "status": "pending", "agent_id": "triage", "room_id": room_id,
+            "requester": f"@erin:{user.split(':', 1)[1] if ':' in user else 'example.org'}",
+            "risk": "high", "automatic": False, "created_at": later, "expires_at": later}
+    pending = [
+        {**base, "id": "e" * 32, "tool_id": "connection:tracker", "tool_version": 2,
+         "tool_name": "Tracker: create_issue", "permissions": ["https://mcp.tracker.example"],
+         "parameters": {"connection": "tracker", "server": "tracker", "tool": "create_issue",
+                        "arguments": {"title": "Sign-in fails on Android", "team": "ENG",
+                                      "priority": 2, "estimate": "2",
+                                      "labels": ["bug", "android"],
+                                      "description": description}}},
+        {**base, "id": "f" * 32, "tool_id": "connection:product", "tool_version": 3,
+         "tool_name": "Product code: create issue", "permissions": ["https://api.github.com"],
+         "parameters": {"connection": "product", "operation": "create_issue",
+                        "repository": "acme/api", "labels": ["bug"], "title": "Sign-in fails",
+                        "body": "Asked for by erin:example.org, through an agent in rimpo."}},
+    ]
+
+    def gateway(route):
+        path = route.request.url.split("/rimpo-gateway/v1/workspace", 1)[-1].split("?")[0]
+        route.fulfill(json=pending if path == "/approvals" else [])
+
+    for viewport, scheme, locale in ((PHONE, "dark", "de"), (DESKTOP, "light", "pt-BR"),
+                                     (PHONE, "light", "pt-BR"), (DESKTOP, "dark", "de")):
+        page = new_page(browser, viewport, client_config=config, color_scheme=scheme)
+        page.context.route("**/rimpo-gateway/**", gateway)
+        login(page, user, password)
+        page.evaluate("language => localStorage.setItem('rimpo.language', language)", locale)
+        page.goto(f"{web}/agents/")
+        card = page.locator(f"[data-approval='{'e' * 32}']")
+        expect(card).to_be_visible(timeout=60000)
+        expect(card).to_contain_text({"de": "Sendet dies an", "pt-BR": "Envia isto para"}[locale])
+        for text in ("Tracker: create_issue", "mcp.tracker.example", "END OF TEXT", '"2"', "ENG"):
+            expect(card).to_contain_text(text)
+        assert card.evaluate("card => card.scrollWidth <= card.clientWidth"), "a line is cut"
+        buttons = card.get_by_role("button")
+        expect(buttons).to_have_count(2)
+        assert buttons.first.bounding_box()["y"] > (
+            card.get_by_text("END OF TEXT").bounding_box()["y"])
+        card.evaluate("card => card.scrollIntoView({block: 'start'})")
+        shot(page, f"server-tool-{locale}-{viewport['width']}.png")
+        page.locator(f"[data-approval='{'f' * 32}']").evaluate(
+            "card => card.scrollIntoView({block: 'end'})")
+        shot(page, f"server-tool-issue-{locale}-{viewport['width']}.png")
+        page.context.close()
+    print("Agents: a call to an outside server shown in full.", flush=True)
+
+
 def unsaved_agent(browser):
     """On the desktop nothing closes over an agent's unsaved changes without asking: a click
     outside the window, Escape and the other sections of Settings."""
@@ -5145,7 +5202,7 @@ def android_share_and_actions(browser):
 SCENARIOS = [
     shell_tabs, conversations_and_switcher, sign_in_screen, verify_prompt, room_flow,
     thread_flow, visual_v2, agents_tab, agents_manage, agent_approvals, approval_in_room,
-    issue_approval, unsaved_agent,
+    issue_approval, server_tool_approval, unsaved_agent,
     agent_encryption, activity_tab, settings_flow,
     search_flow, explore_flow, native_screens, language_choice, app_feel, device_feedback, direct_and_people, back_navigation,
     system_bar_insets, agent_actions, thread_wide_content, send_status,

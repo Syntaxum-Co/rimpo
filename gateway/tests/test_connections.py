@@ -680,7 +680,7 @@ async def test_only_administrators_manage_connections(setup):
         await http.get("/v1/workspace/connections", headers=session("admin"))
     ).json()
     assert listed["connection"]["repositories"] == ["acme/api"]
-    assert set(listed) == {"connection", "revision", "credential_ready"}
+    assert set(listed) == {"connection", "revision", "credential_ready", "stopped"}
     entries = [e for e in await setup.audit() if e["action"].startswith("connection")]
     assert [(e["action"], e["target"]) for e in entries] == [
         ("connection.save", "product")

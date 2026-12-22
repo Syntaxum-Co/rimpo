@@ -43,6 +43,7 @@ const ACTIONS: Record<string, string> = {
   'connection.delete': 'Agents.connections.delete',
   'connection.read': 'Agents.connections.read',
   'connection.write': 'Agents.outside.log_issue',
+  'connection.use': 'Agents.outside.log_use',
   'approval.request': 'Pages.approvals.action.approval_request',
   'approval.decide': 'Pages.approvals.action.approval_decide',
 };
@@ -117,6 +118,30 @@ export const issueDraft = (
     return undefined;
   }
   return { repository, title, body, labels };
+};
+
+const SERVER_CALL_FIELDS = ['connection', 'server', 'tool', 'arguments'];
+
+/**
+ * What a call sends to an outside server's tool, whose name is already in the request's own.
+ * Undefined for any other call, and for one with something more in it.
+ */
+export const serverArguments = (
+  approval: Pick<ToolApproval, 'tool_id' | 'parameters'>
+): Record<string, unknown> | undefined => {
+  const { parameters } = approval;
+  const sent = parameters.arguments;
+  if (
+    !isConnected(approval) ||
+    SERVER_CALL_FIELDS.some((name) => !(name in parameters)) ||
+    Object.keys(parameters).length !== SERVER_CALL_FIELDS.length ||
+    !sent ||
+    typeof sent !== 'object' ||
+    Array.isArray(sent)
+  ) {
+    return undefined;
+  }
+  return sent as Record<string, unknown>;
 };
 
 /** The person's name as this client knows it, else the local part of their address. */

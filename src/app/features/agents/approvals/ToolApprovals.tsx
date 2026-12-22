@@ -19,6 +19,7 @@ import {
   OUTCOMES,
   parameterLines,
   personName,
+  serverArguments,
   ToolApproval,
 } from './approvalData';
 import { usePendingApprovals, useSettleApproval } from './usePendingApprovals';
@@ -60,9 +61,14 @@ export function RequestCard({
   const [problem, setProblem] = useState<string>();
   const own = approval.requester === mx.getUserId();
   const issue = issueDraft(approval);
-  const parameters = issue ? [] : parameterLines(approval.parameters);
+  const sent = serverArguments(approval);
+  const parameters = issue ? [] : parameterLines(sent ?? approval.parameters);
   const connected = isConnected(approval);
   const reads = (approval.permissions ?? []).map((item) => item.replace(/^https:\/\//, ''));
+  const hostsKey = () => {
+    if (issue) return 'Agents.outside.sends';
+    return sent ? 'Agents.outside.sends_call' : 'Pages.approvals.reads';
+  };
   const left = minutesLeft(approval.expires_at, now);
 
   const decide = async (decision: 'approve' | 'deny') => {
@@ -132,9 +138,7 @@ export function RequestCard({
         ].join(' · ')}
       </p>
       {reads.length > 0 && (
-        <p className={css.facts}>
-          {t(issue ? 'Agents.outside.sends' : 'Pages.approvals.reads', { hosts: reads.join(', ') })}
-        </p>
+        <p className={css.facts}>{t(hostsKey(), { hosts: reads.join(', ') })}</p>
       )}
       {issue && (
         <section className={css.draft} aria-label={t('Agents.outside.draft')}>
@@ -154,7 +158,10 @@ export function RequestCard({
       {parameters.length > 0 && (
         <dl className={css.parameters} aria-label={t('Pages.approvals.parameters')}>
           {parameters.map(([name, value]) => (
-            <div key={name} className={css.parameter}>
+            <div
+              key={name}
+              className={classNames(css.parameter, value.includes('\n') && css.parameterLong)}
+            >
               <dt className={css.parameterName}>{name}</dt>
               <dd className={css.parameterValue}>{value}</dd>
             </div>

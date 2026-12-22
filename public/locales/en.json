@@ -1031,7 +1031,10 @@
       "unknown_hint": "GitHub didn’t confirm it. Look there before you ask again.",
       "step_issue": "Asked for approval to create an issue",
       "log_issue": "created an issue",
-      "log_unknown": "not confirmed"
+      "log_unknown": "not confirmed",
+      "sends_call": "Sends this to {{hosts}}",
+      "step_use": "Used a connected service",
+      "log_use": "used a connected service"
     },
     "connections": {
       "step": "Read a connected service",

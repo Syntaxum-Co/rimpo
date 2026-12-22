@@ -1031,7 +1031,10 @@
       "unknown_hint": "GitHub no lo confirmó. Míralo allí antes de volver a pedirlo.",
       "step_issue": "Pidió aprobación para crear una incidencia",
       "log_issue": "creó una incidencia",
-      "log_unknown": "sin confirmar"
+      "log_unknown": "sin confirmar",
+      "sends_call": "Envía esto a {{hosts}}",
+      "step_use": "Usó un servicio conectado",
+      "log_use": "usó un servicio conectado"
     },
     "connections": {
       "step": "Leyó un servicio conectado",

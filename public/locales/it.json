@@ -1031,7 +1031,10 @@
       "unknown_hint": "GitHub non l’ha confermato. Controlla lì prima di chiederlo di nuovo.",
       "step_issue": "Ha chiesto l’approvazione per creare una segnalazione",
       "log_issue": "ha creato una segnalazione",
-      "log_unknown": "non confermata"
+      "log_unknown": "non confermata",
+      "sends_call": "Invia questo a {{hosts}}",
+      "step_use": "Ha usato un servizio collegato",
+      "log_use": "ha usato un servizio collegato"
     },
     "connections": {
       "step": "Ha letto un servizio collegato",

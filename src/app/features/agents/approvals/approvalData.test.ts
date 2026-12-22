@@ -6,6 +6,7 @@ import {
   issueDraft,
   minutesLeft,
   parameterLines,
+  serverArguments,
 } from './approvalData';
 
 const line = (fields: Partial<AuditLine>): AuditLine => ({
@@ -65,6 +66,17 @@ describe('approval data', () => {
     expect(read({ assignees: ['mona'] })).toBeUndefined();
     expect(read({ operation: 'issue' })).toBeUndefined();
     expect(read({ labels: [1] })).toBeUndefined();
+    expect(read({}, 'a'.repeat(64))).toBeUndefined();
+  });
+
+  it('shows what goes to a server, and all there is when anything is unusual', () => {
+    const parameters = { connection: 'l', server: 'l', tool: 'find', arguments: { query: 'x' } };
+    const read = (changes: object, id = 'connection:l') =>
+      serverArguments({ tool_id: id, parameters: { ...parameters, ...changes } });
+    expect(read({})).toEqual({ query: 'x' });
+    expect(read({ arguments: {} })).toEqual({});
+    expect(read({ also: 1 })).toBeUndefined();
+    expect(read({ arguments: ['x'] })).toBeUndefined();
     expect(read({}, 'a'.repeat(64))).toBeUndefined();
   });
 });

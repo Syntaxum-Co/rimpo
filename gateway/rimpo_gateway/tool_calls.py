@@ -1,5 +1,6 @@
 """Runs single tool calls that are authorized one by one, and tells the room about them."""
 
+import asyncio
 import logging
 from collections.abc import Awaitable, Callable
 from collections.abc import Set as AbstractSet
@@ -11,7 +12,7 @@ from pydantic import JsonValue
 
 from .approvals import OPERATOR, Approval, AuditEntry, ToolCall
 from .autonomous_tools.registry import Tool, Version
-from .connections import CALL_PREFIX, PERMISSIONS, approved_read
+from .connections import CALL_PREFIX, PERMISSIONS, approved_request
 from .github import Unconfirmed
 from .integrations import APPROVAL_KEY
 from .models import Agent
@@ -25,7 +26,7 @@ log = logging.getLogger(__name__)
 DECIDED = {"approved": "Approved", "denied": "Denied"}
 
 
-Action = Literal["tool.run", "connection.read", "connection.write"]
+Action = Literal["tool.run", "connection.read", "connection.write", "connection.use"]
 
 
 class CallRefused(ValueError):
@@ -147,6 +148,50 @@ class ToolCalls:
             relation=relation,
         )
 
+    async def use_connection_tool(
+        self,
+        agent: Agent,
+        room_id: str,
+        requester: str,
+        connection: str,
+        name: str,
+        arguments: dict[str, JsonValue],
+        *,
+        only_approved: bool = False,
+        relation: dict | None = None,
+    ) -> JsonValue:
+        """Call a tool of an MCP server, for a person, room and agent the caller has just
+        authorized. What the server says about the tool changes nothing here."""
+        connections = self.worker.connections
+        request = await connections.resolve_tool(
+            agent.id, room_id, connection, name, arguments
+        )
+        call = ToolCall(
+            agent_id=agent.id,
+            room_id=room_id,
+            requester=requester,
+            tool_id=request.tool_id,
+            tool_version=request.revision,
+            tool_name=request.tool_name,
+            risk="high",
+            permissions=(request.permission,),
+            parameters=request.parameters,
+        )
+        if only_approved:
+            known = await self.approvals.current(call, self.approvers())
+            if known is None or known.status != "approved":
+                raise CallRefused(
+                    "a new call can't be asked for after reading from outside: the person "
+                    "has to ask for it in a new message"
+                )
+        return await self.perform(
+            agent,
+            call,
+            lambda: connections.use_tool(request),
+            "connection.use",
+            relation=relation,
+        )
+
     async def perform(
         self,
         agent: Agent,
@@ -199,6 +244,10 @@ class ToolCalls:
         except ValueError as error:
             await audit("failed", error=str(error))
             raise
+        except asyncio.CancelledError:
+            if action == "connection.use":
+                await audit("unknown", error="stopped before the server answered")
+            raise
         await audit("ok")
         return result
 
@@ -249,7 +298,7 @@ class ToolCalls:
 
     async def approved(self, agent: Agent, room_id: str, requester: str) -> list[dict]:
         return [
-            approved_read(approval.parameters)
+            approved_request(approval.parameters)
             if approval.tool_id.startswith(CALL_PREFIX)
             else {"id": approval.tool_id, "arguments": approval.parameters}
             for approval in await self.approvals.approved(

@@ -113,6 +113,7 @@ class AuditEntry(BaseModel):
         "connection.delete",
         "connection.read",
         "connection.write",
+        "connection.use",
         "approval.request",
         "approval.decide",
     ]

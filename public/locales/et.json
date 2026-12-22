@@ -1031,7 +1031,10 @@
       "unknown_hint": "GitHub ei kinnitanud seda. Enne uuesti küsimist vaata sealt järele.",
       "step_issue": "Küsis luba veateate loomiseks",
       "log_issue": "lõi veateate",
-      "log_unknown": "kinnitamata"
+      "log_unknown": "kinnitamata",
+      "sends_call": "Saadab selle aadressile {{hosts}}",
+      "step_use": "Kasutas ühendatud teenust",
+      "log_use": "kasutas ühendatud teenust"
     },
     "connections": {
       "step": "Luges ühendatud teenust",

@@ -1008,7 +1008,10 @@
       "unknown_hint": "GitHub 没有确认。再次请求之前，请先到 GitHub 上查看。",
       "step_issue": "请求批准创建议题",
       "log_issue": "创建了议题",
-      "log_unknown": "未确认"
+      "log_unknown": "未确认",
+      "sends_call": "将以下内容发送到 {{hosts}}",
+      "step_use": "使用了已连接的服务",
+      "log_use": "使用了已连接的服务"
     },
     "connections": {
       "step": "读取了已连接的服务",

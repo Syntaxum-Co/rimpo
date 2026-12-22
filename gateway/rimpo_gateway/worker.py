@@ -30,6 +30,7 @@ from .encryption_storage import UNREADABLE_AFTER
 from .github import OPERATIONS, GitHub
 from .integrations import REPORT_EVENT, STEPS_KEY, Matrix, Provider, read_secret
 from .issues import Issues
+from .mcp_client import CALL_SECONDS, McpClient
 from .models import MAX_QUEUE_AGE, PROVIDER_NAMES, Agent, Completion, Invocation, Report
 from .present import UI_KEY, draws_surfaces, surface_id
 from .storage import Store
@@ -41,6 +42,8 @@ log = logging.getLogger(__name__)
 # Agents in one chain, counting the one that was asked.
 MAX_CHAIN = 3
 DELEGATION_MARGIN = 10
+# For closing a session with a server, and then answering.
+CALL_MARGIN = 10
 MAX_DELEGATED_ANSWER = 4000
 DELIVERY_ATTEMPTS = 3
 RETRY_DELAY = 2
@@ -65,6 +68,7 @@ STEP_LABELS = {
     "forget": "Delete a note",
     "read_connection": "Read a connected service",
     "create_issue": "Ask for approval to create an issue",
+    "use_connection_tool": "Use a connected service",
 }
 MAX_ROOM_STEPS = 30
 MAX_APPROVED_BYTES = 4000
@@ -200,13 +204,16 @@ class Worker:
         admins: Callable[[], AbstractSet[str]] = frozenset,
         network: Network | None = None,
         github: GitHub | None = None,
+        mcp: McpClient | None = None,
     ):
         self.store = store
         self.engine = AutonomousToolEngine(store.tool_registry, network=network)
         self.tool_calls = ToolCalls(self, admins)
         # Without a directory of keys, no connection can be used.
         self.connections = Connections(
-            store.connections, github or GitHub(matrix_http, None)
+            store.connections,
+            github or GitHub(matrix_http, None),
+            mcp or McpClient({}, None),
         )
         self.issues = Issues(self)
         self.redis = redis
@@ -694,6 +701,7 @@ class Worker:
             "forget",
             "read_connection",
             "create_issue",
+            "use_connection_tool",
         ):
             return None
         if action == "delegate":
@@ -749,12 +757,13 @@ class Worker:
                 "remember": remember,
                 "forget": forget,
             }
-        connections = (
-            ()
-            if run.job.get("encrypted")
-            else await self.connections.available(agent.id, room_id)
-        )
-        if (self.engine.permissions or connections) and not run.job.get("encrypted"):
+        connections = tools = ()
+        if not run.job.get("encrypted"):
+            connections = await self.connections.available(agent.id, room_id)
+            tools = await self.connections.available_tools(agent.id, room_id)
+        if (self.engine.permissions or connections or tools) and not run.job.get(
+            "encrypted"
+        ):
             matrix = self.matrix(agent.id)
 
             async def check_access():
@@ -777,7 +786,7 @@ class Worker:
                     arguments,
                     relation=answer_relation(run.job),
                 )
-                run.budget.network_read = True
+                run.budget.outside_data = True
                 return output
 
             async def read_connection(
@@ -794,13 +803,51 @@ class Worker:
                     relation=answer_relation(run.job),
                 )
                 run.budget.connected_read = True
+                run.budget.outside_data = True
                 return result
+
+            async def describe_connection_tool(connection: str, name: str) -> dict:
+                await check_access()
+                result = await self.connections.describe_tool(
+                    agent.id, room_id, connection, name
+                )
+                run.budget.connected_read = True
+                return result
+
+            async def use_connection_tool(
+                connection: str, name: str, arguments: dict[str, JsonValue]
+            ) -> dict:
+                await check_access()
+                left = run.budget.deadline - asyncio.get_running_loop().time()
+                if left < CALL_SECONDS + CALL_MARGIN:
+                    # Cut short, nobody would know whether it had an effect.
+                    raise ValueError("not enough time left for this call")
+                result = await self.tool_calls.use_connection_tool(
+                    agent,
+                    room_id,
+                    run.job["sender"],
+                    connection,
+                    name,
+                    arguments,
+                    only_approved=run.budget.outside_data,
+                    relation=answer_relation(run.job),
+                )
+                run.budget.connected_read = True
+                run.budget.outside_data = True
+                return result
+
+            if tools:
+                options |= {
+                    "connection_tools": tools,
+                    "describe_connection_tool": describe_connection_tool,
+                    "use_connection_tool": use_connection_tool,
+                }
 
             async def create_issue(
                 connection: str, draft: dict[str, JsonValue]
             ) -> dict:
                 await check_access()
-                if run.budget.network_read:
+                if run.budget.outside_data:
                     raise ValueError("not available after a tool read from the network")
                 return await self.issues.propose(
                     agent,
