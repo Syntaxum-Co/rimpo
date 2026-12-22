@@ -13,6 +13,7 @@ import {
   UiJustify,
   UiNode,
 } from './agentUi';
+import { WorkComponent } from './work/WorkComponent';
 import * as css from './AgentSurface.css';
 
 const ICONS: Record<UiIconName, IconSrc> = {
@@ -211,7 +212,7 @@ function Draw({ node, nodeKey, inButton, phone, pending, onTap }: DrawProps) {
       );
     }
     default:
-      return null;
+      return <WorkComponent node={node} phone={phone} />;
   }
 }
 

@@ -9,9 +9,20 @@
  * list templates are filled in from the data model, anything outside the catalog or the limits
  * is left out, and a surface whose root cannot be drawn gives nothing (the body is shown).
  *
+ * rimpo's own catalog adds data components (`work/workData.ts`) and is strict: anything unknown,
+ * malformed or over a limit gives no surface at all, so data is never missing without a word.
+ *
  * A Button's `event` action becomes a `com.rimpo.agent.action` referencing the message, with
  * the A2UI renderer-to-agent action inside. The agent decides what the tap may do.
  */
+import {
+  A2UI_WORK_CATALOG,
+  MAX_CHARTS,
+  MAX_DATA_COMPONENTS,
+  MAX_SURFACE_BYTES,
+  readWorkComponent,
+  WorkNode,
+} from './work/workData';
 
 export const AGENT_UI_KEY = 'com.rimpo.agent.ui';
 export const A2UI_VERSION = '1.0';
@@ -23,8 +34,11 @@ export const A2UI_BASIC_CATALOG = 'https://a2ui.org/specification/v1_0/catalogs/
  */
 export const AGENT_UI_CAPABILITIES_KEY = 'com.rimpo.agent.ui.capabilities';
 export const agentUiCapabilities = () => ({
-  [A2UI_VERSION]: { supportedCatalogIds: [A2UI_BASIC_CATALOG] },
+  [A2UI_VERSION]: { supportedCatalogIds: [A2UI_BASIC_CATALOG, A2UI_WORK_CATALOG] },
 });
+
+/** The basic components rimpo draws; they hold or decorate, and carry no data of their own. */
+const KNOWN_LAYOUT = ['Text', 'Icon', 'Row', 'Column', 'List', 'Card', 'Divider', 'Button'];
 
 const MAX_COMPONENTS = 100;
 const MAX_NODES = 200;
@@ -114,7 +128,8 @@ export type UiNode =
       child: UiNode;
       variant: 'default' | 'primary' | 'borderless';
       action: UiAction;
-    });
+    })
+  | (Base & WorkNode);
 
 export type AgentSurface = { surfaceId: string; root: UiNode };
 
@@ -221,10 +236,23 @@ const readAction = (value: unknown, model: unknown, scope: string): UiAction | u
 
 /**
  * A reader of one surface: resolves the tree from a component id, filling in bindings and
- * templates, within the limits.
+ * templates, within the limits. `refuse` hears of everything that is left out for being
+ * unknown, malformed or over a limit; the work catalog then drops the surface.
  */
-const surfaceReader = (components: Map<string, Raw>, model: unknown) => {
+const surfaceReader = (
+  components: Map<string, Raw>,
+  model: unknown,
+  work: boolean,
+  refuse: () => void,
+  drawn: Set<string>
+) => {
   let count = 0;
+  let dataComponents = 0;
+  let charts = 0;
+  const refused = (): undefined => {
+    refuse();
+    return undefined;
+  };
 
   function readNode(
     id: string,
@@ -235,15 +263,16 @@ const surfaceReader = (components: Map<string, Raw>, model: unknown) => {
   ): UiNode | undefined {
     const raw = components.get(id);
     // A cycle, a tree too deep or too large, or an id that is not there: left out.
-    if (!raw || path.has(id) || depth > MAX_DEPTH || count >= MAX_NODES) return undefined;
+    if (!raw || path.has(id) || depth > MAX_DEPTH || count >= MAX_NODES) return refused();
     count += 1;
+    drawn.add(id);
     const nested = new Set(path).add(id);
     const weight = readWeight(raw.weight);
     const base = weight ? { id, weight } : { id };
     const child = (childId: unknown, itemScope = scope, button = inButton) =>
       typeof childId === 'string'
         ? readNode(childId, itemScope, depth + 1, nested, button)
-        : undefined;
+        : refused();
 
     /** The children a ChildList names: static ids, or a template repeated over a data list. */
     const children = (value: unknown): UiNode[] => {
@@ -255,6 +284,7 @@ const surfaceReader = (components: Map<string, Raw>, model: unknown) => {
         const listPath = value.path.startsWith('/')
           ? value.path
           : `${scope.replace(/\/$/, '')}/${value.path}`;
+        if (!Array.isArray(items) || items.length > MAX_TEMPLATE_ITEMS) refuse();
         if (Array.isArray(items)) {
           found = items
             .slice(0, MAX_TEMPLATE_ITEMS)
@@ -262,6 +292,8 @@ const surfaceReader = (components: Map<string, Raw>, model: unknown) => {
               child(value.componentId, `${listPath.replace(/\/$/, '')}/${index}`)
             );
         }
+      } else {
+        refuse();
       }
       return found.filter((node): node is UiNode => !!node);
     };
@@ -269,12 +301,17 @@ const surfaceReader = (components: Map<string, Raw>, model: unknown) => {
     switch (raw.component) {
       case 'Text': {
         const text = resolveString(raw.text, model, scope, MAX_TEXT);
-        return text ? { ...base, type: 'text', ...readText(text, raw.variant) } : undefined;
+        if (!text) {
+          // An empty text has nothing to show; one that is not there, or not text, is a fault.
+          const empty = resolveScalar(raw.text, model, scope);
+          return empty === null || typeof empty === 'string' ? undefined : refused();
+        }
+        return { ...base, type: 'text', ...readText(text, raw.variant) };
       }
       case 'Icon': {
         const wanted = resolveScalar(raw.name, model, scope);
         const name = UI_ICONS.find((icon) => icon === wanted);
-        return name ? { ...base, type: 'icon', name } : undefined;
+        return name ? { ...base, type: 'icon', name } : refused();
       }
       case 'Row':
       case 'Column': {
@@ -307,10 +344,10 @@ const surfaceReader = (components: Map<string, Raw>, model: unknown) => {
         return { ...base, type: 'divider', vertical: raw.axis === 'vertical' };
       case 'Button': {
         // No button inside a button.
-        if (inButton) return undefined;
+        if (inButton) return refused();
         const action = readAction(raw.action, model, scope);
         const inner = child(raw.child, scope, true);
-        if (!action || !inner) return undefined;
+        if (!action || !inner) return refused();
         return {
           ...base,
           type: 'button',
@@ -319,13 +356,64 @@ const surfaceReader = (components: Map<string, Raw>, model: unknown) => {
           action,
         };
       }
-      default:
-        return undefined;
+      default: {
+        if (!work || inButton) return refused();
+        const node = readWorkComponent(raw, (value) => resolveScalar(value, model, scope));
+        dataComponents += 1;
+        if (node?.type === 'chart') charts += 1;
+        if (!node || dataComponents > MAX_DATA_COMPONENTS || charts > MAX_CHARTS) return refused();
+        return { ...base, ...node };
+      }
     }
   }
 
   return readNode;
 };
+
+const readSurface = (block: Raw): AgentSurface | undefined => {
+  if (block.version !== A2UI_VERSION || !isObject(block.createSurface)) return undefined;
+  const surface = block.createSurface;
+  const { surfaceId, catalogId, components, dataModel } = surface;
+  if (typeof surfaceId !== 'string' || !SURFACE_ID.test(surfaceId)) return undefined;
+  const work = catalogId === A2UI_WORK_CATALOG;
+  if (catalogId !== undefined && catalogId !== A2UI_BASIC_CATALOG && !work) return undefined;
+  if (!Array.isArray(components) || components.length > MAX_COMPONENTS) return undefined;
+  if (work && new TextEncoder().encode(JSON.stringify(surface)).length > MAX_SURFACE_BYTES) {
+    return undefined;
+  }
+
+  let refused = false;
+  const refuse = () => {
+    refused = true;
+  };
+  const catalogs = [undefined, A2UI_BASIC_CATALOG, ...(work ? [A2UI_WORK_CATALOG] : [])];
+  const byId = new Map<string, Raw>();
+  components.forEach((component: unknown) => {
+    if (
+      !isObject(component) ||
+      typeof component.id !== 'string' ||
+      !COMPONENT_ID.test(component.id) ||
+      byId.has(component.id) ||
+      !catalogs.some((catalog) => catalog === component['@catalogId'])
+    ) {
+      refuse();
+      return;
+    }
+    byId.set(component.id, component);
+  });
+  const drawn = new Set<string>();
+  const readNode = surfaceReader(byId, isObject(dataModel) ? dataModel : {}, work, refuse, drawn);
+  const root = readNode('root', '/', 0, new Set(), false);
+  // Data that no component shows would be missing without a word too.
+  byId.forEach(({ component }, id) => {
+    if (!drawn.has(id) && !KNOWN_LAYOUT.some((name) => name === component)) refuse();
+  });
+  return root && !(work && refused) ? { surfaceId, root } : undefined;
+};
+
+// A timeline renders often and a surface is resolved once: by the block it came from, which an
+// edit replaces with another object.
+const surfaces = new WeakMap<object, { surface: AgentSurface | undefined }>();
 
 /**
  * The surface a message carries, resolved, or undefined when there is none or it cannot be
@@ -335,27 +423,12 @@ export const readAgentSurface = (
   content: Record<string, unknown> | undefined
 ): AgentSurface | undefined => {
   const block = content?.[AGENT_UI_KEY];
-  if (!isObject(block) || block.version !== A2UI_VERSION || !isObject(block.createSurface)) {
-    return undefined;
-  }
-  const surface = block.createSurface;
-  const { surfaceId, catalogId, components, dataModel } = surface;
-  if (typeof surfaceId !== 'string' || !SURFACE_ID.test(surfaceId)) return undefined;
-  if (catalogId !== undefined && catalogId !== A2UI_BASIC_CATALOG) return undefined;
-  if (!Array.isArray(components) || components.length > MAX_COMPONENTS) return undefined;
-
-  const byId = new Map<string, Raw>();
-  components.forEach((component: unknown) => {
-    if (!isObject(component) || typeof component.id !== 'string') return;
-    if (!COMPONENT_ID.test(component.id) || byId.has(component.id)) return;
-    if (component['@catalogId'] !== undefined && component['@catalogId'] !== A2UI_BASIC_CATALOG) {
-      return;
-    }
-    byId.set(component.id, component);
-  });
-  const readNode = surfaceReader(byId, isObject(dataModel) ? dataModel : {});
-  const root = readNode('root', '/', 0, new Set(), false);
-  return root ? { surfaceId, root } : undefined;
+  if (!isObject(block)) return undefined;
+  const known = surfaces.get(block);
+  if (known) return known.surface;
+  const surface = readSurface(block);
+  surfaces.set(block, { surface });
+  return surface;
 };
 
 /** The content of the event a tap on a surface's button sends. */

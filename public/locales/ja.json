@@ -1014,6 +1014,26 @@
     "ui": {
       "label": "{{name}}からの操作画面",
       "sent": "{{name}}に送信しました"
+    },
+    "work": {
+      "show_table": "表で表示",
+      "show_chart": "グラフで表示",
+      "save_csv": "CSVで保存",
+      "save_failed": "ファイルを保存できませんでした。もう一度お試しください。",
+      "show_all": "{{total}}件すべて表示",
+      "show_less": "表示を減らす",
+      "table": "表",
+      "no_rows": "行がありません",
+      "no_values": "表示できる値がありません",
+      "no_value": "値なし",
+      "label_column": "項目",
+      "choose_point": "点を選ぶと値が表示されます",
+      "yes": "はい",
+      "no": "いいえ",
+      "trend_up": "増加",
+      "trend_down": "減少",
+      "trend_flat": "変化なし",
+      "source": "出典：{{label}}"
     }
   },
   "Message": {
