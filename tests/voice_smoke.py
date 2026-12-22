@@ -233,7 +233,11 @@ def phone_encrypted_room(browser):
     expect(mic(phone)).to_have_css("width", "48px")
 
     def press():
-        box = mic(phone).bounding_box()
+        # The screen may still be sliding in: press where the button comes to rest.
+        box, before = mic(phone).bounding_box(), None
+        while box != before:
+            phone.wait_for_timeout(100)
+            box, before = mic(phone).bounding_box(), box
         x, y = box["x"] + box["width"] / 2, box["y"] + box["height"] / 2
         phone.mouse.move(x, y)
         phone.mouse.down()
@@ -359,6 +363,7 @@ SCENARIOS = [desktop_plain_room, phone_encrypted_room, failures]
 if __name__ == "__main__":
     with sync_playwright() as p:
         browser = p.chromium.launch(channel=os.environ.get("MATRIX_TEST_BROWSER_CHANNEL"),
+            executable_path=os.environ.get("MATRIX_TEST_CHROMIUM"),
                                     args=["--use-fake-device-for-media-stream"])
         try:
             only = os.environ.get("PHONE_SMOKE_ONLY")  # a scenario name, to run just that one
