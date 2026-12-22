@@ -1,7 +1,8 @@
-import React, { useState } from 'react';
+import React, { useCallback, useState } from 'react';
 import { Box, Button, Icon, Spinner, Text } from 'folds';
 import { useTranslation } from 'react-i18next';
 import { Icons } from '../../icons';
+import { useLeaveGuard } from '../../hooks/useLeaveGuard';
 import type { AgentManagerConfig } from '../../hooks/useClientConfig';
 import { SequenceCard } from '../../components/sequence-card';
 import { SettingTile } from '../../components/setting-tile';
@@ -131,8 +132,11 @@ export function AgentManager({
     ? managed.agents?.find(({ id }) => id === open.id)
     : NEW_AGENT;
 
+  const ask = useCallback((then: () => void) => setLeaving(() => then), []);
+  // Also for a click outside the window, Escape and the other sections.
+  useLeaveGuard(dirty ? ask : undefined);
   const leave = (then: () => void) => {
-    if (dirty) setLeaving(() => then);
+    if (dirty) ask(then);
     else then();
   };
   const showList = () => {

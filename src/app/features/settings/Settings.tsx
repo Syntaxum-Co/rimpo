@@ -35,6 +35,7 @@ import { About } from './about';
 import { UseStateProvider } from '../../components/UseStateProvider';
 import { stopPropagation } from '../../utils/keyboard';
 import { LogoutDialog } from '../../components/LogoutDialog';
+import { useGuardedLeave } from '../../hooks/useLeaveGuard';
 import { useClientConfig } from '../../hooks/useClientConfig';
 import { AgentManager } from '../agents/AgentManager';
 import { agentManagerAvailable } from '../agents/agentManagerApi';
@@ -107,6 +108,7 @@ export function Settings({ initialPage, requestClose }: SettingsProps) {
   const [activePage, setActivePage] = useState<SettingsPages | undefined>(
     initialPage ?? (screenSize === ScreenSize.Mobile ? undefined : SettingsPages.AccountPage)
   );
+  const leave = useGuardedLeave();
   const { agentManager } = useClientConfig();
   const showAgentManager = agentManager && agentManagerAvailable(mx, agentManager);
   const groups = [SHARED_ITEMS, showAgentManager ? [AGENTS_ITEM, ...DESKTOP_ITEMS] : DESKTOP_ITEMS];
@@ -157,7 +159,9 @@ export function Settings({ initialPage, requestClose }: SettingsProps) {
                           radii="300"
                           aria-pressed={activePage === item.page}
                           before={<Icon src={item.icon} size="100" />}
-                          onClick={() => setActivePage(item.page)}
+                          onClick={() =>
+                            item.page !== activePage && leave(() => setActivePage(item.page))
+                          }
                         >
                           <Text
                             style={{
