@@ -51,6 +51,10 @@ class FakeMatrix:
         self.encrypted = set()
         self.revoked = set()
         self.sent = []
+        # What was sent, as the homeserver gives it back, by event ID.
+        self.events = {}
+        # Events by room for the next sync.
+        self.timeline = {}
         self.fail_sends = 0
         self.on_failure = lambda: None
 
@@ -83,6 +87,15 @@ class FakeMatrix:
             return httpx.Response(401, json={"errcode": "M_UNKNOWN_TOKEN"})
         if path == "/account/whoami":
             return httpx.Response(200, json={"user_id": user})
+        if path == "/sync":
+            timeline, self.timeline = self.timeline, {}
+            join = {
+                room: {"timeline": {"events": events}}
+                for room, events in timeline.items()
+            }
+            return httpx.Response(
+                200, json={"next_batch": "s", "rooms": {"join": join}}
+            )
         room = path.split("/")[2]
         if user not in self.members[room]:
             return httpx.Response(403, json={"errcode": "M_FORBIDDEN"})
@@ -101,7 +114,20 @@ class FakeMatrix:
                 self.on_failure()
                 return httpx.Response(502, json={})
             self.sent.append((room, path.split("/")[4], json.loads(request.content)))
-            return httpx.Response(200, json={"event_id": f"$sent{len(self.sent)}"})
+            event_id = f"$sent{len(self.sent)}"
+            self.events[event_id] = {
+                "room_id": room,
+                "sender": user,
+                "event_id": event_id,
+                "type": path.split("/")[4],
+                "content": self.sent[-1][2],
+            }
+            return httpx.Response(200, json={"event_id": event_id})
+        if "/event/" in path:
+            event = self.events.get(path.rsplit("/", 1)[1])
+            if event is None or event["room_id"] != room:
+                return httpx.Response(404, json={"errcode": "M_NOT_FOUND"})
+            return httpx.Response(200, json=event)
         raise AssertionError(path)
 
 

@@ -44,6 +44,7 @@ class Store:
         await self.agents.create_index("matrix_user_id", unique=True)
         await self.jobs.create_index([("status", 1), ("created_at", 1)])
         await self.jobs.create_index([("agent_id", 1), ("created_at", -1)])
+        await self.jobs.create_index("result_event_id", sparse=True)
 
     async def save_agent(self, agent: Agent):
         await self.agents.update_one(
@@ -191,6 +192,21 @@ class Store:
         run = await self.jobs.find_one({"_id": execution_id}, {"agent_id": 1})
         agent = await self.get_agent(run["agent_id"]) if run else None
         return agent.name if agent else None
+
+    async def record_answer(self, execution_id: str, event_id: str):
+        """At once, because people can use its buttons before the run is over."""
+        await self.jobs.update_one(
+            {"_id": execution_id}, {"$set": {"result_event_id": event_id}}
+        )
+
+    async def published_run(
+        self, agent_id: str, room_id: str, event_id: str
+    ) -> dict | None:
+        """The run whose answer an event is, if this agent published it in this room."""
+        return await self.jobs.find_one(
+            {"result_event_id": event_id, "agent_id": agent_id, "room_id": room_id},
+            {"provider": 1},
+        )
 
     async def finish(self, execution_id: str, status: str, **metadata):
         await self.jobs.update_one(

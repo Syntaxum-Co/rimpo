@@ -143,6 +143,9 @@ class Invocation(BaseModel):
     thread_root_id: EventId | None = None
     # The sender's client draws surfaces, so the answer may carry one.
     surfaces: bool = False
+    # For a tap: the answer it was on, which the new one replies to, and the button.
+    reply_to_id: EventId | None = None
+    button: str | None = None
 
 
 class Completion(BaseModel):

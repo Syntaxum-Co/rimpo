@@ -25,6 +25,8 @@ UI_KEY = "com.rimpo.agent.ui"
 CAPABILITIES_KEY = "com.rimpo.agent.ui.capabilities"
 UI_VERSION = "1.0"
 CATALOG = "urn:rimpo:a2ui:work:1"
+# The event of a button that asks the agent something else.
+ASK = "ask"
 
 MAX_NUMBER = 10**15
 MAX_CELL = 200
@@ -42,7 +44,7 @@ CONTROL = re.compile(r"[\x00-\x08\x0b-\x1f\x7f-\x9f]")
 
 INSTRUCTIONS = (
     " Use a table for comparisons, a chart for trends and plain text otherwise. To show data, "
-    'finish with one JSON object {"tool": "present", "text", "blocks", "source"?}. text is '
+    'finish with one JSON object {"tool": "present", "text", "blocks", "source"?, "buttons"?}. text is '
     "the main point in up to 1000 characters. blocks has 1 to 4 of "
     '{"type": "table", "title"?, "columns": [{"label", "type"?: "text"|"number", "unit"?, '
     '"currency"?}], "rows": [[cell, ...]]} (8 columns, 50 rows), '
@@ -54,7 +56,9 @@ INSTRUCTIONS = (
     "units or separators, and null for a missing value. currency is an ISO 4217 code. source "
     "says where the data comes from and counts as a block. Never invent numbers: show only "
     "those in the request or in tool results. Keep to the rows that matter, because an "
-    "answer over your output limit is cut off."
+    "answer over your output limit is cut off. buttons? offers up to 3 useful follow-ups as "
+    '{"label", "prompt"} (40 and 200 characters). A tap sends you the prompt alone, without '
+    "this answer, so it must say everything needed."
 )
 
 
@@ -269,11 +273,17 @@ class Chart(Measured):
 Block = Annotated[Table | Stats | Chart, Field(discriminator="type")]
 
 
+class Button(Part):
+    label: Annotated[str, limited(40)]
+    prompt: Annotated[str, limited(200)]
+
+
 class Present(Part):
     tool: Literal["present"]
     text: Annotated[str, limited(1000, clean)]
     blocks: list[Block] = Field(min_length=1, max_length=MAX_COMPONENTS)
     source: Annotated[str, limited(120)] | None = None
+    buttons: list[Button] = Field(default_factory=list, max_length=3)
 
     @model_validator(mode="after")
     def fits_a_surface(self):
@@ -310,11 +320,26 @@ class Present(Part):
             components.append(
                 {"id": "source", "component": "Source", "label": self.source}
             )
+        if self.buttons:
+            asks = [f"ask{index}" for index in range(1, len(self.buttons) + 1)]
+            components.append({"id": "asks", "component": "Row", "children": asks})
         root = {
             "id": "root",
             "component": "Column",
             "children": [component["id"] for component in components],
         }
+        for index, button in enumerate(self.buttons, 1):
+            components += [
+                {
+                    "id": f"ask{index}",
+                    "component": "Button",
+                    "child": f"ask{index}_label",
+                    "action": {
+                        "event": {"name": ASK, "context": {"prompt": button.prompt}}
+                    },
+                },
+                {"id": f"ask{index}_label", "component": "Text", "text": button.label},
+            ]
         return {
             "version": UI_VERSION,
             "createSurface": {
@@ -323,6 +348,11 @@ class Present(Part):
                 "components": [root, *components],
             },
         }
+
+
+def surface_id(execution_id: str) -> str:
+    """Ties a surface to the run that published it."""
+    return f"answer-{execution_id[:32]}"
 
 
 def json_size(value: object) -> int:

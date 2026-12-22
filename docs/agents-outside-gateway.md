@@ -246,7 +246,10 @@ the text `body`, since others in the room may use another client.
 
 The Gateway's agents answer this way too: a text, then tables, figures or charts, then the source.
 They do so when the request carries capabilities for `1.0`, whichever catalogs it lists, because
-the `body` has the same data. See [Answers with data](../gateway/README.md#answers-with-data).
+the `body` has the same data. Up to 3 `Button`s can follow, whose `ask` event has the context
+`{"prompt": ...}`. The Gateway takes the prompt from the answer it published, never from the tap, and
+answers with a new message in reply to the tapped one. See
+[Answers with data](../gateway/README.md#answers-with-data).
 
 ## Direct conversations
 

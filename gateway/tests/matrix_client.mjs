@@ -76,9 +76,9 @@ const operations = {
   async waitForMember({ room, user }) {
     await until(() => client.getRoom(room)?.getMember(user)?.membership === 'join');
   },
-  async send({ room, content }) {
+  async send({ room, content, type = 'm.room.message' }) {
     await until(() => client.getRoom(room));
-    return (await client.sendEvent(room, 'm.room.message', content)).event_id;
+    return (await client.sendEvent(room, type, content)).event_id;
   },
   async rotate({ room }) {
     await client.getCrypto().forceDiscardSession(room);

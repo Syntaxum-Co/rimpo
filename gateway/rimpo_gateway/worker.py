@@ -28,8 +28,9 @@ from .encryption import (
 from .encryption_storage import UNREADABLE_AFTER
 from .integrations import REPORT_EVENT, STEPS_KEY, Matrix, Provider, read_secret
 from .models import MAX_QUEUE_AGE, PROVIDER_NAMES, Agent, Completion, Invocation, Report
-from .present import UI_KEY, draws_surfaces
+from .present import UI_KEY, draws_surfaces, surface_id
 from .storage import Store
+from .taps import ACTION_EVENT, REPEAT_SECONDS, published_prompt, read_tap
 from .tool_calls import ToolCalls
 
 log = logging.getLogger(__name__)
@@ -95,18 +96,31 @@ def steps_content(steps: list[dict], relation: dict) -> dict:
     }
 
 
+def may_send(
+    agent: Agent, room_id: str, sender: object, agent_accounts: set[str]
+) -> bool:
+    policy = agent.rooms.get(room_id)
+    return bool(
+        policy
+        and policy.share_with_provider == agent.provider
+        and isinstance(sender, str)
+        and sender not in agent_accounts
+        and sender in policy.allowed_senders
+    )
+
+
+def thread_root(content: dict) -> str | None:
+    relation = content.get("m.relates_to")
+    if isinstance(relation, dict) and relation.get("rel_type") == "m.thread":
+        return relation.get("event_id")
+    return None
+
+
 def invocation_from_event(
     agent: Agent, room_id: str, event: dict, agent_accounts: set[str]
 ) -> Invocation | None:
     sender = event.get("sender")
-    policy = agent.rooms.get(room_id)
-    if (
-        not policy
-        or policy.share_with_provider != agent.provider
-        or not isinstance(sender, str)
-        or sender in agent_accounts
-        or sender not in policy.allowed_senders
-    ):
+    if not may_send(agent, room_id, sender, agent_accounts):
         return None
     content = event.get("content")
     if not isinstance(content, dict):
@@ -134,11 +148,6 @@ def invocation_from_event(
     acknowledgment = f"--{agent.provider} "
     if not body.startswith(acknowledgment):
         return None
-    thread_root_id = (
-        relation.get("event_id")
-        if isinstance(relation, dict) and relation.get("rel_type") == "m.thread"
-        else None
-    )
     event_id = event.get("event_id")
     if not isinstance(event_id, str):
         return None
@@ -149,7 +158,7 @@ def invocation_from_event(
             sender=sender,
             prompt=body.removeprefix(acknowledgment).strip(),
             provider=agent.provider,
-            thread_root_id=thread_root_id,
+            thread_root_id=thread_root(content),
             surfaces=draws_surfaces(content),
         )
     except ValidationError:
@@ -157,8 +166,9 @@ def invocation_from_event(
 
 
 def answer_relation(job: dict) -> dict:
-    """Reply to the request; inside a thread, keep the answer in that thread."""
-    reply = {"m.in_reply_to": {"event_id": job["event_id"]}}
+    """Reply to the request, or to the answer whose button was tapped; inside a thread,
+    keep the answer in that thread."""
+    reply = {"m.in_reply_to": {"event_id": job.get("reply_to_id") or job["event_id"]}}
     thread_root_id = job.get("thread_root_id")
     if not thread_root_id:
         return reply
@@ -258,15 +268,121 @@ class Worker:
                 elif not await matrix.is_plaintext(room_id):
                     continue
                 for event in events:
-                    invocation = invocation_from_event(
-                        agent, room_id, event, agent_accounts
+                    invocation = await self.read_request(
+                        agent, matrix, room_id, event, agent_accounts
                     )
-                    if invocation and await self.store.enqueue(agent, invocation):
-                        await self.announce_work()
+                    if invocation:
+                        await self.enqueue(agent, invocation)
         if device is not None:
             await self.retry_unreadable(agent, matrix, device, agent_accounts)
             await device.check_owner()
         await self.store.set_cursor(agent.id, result["next_batch"])
+
+    async def enqueue(
+        self,
+        agent: Agent,
+        invocation: Invocation,
+        encrypted_event: dict | None = None,
+        refused: str | None = None,
+    ):
+        if (
+            invocation.button
+            and not refused
+            and not await self.first_tap(agent, invocation)
+        ):
+            return
+        if (
+            await self.store.enqueue(agent, invocation, encrypted_event, refused)
+            and not refused
+        ):
+            await self.announce_work()
+
+    async def first_tap(self, agent: Agent, invocation: Invocation) -> bool:
+        """Whether nobody has tapped this button in a while. The same tap may come again
+        if the process stopped before it was queued."""
+        key = ":".join(
+            (
+                f"{self.redis_prefix}:taps:{agent.id}",
+                str(invocation.reply_to_id),
+                str(invocation.button),
+            )
+        )
+        if await self.redis.set(key, invocation.event_id, nx=True, ex=REPEAT_SECONDS):
+            return True
+        return await self.redis.get(key) in (
+            invocation.event_id,
+            invocation.event_id.encode(),
+        )
+
+    async def read_request(
+        self,
+        agent: Agent,
+        matrix: Matrix,
+        room_id: str,
+        event: dict,
+        agent_accounts: set[str],
+        device: Device | None = None,
+    ) -> Invocation | None:
+        """What an event asks this agent, if anything. `device` is given for one that came
+        encrypted."""
+        if event.get("type") != ACTION_EVENT:
+            return invocation_from_event(agent, room_id, event, agent_accounts)
+        sender = event.get("sender")
+        tap = read_tap(event)
+        if tap is None or not may_send(agent, room_id, sender, agent_accounts):
+            return None
+        target = tap.target.event_id
+        run = await self.store.published_run(agent.id, room_id, target)
+        # The answer's reader agreed to one provider, not to whichever is set now.
+        if run is None or run.get("provider") != agent.provider:
+            return None
+        content = await self.published_content(agent, matrix, room_id, target, device)
+        prompt = published_prompt(content, tap, surface_id(run["_id"]))
+        if prompt is None:
+            return None
+        try:
+            return Invocation(
+                event_id=event.get("event_id"),
+                room_id=room_id,
+                sender=sender,
+                prompt=prompt,
+                provider=agent.provider,
+                thread_root_id=thread_root(content),
+                surfaces=True,
+                reply_to_id=target,
+                button=tap.ui.action.sourceComponentId,
+            )
+        except ValidationError:
+            return None
+
+    async def published_content(
+        self,
+        agent: Agent,
+        matrix: Matrix,
+        room_id: str,
+        event_id: str,
+        device: Device | None,
+    ) -> dict:
+        """What this agent's own event says, or nothing if it is not the agent's, was
+        deleted or, in an encrypted room, did not come from its own device."""
+        event = await matrix.event(room_id, event_id)
+        if event is None or event.get("sender") != agent.matrix_user_id:
+            return {}
+        if device is not None:
+            if event.get("type") != "m.room.encrypted":
+                return {}
+            event = {
+                "room_id": room_id,
+                **{name: event[name] for name in EVENT_FIELDS if name in event},
+            }
+            try:
+                event = await device.read(room_id, event, agent.encryption.devices)
+            except (Unreadable, Untrusted):
+                return {}
+        content = event.get("content")
+        if event.get("type") != "m.room.message" or not isinstance(content, dict):
+            return {}
+        return content
 
     def may_ask(
         self, agent: Agent, room_id: str, event: dict, agent_accounts: set[str]
@@ -312,13 +428,11 @@ class Worker:
             return False
         except Untrusted as error:
             opened, refused = error.event, "untrusted_sender"
-        invocation = invocation_from_event(agent, room_id, opened, agent_accounts)
-        if (
-            invocation
-            and await self.store.enqueue(agent, invocation, event, refused)
-            and not refused
-        ):
-            await self.announce_work()
+        invocation = await self.read_request(
+            agent, device.matrix, room_id, opened, agent_accounts, device
+        )
+        if invocation:
+            await self.enqueue(agent, invocation, event, refused)
         return True
 
     async def retry_unreadable(
@@ -762,8 +876,8 @@ class Worker:
                         json.loads(encrypted_event),
                         agent.encryption.devices,
                     )
-                    invocation = invocation_from_event(
-                        agent, job["room_id"], opened, set()
+                    invocation = await self.read_request(
+                        agent, matrix, job["room_id"], opened, set(), device
                     )
                     if invocation is None:
                         await self.store.finish(execution_id, "denied")
@@ -809,7 +923,7 @@ class Worker:
                 log.warning("Steps not posted (%s)", type(error).__name__)
         surface = {}
         if completion.present and job.get("surfaces"):
-            surface[UI_KEY] = completion.present.surface(f"answer-{execution_id[:32]}")
+            surface[UI_KEY] = completion.present.surface(surface_id(execution_id))
         try:
             fallback_id = await self.deliver(
                 post,
@@ -832,6 +946,7 @@ class Worker:
             log.warning("Answer not sent, encryption failed (%s)", error.state)
             await self.store.finish(execution_id, "encryption_failed")
             return
+        await self.store.record_answer(execution_id, fallback_id)
         report = Report(
             execution_id=execution_id, model=agent.model, provider=agent.provider
         ).model_dump()

@@ -93,6 +93,21 @@ still shows the provider and model from the report event, and the `body` still n
 - The surface is at most 32 KB, and 40 KB with its text, so the event fits Matrix's limit of
   65,536 bytes once encrypted.
 
+An answer can offer up to 3 buttons, each with a label (40 characters) and the prompt it stands for
+(200). A tap arrives as a `com.rimpo.agent.action` event and is a new request:
+
+- It passes the same checks as a message: sender policy, provider, both memberships, daily limit,
+  deduplication and, in an encrypted room, the sender's device. A tap in the clear in an encrypted
+  room is ignored.
+- The prompt comes only from the answer. The history says which agent published which event in which
+  room; the Gateway fetches that event from the homeserver, opens it with the agent's own device in
+  an encrypted room, and looks the button up in it. Nothing the tap says about the prompt is read,
+  and prompts of buttons are not stored in MongoDB, apart from the queue of rooms without encryption.
+- Buttons stop working when the answer is deleted or the agent changes provider.
+- The same button runs once in 90 seconds, whoever taps it.
+- The new answer replies to the tapped one, in its thread if it has one. The model gets the
+  button's prompt alone, without the earlier answer.
+
 ## Encrypted rooms
 
 With `"encryption": {"enabled": true}` an agent keeps its own Matrix device and also serves
@@ -158,7 +173,7 @@ New reports use `com.rimpo.agent.report`; fallback messages from older reports r
 
 ## Behavior and limits
 
-The Gateway ignores the first sync's backlog, edited messages, replies from registered agents and, unless the agent has [encryption enabled](ENCRYPTED_ROOMS.md), encrypted rooms. Before calling a provider it confirms the agent account, both room memberships and the send policy. An operator can disable an agent with the same PUT. A provider call that's already in flight may finish after the agent is disabled, so the check runs again before anything is posted.
+The Gateway reads messages and [taps on its own buttons](#answers-with-data). It ignores the first sync's backlog, edited messages, replies from registered agents and, unless the agent has [encryption enabled](ENCRYPTED_ROOMS.md), encrypted rooms. Before calling a provider it confirms the agent account, both room memberships and the send policy. An operator can disable an agent with the same PUT. A provider call that's already in flight may finish after the agent is disabled, so the check runs again before anything is posted.
 
 Replies go out as `m.notice`, always with a text `body`, with a note naming the provider, and a version 1 `com.rimpo.agent.report` event references that fallback. The user's text sits in the MongoDB queue until it's consumed or the worker expires it, and never appears in the admin history. A request from an encrypted room is queued encrypted. Jobs that were running when the process stopped stay in `processing` for manual reconciliation, since the provider may already have charged for them. If the homeserver fails briefly while the answer is being posted, the Gateway tries up to three times with the same transaction ID and checks access again each time; it never calls the provider again. Deduplication survives a redelivered sync. The daily limit counts calls, and history records cost in USD when the provider reports it.
 
