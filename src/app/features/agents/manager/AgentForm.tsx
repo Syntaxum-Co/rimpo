@@ -1,4 +1,4 @@
-import React, { ReactNode, useEffect, useId, useState } from 'react';
+import React, { ReactNode, useId, useLayoutEffect, useState } from 'react';
 import { Box, Button, Icon, Input, Switch, Text, TextArea } from 'folds';
 import { useTranslation } from 'react-i18next';
 import { Icons } from '../../../icons';
@@ -145,7 +145,8 @@ export function AgentForm({
   const [deleteFailure, setDeleteFailure] = useState<GatewayFailure>();
   const [question, setQuestion] = useState<Question>();
 
-  useEffect(() => onDirty(dirty), [dirty, onDirty]);
+  // Before the next event, which may be a click that closes the window.
+  useLayoutEffect(() => onDirty(dirty), [dirty, onDirty]);
 
   const takenIds = (managed.agents ?? []).map(({ id }) => id);
   const errors = validateAgent(draft, { isNew, takenIds });

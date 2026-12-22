@@ -1,4 +1,4 @@
-import { createContext, MutableRefObject, useContext, useEffect } from 'react';
+import { createContext, MutableRefObject, useContext, useLayoutEffect } from 'react';
 
 /** Asks before unsaved changes are lost, then goes on with `then` if the person agrees. */
 export type LeaveGuard = (then: () => void) => void;
@@ -11,7 +11,7 @@ export const LeaveGuardContext = createContext<
 /** While `guard` is given, leaving the window or its section goes through it. */
 export const useLeaveGuard = (guard: LeaveGuard | undefined) => {
   const holder = useContext(LeaveGuardContext);
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!holder || !guard) return undefined;
     holder.current = guard;
     return () => {

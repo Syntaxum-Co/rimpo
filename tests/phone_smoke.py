@@ -4374,6 +4374,8 @@ def unsaved_agent(browser):
     agents.click()
     page.get_by_role("button", name="Open: Sentinel").click()
     name = page.get_by_role("textbox", name="Name", exact=True)
+    # A slow machine: the question comes even when the click follows the edit at once.
+    page.context.new_cdp_session(page).send("Emulation.setCPUThrottlingRate", {"rate": 12})
     name.fill("Sentinel two")
     question = page.get_by_role("dialog", name="Discard changes?")
     account = page.get_by_role("button", name="Account", exact=True)
@@ -4384,17 +4386,17 @@ def unsaved_agent(browser):
 
     for leave in (lambda: page.mouse.click(5, 5), leave_by_escape, account.click):
         leave()
-        expect(question).to_be_visible()
+        expect(question).to_be_visible(timeout=20000)
         question.get_by_role("button", name="Keep editing", exact=True).click()
-        expect(question).to_have_count(0)
+        expect(question).to_have_count(0, timeout=20000)
         expect(name).to_have_value("Sentinel two")
     account.click()
     question.get_by_role("button", name="Discard", exact=True).click()
-    expect(name).to_have_count(0)
+    expect(name).to_have_count(0, timeout=20000)
     expect(account).to_have_attribute("aria-pressed", "true")
     # With nothing to lose, the window closes as before.
     page.mouse.click(5, 5)
-    expect(account).to_have_count(0)
+    expect(account).to_have_count(0, timeout=20000)
     page.context.close()
     print("Settings: unsaved changes to an agent are kept unless discarded.", flush=True)
 
