@@ -1,6 +1,7 @@
 import React, { MouseEventHandler, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Box, config, Icon, Menu, PopOut, RectCords, Text } from 'folds';
+import classNames from 'classnames';
 import FocusTrap from 'focus-trap-react';
 import { useNavigate } from 'react-router-dom';
 import { Icons } from '../../../icons';
@@ -8,6 +9,7 @@ import { SidebarAvatar, SidebarItem, SidebarItemTooltip } from '../../../compone
 import { stopPropagation } from '../../../utils/keyboard';
 import { SequenceCard } from '../../../components/sequence-card';
 import { SettingTile } from '../../../components/setting-tile';
+import { IconTurn } from '../../../styles/Motion.css';
 import { ContainerColor } from '../../../styles/ContainerColor.css';
 import {
   encodeSearchParamValueArray,
@@ -105,7 +107,7 @@ export function CreateTab() {
             }
           >
             <SidebarAvatar
-              className={menuCords ? ContainerColor({ variant: 'Surface' }) : undefined}
+              className={classNames(IconTurn, menuCords && ContainerColor({ variant: 'Surface' }))}
               as="button"
               ref={triggerRef}
               outlined

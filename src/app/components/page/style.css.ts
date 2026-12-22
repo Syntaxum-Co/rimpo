@@ -1,6 +1,7 @@
 import { style } from '@vanilla-extract/css';
 import { recipe, RecipeVariants } from '@vanilla-extract/recipes';
 import { DefaultReset, color, config, toRem } from 'folds';
+import { rimpoSidebar } from '../../../colors.css';
 import { TABLET_BREAKPOINT } from '../../hooks/useScreenSize';
 
 export const PageNav = recipe({
@@ -59,6 +60,19 @@ export const NavResizer = style({
     '&:hover::after, &:focus-visible::after, &[data-dragging=true]::after': { opacity: 1 },
   },
 });
+
+/** The content beside the petrol navigation: a panel with soft corners on that side. */
+export const ContentPanel = style({
+  display: 'flex',
+  flexGrow: 1,
+  minWidth: 0,
+  minHeight: 0,
+  overflow: 'hidden',
+  borderRadius: `${toRem(14)} 0 0 ${toRem(14)}`,
+});
+
+/** What shows behind the panel's corners. */
+export const Workspace = style({ backgroundColor: rimpoSidebar });
 
 export const PageNavFilter = style({
   flexShrink: 0,

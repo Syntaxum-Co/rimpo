@@ -227,6 +227,7 @@ export const createRouter = (clientConfig: ClientConfig, screenSize: ScreenSize)
           path={HOME_PATH}
           element={
             <PageRoot
+              workspace
               nav={
                 <MobileFriendlyPageNav path={HOME_PATH}>
                   {mobile ? <Conversations /> : <Home />}
@@ -285,6 +286,7 @@ export const createRouter = (clientConfig: ClientConfig, screenSize: ScreenSize)
           path={DIRECT_PATH}
           element={
             <PageRoot
+              workspace
               nav={
                 <MobileFriendlyPageNav path={DIRECT_PATH}>
                   {mobile ? <PhoneDirect /> : <Direct />}
@@ -340,6 +342,7 @@ export const createRouter = (clientConfig: ClientConfig, screenSize: ScreenSize)
           element={
             <RouteSpaceProvider>
               <PageRoot
+                workspace
                 nav={
                   <MobileFriendlyPageNav path={SPACE_PATH}>
                     {mobile ? <Conversations /> : <Space />}
@@ -407,6 +410,7 @@ export const createRouter = (clientConfig: ClientConfig, screenSize: ScreenSize)
           path={EXPLORE_PATH}
           element={
             <PageRoot
+              workspace
               nav={
                 <MobileFriendlyPageNav path={EXPLORE_PATH}>
                   <Explore />
@@ -439,6 +443,7 @@ export const createRouter = (clientConfig: ClientConfig, screenSize: ScreenSize)
             path={INBOX_PATH}
             element={
               <PageRoot
+                workspace
                 nav={
                   <MobileFriendlyPageNav path={INBOX_PATH}>
                     <Inbox />

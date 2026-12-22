@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { Box, Button, Icon, Text, toRem } from 'folds';
 import { Icons } from '../../../icons';
+import { FadeIn } from '../../../styles/Motion.css';
 import { Page } from '../../../components/page';
 import { getDirectCreatePath } from '../../pathUtils';
 import { useRoomListReady } from '../phone/hooks/useRoomListReady';
@@ -16,7 +17,7 @@ export function DirectHome() {
   const empty = useDirectRooms().length === 0;
 
   return (
-    <Page>
+    <Page className={FadeIn}>
       {ready && (
         <Box
           grow="Yes"

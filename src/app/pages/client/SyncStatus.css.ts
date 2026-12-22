@@ -1,19 +1,15 @@
-import { keyframes } from '@vanilla-extract/css';
 import { recipe } from '@vanilla-extract/recipes';
 import { color, config, toRem } from 'folds';
-
-const appear = keyframes({
-  from: { opacity: 0, transform: `translate(-50%, ${toRem(-8)})` },
-  to: { opacity: 1, transform: 'translate(-50%, 0)' },
-});
 
 /** A pill over the top of the window: it moves nothing and lets clicks through. */
 export const SyncStatus = recipe({
   base: {
     position: 'fixed',
     top: toRem(10),
-    left: '50%',
-    transform: 'translate(-50%, 0)',
+    left: 0,
+    right: 0,
+    width: 'fit-content',
+    margin: '0 auto',
     zIndex: 100,
     pointerEvents: 'none',
     display: 'flex',
@@ -27,10 +23,6 @@ export const SyncStatus = recipe({
     lineHeight: toRem(18),
     fontWeight: config.fontWeight.W500,
     whiteSpace: 'nowrap',
-    animation: `${appear} 160ms ease-out`,
-    '@media': {
-      '(prefers-reduced-motion: reduce)': { animation: 'none' },
-    },
   },
   variants: {
     notice: {

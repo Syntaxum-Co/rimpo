@@ -14,7 +14,8 @@ export const RoomNavCategoryButton = as<'button', { closed?: boolean }>(
         <Icon
           className={css.CategoryButtonIcon}
           size="50"
-          src={closed ? Icons.ChevronRight : Icons.ChevronBottom}
+          data-closed={closed}
+          src={Icons.ChevronBottom}
         />
       }
       {...props}

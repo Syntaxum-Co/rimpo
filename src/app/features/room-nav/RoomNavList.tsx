@@ -1,4 +1,4 @@
-import React, { ReactNode, RefObject, useMemo } from 'react';
+import React, { ReactNode, RefObject, useEffect, useLayoutEffect, useMemo, useState } from 'react';
 import { useAtom, useAtomValue } from 'jotai';
 import { useTranslation } from 'react-i18next';
 import { useVirtualizer } from '@tanstack/react-virtual';
@@ -18,6 +18,7 @@ import {
 import { useClosedNavCategoriesAtom } from '../../state/hooks/closedNavCategories';
 import { makeNavCategoryId } from '../../state/closedNavCategories';
 import { roomToUnreadAtom } from '../../state/room/roomToUnread';
+import { FadeIn } from '../../styles/Motion.css';
 import { RoomNavCategoryButton } from './RoomNavCategoryButton';
 import { RoomNavItem } from './RoomNavItem';
 import { FAVORITES_SECTION, navItems, NavSection } from './navItems';
@@ -86,6 +87,11 @@ export function RoomNavList({
     ]
   );
 
+  // The scroller is an ancestor, so its ref is only set after this list's own first effects:
+  // without a second render the virtualizer would have nothing to measure and show no rows.
+  const [, setMounted] = useState(false);
+  useLayoutEffect(() => setMounted(true), []);
+
   const virtualizer = useVirtualizer({
     count: items.length,
     getScrollElement: () => scrollRef.current,
@@ -100,6 +106,14 @@ export function RoomNavList({
   const handleCategoryClick = useCategoryHandler(setClosedCategories, (categoryId) =>
     closedCategories.has(categoryId)
   );
+
+  // The rows of a section that was just opened fade in; those scrolled into view do not.
+  const [opened, setOpened] = useState<string>();
+  useEffect(() => {
+    if (!opened) return undefined;
+    const timer = window.setTimeout(() => setOpened(undefined), 300);
+    return () => window.clearTimeout(timer);
+  }, [opened]);
 
   if (items.length === 0 && filter === 'unread') {
     return (
@@ -130,7 +144,10 @@ export function RoomNavList({
                 <NavCategoryHeader>
                   <RoomNavCategoryButton
                     data-category-id={categoryId}
-                    onClick={handleCategoryClick}
+                    onClick={(evt) => {
+                      handleCategoryClick(evt);
+                      setOpened(closed ? item.sectionId : undefined);
+                    }}
                     closed={closed}
                     aria-expanded={!closed}
                   >
@@ -150,14 +167,16 @@ export function RoomNavList({
         const direct = isDirect(item.roomId);
         return (
           <VirtualTile virtualItem={vItem} key={vItem.key} ref={virtualizer.measureElement}>
-            <RoomNavItem
-              room={room}
-              selected={selectedRoomId === item.roomId}
-              showAvatar={direct}
-              direct={direct}
-              linkPath={linkPath(item.roomId)}
-              notificationMode={getRoomNotificationMode(notificationPreferences, item.roomId)}
-            />
+            <div className={opened === item.sectionId ? FadeIn : undefined}>
+              <RoomNavItem
+                room={room}
+                selected={selectedRoomId === item.roomId}
+                showAvatar={direct}
+                direct={direct}
+                linkPath={linkPath(item.roomId)}
+                notificationMode={getRoomNotificationMode(notificationPreferences, item.roomId)}
+              />
+            </div>
           </VirtualTile>
         );
       })}

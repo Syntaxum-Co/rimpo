@@ -6,6 +6,7 @@ import { useMatrixClient } from '../../../hooks/useMatrixClient';
 import { useMediaAuthentication } from '../../../hooks/useMediaAuthentication';
 import { useRoomNavigate } from '../../../hooks/useRoomNavigate';
 import { Modal500 } from '../../../components/Modal500';
+import { FadeIn } from '../../../styles/Motion.css';
 import { Page, PageContent, PageContentCenter } from '../../../components/page';
 import { UserAvatar } from '../../../components/user-avatar';
 import { PROVIDER_NAMES } from '../../../features/agents/providers';
@@ -94,7 +95,7 @@ export function Agents() {
   const [managing, setManaging] = useState(false);
 
   return (
-    <Page>
+    <Page className={FadeIn}>
       <Box grow="Yes">
         <Scroll hideTrack visibility="Hover">
           <PageContent>

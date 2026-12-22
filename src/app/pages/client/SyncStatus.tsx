@@ -2,6 +2,8 @@ import { MatrixClient, SyncState } from 'matrix-js-sdk';
 import { useTranslation } from 'react-i18next';
 import React, { useCallback, useEffect, useState } from 'react';
 import { Icon, Spinner } from 'folds';
+import classNames from 'classnames';
+import { RiseIn } from '../../styles/Motion.css';
 import { useSyncState } from '../../hooks/useSyncState';
 import { Icons } from '../../icons';
 import { noticeDelay, SyncNotice, syncNotice } from './syncNotice';
@@ -43,7 +45,11 @@ export function SyncStatus({ mx }: SyncStatusProps) {
 
   if (!notice || !shown) return null;
   return (
-    <div role="status" data-sync-status="" className={css.SyncStatus({ notice: shown })}>
+    <div
+      role="status"
+      data-sync-status=""
+      className={classNames(css.SyncStatus({ notice: shown }), RiseIn)}
+    >
       {shown === 'connecting' ? (
         <Spinner variant="Secondary" size="100" />
       ) : (

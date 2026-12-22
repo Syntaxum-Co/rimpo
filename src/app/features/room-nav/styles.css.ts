@@ -1,5 +1,6 @@
 import { style } from '@vanilla-extract/css';
 import { color, config, toRem } from 'folds';
+import { duration, easing, MOTION_OK } from '../../styles/Motion.css';
 import { rimpoAccent } from '../../../colors.css';
 
 export const CategoryButton = style({
@@ -8,6 +9,8 @@ export const CategoryButton = style({
 });
 export const CategoryButtonIcon = style({
   opacity: config.opacity.P400,
+  selectors: { '&[data-closed=true]': { transform: 'rotate(-90deg)' } },
+  '@media': { [MOTION_OK]: { transition: `transform ${duration.Base} ${easing.Standard}` } },
 });
 
 export const FilterChips = style({

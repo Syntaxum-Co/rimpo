@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Box, Scroll, Text } from 'folds';
 import { getDirectCreateSearchParams } from '../../pathSearchParam';
 import { getDirectRoomPath } from '../../pathUtils';
+import { FadeIn } from '../../../styles/Motion.css';
 import { Page, PageContent, PageContentCenter, PageHeroSection } from '../../../components/page';
 import { CreateChat } from '../../../features/create-chat/CreateChat';
 import { useStartChat } from '../../../features/create-chat/useStartChat';
@@ -26,7 +27,7 @@ export function DirectCreate() {
   }, [existing, openRoom]);
 
   return (
-    <Page>
+    <Page className={FadeIn}>
       <Box grow="Yes">
         <Scroll hideTrack visibility="Hover">
           <PageContent>

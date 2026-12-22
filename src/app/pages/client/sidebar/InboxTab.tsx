@@ -4,6 +4,10 @@ import { useNavigate } from 'react-router-dom';
 import { useAtomValue } from 'jotai';
 import { Icons } from '../../../icons';
 import { SidebarItem, SidebarItemTooltip, SidebarNavButton } from '../../../components/sidebar';
+import { allRoomsAtom } from '../../../state/room-list/roomList';
+import { roomToUnreadAtom } from '../../../state/room/roomToUnread';
+import { IconRing } from '../../../styles/Motion.css';
+import { mentionedRooms } from '../phone/data/activity';
 import { allInvitesAtom } from '../../../state/room-list/inviteList';
 import {
   getInboxInvitesPath,
@@ -23,6 +27,12 @@ export function InboxTab() {
   const inboxSelected = useInboxSelected();
   const allInvites = useAtomValue(allInvitesAtom);
   const inviteCount = allInvites.length;
+  // What waits for you: invites, and the rooms where someone mentioned you.
+  const mentions = mentionedRooms(
+    useAtomValue(allRoomsAtom),
+    useAtomValue(roomToUnreadAtom)
+  ).length;
+  const needsYou = inviteCount + mentions;
 
   const handleInboxClick = () => {
     if (screenSize === ScreenSize.Mobile) {
@@ -48,7 +58,9 @@ export function InboxTab() {
             icon={Icons.Bell}
             label={t('Desktop.nav.inbox')}
             active={inboxSelected}
-            unread={inviteCount > 0 ? { total: inviteCount, highlight: inviteCount } : undefined}
+            unread={needsYou > 0 ? { total: needsYou, highlight: needsYou } : undefined}
+            gesture={IconRing}
+            rings
             onClick={handleInboxClick}
           />
         )}

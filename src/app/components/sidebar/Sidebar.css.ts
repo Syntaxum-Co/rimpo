@@ -1,6 +1,7 @@
-import { createVar, globalStyle, style } from '@vanilla-extract/css';
+import { createVar, globalStyle, keyframes, style } from '@vanilla-extract/css';
 import { recipe, RecipeVariants } from '@vanilla-extract/recipes';
 import { color, config, DefaultReset, Disabled, FocusOutline, toRem } from 'folds';
+import { duration, easing, MOTION_OK } from '../../styles/Motion.css';
 import { ContainerColor } from '../../styles/ContainerColor.css';
 
 export const Sidebar = style([
@@ -8,8 +9,6 @@ export const Sidebar = style([
   {
     width: toRem(72),
     backgroundColor: color.Background.Container,
-    borderRight: `${config.borderWidth.B300} solid ${color.Background.ContainerLine}`,
-
     display: 'flex',
     flexDirection: 'column',
     color: color.Background.OnContainer,
@@ -81,12 +80,15 @@ export const SidebarItem = recipe({
           content: '',
           display: 'none',
           position: 'absolute',
-          // The rail's edge: half of what is left of the 71 px beside a 42 px item.
-          left: toRem(-14.5),
-          width: toRem(3),
-          height: toRem(24),
-          borderRadius: `0 ${toRem(3)} ${toRem(3)} 0`,
-          background: color.Primary.Main,
+          // A ring around the open space, a gap away from its picture.
+          top: '50%',
+          left: '50%',
+          width: toRem(48),
+          height: toRem(48),
+          margin: `${toRem(-24)} 0 0 ${toRem(-24)}`,
+          borderRadius: toRem(11),
+          border: `${toRem(2)} solid ${color.Primary.Main}`,
+          pointerEvents: 'none',
         },
       },
     },
@@ -176,7 +178,6 @@ export const SidebarAvatar = recipe({
         backgroundColor: 'transparent',
         color: color.Background.OnContainer,
         borderRadius: toRem(8),
-        transition: 'background-color 120ms ease-out',
         selectors: {
           'button&:hover': {
             backgroundColor: color.Background.ContainerHover,
@@ -293,7 +294,6 @@ export const SidebarNavIcon = style({
   alignItems: 'center',
   justifyContent: 'center',
   borderRadius: toRem(8),
-  transition: 'background-color 120ms ease-out',
   selectors: {
     [`${SidebarNavButton}:hover &`]: { backgroundColor: color.Background.ContainerHover },
     [`${SidebarNavButton}[data-active=true] &`]: {
@@ -302,9 +302,11 @@ export const SidebarNavIcon = style({
     },
   },
   '@media': {
-    '(prefers-reduced-motion: reduce)': { transition: 'none' },
+    [MOTION_OK]: { transition: `background-color ${duration.Fast} ${easing.Standard}` },
   },
 });
+
+export const SidebarNavGlyph = style({ display: 'flex' });
 
 export const SidebarNavBadge = style({
   pointerEvents: 'none',
@@ -331,4 +333,16 @@ export const SidebarNavLabel = style({
 globalStyle(`${SidebarNavButton}[data-active=true] ${SidebarNavLabel}`, {
   fontWeight: config.fontWeight.W600,
   opacity: 1,
+});
+
+const ring = keyframes({
+  '25%': { transform: 'rotate(12deg)' },
+  '55%': { transform: 'rotate(-9deg)' },
+  '80%': { transform: 'rotate(4deg)' },
+});
+/** The bell rings once by itself when something new needs you (`IconRing` is its hover). */
+export const RingOnce = style({
+  display: 'flex',
+  transformOrigin: '50% 10%',
+  '@media': { [MOTION_OK]: { animation: `${ring} 450ms ${easing.Standard}` } },
 });

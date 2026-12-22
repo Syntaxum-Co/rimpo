@@ -12,11 +12,21 @@ import { NavResizer } from './NavResizer';
 type PageRootProps = {
   nav: ReactNode;
   children: ReactNode;
+  /** The app's own pages, whose sidebar is petrol; settings dialogs have a plain one. */
+  workspace?: boolean;
 };
 
-export function PageRoot({ nav, children }: PageRootProps) {
+export function PageRoot({ nav, children, workspace }: PageRootProps) {
   const screenSize = useScreenSizeContext();
 
+  if (workspace && screenSize !== ScreenSize.Mobile) {
+    return (
+      <Box grow="Yes" className={css.Workspace}>
+        {nav}
+        <div className={css.ContentPanel}>{children}</div>
+      </Box>
+    );
+  }
   return (
     <Box grow="Yes" className={ContainerColor({ variant: 'Background' })}>
       {nav}
