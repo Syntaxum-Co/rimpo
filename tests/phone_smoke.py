@@ -2829,6 +2829,53 @@ def lobby_space(alice, bob):
     return space_id, room_id
 
 
+def explore_flow(browser):
+    """Explore on the phone: public rooms as rows, the filters, the search and an empty result.
+    The directory's answer is a fixture, so the scenario leaves nothing public on the server."""
+    user, password = users[0]
+    rooms = [
+        {"room_id": "!news:example.org", "name": "Company news", "num_joined_members": 128,
+         "topic": "Announcements", "canonical_alias": "#news:example.org"},
+        {"room_id": "!open:example.org", "name": "Open community", "num_joined_members": 64,
+         "canonical_alias": "#open:example.org", "room_type": "m.space"},
+    ]
+
+    def directory(route):
+        wanted = (route.request.post_data_json or {}).get("filter") or {}
+        term = (wanted.get("generic_search_term") or "").lower()
+        types = wanted.get("room_types")
+        route.fulfill(json={"chunk": [
+            {"world_readable": False, "guest_can_join": False, **room} for room in rooms
+            if term in room["name"].lower() and (types is None or room.get("room_type") in types)
+        ]})
+
+    page = new_page(browser, PHONE)
+    page.context.route("**/publicRooms?*", directory)
+    login(page, user, password)
+    server_name = api_login(user, password)["user_id"].split(":", 1)[1]
+    page.goto(web + "/explore/" + quote(server_name, safe="") + "/")
+    news = page.get_by_role("button", name=re.compile("Company news"))
+    space = page.get_by_role("button", name=re.compile("Open community"))
+    expect(news).to_contain_text("128 members", timeout=60000)
+    expect(space).to_be_visible()
+    assert_no_desktop_chrome(page)
+
+    chips = page.get_by_role("group", name="Filter public rooms")
+    chips.get_by_role("button", name="Spaces", exact=True).click()
+    expect(news).to_have_count(0)
+    expect(space).to_be_visible()
+    chips.get_by_role("button", name="All", exact=True).click()
+
+    field = page.get_by_role("searchbox", name="Search public rooms")
+    field.fill("news")
+    expect(space).to_have_count(0)
+    expect(news).to_be_visible()
+    field.fill("nothing like this")
+    expect(page.get_by_text("No rooms found", exact=True)).to_be_visible()
+    page.context.close()
+    print("Explore: rows, filters, search and empty result verified.", flush=True)
+
+
 def native_screens(browser):
     """Every screen the phone reaches is native: the New sheet's screens, the join preview, the
     spaces screen and lobby, a member's profile, room settings, invite, pinned messages and
@@ -4117,7 +4164,7 @@ def send_status(browser):
 SCENARIOS = [
     shell_tabs, conversations_and_switcher, sign_in_screen, verify_prompt, room_flow,
     thread_flow, visual_v2, agents_tab, agents_manage, activity_tab, settings_flow,
-    search_flow, native_screens, app_feel, device_feedback, direct_and_people, back_navigation,
+    search_flow, explore_flow, native_screens, app_feel, device_feedback, direct_and_people, back_navigation,
     system_bar_insets, agent_actions, thread_wide_content, send_status,
 ]
 
