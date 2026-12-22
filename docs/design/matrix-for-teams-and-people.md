@@ -33,7 +33,7 @@ Marks: **[S]** in the Matrix spec (v1.20, December 2026); **[T]** tested here on
 | Bring someone in       | Server account or SSO; OAuth sign-in [S]                                             | Password and SSO (`pages/auth/login`)                                         | No OAuth sign-in; no "start here"                                           | "Join these rooms to start"                             |
 | Organize teams         | Spaces; rooms open to members                                                        | `create-room/utils.ts` sets the rule                                          | "Ask to join" requests are only timeline lines (`useMemberEventParser.tsx`) | "Rui wants to join. Let in / Decline"                   |
 | Work with a client     | Invite across servers; server block lists                                            | "Allow Federation" switch; `/acl` text command                                | Consequences were not stated                                                | "client.example will keep its own copy of this room"    |
-| Someone leaves         | Removal per room; admins can lock or suspend an account [S]                          | Remove, one room at a time (`UserModeration.tsx`)                             | Easy to miss rooms                                                          | "Remove from Team and its 6 rooms"                      |
+| Someone leaves         | Removal per room; admins can lock or suspend an account [S]                          | Remove from the space and chosen rooms at once (`features/offboarding/`)      | Rooms you are not in can only be counted or named                           | "Remove from Team and its 6 rooms"                      |
 | Keep or delete records | Nothing standard: no retention module in the spec; servers have their own policy [K] | Nothing                                                                       | People can't see the server's policy                                        | "This server deletes messages after 90 days"            |
 | Audit                  | Server logs; encrypted text is unreadable to the server                              | Server search skips encrypted rooms (`PhoneSearch.tsx`)                       | The trade-off isn't stated on creation                                      | "Encrypted: search and server agents won't work here"   |
 | Use agents             | An account per agent                                                                 | Provider and warning before sending; Gateway agents only in unencrypted rooms | Not listed among who can read                                               | "Triage (agent, OpenRouter) reads this room when asked" |
@@ -43,12 +43,12 @@ server's operator, and costs search, Gateway agents and audit.
 
 ## Journey 2: people
 
-| Job                   | Matrix gives                                                                             | rimpo today                                                              | Gap                                                                                                 | Say                                                       |
-| --------------------- | ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
-| Family and friends    | A space and rooms; direct chats                                                          | Direct chats start encrypted; rooms don't                                | Different defaults, unexplained                                                                     | "Encrypted: only the people here can read this"           |
-| Join a community      | Public rooms; reports; servers can refuse all invites (`m.invite_permission_config`) [S] | Possible spam grouped, ignore, report                                    | No "nobody can invite me" switch                                                                    | "Who can invite you: anyone / no one"                     |
-| Stay private          | Private read receipts; ignore list                                                       | One switch hides reading and typing (`hideActivity`)                     | Other servers see what is sent                                                                      | "Your server and theirs keep this"                        |
-| Change phone          | Confirm with another device, or the recovery key; the spec also has QR codes             | Emoji comparison or recovery key (`verify/ProtectDevice.tsx`)            | No QR                                                                                               | "Confirm on your old phone"                               |
+| Job                   | Matrix gives                                                                             | rimpo today                                                              | Gap                                         | Say                                                       |
+| --------------------- | ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ | ------------------------------------------- | --------------------------------------------------------- |
+| Family and friends    | A space and rooms; direct chats                                                          | Direct chats start encrypted; rooms don't                                | Different defaults, unexplained             | "Encrypted: only the people here can read this"           |
+| Join a community      | Public rooms; reports; servers can refuse all invites (`m.invite_permission_config`) [S] | Possible spam grouped, ignore, report                                    | No "nobody can invite me" switch            | "Who can invite you: anyone / no one"                     |
+| Stay private          | Private read receipts; ignore list                                                       | One switch hides reading and typing (`hideActivity`)                     | Other servers see what is sent              | "Your server and theirs keep this"                        |
+| Change phone          | Confirm with another device, or the recovery key; the spec also has QR codes             | Emoji comparison or recovery key (`verify/ProtectDevice.tsx`)            | No QR                                       | "Confirm on your old phone"                               |
 | Lose the phone or key | Reset identity; old encrypted messages stay locked                                       | Reset exists on desktop (`settings/devices/Verification.tsx`), not phone | The start checklist doesn't mention the key | "Without your recovery key, old messages can't be opened" |
 
 Android notifications work only while the app runs (README). That matters more to a family than
@@ -95,9 +95,10 @@ Today the UI mixes "User ID" and "Matrix ID", "device" and "session", and in Por
 1. **Say what an invite means.** Both. High value, small. _Done on desktop_
    (`utils/roomFacts.ts`, `invite-user-prompt/InviteFacts.tsx`). Phone: add `<InviteFacts>` to
    `phone/room/InviteSheet.tsx`. No server. Verify: rooms with each history setting.
-2. **Remove from a space and its rooms.** Companies. High, medium. New `features/offboarding/`,
-   `UserModeration.tsx`, phone profile. No server. Show rooms you can't manage; confirm first;
-   report each failure. Verify: the person is in none of the listed rooms.
+2. **Remove from a space and its rooms.** Companies. High, medium. _Done_
+   (`features/offboarding/`), from the member's profile on desktop and phone. No server. It shows
+   the rooms you can't manage, confirms once, reports each failure, and can block the return.
+   Verified by `tests/offboarding_smoke.py`: the person is in none of the chosen rooms.
 3. **Requests to join in Activity.** Both. High, medium. `pages/client/inbox`,
    `phone/activity`, a way to ask in `join-address-prompt`. No server. Verify: ask, let in, decline
    with two accounts.
