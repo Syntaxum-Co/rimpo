@@ -1529,10 +1529,10 @@ def visual_v2(browser):
         assert fab_box["x"] >= nav_box["x"] + nav_box["width"], (scheme, fab_box, nav_box)
         assert abs((fab_box["y"] + fab_box["height"] / 2)
                    - (nav_box["y"] + nav_box["height"] / 2)) <= 2, (fab_box, nav_box)
-        # Large title, and the petrol gradient under the status bar in dark only.
+        # Large title on a flat bar: no gradient in either theme.
         assert title.evaluate("(el) => getComputedStyle(el).fontSize") == "26px"
         header_image = bar.evaluate("(el) => getComputedStyle(el).backgroundImage")
-        assert ("gradient" in header_image) == (scheme == "dark"), (scheme, header_image)
+        assert header_image == "none", (scheme, header_image)
         # The selected chip stands out from the others.
         selected_bg = bg(chips.locator("[aria-pressed=true]"))
         others = chips.locator("[aria-pressed=false]")

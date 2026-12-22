@@ -6,8 +6,8 @@ export function ConfigConfigLoading() {
   return (
     <SplashScreen>
       <Box grow="Yes" direction="Column" gap="400" alignItems="Center" justifyContent="Center">
+        {/* Too early for translations, and over before a word would be read. */}
         <Spinner variant="Secondary" size="600" />
-        <Text>Heating up</Text>
       </Box>
     </SplashScreen>
   );
