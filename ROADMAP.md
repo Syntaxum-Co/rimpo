@@ -46,3 +46,39 @@ A box is checked once the behavior has been exercised, not just when the code la
 - Mobile navigation, notifications, cost dashboard, builds, security review and documentation.
 - Check the Nginx image and PWA, EXE/MSI, AppImage/DEB, DMG for arm64 and x64, and APK/AAB.
 - On every platform, install the artifact and test sign-in, messaging, session persistence, files and E2EE before calling it done.
+
+## 5. Visual answers
+
+Agents answer with data and rimpo draws it from its own components. No agent HTML or scripts run in the client, and the message's text stays useful in other Matrix clients. Charts and tables extend the A2UI interfaces rimpo already draws ([contract](docs/agents-outside-gateway.md)).
+
+- [x] Draw A2UI 1.0 interfaces from agents outside the Gateway. Exercised with a bot in an encrypted direct room on a local Synapse, phone and desktop layouts in Chromium.
+- [ ] Draw a table and key figures from an agent, readable on a phone and with a screen reader.
+- [ ] Let Gateway agents answer with a validated table, with the same data as text for other clients.
+- [ ] Draw bar and line charts in light and dark, each with a summary and a table view.
+- [ ] Show the text instead when an interface is invalid, too large or from an unknown catalog.
+- [ ] Save an agent's table as CSV without cells that run as formulas.
+
+## 6. Files
+
+- [ ] Preview a CSV file as a table, in plain and encrypted rooms, without sending it anywhere.
+- [ ] Ask an agent about a CSV file after confirming what goes to the provider.
+- [ ] Compute totals and groups in the Gateway, so figures don't come from the model.
+- [ ] Read Excel (XLSX) files in an isolated process that refuses oversized or malformed files.
+- [ ] Receive a CSV or XLSX file from an agent, encrypted in encrypted rooms.
+
+## 7. Work tools
+
+Notices reuse [Hookshot](https://github.com/matrix-org/matrix-hookshot), the existing Matrix bridge. The Gateway is for questions and actions. Reading a connected service without an approval for each call would change a security rule and is still to be decided.
+
+- [ ] Receive pull request, CI and issue notices from GitHub and GitLab through Hookshot, with a setup guide.
+- [ ] Draw those notices as cards when a room administrator trusts the bridge's account.
+- [ ] Show Figma comments and links as cards. More than that waits for a team that needs it.
+- [ ] Connect a service to chosen rooms, with credentials kept in the Gateway, and revoke it.
+- [ ] Ask about a GitHub repository with read-only access limited to the connected repositories.
+- [ ] Use tools from an MCP server the operator lists (such as Linear, Jira or Notion), and stop when a tool's definition changes.
+
+## 8. Actions outside
+
+- [ ] Create an issue from a conversation after a single-use approval that shows the exact content.
+- [ ] Refine a Gateway agent's result from its buttons, with the Gateway checking who tapped.
+- [ ] Read a person's calendar with their own authorization, answering only to them.
