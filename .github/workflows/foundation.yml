@@ -248,11 +248,16 @@ jobs:
 
   release:
     name: Publish installers to GitHub Releases
-    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    # The desktop builds are checked in the job: GitHub cancels the Apple silicon one when it has no
+    # runner to give, and that alone does not hold back the other installers.
+    if: >-
+      !cancelled() && needs.web.result == 'success' && needs.android.result == 'success' &&
+      github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     needs: [web, desktop, android]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
+      actions: read
     # Serialize publishing so an older run can't finish after a newer one.
     concurrency:
       group: client-release
@@ -275,6 +280,20 @@ jobs:
           if [[ "$head" != "$GITHUB_SHA" ]]; then
             echo "::notice::main has moved on to $head, leaving the release to that run"
             exit 0
+          fi
+
+          expected=12
+          missing=
+          if [[ ! -d artifacts/rimpo-desktop-aarch64-apple-darwin ]]; then
+            conclusion=$(gh api "repos/$GH_REPO/actions/runs/$GITHUB_RUN_ID/jobs?per_page=100" \
+              --jq '.jobs[] | select(.name | contains("aarch64-apple-darwin")) | .conclusion')
+            if [[ "$conclusion" != cancelled ]]; then
+              echo "::error::The Apple silicon build ended as '$conclusion'"
+              exit 1
+            fi
+            echo "::warning::No Apple silicon runner was available, keeping the installer already published"
+            expected=11
+            missing="The Apple silicon installer is from an earlier build, because no runner was available for this one."
           fi
 
           staging=$(mktemp -d)
@@ -304,12 +323,14 @@ jobs:
             cp -- "$file" "$staging/$name"
             assets+=("$staging/$name")
           done < <(find artifacts -type f \( -name '*.apk' -o -name '*.aab' -o -name '*.dmg' -o -name '*.exe' -o -name '*.msi' -o -name '*.deb' -o -name '*.AppImage' -o -name '*.tar.gz' \) -print0)
-          test "${#assets[@]}" -eq 12
+          test "${#assets[@]}" -eq "$expected"
 
           title="Rimpo latest build"
           notes="Built from $GITHUB_SHA on $(date -u '+%Y-%m-%d'). [Build and test logs]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID).
 
-          These are test builds. Desktop installers are unsigned. For most Android phones, download rimpo-android-arm64.apk. The APKs share a test signing key, so a newer build installs over an older one. The AAB is for store signing."
+          These are test builds. Desktop installers are unsigned. For most Android phones, download rimpo-android-arm64.apk. The APKs share a test signing key, so a newer build installs over an older one. The AAB is for store signing.
+
+          $missing"
           notes=$(sed 's/^ *//' <<< "$notes")
 
           if gh release view "$tag" >/dev/null 2>&1; then
