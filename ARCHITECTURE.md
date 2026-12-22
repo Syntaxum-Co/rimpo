@@ -49,6 +49,15 @@ What this does not cover: the token is in the page's memory while the app runs, 
 
 When the server ends a session with `soft_logout`, the client drops the access token and keeps the sync and encryption databases. `src/app/state/expiredSession.ts` remembers the server, user and device ID, and the next sign-in asks for the same device. If someone else signs in, or the device ID differs, the old data is deleted first. Any other logout deletes everything, as before.
 
+### Personal notes
+
+Notes is a conversation with oneself, so it uses the ordinary room screen, sync and encryption (`src/app/features/notes/`). It is an encrypted, unfederated room, by invitation only, with history for members only, whose one member is its owner. It is created the first time it is opened or something is sent there, never by signing in, and other Matrix clients show it as a room called "Notes" in the language it was created in.
+
+- **Which room.** The account data event `com.rimpo.notes_room` (`{ "version": 1, "room_id": "!…" }`) names it for every device. The room carries a `com.rimpo.notes` state event, so it is found again if the account data is lost. An ID that leads to a room that was left or is gone is replaced; an event of a newer version is never overwritten.
+- **Two devices at once.** Each asks the server before creating a room and again before naming it. If both still create one, the last named is kept. The other is left only if its whole history is known and nothing was written in it; a room with something in it stays in the list as an ordinary room.
+- **Company.** The app offers no way to invite anyone there. If another client does, the room stops being Notes on every device and shows as an ordinary room. The next time Notes is opened, a new one is created.
+- **Where it is kept.** The notes are on the homeserver, which holds ciphertext, but can see that the room exists, its name and marker, and when something was sent. As with any room, a signed-in device keeps synced events, still encrypted, and the keys to read them in IndexedDB, and signing out deletes both. Unsent text is not written to storage. A device that isn't sending its keys to a backup says so once in the conversation, since those notes may not open elsewhere.
+
 ## Standalone Gateway
 
 The Agent Gateway in `gateway/` runs FastAPI and an async worker in the same process. Each agent has its own Matrix account on the configured homeserver. The Matrix client keeps talking to the homeserver directly. The worker reads `/sync` through the Client-Server API, saves its cursor after queuing events, and drops the backlog from the first sync. It serves encrypted rooms only for agents that an administrator gave a lasting Matrix device. A sidecar process per agent runs the Matrix.org Rust crypto library and keeps the keys in an encrypted store on disk; the Gateway makes all requests and decisions. New keys are on disk before the cursor moves, and requests from encrypted rooms are queued encrypted. [Encrypted rooms](gateway/ENCRYPTED_ROOMS.md) has the library comparison, the trust policy and what is stored where.
