@@ -1,6 +1,6 @@
-import React from 'react';
+import React, { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Box, Text, Icon, Button, config, toRem } from 'folds';
+import { Box, Text, Icon, Button, toRem } from 'folds';
 import { Icons } from '../../../icons';
 import { SettingsPage } from '../SettingsPage';
 import { SequenceCard } from '../../../components/sequence-card';
@@ -10,6 +10,74 @@ import { clientVersion } from '../../../clientVersion';
 import rimpoLogo from '../../../../../public/rimpo-icon.svg';
 import { clearCacheAndReload } from '../../../../client/initMatrix';
 import { useMatrixClient } from '../../../hooks/useMatrixClient';
+
+type Credit = {
+  name: string;
+  href: string;
+  owner: string;
+  ownerHref: string;
+  /** Other people wrote parts of it too. */
+  shared?: boolean;
+  license: string;
+  licenseHref: string;
+};
+
+const AGPL = 'https://www.gnu.org/licenses/agpl-3.0.html';
+const APACHE = 'http://www.apache.org/licenses/LICENSE-2.0';
+const CC_BY = 'https://creativecommons.org/licenses/by/4.0/';
+
+const CREDITS: Credit[] = [
+  {
+    name: 'Cinny',
+    href: 'https://github.com/cinnyapp/cinny',
+    owner: 'Ajay Bura',
+    ownerHref: 'https://github.com/cinnyapp/cinny',
+    shared: true,
+    license: 'GNU AGPL-3.0',
+    licenseHref: AGPL,
+  },
+  {
+    name: 'matrix-js-sdk',
+    href: 'https://github.com/matrix-org/matrix-js-sdk',
+    owner: 'The Matrix.org Foundation C.I.C',
+    ownerHref: 'https://matrix.org/foundation',
+    license: 'Apache 2.0',
+    licenseHref: APACHE,
+  },
+  {
+    name: 'twemoji-colr',
+    href: 'https://github.com/mozilla/twemoji-colr',
+    owner: 'Mozilla Foundation',
+    ownerHref: 'https://mozilla.org/',
+    license: 'Apache 2.0',
+    licenseHref: APACHE,
+  },
+  {
+    name: 'Twemoji',
+    href: 'https://twemoji.twitter.com',
+    owner: 'Twitter, Inc',
+    ownerHref: 'https://twemoji.twitter.com',
+    shared: true,
+    license: 'CC-BY 4.0',
+    licenseHref: CC_BY,
+  },
+  {
+    name: 'Material sound resources',
+    href: 'https://material.io/design/sound/sound-resources.html',
+    owner: 'Google',
+    ownerHref: 'https://google.com',
+    license: 'CC-BY 4.0',
+    licenseHref: CC_BY,
+  },
+];
+
+function ExternalLink({ href, children }: { href: string; children: ReactNode }) {
+  return (
+    <a href={href} rel="noreferrer noopener" target="_blank">
+      {children}
+    </a>
+  );
+}
 
 type AboutProps = {
   requestClose: () => void;
@@ -81,7 +149,6 @@ export function About({ requestClose }: AboutProps) {
                 fill="Soft"
                 size="300"
                 radii="300"
-                outlined
               >
                 <Text size="B300">{t('Phone.settings.clear_cache_action')}</Text>
               </Button>
@@ -97,141 +164,28 @@ export function About({ requestClose }: AboutProps) {
           direction="Column"
           gap="400"
         >
-          <Box
-            as="ul"
-            direction="Column"
-            gap="200"
-            style={{
-              margin: 0,
-              paddingLeft: config.space.S400,
-            }}
-          >
-            <li>
-              <Text size="T300">
-                rimpo is based on{' '}
-                <a
-                  href="https://github.com/cinnyapp/cinny"
-                  rel="noreferrer noopener"
-                  target="_blank"
-                >
-                  Cinny
-                </a>{' '}
-                by Ajay Bura and contributors. Both are licensed under the{' '}
-                <a
-                  href="https://www.gnu.org/licenses/agpl-3.0.html"
-                  rel="noreferrer noopener"
-                  target="_blank"
-                >
-                  GNU AGPL-3.0
-                </a>
-                ; the{' '}
-                <a
-                  href="https://github.com/Syntaxum-Co/rimpo"
-                  rel="noreferrer noopener"
-                  target="_blank"
-                >
-                  source code of rimpo
-                </a>{' '}
-                is available to everyone who uses it.
-              </Text>
-            </li>
-            <li>
-              <Text size="T300">
-                The{' '}
-                <a
-                  href="https://github.com/matrix-org/matrix-js-sdk"
-                  rel="noreferrer noopener"
-                  target="_blank"
-                >
-                  matrix-js-sdk
-                </a>{' '}
-                is ©{' '}
-                <a href="https://matrix.org/foundation" rel="noreferrer noopener" target="_blank">
-                  The Matrix.org Foundation C.I.C
-                </a>{' '}
-                used under the terms of{' '}
-                <a
-                  href="http://www.apache.org/licenses/LICENSE-2.0"
-                  rel="noreferrer noopener"
-                  target="_blank"
-                >
-                  Apache 2.0
-                </a>
-                .
-              </Text>
-            </li>
-            <li>
-              <Text size="T300">
-                The{' '}
-                <a
-                  href="https://github.com/mozilla/twemoji-colr"
-                  target="_blank"
-                  rel="noreferrer noopener"
-                >
-                  twemoji-colr
-                </a>{' '}
-                font is ©{' '}
-                <a href="https://mozilla.org/" target="_blank" rel="noreferrer noopener">
-                  Mozilla Foundation
-                </a>{' '}
-                used under the terms of{' '}
-                <a
-                  href="http://www.apache.org/licenses/LICENSE-2.0"
-                  target="_blank"
-                  rel="noreferrer noopener"
-                >
-                  Apache 2.0
-                </a>
-                .
-              </Text>
-            </li>
-            <li>
-              <Text size="T300">
-                The{' '}
-                <a href="https://twemoji.twitter.com" target="_blank" rel="noreferrer noopener">
-                  Twemoji
-                </a>{' '}
-                emoji art is ©{' '}
-                <a href="https://twemoji.twitter.com" target="_blank" rel="noreferrer noopener">
-                  Twitter, Inc and other contributors
-                </a>{' '}
-                used under the terms of{' '}
-                <a
-                  href="https://creativecommons.org/licenses/by/4.0/"
-                  target="_blank"
-                  rel="noreferrer noopener"
-                >
-                  CC-BY 4.0
-                </a>
-                .
-              </Text>
-            </li>
-            <li>
-              <Text size="T300">
-                The{' '}
-                <a
-                  href="https://material.io/design/sound/sound-resources.html"
-                  target="_blank"
-                  rel="noreferrer noopener"
-                >
-                  Material sound resources
-                </a>{' '}
-                are ©{' '}
-                <a href="https://google.com" target="_blank" rel="noreferrer noopener">
-                  Google
-                </a>{' '}
-                used under the terms of{' '}
-                <a
-                  href="https://creativecommons.org/licenses/by/4.0/"
-                  target="_blank"
-                  rel="noreferrer noopener"
-                >
-                  CC-BY 4.0
-                </a>
-                .
-              </Text>
-            </li>
+          <Box as="ul" direction="Column" gap="300" style={{ margin: 0, padding: 0 }}>
+            {CREDITS.map(({ name, href, owner, ownerHref, shared, license, licenseHref }) => (
+              <Box as="li" key={name} direction="Column">
+                <Text size="T300">
+                  <ExternalLink href={href}>{name}</ExternalLink>
+                </Text>
+                <Text size="T200" priority="300">
+                  ©{' '}
+                  <ExternalLink href={ownerHref}>
+                    {shared ? t('Pages.about.contributors', { name: owner }) : owner}
+                  </ExternalLink>
+                  {' · '}
+                  <ExternalLink href={licenseHref}>{license}</ExternalLink>
+                </Text>
+              </Box>
+            ))}
           </Box>
+          <Text size="T200">
+            <ExternalLink href="https://github.com/Syntaxum-Co/rimpo">
+              {t('Pages.about.source')}
+            </ExternalLink>
+          </Text>
         </SequenceCard>
       </Box>
     </SettingsPage>

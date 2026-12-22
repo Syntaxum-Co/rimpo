@@ -47,7 +47,6 @@ export function AccountData({ expand, onExpandToggle, onSelect }: AccountDataPro
               fill="Soft"
               size="300"
               radii="300"
-              outlined
             >
               <Text size="B300">
                 {expand ? t('Pages.settings.hide') : t('Pages.settings.show')}

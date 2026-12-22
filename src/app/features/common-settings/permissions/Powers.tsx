@@ -13,7 +13,9 @@ import {
   toRem,
   config,
   color,
+  Icon,
 } from 'folds';
+import { useTranslation } from 'react-i18next';
 import { SequenceCard } from '../../../components/sequence-card';
 import { SequenceCardStyle } from '../styles.css';
 import { getPowers, usePowerLevelTags } from '../../../hooks/usePowerLevelTags';
@@ -28,6 +30,8 @@ import { PermissionGroup } from './types';
 import { getPowerTagIconSrc } from '../../../hooks/useMemberPowerTag';
 import { useRoomCreatorsTag } from '../../../hooks/useRoomCreatorsTag';
 import { useRoomCreators } from '../../../hooks/useRoomCreators';
+import { usePowerTagName } from '../../../hooks/usePowerTagName';
+import { Icons } from '../../../icons';
 
 type PeekPermissionsProps = {
   powerLevels: IPowerLevels;
@@ -36,6 +40,7 @@ type PeekPermissionsProps = {
   children: (handleOpen: MouseEventHandler<HTMLButtonElement>, opened: boolean) => ReactNode;
 };
 function PeekPermissions({ powerLevels, power, permissionGroups, children }: PeekPermissionsProps) {
+  const { t } = useTranslation();
   const [menuCords, setMenuCords] = useState<RectCords>();
 
   const handleOpen: MouseEventHandler<HTMLButtonElement> = (evt) => {
@@ -76,15 +81,22 @@ function PeekPermissions({ powerLevels, power, permissionGroups, children }: Pee
                           const hasPower = requiredPower <= power;
 
                           return (
-                            <Text
-                              key={itemIndex}
-                              size="T200"
-                              style={{
-                                color: hasPower ? undefined : color.Critical.Main,
-                              }}
-                            >
-                              {hasPower ? '✅' : '❌'} {item.name}
-                            </Text>
+                            <Box key={itemIndex} alignItems="Center" gap="100">
+                              <Icon
+                                size="50"
+                                src={hasPower ? Icons.Check : Icons.Cross}
+                                role="img"
+                                aria-label={
+                                  hasPower
+                                    ? t('Pages.manage.allowed')
+                                    : t('Pages.manage.not_allowed')
+                                }
+                                style={{ color: hasPower ? color.Success.Main : undefined }}
+                              />
+                              <Text size="T200" priority={hasPower ? '400' : '300'}>
+                                {item.name}
+                              </Text>
+                            </Box>
                           );
                         })}
                       </div>
@@ -108,6 +120,8 @@ type PowersProps = {
   onEdit?: () => void;
 };
 export function Powers({ powerLevels, permissionGroups, onEdit }: PowersProps) {
+  const tagName = usePowerTagName();
+  const { t } = useTranslation();
   const mx = useMatrixClient();
   const useAuthentication = useMediaAuthentication();
   const room = useRoom();
@@ -127,21 +141,21 @@ export function Powers({ powerLevels, permissionGroups, onEdit }: PowersProps) {
           gap="400"
         >
           <SettingTile
-            title="Founders"
-            description="Founding members has all permissions and can only be changed during upgrade."
+            title={t('Pages.create.founders')}
+            description={t('Pages.create.founders_hint')}
           />
 
           <SettingTile>
             <Box gap="200" wrap="Wrap">
               <Chip
-                disabled
-                variant="Secondary"
+                as="span"
+                variant="Primary"
                 radii="300"
                 before={<PowerColorBadge color={creatorsTag.color} />}
                 after={creatorTagIconSrc && <PowerIcon size="50" iconSrc={creatorTagIconSrc} />}
               >
                 <Text size="T300" truncate>
-                  <b>{creatorsTag.name}</b>
+                  <b>{tagName(creatorsTag.name)}</b>
                 </Text>
               </Chip>
             </Box>
@@ -155,20 +169,13 @@ export function Powers({ powerLevels, permissionGroups, onEdit }: PowersProps) {
         gap="400"
       >
         <SettingTile
-          title="Power Levels"
-          description="Manage and customize incremental power levels for users."
+          title={t('Pages.manage.roles')}
+          description={t('Pages.manage.roles_hint')}
           after={
             onEdit && (
               <Box gap="200">
-                <Button
-                  variant="Secondary"
-                  fill="Soft"
-                  size="300"
-                  radii="300"
-                  outlined
-                  onClick={onEdit}
-                >
-                  <Text size="B300">Edit</Text>
+                <Button variant="Primary" fill="Soft" size="300" radii="300" onClick={onEdit}>
+                  <Text size="B300">{t('Pages.manage.edit')}</Text>
                 </Button>
               </Box>
             )
@@ -190,14 +197,14 @@ export function Powers({ powerLevels, permissionGroups, onEdit }: PowersProps) {
                   {(openMenu, opened) => (
                     <Chip
                       onClick={openMenu}
-                      variant="Secondary"
+                      variant="SurfaceVariant"
                       aria-pressed={opened}
                       radii="300"
                       before={<PowerColorBadge color={tag.color} />}
                       after={tagIconSrc && <PowerIcon size="50" iconSrc={tagIconSrc} />}
                     >
                       <Text size="T300" truncate>
-                        <b>{tag.name}</b>
+                        <b>{tagName(tag.name)}</b>
                       </Text>
                     </Chip>
                   )}

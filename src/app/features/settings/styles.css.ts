@@ -17,7 +17,7 @@ export const Select = style({
   gap: toRem(8),
   minHeight: toRem(34),
   minWidth: toRem(116),
-  maxWidth: toRem(240),
+  maxWidth: toRem(288),
   padding: `0 ${toRem(8)} 0 ${toRem(12)}`,
   border: `${config.borderWidth.B300} solid ${color.SurfaceVariant.ContainerLine}`,
   borderRadius: toRem(8),

@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { as, Box, Text, config, Button, Menu, Spinner } from 'folds';
+import { as, Box, Text, config, Button } from 'folds';
+import { useTranslation } from 'react-i18next';
 import {
   ImagePack,
   ImageUsage,
@@ -15,7 +16,6 @@ import { ImageTile, ImageTileEdit, ImageTileUpload } from './ImageTile';
 import { SettingTile } from '../setting-tile';
 import { UsageSwitcher } from './UsageSwitcher';
 import { ImagePackProfile, ImagePackProfileEdit } from './PackMeta';
-import * as css from './style.css';
 import { useFilePicker } from '../../hooks/useFilePicker';
 import { CompactUploadCardRenderer } from '../upload-card';
 import { UploadSuccess } from '../../state/upload';
@@ -24,6 +24,7 @@ import { getImageFileUrl, loadImageElement, renameFile } from '../../utils/dom';
 import { replaceSpaceWithDash, suffixRename } from '../../utils/common';
 import { getFileNameWithoutExt } from '../../utils/mimeTypes';
 import { AsyncStatus, useAsyncCallback } from '../../hooks/useAsyncCallback';
+import { SaveBar } from '../save-bar';
 
 export type ImagePackContentProps = {
   imagePack: ImagePack;
@@ -33,6 +34,7 @@ export type ImagePackContentProps = {
 
 export const ImagePackContent = as<'div', ImagePackContentProps>(
   ({ imagePack, canEdit, onUpdate, ...props }, ref) => {
+    const { t } = useTranslation();
     const useAuthentication = useMediaAuthentication();
 
     const [metaEditing, setMetaEditing] = useState(false);
@@ -251,46 +253,16 @@ export const ImagePackContent = as<'div', ImagePackContentProps>(
     return (
       <Box grow="Yes" direction="Column" gap="700" {...props} ref={ref}>
         {savedChanges && (
-          <Menu className={css.UnsavedMenu} variant="Success">
-            <Box alignItems="Center" gap="400">
-              <Box grow="Yes" direction="Column">
-                {applyState.status === AsyncStatus.Error ? (
-                  <Text size="T200">
-                    <b>Failed to apply changes! Please try again.</b>
-                  </Text>
-                ) : (
-                  <Text size="T200">
-                    <b>Changes saved! Apply when ready.</b>
-                  </Text>
-                )}
-              </Box>
-              <Box shrink="No" gap="200">
-                <Button
-                  size="300"
-                  variant="Success"
-                  fill="None"
-                  radii="300"
-                  disabled={!canApplyChanges || applying}
-                  onClick={handleResetSavedChanges}
-                >
-                  <Text size="B300">Reset</Text>
-                </Button>
-                <Button
-                  size="300"
-                  variant="Success"
-                  radii="300"
-                  disabled={!canApplyChanges || applying}
-                  before={applying && <Spinner variant="Success" fill="Solid" size="100" />}
-                  onClick={applyChanges}
-                >
-                  <Text size="B300">Apply Changes</Text>
-                </Button>
-              </Box>
-            </Box>
-          </Menu>
+          <SaveBar
+            failed={applyState.status === AsyncStatus.Error}
+            saving={applying}
+            disabled={!canApplyChanges}
+            onReset={handleResetSavedChanges}
+            onSave={applyChanges}
+          />
         )}
         <Box direction="Column" gap="100">
-          <Text size="L400">Pack</Text>
+          <Text size="L400">{t('Pages.packs.pack')}</Text>
           <SequenceCard
             style={{ padding: config.space.S300 }}
             variant="SurfaceVariant"
@@ -318,8 +290,8 @@ export const ImagePackContent = as<'div', ImagePackContentProps>(
             gap="400"
           >
             <SettingTile
-              title="Images Usage"
-              description="Select how the images are being used: as emojis, as stickers, or as both."
+              title={t('Pages.packs.usage')}
+              description={t('Pages.packs.usage_hint')}
               after={
                 <UsageSwitcher
                   usage={currentMeta.usage}
@@ -332,7 +304,7 @@ export const ImagePackContent = as<'div', ImagePackContentProps>(
         </Box>
         {images.length === 0 && !canEdit ? null : (
           <Box direction="Column" gap="100">
-            <Text size="L400">Images</Text>
+            <Text size="L400">{t('Pages.packs.images')}</Text>
             {canEdit && (
               <SequenceCard
                 style={{ padding: config.space.S300 }}
@@ -341,19 +313,18 @@ export const ImagePackContent = as<'div', ImagePackContentProps>(
                 gap="400"
               >
                 <SettingTile
-                  title="Upload Images"
-                  description="Select images from your storage to upload them in pack."
+                  title={t('Pages.packs.add_images')}
+                  description={t('Pages.packs.add_images_hint')}
                   after={
                     <Button
-                      variant="Secondary"
+                      variant="Primary"
                       fill="Soft"
                       size="300"
                       radii="300"
                       type="button"
-                      outlined
                       onClick={() => pickFiles('image/*')}
                     >
-                      <Text size="B300">Select</Text>
+                      <Text size="B300">{t('Pages.settings.choose')}</Text>
                     </Button>
                   }
                 />

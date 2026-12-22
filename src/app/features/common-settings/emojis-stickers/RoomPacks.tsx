@@ -12,9 +12,9 @@ import {
   Spinner,
   color,
   IconButton,
-  Menu,
 } from 'folds';
 import { MatrixError } from 'matrix-js-sdk';
+import { useTranslation } from 'react-i18next';
 import { Icons } from '../../../icons';
 import { SequenceCard } from '../../../components/sequence-card';
 import {
@@ -40,12 +40,15 @@ import { useAlive } from '../../../hooks/useAlive';
 import { useRoomCreators } from '../../../hooks/useRoomCreators';
 import { useRoomPermissions } from '../../../hooks/useRoomPermissions';
 import { MediaAvatarImage } from '../../../components/media/MediaAvatarImage';
+import { SaveBar } from '../../../components/save-bar';
+import { failureKey } from '../../../pages/client/phone/data/native';
 
 type CreatePackTileProps = {
   packs: ImagePack[];
   roomId: string;
 };
 function CreatePackTile({ packs, roomId }: CreatePackTileProps) {
+  const { t } = useTranslation();
   const mx = useMatrixClient();
   const alive = useAlive();
 
@@ -96,10 +99,7 @@ function CreatePackTile({ packs, roomId }: CreatePackTileProps) {
       direction="Column"
       gap="400"
     >
-      <SettingTile
-        title="New Pack"
-        description="Add your own emoji and sticker pack to use in room."
-      >
+      <SettingTile title={t('Pages.packs.new')} description={t('Pages.packs.new_hint')}>
         <Box
           style={{ marginTop: config.space.S200 }}
           as="form"
@@ -108,29 +108,29 @@ function CreatePackTile({ packs, roomId }: CreatePackTileProps) {
           alignItems="End"
         >
           <Box direction="Column" gap="100" grow="Yes">
-            <Text size="L400">Name</Text>
+            <Text size="L400">{t('Phone.create.name')}</Text>
             <Input
               name="nameInput"
               required
               size="400"
-              variant="Secondary"
+              variant="Surface"
               radii="300"
               readOnly={creating}
             />
             {addState.status === AsyncStatus.Error && (
               <Text style={{ color: color.Critical.Main }} size="T300">
-                {addState.error.message}
+                {t(failureKey(addState.error))}
               </Text>
             )}
           </Box>
           <Button
-            variant="Success"
+            variant="Primary"
             radii="300"
             type="submit"
             disabled={creating}
-            before={creating && <Spinner size="200" variant="Success" fill="Solid" />}
+            before={creating && <Spinner size="200" variant="Primary" fill="Solid" />}
           >
-            <Text size="B400">Create</Text>
+            <Text size="B400">{t('Pages.manage.create')}</Text>
           </Button>
         </Box>
       </SettingTile>
@@ -142,6 +142,7 @@ type RoomPacksProps = {
   onViewPack: (imagePack: ImagePack) => void;
 };
 export function RoomPacks({ onViewPack }: RoomPacksProps) {
+  const { t } = useTranslation();
   const mx = useMatrixClient();
   const useAuthentication = useMediaAuthentication();
   const room = useRoom();
@@ -206,7 +207,7 @@ export function RoomPacks({ onViewPack }: RoomPacksProps) {
         <SettingTile
           title={
             <span style={{ textDecoration: removed ? 'line-through' : undefined }}>
-              {pack.meta.name ?? 'Unknown'}
+              {pack.meta.name ?? t('Pages.manage.unnamed')}
             </span>
           }
           description={<span className={LineClamp2}>{pack.meta.attribution}</span>}
@@ -219,6 +220,7 @@ export function RoomPacks({ onViewPack }: RoomPacksProps) {
                     radii="Pill"
                     variant="Critical"
                     onClick={() => handleUndoRemove(address)}
+                    aria-label={t('Pages.settings.undo')}
                     disabled={applyingChanges}
                   >
                     <Icon src={Icons.Plus} size="100" />
@@ -227,8 +229,11 @@ export function RoomPacks({ onViewPack }: RoomPacksProps) {
                   <IconButton
                     size="300"
                     radii="Pill"
-                    variant="Secondary"
+                    variant="SurfaceVariant"
                     onClick={() => handleRemove(address)}
+                    aria-label={t('Pages.packs.remove', {
+                      name: pack.meta.name ?? t('Pages.manage.unnamed'),
+                    })}
                     disabled={applyingChanges}
                   >
                     <Icon src={Icons.Cross} size="100" />
@@ -248,14 +253,13 @@ export function RoomPacks({ onViewPack }: RoomPacksProps) {
           after={
             !removed && (
               <Button
-                variant="Secondary"
+                variant="Primary"
                 fill="Soft"
                 size="300"
                 radii="300"
-                outlined
                 onClick={() => onViewPack(pack)}
               >
-                <Text size="B300">View</Text>
+                <Text size="B300">{t('Pages.settings.view')}</Text>
               </Button>
             )
           }
@@ -267,7 +271,7 @@ export function RoomPacks({ onViewPack }: RoomPacksProps) {
   return (
     <>
       <Box direction="Column" gap="100">
-        <Text size="L400">Packs</Text>
+        <Text size="L400">{t('Pages.packs.packs')}</Text>
         {canEdit && <CreatePackTile roomId={room.roomId} packs={packs} />}
         {packs.map(renderPack)}
         {packs.length === 0 && (
@@ -288,10 +292,10 @@ export function RoomPacks({ onViewPack }: RoomPacksProps) {
               }}
             >
               <Text size="H5" align="Center">
-                No Packs
+                {t('Pages.packs.none')}
               </Text>
               <Text size="T200" align="Center">
-                There are no emoji or sticker packs to display at the moment.
+                {t('Pages.packs.none_hint')}
               </Text>
             </Box>
           </SequenceCard>
@@ -299,54 +303,14 @@ export function RoomPacks({ onViewPack }: RoomPacksProps) {
       </Box>
 
       {hasChanges && (
-        <Menu
-          style={{
-            position: 'sticky',
-            padding: config.space.S200,
-            paddingLeft: config.space.S400,
-            bottom: config.space.S400,
-            left: config.space.S400,
-            right: 0,
-            zIndex: 1,
-          }}
-          variant="Critical"
-        >
-          <Box alignItems="Center" gap="400">
-            <Box grow="Yes" direction="Column">
-              {applyState.status === AsyncStatus.Error ? (
-                <Text size="T200">
-                  <b>Failed to remove packs! Please try again.</b>
-                </Text>
-              ) : (
-                <Text size="T200">
-                  <b>Delete selected packs. ({removedPacks.length} selected)</b>
-                </Text>
-              )}
-            </Box>
-            <Box shrink="No" gap="200">
-              <Button
-                size="300"
-                variant="Critical"
-                fill="None"
-                radii="300"
-                disabled={applyingChanges}
-                onClick={handleCancelChanges}
-              >
-                <Text size="B300">Cancel</Text>
-              </Button>
-              <Button
-                size="300"
-                variant="Critical"
-                radii="300"
-                disabled={applyingChanges}
-                before={applyingChanges && <Spinner variant="Critical" fill="Solid" size="100" />}
-                onClick={handleApplyChanges}
-              >
-                <Text size="B300">Delete</Text>
-              </Button>
-            </Box>
-          </Box>
-        </Menu>
+        <SaveBar
+          failed={applyState.status === AsyncStatus.Error}
+          saving={applyingChanges}
+          destructive
+          text={t('Pages.packs.delete', { count: removedPacks.length })}
+          onReset={handleCancelChanges}
+          onSave={handleApplyChanges}
+        />
       )}
     </>
   );

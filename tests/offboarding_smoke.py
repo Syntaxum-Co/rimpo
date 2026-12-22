@@ -364,7 +364,7 @@ def not_offered(browser):
     page.goto(f"{web}/{esc(theirs)}/{esc(room)}/")
     expect(page.get_by_text("Hello", exact=True)).to_be_visible(timeout=60000)
     open_profile(page, person)
-    expect(page.get_by_role("button", name="Kick")).to_be_visible()
+    expect(page.get_by_role("button", name="Remove from room")).to_be_visible()
     expect(entry).to_have_count(0)
 
 

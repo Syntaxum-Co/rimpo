@@ -15,8 +15,9 @@ import {
   Icon,
 } from 'folds';
 import FocusTrap from 'focus-trap-react';
-import { MatrixError, Method } from 'matrix-js-sdk';
+import { Method } from 'matrix-js-sdk';
 import { RoomTombstoneEventContent } from 'matrix-js-sdk/lib/types';
+import { useTranslation } from 'react-i18next';
 import { Icons } from '../../../icons';
 import { SequenceCard } from '../../../components/sequence-card';
 import { SequenceCardStyle } from '../../room-settings/styles.css';
@@ -39,8 +40,10 @@ import { useAlive } from '../../../hooks/useAlive';
 import { creatorsSupported } from '../../../utils/matrix';
 import { useRoomCreators } from '../../../hooks/useRoomCreators';
 import { BreakWord } from '../../../styles/Text.css';
+import { failureKey } from '../../../pages/client/phone/data/native';
 
 function RoomUpgradeDialog({ requestClose }: { requestClose: () => void }) {
+  const { t } = useTranslation();
   const mx = useMatrixClient();
   const room = useRoom();
   const alive = useAlive();
@@ -103,18 +106,27 @@ function RoomUpgradeDialog({ requestClose }: { requestClose: () => void }) {
               size="500"
             >
               <Box grow="Yes">
-                <Text size="H4">{room.isSpaceRoom() ? 'Space Upgrade' : 'Room Upgrade'}</Text>
+                <Text size="H4">
+                  {room.isSpaceRoom()
+                    ? t('Pages.manage.upgrade_space')
+                    : t('Pages.manage.upgrade_room')}
+                </Text>
               </Box>
-              <IconButton size="300" onClick={requestClose} radii="300">
+              <IconButton
+                size="300"
+                onClick={requestClose}
+                radii="300"
+                aria-label={t('Pages.settings.close')}
+              >
                 <Icon src={Icons.Cross} />
               </IconButton>
             </Header>
             <Box style={{ padding: config.space.S400 }} direction="Column" gap="400">
               <Text priority="400" style={{ color: color.Critical.Main }}>
-                <b>This action is irreversible!</b>
+                <b>{t('Pages.manage.upgrade_warning')}</b>
               </Text>
               <Box direction="Column" gap="100">
-                <Text size="L400">Options</Text>
+                <Text size="L400">{t('Pages.settings.options')}</Text>
                 <RoomVersionSelector
                   versions={roomVersions?.available ? Object.keys(roomVersions.available) : ['1']}
                   value={selectedRoomVersion}
@@ -139,16 +151,20 @@ function RoomUpgradeDialog({ requestClose }: { requestClose: () => void }) {
               </Box>
               {upgradeState.status === AsyncStatus.Error && (
                 <Text className={BreakWord} style={{ color: color.Critical.Main }} size="T200">
-                  {(upgradeState.error as MatrixError).message}
+                  {t(failureKey(upgradeState.error))}
                 </Text>
               )}
               <Button
                 onClick={handleUpgradeRoom}
-                variant="Secondary"
+                variant="Primary"
                 disabled={upgrading}
-                before={upgrading && <Spinner size="200" variant="Secondary" fill="Solid" />}
+                before={upgrading && <Spinner size="200" variant="Primary" fill="Solid" />}
               >
-                <Text size="B400">{room.isSpaceRoom() ? 'Upgrade Space' : 'Upgrade Room'}</Text>
+                <Text size="B400">
+                  {room.isSpaceRoom()
+                    ? t('Pages.manage.upgrade_space')
+                    : t('Pages.manage.upgrade_room')}
+                </Text>
               </Button>
             </Box>
           </Dialog>
@@ -163,6 +179,7 @@ type RoomUpgradeProps = {
   requestClose: () => void;
 };
 export function RoomUpgrade({ permissions, requestClose }: RoomUpgradeProps) {
+  const { t } = useTranslation();
   const mx = useMatrixClient();
   const room = useRoom();
   const { navigateRoom, navigateSpace } = useRoomNavigate();
@@ -213,47 +230,51 @@ export function RoomUpgrade({ permissions, requestClose }: RoomUpgradeProps) {
       gap="400"
     >
       <SettingTile
-        title={room.isSpaceRoom() ? 'Upgrade Space' : 'Upgrade Room'}
+        title={
+          room.isSpaceRoom() ? t('Pages.manage.upgrade_space') : t('Pages.manage.upgrade_room')
+        }
         description={
           replacementRoom
-            ? tombstoneContent.body ||
-              `This ${room.isSpaceRoom() ? 'space' : 'room'} has been replaced!`
-            : `Current version: ${roomVersion}.`
+            ? tombstoneContent.body || t('Pages.manage.replaced')
+            : t('Pages.manage.version_now', { version: roomVersion })
         }
         after={
           <Box alignItems="Center" gap="200">
             {predecessorRoomId && (
               <Button
                 size="300"
-                variant="Secondary"
+                variant="Primary"
                 fill="Soft"
-                outlined
                 radii="300"
                 onClick={handleOpenOldRoom}
               >
-                <Text size="B300">{room.isSpaceRoom() ? 'Old Space' : 'Old Room'}</Text>
+                <Text size="B300">
+                  {room.isSpaceRoom() ? t('Pages.manage.old_space') : t('Pages.manage.old_room')}
+                </Text>
               </Button>
             )}
             {replacementRoom ? (
               <Button
                 size="300"
-                variant="Success"
+                variant="Primary"
                 fill="Solid"
                 radii="300"
                 onClick={handleOpenRoom}
               >
-                <Text size="B300">{room.isSpaceRoom() ? 'Open New Space' : 'Open New Room'}</Text>
+                <Text size="B300">
+                  {room.isSpaceRoom() ? t('Pages.manage.new_space') : t('Pages.manage.new_room')}
+                </Text>
               </Button>
             ) : (
               <Button
                 size="300"
-                variant="Secondary"
-                fill="Solid"
+                variant="Primary"
+                fill="Soft"
                 radii="300"
                 disabled={!canUpgrade}
                 onClick={() => setPrompt(true)}
               >
-                <Text size="B300">Upgrade</Text>
+                <Text size="B300">{t('Pages.manage.upgrade')}</Text>
               </Button>
             )}
           </Box>

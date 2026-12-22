@@ -15,8 +15,8 @@ import {
   Text,
 } from 'folds';
 import React, { useCallback, useState } from 'react';
-import { MatrixError } from 'matrix-js-sdk';
 import FocusTrap from 'focus-trap-react';
+import { useTranslation } from 'react-i18next';
 import { Icons } from '../../../icons';
 import { SequenceCard } from '../../../components/sequence-card';
 import { SequenceCardStyle } from '../../room-settings/styles.css';
@@ -28,6 +28,7 @@ import { useRoom } from '../../../hooks/useRoom';
 import { useStateEvent } from '../../../hooks/useStateEvent';
 import { stopPropagation } from '../../../utils/keyboard';
 import { RoomPermissionsAPI } from '../../../hooks/useRoomPermissions';
+import { failureKey } from '../../../pages/client/phone/data/native';
 
 export const ROOM_ENC_ALGO = 'm.megolm.v1.aes-sha2';
 
@@ -35,6 +36,7 @@ type RoomEncryptionProps = {
   permissions: RoomPermissionsAPI;
 };
 export function RoomEncryption({ permissions }: RoomEncryptionProps) {
+  const { t } = useTranslation();
   const mx = useMatrixClient();
   const room = useRoom();
 
@@ -69,35 +71,33 @@ export function RoomEncryption({ permissions }: RoomEncryptionProps) {
       gap="400"
     >
       <SettingTile
-        title="Room Encryption"
+        title={t('Phone.create.encryption')}
         description={
-          enabled
-            ? 'Messages in this room are protected by end-to-end encryption.'
-            : 'Once enabled, encryption cannot be disabled!'
+          enabled ? t('Phone.roomInfo.encrypted_text') : t('Phone.roomSettings.encryption_off')
         }
         after={
           enabled ? (
             <Badge size="500" variant="Success" fill="Solid" radii="300">
-              <Text size="L400">Enabled</Text>
+              <Text size="L400">{t('Pages.manage.on')}</Text>
             </Badge>
           ) : (
             <Button
               size="300"
               variant="Primary"
-              fill="Solid"
+              fill="Soft"
               radii="300"
               disabled={!canEnable}
               onClick={() => setPrompt(true)}
-              before={enabling && <Spinner size="100" variant="Primary" fill="Solid" />}
+              before={enabling && <Spinner size="100" variant="Primary" fill="Soft" />}
             >
-              <Text size="B300">Enable</Text>
+              <Text size="B300">{t('Phone.roomSettings.encrypt')}</Text>
             </Button>
           )
         }
       >
         {enableState.status === AsyncStatus.Error && (
           <Text style={{ color: color.Critical.Main }} size="T200">
-            {(enableState.error as MatrixError).message}
+            {t(failureKey(enableState.error))}
           </Text>
         )}
         {prompt && (
@@ -121,18 +121,21 @@ export function RoomEncryption({ permissions }: RoomEncryptionProps) {
                     size="500"
                   >
                     <Box grow="Yes">
-                      <Text size="H4">Enable Encryption</Text>
+                      <Text size="H4">{t('Phone.roomSettings.encrypt_title')}</Text>
                     </Box>
-                    <IconButton size="300" onClick={() => setPrompt(false)} radii="300">
+                    <IconButton
+                      size="300"
+                      onClick={() => setPrompt(false)}
+                      radii="300"
+                      aria-label={t('Pages.settings.close')}
+                    >
                       <Icon src={Icons.Cross} />
                     </IconButton>
                   </Header>
                   <Box style={{ padding: config.space.S400 }} direction="Column" gap="400">
-                    <Text priority="400">
-                      Are you sure? Once enabled, encryption cannot be disabled!
-                    </Text>
+                    <Text priority="400">{t('Phone.roomSettings.encrypt_text')}</Text>
                     <Button type="submit" variant="Primary" onClick={handleEnable}>
-                      <Text size="B400">Enable E2E Encryption</Text>
+                      <Text size="B400">{t('Phone.roomSettings.encrypt')}</Text>
                     </Button>
                   </Box>
                 </Dialog>

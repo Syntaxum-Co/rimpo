@@ -25,6 +25,7 @@ import {
 } from 'matrix-js-sdk';
 import { IRTCNotificationContent, RTCNotificationType } from 'matrix-js-sdk/lib/matrixrtc/types';
 import { CryptoBackend } from 'matrix-js-sdk/lib/common-crypto/CryptoBackend';
+import { useTranslation } from 'react-i18next';
 import { Icons } from '../icons';
 import {
   CallEmbedContextProvider,
@@ -45,10 +46,10 @@ import { useCallMembersChange, useCallSession } from '../hooks/useCall';
 import { useRoomAvatar, useRoomName } from '../hooks/useRoomMeta';
 import { mDirectAtom } from '../state/mDirectList';
 import { useMediaAuthentication } from '../hooks/useMediaAuthentication';
-import { mxcUrlToHttp } from '../utils/matrix';
+import { getMxIdLocalPart, mxcUrlToHttp } from '../utils/matrix';
 import { RoomAvatar, RoomIcon } from './room-avatar';
 import { useRoomNavigate } from '../hooks/useRoomNavigate';
-import { getStateEvent } from '../utils/room';
+import { getMemberDisplayName, getStateEvent } from '../utils/room';
 import { StateEvent } from '../../types/matrix/room';
 import { getPowersLevelFromMatrixEvent } from '../hooks/usePowerLevels';
 import { getRoomCreatorsForRoomId } from '../hooks/useRoomCreators';
@@ -74,6 +75,7 @@ export type IncomingCallProps = {
   onReject: (room: Room, eventId: string) => void;
 };
 function IncomingCall({ dm, info, onIgnore, onAnswer, onReject }: IncomingCallProps) {
+  const { t } = useTranslation();
   const mx = useMatrixClient();
   const useAuthentication = useMediaAuthentication();
   const livekitSupported = useLivekitSupport();
@@ -128,7 +130,9 @@ function IncomingCall({ dm, info, onIgnore, onAnswer, onReject }: IncomingCallPr
             <Dialog style={{ maxWidth: toRem(324) }}>
               <Box style={{ padding: config.space.S400 }} direction="Column" gap="700">
                 <Text size="T200" align="Center">
-                  {info.sender}
+                  {getMemberDisplayName(room, info.sender) ??
+                    getMxIdLocalPart(info.sender) ??
+                    info.sender}
                 </Text>
                 <Box direction="Column" gap="500" alignItems="Center">
                   <Box shrink="No">
@@ -153,7 +157,7 @@ function IncomingCall({ dm, info, onIgnore, onAnswer, onReject }: IncomingCallPr
                       {roomName}
                     </Text>
                     <Text size="T300" align="Center">
-                      Incoming Call
+                      {t('Pages.call.incoming')}
                     </Text>
                   </Box>
                 </Box>
@@ -163,22 +167,22 @@ function IncomingCall({ dm, info, onIgnore, onAnswer, onReject }: IncomingCallPr
                     size="L400"
                     align="Center"
                   >
-                    Your homeserver does not support calling.
+                    {t('Phone.call.unsupported')}
                   </Text>
                 )}
-                {!webRTCSupported && (
+                {!rtcSupported && (
                   <Text
                     style={{ margin: 'auto', color: color.Critical.Main }}
                     size="L400"
                     align="Center"
                   >
-                    Your browser does not support WebRTC, which is required for calling.
+                    {t('Pages.call.no_webrtc')}
                   </Text>
                 )}
                 <Box direction="Column" gap="300">
                   <Button
                     style={{ flexGrow: 1 }}
-                    variant="Success"
+                    variant="Primary"
                     size="400"
                     radii="400"
                     onClick={() => onAnswer(room, info.intent === 'video')}
@@ -192,12 +196,12 @@ function IncomingCall({ dm, info, onIgnore, onAnswer, onReject }: IncomingCallPr
                     disabled={!canAnswer}
                   >
                     <Text as="span" size="B400">
-                      Answer
+                      {t('Phone.call.accept')}
                     </Text>
                   </Button>
                   <Button
                     style={{ flexGrow: 1 }}
-                    variant="Success"
+                    variant="Primary"
                     fill="Soft"
                     size="400"
                     radii="400"
@@ -205,7 +209,7 @@ function IncomingCall({ dm, info, onIgnore, onAnswer, onReject }: IncomingCallPr
                     before={<Icon size="200" src={Icons.Cross} filled />}
                   >
                     <Text as="span" size="B400">
-                      {dm ? 'Reject' : 'Ignore'}
+                      {dm ? t('Phone.call.decline') : t('Phone.call.ignore')}
                     </Text>
                   </Button>
                 </Box>

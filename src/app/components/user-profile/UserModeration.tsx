@@ -1,5 +1,6 @@
 import { Box, Button, color, config, Icon, Spinner, Text, Input } from 'folds';
 import React, { useCallback, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Icons } from '../../icons';
 import { useRoom } from '../../hooks/useRoom';
 import { CutoutCard } from '../cutout-card';
@@ -10,6 +11,7 @@ import { BreakWord } from '../../styles/Text.css';
 import { useSetting } from '../../state/hooks/settings';
 import { settingsAtom } from '../../state/settings';
 import { timeDayMonYear, timeHourMinute } from '../../utils/time';
+import { failureKey } from '../../pages/client/phone/data/native';
 
 type UserKickAlertProps = {
   reason?: string;
@@ -17,6 +19,7 @@ type UserKickAlertProps = {
   ts?: number;
 };
 export function UserKickAlert({ reason, kickedBy, ts }: UserKickAlertProps) {
+  const { t } = useTranslation();
   const [hour24Clock] = useSetting(settingsAtom, 'hour24Clock');
   const [dateFormatString] = useSetting(settingsAtom, 'dateFormatString');
 
@@ -28,7 +31,7 @@ export function UserKickAlert({ reason, kickedBy, ts }: UserKickAlertProps) {
       <SettingTile>
         <Box direction="Column" gap="200">
           <Box gap="200" justifyContent="SpaceBetween">
-            <Text size="L400">Kicked User</Text>
+            <Text size="L400">{t('Pages.person.removed')}</Text>
             {time && date && (
               <Text size="T200">
                 {date} {time}
@@ -37,18 +40,10 @@ export function UserKickAlert({ reason, kickedBy, ts }: UserKickAlertProps) {
           </Box>
           <Box direction="Column">
             {kickedBy && (
-              <Text size="T200">
-                Kicked by: <b>{kickedBy}</b>
-              </Text>
+              <Text size="T200">{t('Pages.person.removed_by', { name: kickedBy })}</Text>
             )}
             <Text size="T200">
-              {reason ? (
-                <>
-                  Reason: <b>{reason}</b>
-                </>
-              ) : (
-                <i>No Reason Provided.</i>
-              )}
+              {reason ? t('Pages.person.reason', { reason }) : t('Pages.person.no_reason')}
             </Text>
           </Box>
         </Box>
@@ -65,6 +60,7 @@ type UserBanAlertProps = {
   ts?: number;
 };
 export function UserBanAlert({ userId, reason, canUnban, bannedBy, ts }: UserBanAlertProps) {
+  const { t } = useTranslation();
   const mx = useMatrixClient();
   const room = useRoom();
   const [hour24Clock] = useSetting(settingsAtom, 'hour24Clock');
@@ -86,7 +82,7 @@ export function UserBanAlert({ userId, reason, canUnban, bannedBy, ts }: UserBan
       <SettingTile>
         <Box direction="Column" gap="200">
           <Box gap="200" justifyContent="SpaceBetween">
-            <Text size="L400">Banned User</Text>
+            <Text size="L400">{t('Pages.person.banned')}</Text>
             {time && date && (
               <Text size="T200">
                 {date} {time}
@@ -94,24 +90,14 @@ export function UserBanAlert({ userId, reason, canUnban, bannedBy, ts }: UserBan
             )}
           </Box>
           <Box direction="Column">
-            {bannedBy && (
-              <Text size="T200">
-                Banned by: <b>{bannedBy}</b>
-              </Text>
-            )}
+            {bannedBy && <Text size="T200">{t('Pages.person.banned_by', { name: bannedBy })}</Text>}
             <Text size="T200">
-              {reason ? (
-                <>
-                  Reason: <b>{reason}</b>
-                </>
-              ) : (
-                <i>No Reason Provided.</i>
-              )}
+              {reason ? t('Pages.person.reason', { reason }) : t('Pages.person.no_reason')}
             </Text>
           </Box>
           {error && (
             <Text className={BreakWord} size="T200" style={{ color: color.Critical.Main }}>
-              <b>{unbanState.error.message}</b>
+              <b>{t(failureKey(unbanState.error))}</b>
             </Text>
           )}
           {canUnban && (
@@ -123,7 +109,7 @@ export function UserBanAlert({ userId, reason, canUnban, bannedBy, ts }: UserBan
               before={banning && <Spinner size="100" variant="Critical" fill="Solid" />}
               disabled={banning}
             >
-              <Text size="B300">Unban</Text>
+              <Text size="B300">{t('Phone.profile.unban')}</Text>
             </Button>
           )}
         </Box>
@@ -140,6 +126,7 @@ type UserInviteAlertProps = {
   ts?: number;
 };
 export function UserInviteAlert({ userId, reason, canKick, invitedBy, ts }: UserInviteAlertProps) {
+  const { t } = useTranslation();
   const mx = useMatrixClient();
   const room = useRoom();
   const [hour24Clock] = useSetting(settingsAtom, 'hour24Clock');
@@ -161,7 +148,7 @@ export function UserInviteAlert({ userId, reason, canKick, invitedBy, ts }: User
       <SettingTile>
         <Box direction="Column" gap="200">
           <Box gap="200" justifyContent="SpaceBetween">
-            <Text size="L400">Invited User</Text>
+            <Text size="L400">{t('Pages.person.invited')}</Text>
             {time && date && (
               <Text size="T200">
                 {date} {time}
@@ -170,37 +157,28 @@ export function UserInviteAlert({ userId, reason, canKick, invitedBy, ts }: User
           </Box>
           <Box direction="Column">
             {invitedBy && (
-              <Text size="T200">
-                Invited by: <b>{invitedBy}</b>
-              </Text>
+              <Text size="T200">{t('Pages.person.invited_by', { name: invitedBy })}</Text>
             )}
             <Text size="T200">
-              {reason ? (
-                <>
-                  Reason: <b>{reason}</b>
-                </>
-              ) : (
-                <i>No Reason Provided.</i>
-              )}
+              {reason ? t('Pages.person.reason', { reason }) : t('Pages.person.no_reason')}
             </Text>
           </Box>
           {error && (
             <Text className={BreakWord} size="T200" style={{ color: color.Critical.Main }}>
-              <b>{kickState.error.message}</b>
+              <b>{t(failureKey(kickState.error))}</b>
             </Text>
           )}
           {canKick && (
             <Button
               size="300"
-              variant="Success"
+              variant="Primary"
               fill="Soft"
-              outlined
               radii="300"
               onClick={kick}
-              before={kicking && <Spinner size="100" variant="Success" fill="Soft" />}
+              before={kicking && <Spinner size="100" variant="Primary" fill="Soft" />}
               disabled={kicking}
             >
-              <Text size="B300">Cancel Invite</Text>
+              <Text size="B300">{t('Phone.profile.uninvite')}</Text>
             </Button>
           )}
         </Box>
@@ -216,6 +194,7 @@ type UserModerationProps = {
   canInvite: boolean;
 };
 export function UserModeration({ userId, canKick, canBan, canInvite }: UserModerationProps) {
+  const { t } = useTranslation();
   const mx = useMatrixClient();
   const room = useRoom();
   const reasonInputRef = useRef<HTMLInputElement>(null);
@@ -257,28 +236,29 @@ export function UserModeration({ userId, canKick, canBan, canInvite }: UserModer
     <Box direction="Column" gap="400">
       <Box direction="Column" gap="200">
         <Box grow="Yes" direction="Column" gap="100">
-          <Text size="L400">Moderation</Text>
+          <Text size="L400">{t('Pages.person.moderation')}</Text>
           <Input
             ref={reasonInputRef}
-            placeholder="Reason"
+            placeholder={t('Phone.profile.ban_reason')}
+            aria-label={t('Phone.profile.ban_reason')}
             size="300"
-            variant="Background"
+            variant="Surface"
             radii="300"
             disabled={disabled}
           />
           {kickState.status === AsyncStatus.Error && (
             <Text style={{ color: color.Critical.Main }} className={BreakWord} size="T200">
-              <b>{kickState.error.message}</b>
+              <b>{t(failureKey(kickState.error))}</b>
             </Text>
           )}
           {banState.status === AsyncStatus.Error && (
             <Text style={{ color: color.Critical.Main }} className={BreakWord} size="T200">
-              <b>{banState.error.message}</b>
+              <b>{t(failureKey(banState.error))}</b>
             </Text>
           )}
           {inviteState.status === AsyncStatus.Error && (
             <Text style={{ color: color.Critical.Main }} className={BreakWord} size="T200">
-              <b>{inviteState.error.message}</b>
+              <b>{t(failureKey(inviteState.error))}</b>
             </Text>
           )}
         </Box>
@@ -287,12 +267,12 @@ export function UserModeration({ userId, canKick, canBan, canInvite }: UserModer
             <Button
               style={{ flexGrow: 1 }}
               size="300"
-              variant="Secondary"
+              variant="Primary"
               fill="Soft"
               radii="300"
               before={
                 inviteState.status === AsyncStatus.Loading ? (
-                  <Spinner size="50" variant="Secondary" fill="Soft" />
+                  <Spinner size="50" variant="Primary" fill="Soft" />
                 ) : (
                   <Icon size="50" src={Icons.ArrowRight} />
                 )
@@ -300,7 +280,7 @@ export function UserModeration({ userId, canKick, canBan, canInvite }: UserModer
               onClick={invite}
               disabled={disabled}
             >
-              <Text size="B300">Invite</Text>
+              <Text size="B300">{t('Phone.profile.invite')}</Text>
             </Button>
           )}
           {canKick && (
@@ -320,7 +300,7 @@ export function UserModeration({ userId, canKick, canBan, canInvite }: UserModer
               onClick={kick}
               disabled={disabled}
             >
-              <Text size="B300">Kick</Text>
+              <Text size="B300">{t('Phone.profile.kick')}</Text>
             </Button>
           )}
           {canBan && (
@@ -340,7 +320,7 @@ export function UserModeration({ userId, canKick, canBan, canInvite }: UserModer
               onClick={ban}
               disabled={disabled}
             >
-              <Text size="B300">Ban</Text>
+              <Text size="B300">{t('Phone.profile.ban')}</Text>
             </Button>
           )}
         </Box>

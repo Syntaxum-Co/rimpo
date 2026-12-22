@@ -10,15 +10,13 @@ import {
   Input,
   RectCords,
   PopOut,
-  Menu,
-  config,
-  Spinner,
   toRem,
   TooltipProvider,
   Tooltip,
 } from 'folds';
 import { HexColorPicker } from 'react-colorful';
 import { useAtomValue } from 'jotai';
+import { useTranslation } from 'react-i18next';
 import { Icons } from '../../../icons';
 import { Page, PageContent, PageHeader } from '../../../components/page';
 import { IPowerLevels } from '../../../hooks/usePowerLevels';
@@ -49,6 +47,8 @@ import { useAlive } from '../../../hooks/useAlive';
 import { BetaNoticeBadge } from '../../../components/BetaNoticeBadge';
 import { getPowerTagIconSrc } from '../../../hooks/useMemberPowerTag';
 import { creatorsSupported } from '../../../utils/matrix';
+import { SaveBar } from '../../../components/save-bar';
+import { usePowerTagName } from '../../../hooks/usePowerTagName';
 
 type EditPowerProps = {
   maxPower: number;
@@ -58,6 +58,7 @@ type EditPowerProps = {
   onClose: () => void;
 };
 function EditPower({ maxPower, power, tag, onSave, onClose }: EditPowerProps) {
+  const { t } = useTranslation();
   const mx = useMatrixClient();
   const room = useRoom();
   const roomToParents = useAtomValue(roomToParentsAtom);
@@ -120,7 +121,7 @@ function EditPower({ maxPower, power, tag, onSave, onClose }: EditPowerProps) {
       <Box direction="Column" gap="300">
         <Box gap="200">
           <Box shrink="No" direction="Column" gap="100">
-            <Text size="L400">Color</Text>
+            <Text size="L400">{t('Pages.manage.color')}</Text>
             <Box gap="200">
               <HexColorPickerPopOut
                 picker={<HexColorPicker color={tagColor} onChange={setTagColor} />}
@@ -132,36 +133,36 @@ function EditPower({ maxPower, power, tag, onSave, onClose }: EditPowerProps) {
                     onClick={openPicker}
                     size="300"
                     type="button"
-                    variant="Secondary"
+                    variant="Primary"
                     fill="Soft"
                     radii="300"
                     before={<PowerColorBadge color={tagColor} />}
                   >
-                    <Text size="B300">Pick</Text>
+                    <Text size="B300">{t('Pages.settings.choose')}</Text>
                   </Button>
                 )}
               </HexColorPickerPopOut>
             </Box>
           </Box>
           <Box grow="Yes" direction="Column" gap="100">
-            <Text size="L400">Name</Text>
+            <Text size="L400">{t('Phone.create.name')}</Text>
             <Input
               name="nameInput"
               defaultValue={tag?.name}
-              placeholder="Bot"
+              placeholder={t('Pages.manage.role_example')}
               size="300"
-              variant="Secondary"
+              variant="Surface"
               radii="300"
               required
             />
           </Box>
           <Box style={{ maxWidth: toRem(74) }} grow="Yes" direction="Column" gap="100">
-            <Text size="L400">Power</Text>
+            <Text size="L400">{t('Pages.manage.level')}</Text>
             <Input
               defaultValue={power}
               name="powerInput"
               size="300"
-              variant={typeof power === 'number' ? 'SurfaceVariant' : 'Secondary'}
+              variant={typeof power === 'number' ? 'SurfaceVariant' : 'Surface'}
               radii="300"
               type="number"
               placeholder="75"
@@ -174,7 +175,7 @@ function EditPower({ maxPower, power, tag, onSave, onClose }: EditPowerProps) {
         </Box>
       </Box>
       <Box direction="Column" gap="100">
-        <Text size="L400">Icon</Text>
+        <Text size="L400">{t('Pages.manage.icon')}</Text>
         {iconUploadAtom && !tagIconSrc ? (
           <CompactUploadCardRenderer
             uploadAtom={iconUploadAtom}
@@ -194,7 +195,7 @@ function EditPower({ maxPower, power, tag, onSave, onClose }: EditPowerProps) {
                   fill="None"
                   radii="300"
                 >
-                  <Text size="B300">Remove</Text>
+                  <Text size="B300">{t('Phone.settings.remove')}</Text>
                 </Button>
               </>
             ) : (
@@ -233,12 +234,12 @@ function EditPower({ maxPower, power, tag, onSave, onClose }: EditPowerProps) {
                         }
                         type="button"
                         size="300"
-                        variant="Secondary"
+                        variant="Primary"
                         fill="Soft"
                         radii="300"
                         before={<Icon size="50" src={Icons.SmilePlus} />}
                       >
-                        <Text size="B300">Pick</Text>
+                        <Text size="B300">{t('Pages.settings.choose')}</Text>
                       </Button>
                     </PopOut>
                   )}
@@ -247,11 +248,11 @@ function EditPower({ maxPower, power, tag, onSave, onClose }: EditPowerProps) {
                   onClick={() => pickFile('image/*')}
                   type="button"
                   size="300"
-                  variant="Secondary"
+                  variant="Primary"
                   fill="None"
                   radii="300"
                 >
-                  <Text size="B300">Import</Text>
+                  <Text size="B300">{t('Pages.manage.upload')}</Text>
                 </Button>
               </>
             )}
@@ -263,21 +264,21 @@ function EditPower({ maxPower, power, tag, onSave, onClose }: EditPowerProps) {
           style={{ minWidth: toRem(64) }}
           type="submit"
           size="300"
-          variant="Success"
+          variant="Primary"
           radii="300"
           disabled={uploadingIcon}
         >
-          <Text size="B300">Save</Text>
+          <Text size="B300">{t('Phone.settings.save')}</Text>
         </Button>
         <Button
           type="button"
           size="300"
-          variant="Secondary"
+          variant="Primary"
           fill="Soft"
           radii="300"
           onClick={onClose}
         >
-          <Text size="B300">Cancel</Text>
+          <Text size="B300">{t('Pages.settings.cancel')}</Text>
         </Button>
       </Box>
     </Box>
@@ -289,6 +290,8 @@ type PowersEditorProps = {
   requestClose: () => void;
 };
 export function PowersEditor({ powerLevels, requestClose }: PowersEditorProps) {
+  const tagName = usePowerTagName();
+  const { t } = useTranslation();
   const mx = useMatrixClient();
   const useAuthentication = useMediaAuthentication();
   const room = useRoom();
@@ -365,11 +368,15 @@ export function PowersEditor({ powerLevels, requestClose }: PowersEditorProps) {
               onClick={requestClose}
               before={<Icon size="100" src={Icons.ArrowLeft} />}
             >
-              <Text size="T300">Permissions</Text>
+              <Text size="T300">{t('Pages.manage.permissions')}</Text>
             </Chip>
           </Box>
           <Box shrink="No">
-            <IconButton onClick={requestClose} variant="Surface">
+            <IconButton
+              onClick={requestClose}
+              variant="Surface"
+              aria-label={t('Pages.settings.close')}
+            >
               <Icon src={Icons.Cross} />
             </IconButton>
           </Box>
@@ -381,7 +388,7 @@ export function PowersEditor({ powerLevels, requestClose }: PowersEditorProps) {
             <Box direction="Column" gap="700">
               <Box direction="Column" gap="100">
                 <Box alignItems="Baseline" gap="200" justifyContent="SpaceBetween">
-                  <Text size="L400">Power Levels</Text>
+                  <Text size="L400">{t('Pages.manage.roles')}</Text>
                   <BetaNoticeBadge />
                 </Box>
                 <SequenceCard
@@ -391,20 +398,19 @@ export function PowersEditor({ powerLevels, requestClose }: PowersEditorProps) {
                   gap="400"
                 >
                   <SettingTile
-                    title="New Power Level"
-                    description="Create a new power level."
+                    title={t('Pages.manage.new_role')}
+                    description={t('Pages.manage.new_role_hint')}
                     after={
                       !createTag && (
                         <Button
                           onClick={() => setCreateTag(true)}
-                          variant="Secondary"
+                          variant="Primary"
                           fill="Soft"
                           size="300"
                           radii="300"
-                          outlined
                           disabled={applyingChanges}
                         >
-                          <Text size="B300">Create</Text>
+                          <Text size="B300">{t('Pages.manage.create')}</Text>
                         </Button>
                       )
                     }
@@ -445,7 +451,13 @@ export function PowersEditor({ powerLevels, requestClose }: PowersEditorProps) {
                               before={<PowerColorBadge color={tag.color} />}
                               title={
                                 <Box as="span" alignItems="Center" gap="200">
-                                  <b>{deleted.has(power) ? <s>{tag.name}</s> : tag.name}</b>
+                                  <b>
+                                    {deleted.has(power) ? (
+                                      <s>{tagName(tag.name)}</s>
+                                    ) : (
+                                      tagName(tag.name)
+                                    )}
+                                  </b>
                                   <Box as="span" shrink="No" alignItems="Inherit" gap="Inherit">
                                     {tagIconSrc && <PowerIcon size="50" iconSrc={tagIconSrc} />}
                                     <Text as="span" size="T200" priority="300">
@@ -462,7 +474,7 @@ export function PowersEditor({ powerLevels, requestClose }: PowersEditorProps) {
                                     disabled={applyingChanges}
                                     onClick={() => handleToggleDelete(power)}
                                   >
-                                    <Text size="B300">Undo</Text>
+                                    <Text size="B300">{t('Pages.settings.undo')}</Text>
                                   </Chip>
                                 ) : (
                                   <Box shrink="No" alignItems="Center" gap="200">
@@ -471,13 +483,13 @@ export function PowersEditor({ powerLevels, requestClose }: PowersEditorProps) {
                                         <Tooltip style={{ maxWidth: toRem(200) }}>
                                           {usedPowers.has(power) ? (
                                             <Box direction="Column">
-                                              <Text size="L400">Used Power Level</Text>
+                                              <Text size="L400">{t('Pages.manage.role_used')}</Text>
                                               <Text size="T200">
-                                                You have to remove its use before you can delete it.
+                                                {t('Pages.manage.role_used_hint')}
                                               </Text>
                                             </Box>
                                           ) : (
-                                            <Text>Delete</Text>
+                                            <Text>{t('Pages.manage.delete')}</Text>
                                           )}
                                         </Tooltip>
                                       }
@@ -485,7 +497,7 @@ export function PowersEditor({ powerLevels, requestClose }: PowersEditorProps) {
                                       {(triggerRef) => (
                                         <Chip
                                           ref={triggerRef}
-                                          variant="Secondary"
+                                          variant="SurfaceVariant"
                                           fill="None"
                                           radii="Pill"
                                           disabled={applyingChanges}
@@ -501,12 +513,13 @@ export function PowersEditor({ powerLevels, requestClose }: PowersEditorProps) {
                                       )}
                                     </TooltipProvider>
                                     <Chip
-                                      variant="Secondary"
-                                      radii="Pill"
+                                      variant="Primary"
+                                      fill="Soft"
+                                      radii="300"
                                       disabled={applyingChanges}
                                       onClick={() => setEdit(true)}
                                     >
-                                      <Text size="B300">Edit</Text>
+                                      <Text size="B300">{t('Pages.manage.edit')}</Text>
                                     </Chip>
                                   </Box>
                                 )
@@ -520,56 +533,12 @@ export function PowersEditor({ powerLevels, requestClose }: PowersEditorProps) {
                 })}
               </Box>
               {hasChanges && (
-                <Menu
-                  style={{
-                    position: 'sticky',
-                    padding: config.space.S200,
-                    paddingLeft: config.space.S400,
-                    bottom: config.space.S400,
-                    left: config.space.S400,
-                    right: 0,
-                    zIndex: 1,
-                  }}
-                  variant="Success"
-                >
-                  <Box alignItems="Center" gap="400">
-                    <Box grow="Yes" direction="Column">
-                      {applyState.status === AsyncStatus.Error ? (
-                        <Text size="T200">
-                          <b>Failed to apply changes! Please try again.</b>
-                        </Text>
-                      ) : (
-                        <Text size="T200">
-                          <b>Changes saved! Apply when ready.</b>
-                        </Text>
-                      )}
-                    </Box>
-                    <Box shrink="No" gap="200">
-                      <Button
-                        size="300"
-                        variant="Success"
-                        fill="None"
-                        radii="300"
-                        disabled={applyingChanges}
-                        onClick={resetChanges}
-                      >
-                        <Text size="B300">Reset</Text>
-                      </Button>
-                      <Button
-                        size="300"
-                        variant="Success"
-                        radii="300"
-                        disabled={applyingChanges}
-                        before={
-                          applyingChanges && <Spinner variant="Success" fill="Solid" size="100" />
-                        }
-                        onClick={handleApplyChanges}
-                      >
-                        <Text size="B300">Apply Changes</Text>
-                      </Button>
-                    </Box>
-                  </Box>
-                </Menu>
+                <SaveBar
+                  failed={applyState.status === AsyncStatus.Error}
+                  saving={applyingChanges}
+                  onReset={resetChanges}
+                  onSave={handleApplyChanges}
+                />
               )}
             </Box>
           </PageContent>

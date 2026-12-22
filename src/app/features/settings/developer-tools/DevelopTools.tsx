@@ -75,7 +75,6 @@ export function DeveloperTools({ requestClose }: DeveloperToolsProps) {
                   fill="Soft"
                   size="300"
                   radii="300"
-                  outlined
                 >
                   <Text size="B300">{t('Pages.settings.copy')}</Text>
                 </Button>

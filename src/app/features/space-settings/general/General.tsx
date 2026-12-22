@@ -1,7 +1,7 @@
 import React from 'react';
-import { Box, Icon, IconButton, Scroll, Text } from 'folds';
-import { Icons } from '../../../icons';
-import { Page, PageContent, PageHeader } from '../../../components/page';
+import { Box, Text } from 'folds';
+import { useTranslation } from 'react-i18next';
+import { SettingsPage } from '../../settings/SettingsPage';
 import { usePowerLevels } from '../../../hooks/usePowerLevels';
 import { useRoom } from '../../../hooks/useRoom';
 import {
@@ -19,50 +19,29 @@ type GeneralProps = {
   requestClose: () => void;
 };
 export function General({ requestClose }: GeneralProps) {
+  const { t } = useTranslation();
   const room = useRoom();
   const powerLevels = usePowerLevels(room);
   const creators = useRoomCreators(room);
   const permissions = useRoomPermissions(creators, powerLevels);
 
   return (
-    <Page>
-      <PageHeader outlined={false}>
-        <Box grow="Yes" gap="200">
-          <Box grow="Yes" alignItems="Center" gap="200">
-            <Text size="H3" truncate>
-              General
-            </Text>
-          </Box>
-          <Box shrink="No">
-            <IconButton onClick={requestClose} variant="Surface">
-              <Icon src={Icons.Cross} />
-            </IconButton>
-          </Box>
-        </Box>
-      </PageHeader>
-      <Box grow="Yes">
-        <Scroll hideTrack visibility="Hover">
-          <PageContent>
-            <Box direction="Column" gap="700">
-              <RoomProfile permissions={permissions} />
-              <Box direction="Column" gap="100">
-                <Text size="L400">Options</Text>
-                <RoomJoinRules permissions={permissions} />
-                <RoomPublish permissions={permissions} />
-              </Box>
-              <Box direction="Column" gap="100">
-                <Text size="L400">Addresses</Text>
-                <RoomPublishedAddresses permissions={permissions} />
-                <RoomLocalAddresses permissions={permissions} />
-              </Box>
-              <Box direction="Column" gap="100">
-                <Text size="L400">Advanced Options</Text>
-                <RoomUpgrade permissions={permissions} requestClose={requestClose} />
-              </Box>
-            </Box>
-          </PageContent>
-        </Scroll>
+    <SettingsPage title={t('Pages.manage.general')} requestClose={requestClose}>
+      <RoomProfile permissions={permissions} />
+      <Box direction="Column" gap="100">
+        <Text size="L400">{t('Pages.settings.options')}</Text>
+        <RoomJoinRules permissions={permissions} />
+        <RoomPublish permissions={permissions} />
       </Box>
-    </Page>
+      <Box direction="Column" gap="100">
+        <Text size="L400">{t('Pages.manage.addresses')}</Text>
+        <RoomPublishedAddresses permissions={permissions} />
+        <RoomLocalAddresses permissions={permissions} />
+      </Box>
+      <Box direction="Column" gap="100">
+        <Text size="L400">{t('Pages.create.advanced')}</Text>
+        <RoomUpgrade permissions={permissions} requestClose={requestClose} />
+      </Box>
+    </SettingsPage>
   );
 }

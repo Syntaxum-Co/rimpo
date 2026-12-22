@@ -1,8 +1,8 @@
 /* eslint-disable react/no-array-index-key */
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Badge, Box, Button, Chip, config, Icon, Menu, Spinner, Text } from 'folds';
+import { Box, Text } from 'folds';
 import produce from 'immer';
-import { Icons } from '../../../icons';
+import { useTranslation } from 'react-i18next';
 import { SequenceCard } from '../../../components/sequence-card';
 import { SequenceCardStyle } from '../styles.css';
 import { SettingTile } from '../../../components/setting-tile';
@@ -20,6 +20,9 @@ import { StateEvent } from '../../../../types/matrix/room';
 import { PowerSwitcher } from '../../../components/power';
 import { AsyncStatus, useAsyncCallback } from '../../../hooks/useAsyncCallback';
 import { useAlive } from '../../../hooks/useAlive';
+import { SelectButton } from '../../settings/SettingsSelect';
+import { SaveBar } from '../../../components/save-bar';
+import { usePowerTagName } from '../../../hooks/usePowerTagName';
 
 const USER_DEFAULT_LOCATION: PermissionLocation = {
   user: true,
@@ -35,6 +38,8 @@ export function PermissionGroups({
   permissionGroups,
   canEdit,
 }: PermissionGroupsProps) {
+  const tagName = usePowerTagName();
+  const { t } = useTranslation();
   const mx = useMatrixClient();
   const room = useRoom();
   const alive = useAlive();
@@ -115,7 +120,7 @@ export function PermissionGroups({
 
     return (
       <Box direction="Column" gap="100">
-        <Text size="L400">Users</Text>
+        <Text size="L400">{t('Phone.roomInfo.members')}</Text>
         <SequenceCard
           variant="SurfaceVariant"
           className={SequenceCardStyle}
@@ -123,8 +128,8 @@ export function PermissionGroups({
           gap="400"
         >
           <SettingTile
-            title="Default Power"
-            description="Default power level for all users."
+            title={t('Pages.manage.default_role')}
+            description={t('Pages.manage.default_role_hint')}
             after={
               <PowerSwitcher
                 powerLevelTags={powerLevelTags}
@@ -132,29 +137,14 @@ export function PermissionGroups({
                 onChange={(v) => handleChangePermission(USER_DEFAULT_LOCATION, v, power)}
               >
                 {(handleOpen, opened) => (
-                  <Chip
-                    variant={powerChanges ? 'Success' : 'Secondary'}
-                    outlined={powerChanges}
-                    fill="Soft"
-                    radii="Pill"
-                    aria-selected={opened}
+                  <SelectButton
+                    label={t('Pages.manage.default_role')}
+                    value={tagName(tag.name)}
+                    expanded={opened}
+                    changed={powerChanges}
                     disabled={!canEdit || applyingChanges}
-                    after={
-                      powerChanges && (
-                        <Badge size="200" variant="Success" fill="Solid" radii="Pill" />
-                      )
-                    }
-                    before={
-                      canEdit && (
-                        <Icon size="50" src={opened ? Icons.ChevronTop : Icons.ChevronBottom} />
-                      )
-                    }
                     onClick={handleOpen}
-                  >
-                    <Text size="B300" truncate>
-                      {tag.name}
-                    </Text>
-                  </Chip>
+                  />
                 )}
               </PowerSwitcher>
             }
@@ -196,33 +186,18 @@ export function PermissionGroups({
                       onChange={(v) => handleChangePermission(item.location, v, power)}
                     >
                       {(handleOpen, opened) => (
-                        <Chip
-                          variant={powerChanges ? 'Success' : 'Secondary'}
-                          outlined={powerChanges}
-                          fill="Soft"
-                          radii="Pill"
-                          aria-selected={opened}
+                        <SelectButton
+                          label={item.name}
+                          value={
+                            value < maxPower
+                              ? `${tagName(tag.name)} ${t('Pages.manage.and_above')}`
+                              : tagName(tag.name)
+                          }
+                          expanded={opened}
+                          changed={powerChanges}
                           disabled={!canEdit || applyingChanges}
-                          after={
-                            powerChanges && (
-                              <Badge size="200" variant="Success" fill="Solid" radii="Pill" />
-                            )
-                          }
-                          before={
-                            canEdit && (
-                              <Icon
-                                size="50"
-                                src={opened ? Icons.ChevronTop : Icons.ChevronBottom}
-                              />
-                            )
-                          }
                           onClick={handleOpen}
-                        >
-                          <Text size="B300" truncate>
-                            {tag.name}
-                          </Text>
-                          {value < maxPower && <Text size="T200">& Above</Text>}
-                        </Chip>
+                        />
                       )}
                     </PowerSwitcher>
                   }
@@ -234,54 +209,12 @@ export function PermissionGroups({
       ))}
 
       {hasChanges && (
-        <Menu
-          style={{
-            position: 'sticky',
-            padding: config.space.S200,
-            paddingLeft: config.space.S400,
-            bottom: config.space.S400,
-            left: config.space.S400,
-            right: 0,
-            zIndex: 1,
-          }}
-          variant="Success"
-        >
-          <Box alignItems="Center" gap="400">
-            <Box grow="Yes" direction="Column">
-              {applyState.status === AsyncStatus.Error ? (
-                <Text size="T200">
-                  <b>Failed to apply changes! Please try again.</b>
-                </Text>
-              ) : (
-                <Text size="T200">
-                  <b>Changes saved! Apply when ready.</b>
-                </Text>
-              )}
-            </Box>
-            <Box shrink="No" gap="200">
-              <Button
-                size="300"
-                variant="Success"
-                fill="None"
-                radii="300"
-                disabled={applyingChanges}
-                onClick={resetChanges}
-              >
-                <Text size="B300">Reset</Text>
-              </Button>
-              <Button
-                size="300"
-                variant="Success"
-                radii="300"
-                disabled={applyingChanges}
-                before={applyingChanges && <Spinner variant="Success" fill="Solid" size="100" />}
-                onClick={handleApplyChanges}
-              >
-                <Text size="B300">Apply Changes</Text>
-              </Button>
-            </Box>
-          </Box>
-        </Menu>
+        <SaveBar
+          failed={applyState.status === AsyncStatus.Error}
+          saving={applyingChanges}
+          onReset={resetChanges}
+          onSave={handleApplyChanges}
+        />
       )}
     </>
   );

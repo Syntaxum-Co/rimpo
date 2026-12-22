@@ -1,6 +1,6 @@
 import React, { MouseEventHandler, useState } from 'react';
 import FocusTrap from 'focus-trap-react';
-import { Box, config, Icon, Menu, MenuItem, PopOut, RectCords, Spinner, Text } from 'folds';
+import { Box, color, config, Icon, Menu, MenuItem, PopOut, RectCords, Spinner, Text } from 'folds';
 import { Icons } from '../../icons';
 import { stopPropagation } from '../../utils/keyboard';
 import * as css from './styles.css';
@@ -14,7 +14,53 @@ type SettingsSelectProps<T extends string> = {
   options: SettingsOption<T>[];
   onChange: (value: T) => void;
   busy?: boolean;
+  disabled?: boolean;
 };
+
+type SelectButtonProps = {
+  /** What is being chosen, for screen readers. */
+  label: string;
+  value: string;
+  expanded: boolean;
+  busy?: boolean;
+  disabled?: boolean;
+  /** The choice differs from what is saved. */
+  changed?: boolean;
+  onClick: MouseEventHandler<HTMLButtonElement>;
+};
+
+/** Shows the current choice and opens its menu. */
+export function SelectButton({
+  label,
+  value,
+  expanded,
+  busy,
+  disabled,
+  changed,
+  onClick,
+}: SelectButtonProps) {
+  return (
+    <button
+      type="button"
+      className={css.Select}
+      style={changed ? { borderColor: color.Primary.Main } : undefined}
+      aria-haspopup="menu"
+      aria-expanded={expanded}
+      aria-label={`${label}: ${value}`}
+      disabled={busy || disabled}
+      onClick={onClick}
+    >
+      <Text as="span" size="T300" truncate>
+        {value}
+      </Text>
+      {busy ? (
+        <Spinner variant="Primary" size="100" />
+      ) : (
+        <Icon size="100" src={Icons.ChevronBottom} />
+      )}
+    </button>
+  );
+}
 
 /** The current choice of a setting, and a menu with the others. */
 export function SettingsSelect<T extends string>({
@@ -23,6 +69,7 @@ export function SettingsSelect<T extends string>({
   options,
   onChange,
   busy,
+  disabled,
 }: SettingsSelectProps<T>) {
   const [anchor, setAnchor] = useState<RectCords>();
   const current = options.find((option) => option.value === value)?.label ?? value;
@@ -72,24 +119,14 @@ export function SettingsSelect<T extends string>({
         </FocusTrap>
       }
     >
-      <button
-        type="button"
-        className={css.Select}
-        aria-haspopup="menu"
-        aria-expanded={!!anchor}
-        aria-label={`${label}: ${current}`}
-        disabled={busy}
+      <SelectButton
+        label={label}
+        value={current}
+        expanded={!!anchor}
+        busy={busy}
+        disabled={disabled}
         onClick={open}
-      >
-        <Text as="span" size="T300" truncate>
-          {current}
-        </Text>
-        {busy ? (
-          <Spinner variant="Primary" size="100" />
-        ) : (
-          <Icon size="100" src={Icons.ChevronBottom} />
-        )}
-      </button>
+      />
     </PopOut>
   );
 }

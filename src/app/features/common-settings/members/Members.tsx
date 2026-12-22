@@ -22,6 +22,7 @@ import {
 } from 'folds';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { RoomMember } from 'matrix-js-sdk';
+import { useTranslation } from 'react-i18next';
 import { Icons } from '../../../icons';
 import { Page, PageContent, PageHeader } from '../../../components/page';
 import { useRoom } from '../../../hooks/useRoom';
@@ -56,6 +57,7 @@ import { useSpaceOptionally } from '../../../hooks/useSpace';
 import { useFlattenPowerTagMembers, useGetMemberPowerTag } from '../../../hooks/useMemberPowerTag';
 import { useRoomCreators } from '../../../hooks/useRoomCreators';
 import { getMouseEventCords } from '../../../utils/dom';
+import { usePowerTagName } from '../../../hooks/usePowerTagName';
 
 const SEARCH_OPTIONS: UseAsyncSearchOptions = {
   limit: 1000,
@@ -75,6 +77,8 @@ type MembersProps = {
   requestClose: () => void;
 };
 export function Members({ requestClose }: MembersProps) {
+  const tagName = usePowerTagName();
+  const { t } = useTranslation();
   const mx = useMatrixClient();
   const useAuthentication = useMediaAuthentication();
   const room = useRoom();
@@ -157,11 +161,15 @@ export function Members({ requestClose }: MembersProps) {
         <Box grow="Yes" gap="200">
           <Box grow="Yes" alignItems="Center" gap="200">
             <Text size="H3" truncate>
-              {room.getJoinedMemberCount()} Members
+              {t('Pages.manage.member_count', { count: room.getJoinedMemberCount() })}
             </Text>
           </Box>
           <Box shrink="No">
-            <IconButton onClick={requestClose} variant="Surface">
+            <IconButton
+              onClick={requestClose}
+              variant="Surface"
+              aria-label={t('Pages.settings.close')}
+            >
               <Icon src={Icons.Cross} />
             </IconButton>
           </Box>
@@ -182,12 +190,12 @@ export function Members({ requestClose }: MembersProps) {
                   before={<Icon size="200" src={Icons.Search} />}
                   variant="SurfaceVariant"
                   size="500"
-                  placeholder="Search"
+                  placeholder={t('Desktop.nav.search')}
                   outlined
                   after={
                     result && (
                       <Chip
-                        variant={result.items.length > 0 ? 'Success' : 'Critical'}
+                        variant={result.items.length > 0 ? 'Primary' : 'Critical'}
                         outlined
                         size="400"
                         radii="Pill"
@@ -197,8 +205,8 @@ export function Members({ requestClose }: MembersProps) {
                       >
                         <Text size="B300">
                           {result.items.length === 0
-                            ? 'No Results'
-                            : `${result.items.length} Results`}
+                            ? t('Pages.manage.no_results')
+                            : t('Pages.manage.results', { count: result.items.length })}
                         </Text>
                       </Chip>
                     )
@@ -282,7 +290,7 @@ export function Members({ requestClose }: MembersProps) {
                   radii="Pill"
                   outlined
                   size="300"
-                  aria-label="Scroll to Top"
+                  aria-label={t('Pages.manage.to_top')}
                 >
                   <Icon src={Icons.ChevronTop} size="300" />
                 </IconButton>
@@ -295,7 +303,7 @@ export function Members({ requestClose }: MembersProps) {
 
               {!fetchingMembers && !result && flattenTagMembers.length === 0 && (
                 <Text style={{ padding: config.space.S300 }} align="Center">
-                  {`No "${membershipFilter.name}" Members`}
+                  {t('Pages.manage.filter_none')}
                 </Text>
               )}
 
@@ -351,7 +359,7 @@ export function Members({ requestClose }: MembersProps) {
                           paddingTop: vItem.index === 0 ? 0 : config.space.S500,
                         }}
                       >
-                        <Text size="L400">{tagOrMember.name}</Text>
+                        <Text size="L400">{tagName(tagOrMember.name)}</Text>
                       </div>
                     </VirtualTile>
                   );

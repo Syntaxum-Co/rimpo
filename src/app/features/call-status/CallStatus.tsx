@@ -45,7 +45,7 @@ export function CallStatus({ callEmbed }: CallStatusProps) {
             <LiveChip count={callMembers.length} room={room} members={callMembers} />
           </Box>
         ) : (
-          <Spinner variant="Secondary" size="200" />
+          <Spinner variant="Primary" size="200" />
         )}
         <Box grow="Yes" alignItems="Center" gap="Inherit">
           {!compact && (

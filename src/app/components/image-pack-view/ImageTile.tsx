@@ -1,5 +1,6 @@
 import React, { FormEventHandler, ReactNode, useMemo, useState } from 'react';
 import { Badge, Box, Button, Chip, Icon, Input, Text } from 'folds';
+import { useTranslation } from 'react-i18next';
 import { Icons } from '../../icons';
 import { UsageSwitcher, useUsageStr } from './UsageSwitcher';
 import { mxcUrlToHttp } from '../../utils/matrix';
@@ -32,6 +33,7 @@ export function ImageTile({
   onDeleteToggle,
   deleted,
 }: ImageTileProps) {
+  const { t } = useTranslation();
   const mx = useMatrixClient();
   const getUsageStr = useUsageStr();
 
@@ -55,7 +57,7 @@ export function ImageTile({
       description={
         <Box as="span" gap="200">
           {image.usage && getUsageStr(image.usage) !== getUsageStr(packUsage) && (
-            <Badge as="span" variant="Secondary" size="400" radii="300" outlined>
+            <Badge as="span" variant="Primary" fill="Soft" size="400" radii="300">
               <Text as="span" size="L400">
                 {getUsageStr(image.usage)}
               </Text>
@@ -68,20 +70,25 @@ export function ImageTile({
         canEdit ? (
           <Box shrink="No" alignItems="Center" gap="200">
             <Chip
-              variant={deleted ? 'Critical' : 'Secondary'}
+              variant={deleted ? 'Critical' : 'SurfaceVariant'}
               fill="None"
               radii="Pill"
               onClick={() => onDeleteToggle?.(defaultShortcode)}
             >
-              {deleted ? <Text size="B300">Undo</Text> : <Icon size="50" src={Icons.Delete} />}
+              {deleted ? (
+                <Text size="B300">{t('Pages.settings.undo')}</Text>
+              ) : (
+                <Icon size="50" src={Icons.Delete} />
+              )}
             </Chip>
             {!deleted && (
               <Chip
-                variant="Secondary"
-                radii="Pill"
+                variant="Primary"
+                fill="Soft"
+                radii="300"
                 onClick={() => onEdit?.(defaultShortcode, image)}
               >
-                <Text size="B300">Edit</Text>
+                <Text size="B300">{t('Pages.manage.edit')}</Text>
               </Chip>
             )}
           </Box>
@@ -122,6 +129,7 @@ export function ImageTileEdit({
   onCancel,
   onSave,
 }: ImageTileEditProps) {
+  const { t } = useTranslation();
   const mx = useMatrixClient();
   const defaultUsage = image.usage ?? packUsage;
 
@@ -173,20 +181,20 @@ export function ImageTileEdit({
       <Box as="form" onSubmit={handleSubmit} direction="Column" gap="200">
         <Box direction="Column" className={css.ImagePackImageInputs}>
           <Input
-            before={<Text size="L400">Shortcode:</Text>}
+            before={<Text size="L400">{t('Pages.packs.shortcode')}</Text>}
             defaultValue={image.shortcode}
             name="shortcodeInput"
-            variant="Secondary"
+            variant="Surface"
             size="300"
             radii="0"
             required
             autoFocus
           />
           <Input
-            before={<Text size="L400">Body:</Text>}
+            before={<Text size="L400">{t('Pages.packs.body')}</Text>}
             defaultValue={image.body}
             name="bodyInput"
-            variant="Secondary"
+            variant="Surface"
             size="300"
             radii="0"
           />
@@ -196,18 +204,18 @@ export function ImageTileEdit({
             <UsageSwitcher usage={unsavedUsage} onChange={setUnsavedUsages} canEdit />
           </Box>
           <Box grow="Yes" />
-          <Button type="submit" variant="Success" size="300" radii="300">
-            <Text size="B300">Save</Text>
+          <Button type="submit" variant="Primary" size="300" radii="300">
+            <Text size="B300">{t('Phone.settings.save')}</Text>
           </Button>
           <Button
             type="reset"
-            variant="Secondary"
+            variant="Primary"
             fill="Soft"
             size="300"
             radii="300"
             onClick={() => onCancel(defaultShortcode)}
           >
-            <Text size="B300">Cancel</Text>
+            <Text size="B300">{t('Pages.settings.cancel')}</Text>
           </Button>
         </Box>
       </Box>

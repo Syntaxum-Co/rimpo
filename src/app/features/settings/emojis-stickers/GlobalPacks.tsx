@@ -9,7 +9,6 @@ import {
   Avatar,
   AvatarFallback,
   config,
-  Spinner,
   Menu,
   RectCords,
   PopOut,
@@ -44,6 +43,7 @@ import { AccountDataEvent } from '../../../../types/matrix/accountData';
 import { AsyncStatus, useAsyncCallback } from '../../../hooks/useAsyncCallback';
 import { stopPropagation } from '../../../utils/keyboard';
 import { MediaAvatarImage } from '../../../components/media/MediaAvatarImage';
+import { SaveBar } from '../../../components/save-bar';
 
 function GlobalPackSelector({
   packs,
@@ -54,6 +54,7 @@ function GlobalPackSelector({
   useAuthentication: boolean;
   onSelect: (addresses: PackAddress[]) => void;
 }) {
+  const { t } = useTranslation();
   const mx = useMatrixClient();
   const roomToPacks = useMemo(() => {
     const rToP = new Map<string, ImagePack[]>();
@@ -108,17 +109,19 @@ function GlobalPackSelector({
       <Header size="400" variant="Surface" style={{ padding: `0 ${config.space.S300}` }}>
         <Box grow="Yes">
           <Text size="L400" truncate>
-            Room Packs
+            {t('Pages.packs.from_rooms')}
           </Text>
         </Box>
         <Box shrink="No">
           <Chip
             radii="Pill"
-            variant={hasSelected ? 'Success' : 'SurfaceVariant'}
+            variant={hasSelected ? 'Primary' : 'SurfaceVariant'}
             outlined={hasSelected}
             onClick={() => onSelect(selected)}
           >
-            <Text size="B300">{hasSelected ? 'Save' : 'Close'}</Text>
+            <Text size="B300">
+              {hasSelected ? t('Phone.settings.save') : t('Pages.settings.close')}
+            </Text>
           </Chip>
         </Box>
       </Header>
@@ -153,7 +156,8 @@ function GlobalPackSelector({
                     </Box>
                     <Box shrink="No">
                       <Chip
-                        variant={allSelected ? 'Critical' : 'Surface'}
+                        variant="Primary"
+                        fill="None"
                         radii="Pill"
                         onClick={() => {
                           if (allSelected) {
@@ -163,7 +167,11 @@ function GlobalPackSelector({
                           addSelected(roomPackAddresses);
                         }}
                       >
-                        <Text size="B300">{allSelected ? 'Unselect All' : 'Select All'}</Text>
+                        <Text size="B300">
+                          {allSelected
+                            ? t('Pages.packs.unselect_all')
+                            : t('Pages.packs.select_all')}
+                        </Text>
                       </Chip>
                     </Box>
                   </Box>
@@ -180,12 +188,12 @@ function GlobalPackSelector({
                       <SequenceCard
                         key={pack.id}
                         className={SequenceCardStyle}
-                        variant={added ? 'Success' : 'SurfaceVariant'}
+                        variant={added ? 'Primary' : 'SurfaceVariant'}
                         direction="Column"
                         gap="400"
                       >
                         <SettingTile
-                          title={pack.meta.name ?? 'Unknown'}
+                          title={pack.meta.name ?? t('Pages.manage.unnamed')}
                           description={<span className={LineClamp2}>{pack.meta.attribution}</span>}
                           before={
                             <Box alignItems="Center" gap="300">
@@ -206,7 +214,7 @@ function GlobalPackSelector({
                           after={
                             <Checkbox
                               checked={added}
-                              variant="Success"
+                              variant="Primary"
                               onClick={() => toggleSelect(address)}
                             />
                           }
@@ -236,10 +244,10 @@ function GlobalPackSelector({
                   }}
                 >
                   <Text size="H5" align="Center">
-                    No Packs
+                    {t('Pages.packs.none')}
                   </Text>
                   <Text size="T200" align="Center">
-                    Pack from rooms will appear here. You do not have any room with packs yet.
+                    {t('Pages.packs.none_rooms')}
                   </Text>
                 </Box>
               </SequenceCard>
@@ -365,7 +373,7 @@ export function GlobalPacks({ onViewPack }: GlobalPacksProps) {
         <SettingTile
           title={
             <span style={{ textDecoration: removed ? 'line-through' : undefined }}>
-              {pack.meta.name ?? 'Unknown'}
+              {pack.meta.name ?? t('Pages.manage.unnamed')}
             </span>
           }
           description={<span className={LineClamp2}>{pack.meta.attribution}</span>}
@@ -377,6 +385,7 @@ export function GlobalPacks({ onViewPack }: GlobalPacksProps) {
                   radii="Pill"
                   variant="Critical"
                   onClick={() => handleUndoRemove(address)}
+                  aria-label={t('Pages.settings.undo')}
                   disabled={applyingChanges}
                 >
                   <Icon src={Icons.Plus} size="100" />
@@ -387,6 +396,9 @@ export function GlobalPacks({ onViewPack }: GlobalPacksProps) {
                   radii="Pill"
                   variant="SurfaceVariant"
                   onClick={() => handleRemove(address)}
+                  aria-label={t('Pages.packs.remove', {
+                    name: pack.meta.name ?? t('Pages.manage.unnamed'),
+                  })}
                   disabled={applyingChanges}
                 >
                   <Icon src={Icons.Cross} size="100" />
@@ -410,7 +422,6 @@ export function GlobalPacks({ onViewPack }: GlobalPacksProps) {
                 fill="Soft"
                 size="300"
                 radii="300"
-                outlined
                 onClick={() => onViewPack(pack)}
               >
                 <Text size="B300">{t('Pages.settings.view')}</Text>
@@ -433,8 +444,8 @@ export function GlobalPacks({ onViewPack }: GlobalPacksProps) {
           gap="400"
         >
           <SettingTile
-            title="Select Pack"
-            description="Pick emojis and stickers pack from rooms to use in all rooms."
+            title={t('Pages.packs.favorite')}
+            description={t('Pages.packs.favorite_hint')}
             after={
               <>
                 <Button
@@ -443,7 +454,6 @@ export function GlobalPacks({ onViewPack }: GlobalPacksProps) {
                   fill="Soft"
                   size="300"
                   radii="300"
-                  outlined
                 >
                   <Text size="B300">{t('Pages.settings.choose')}</Text>
                 </Button>
@@ -491,54 +501,12 @@ export function GlobalPacks({ onViewPack }: GlobalPacksProps) {
           .map(renderPack)}
       </Box>
       {hasChanges && (
-        <Menu
-          style={{
-            position: 'sticky',
-            padding: config.space.S200,
-            paddingLeft: config.space.S400,
-            bottom: config.space.S400,
-            left: config.space.S400,
-            right: 0,
-            zIndex: 1,
-          }}
-          variant="Success"
-        >
-          <Box alignItems="Center" gap="400">
-            <Box grow="Yes" direction="Column">
-              {applyState.status === AsyncStatus.Error ? (
-                <Text size="T200">
-                  <b>Failed to apply changes! Please try again.</b>
-                </Text>
-              ) : (
-                <Text size="T200">
-                  <b>Changes saved! Apply when ready.</b>
-                </Text>
-              )}
-            </Box>
-            <Box shrink="No" gap="200">
-              <Button
-                size="300"
-                variant="Success"
-                fill="None"
-                radii="300"
-                disabled={applyingChanges}
-                onClick={resetChanges}
-              >
-                <Text size="B300">Reset</Text>
-              </Button>
-              <Button
-                size="300"
-                variant="Success"
-                radii="300"
-                disabled={applyingChanges}
-                before={applyingChanges && <Spinner variant="Success" fill="Solid" size="100" />}
-                onClick={applyChanges}
-              >
-                <Text size="B300">Apply Changes</Text>
-              </Button>
-            </Box>
-          </Box>
-        </Menu>
+        <SaveBar
+          failed={applyState.status === AsyncStatus.Error}
+          saving={applyingChanges}
+          onReset={resetChanges}
+          onSave={applyChanges}
+        />
       )}
     </>
   );

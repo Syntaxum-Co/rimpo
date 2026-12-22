@@ -22,6 +22,7 @@ import {
 import React, { MouseEventHandler, useCallback, useState } from 'react';
 import FocusTrap from 'focus-trap-react';
 import { isKeyHotkey } from 'is-hotkey';
+import { useTranslation } from 'react-i18next';
 import { Icons } from '../../icons';
 import { useMatrixClient } from '../../hooks/useMatrixClient';
 import { useMediaAuthentication } from '../../hooks/useMediaAuthentication';
@@ -43,6 +44,8 @@ import { getPowerTagIconSrc, useGetMemberPowerTag } from '../../hooks/useMemberP
 import { useRoomCreators } from '../../hooks/useRoomCreators';
 import { useRoomPermissions } from '../../hooks/useRoomPermissions';
 import { useMemberPowerCompare } from '../../hooks/useMemberPowerCompare';
+import { failureKey } from '../../pages/client/phone/data/native';
+import { usePowerTagName } from '../../hooks/usePowerTagName';
 
 type SelfDemoteAlertProps = {
   power: number;
@@ -50,6 +53,7 @@ type SelfDemoteAlertProps = {
   onChange: (power: number) => void;
 };
 function SelfDemoteAlert({ power, onCancel, onChange }: SelfDemoteAlertProps) {
+  const { t } = useTranslation();
   return (
     <Overlay open backdrop={<OverlayBackdrop />}>
       <OverlayCenter>
@@ -68,22 +72,24 @@ function SelfDemoteAlert({ power, onCancel, onChange }: SelfDemoteAlertProps) {
               size="500"
             >
               <Box grow="Yes">
-                <Text size="H4">Self Demotion</Text>
+                <Text size="H4">{t('Pages.person.demote_title')}</Text>
               </Box>
-              <IconButton size="300" onClick={onCancel} radii="300">
+              <IconButton
+                size="300"
+                onClick={onCancel}
+                radii="300"
+                aria-label={t('Pages.settings.close')}
+              >
                 <Icon src={Icons.Cross} />
               </IconButton>
             </Header>
             <Box style={{ padding: config.space.S400, paddingTop: 0 }} direction="Column" gap="500">
               <Box direction="Column" gap="200">
-                <Text priority="400">
-                  You are about to demote yourself! You will not be able to regain this power
-                  yourself. Are you sure?
-                </Text>
+                <Text priority="400">{t('Pages.person.demote_text')}</Text>
               </Box>
               <Box direction="Column" gap="200">
                 <Button type="submit" variant="Warning" onClick={() => onChange(power)}>
-                  <Text size="B400">Demote</Text>
+                  <Text size="B400">{t('Pages.person.demote')}</Text>
                 </Button>
               </Box>
             </Box>
@@ -100,6 +106,7 @@ type SharedPowerAlertProps = {
   onChange: (power: number) => void;
 };
 function SharedPowerAlert({ power, onCancel, onChange }: SharedPowerAlertProps) {
+  const { t } = useTranslation();
   return (
     <Overlay open backdrop={<OverlayBackdrop />}>
       <OverlayCenter>
@@ -118,22 +125,24 @@ function SharedPowerAlert({ power, onCancel, onChange }: SharedPowerAlertProps) 
               size="500"
             >
               <Box grow="Yes">
-                <Text size="H4">Shared Power</Text>
+                <Text size="H4">{t('Pages.person.share_title')}</Text>
               </Box>
-              <IconButton size="300" onClick={onCancel} radii="300">
+              <IconButton
+                size="300"
+                onClick={onCancel}
+                radii="300"
+                aria-label={t('Pages.settings.close')}
+              >
                 <Icon src={Icons.Cross} />
               </IconButton>
             </Header>
             <Box style={{ padding: config.space.S400, paddingTop: 0 }} direction="Column" gap="500">
               <Box direction="Column" gap="200">
-                <Text priority="400">
-                  You are promoting the user to have the same power as yourself! You will not be
-                  able to change their power afterward. Are you sure?
-                </Text>
+                <Text priority="400">{t('Pages.person.share_text')}</Text>
               </Box>
               <Box direction="Column" gap="200">
                 <Button type="submit" variant="Warning" onClick={() => onChange(power)}>
-                  <Text size="B400">Promote</Text>
+                  <Text size="B400">{t('Pages.person.share')}</Text>
                 </Button>
               </Box>
             </Box>
@@ -145,6 +154,8 @@ function SharedPowerAlert({ power, onCancel, onChange }: SharedPowerAlertProps) 
 }
 
 export function PowerChip({ userId }: { userId: string }) {
+  const tagName = usePowerTagName();
+  const { t } = useTranslation();
   const mx = useMatrixClient();
   const room = useRoom();
   const space = useSpaceOptionally();
@@ -243,9 +254,8 @@ export function PowerChip({ userId }: { userId: string }) {
               >
                 {error && (
                   <CutoutCard style={{ padding: config.space.S200 }} variant="Critical">
-                    <Text size="L400">Error: {powerState.error.name}</Text>
                     <Text className={BreakWord} size="T200">
-                      {powerState.error.message}
+                      {t(failureKey(powerState.error))}
                     </Text>
                   </CutoutCard>
                 )}
@@ -280,7 +290,7 @@ export function PowerChip({ userId }: { userId: string }) {
                           : undefined
                       }
                     >
-                      <Text size="B300">{powerTag.name}</Text>
+                      <Text size="B300">{tagName(powerTag.name)}</Text>
                     </MenuItem>
                   );
                 })}
@@ -309,7 +319,7 @@ export function PowerChip({ userId }: { userId: string }) {
                     close();
                   }}
                 >
-                  <Text size="B300">Manage Powers</Text>
+                  <Text size="B300">{t('Pages.person.manage_roles')}</Text>
                 </MenuItem>
               </div>
             </Menu>
@@ -325,7 +335,7 @@ export function PowerChip({ userId }: { userId: string }) {
             ) : (
               <>
                 {!changing && <PowerColorBadge color={tag.color} />}
-                {changing && <Spinner size="50" variant="Secondary" fill="Soft" />}
+                {changing && <Spinner size="50" variant="Primary" fill="Soft" />}
               </>
             )
           }
@@ -334,7 +344,7 @@ export function PowerChip({ userId }: { userId: string }) {
           aria-pressed={!!cords}
         >
           <Text size="B300" truncate>
-            {tag.name}
+            {tagName(tag.name)}
           </Text>
         </Chip>
       </PopOut>

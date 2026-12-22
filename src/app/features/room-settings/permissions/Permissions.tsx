@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
-import { Box, Icon, IconButton, Scroll, Text } from 'folds';
-import { Icons } from '../../../icons';
-import { Page, PageContent, PageHeader } from '../../../components/page';
+import { useTranslation } from 'react-i18next';
+import { SettingsPage } from '../../settings/SettingsPage';
 import { useRoom } from '../../../hooks/useRoom';
 import { usePowerLevels } from '../../../hooks/usePowerLevels';
 import { useMatrixClient } from '../../../hooks/useMatrixClient';
@@ -15,6 +14,7 @@ type PermissionsProps = {
   requestClose: () => void;
 };
 export function Permissions({ requestClose }: PermissionsProps) {
+  const { t } = useTranslation();
   const mx = useMatrixClient();
   const room = useRoom();
   const powerLevels = usePowerLevels(room);
@@ -37,39 +37,17 @@ export function Permissions({ requestClose }: PermissionsProps) {
   }
 
   return (
-    <Page>
-      <PageHeader outlined={false}>
-        <Box grow="Yes" gap="200">
-          <Box grow="Yes" alignItems="Center" gap="200">
-            <Text size="H3" truncate>
-              Permissions
-            </Text>
-          </Box>
-          <Box shrink="No">
-            <IconButton onClick={requestClose} variant="Surface">
-              <Icon src={Icons.Cross} />
-            </IconButton>
-          </Box>
-        </Box>
-      </PageHeader>
-      <Box grow="Yes">
-        <Scroll hideTrack visibility="Hover">
-          <PageContent>
-            <Box direction="Column" gap="700">
-              <Powers
-                powerLevels={powerLevels}
-                onEdit={canEditPowers ? handleEditPowers : undefined}
-                permissionGroups={permissionGroups}
-              />
-              <PermissionGroups
-                canEdit={canEditPermissions}
-                powerLevels={powerLevels}
-                permissionGroups={permissionGroups}
-              />
-            </Box>
-          </PageContent>
-        </Scroll>
-      </Box>
-    </Page>
+    <SettingsPage title={t('Pages.manage.permissions')} requestClose={requestClose}>
+      <Powers
+        powerLevels={powerLevels}
+        onEdit={canEditPowers ? handleEditPowers : undefined}
+        permissionGroups={permissionGroups}
+      />
+      <PermissionGroups
+        canEdit={canEditPermissions}
+        powerLevels={powerLevels}
+        permissionGroups={permissionGroups}
+      />
+    </SettingsPage>
   );
 }

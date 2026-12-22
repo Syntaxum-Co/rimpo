@@ -14,6 +14,7 @@ import {
   toRem,
 } from 'folds';
 import FocusTrap from 'focus-trap-react';
+import { useTranslation } from 'react-i18next';
 import { Icons } from '../../icons';
 import { SequenceCard } from '../../components/sequence-card';
 import * as css from './styles.css';
@@ -34,6 +35,7 @@ type CallControlsProps = {
   callEmbed: CallEmbed;
 };
 export function CallControls({ callEmbed }: CallControlsProps) {
+  const { t } = useTranslation();
   const controlRef = useRef<HTMLDivElement>(null);
   const [compact, setCompact] = useState(document.body.clientWidth < 500);
 
@@ -140,7 +142,7 @@ export function CallControls({ callEmbed }: CallControlsProps) {
                         onClick={handleSpotlightClick}
                       >
                         <Text size="B300" truncate>
-                          {spotlight ? 'Grid View' : 'Spotlight View'}
+                          {spotlight ? t('Pages.call.grid') : t('Pages.call.spotlight')}
                         </Text>
                       </MenuItem>
                       <MenuItem
@@ -150,7 +152,7 @@ export function CallControls({ callEmbed }: CallControlsProps) {
                         onClick={handleReactionsClick}
                       >
                         <Text size="B300" truncate>
-                          Reactions
+                          {t('Pages.call.reactions')}
                         </Text>
                       </MenuItem>
                       <MenuItem
@@ -160,7 +162,7 @@ export function CallControls({ callEmbed }: CallControlsProps) {
                         onClick={handleSettingsClick}
                       >
                         <Text size="B300" truncate>
-                          Settings
+                          {t('Phone.settings.title')}
                         </Text>
                       </MenuItem>
                     </Box>
@@ -174,6 +176,7 @@ export function CallControls({ callEmbed }: CallControlsProps) {
                 radii="400"
                 size="400"
                 onClick={handleOpenMenu}
+                aria-label={t('Desktop.nav.more')}
                 outlined
                 aria-pressed={!!cords}
               >
@@ -196,7 +199,7 @@ export function CallControls({ callEmbed }: CallControlsProps) {
               }
               disabled={exiting}
             >
-              <Text size="B400">End</Text>
+              <Text size="B400">{t('Phone.call.leave')}</Text>
             </Button>
           </Box>
         </Box>

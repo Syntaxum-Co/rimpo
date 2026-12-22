@@ -2,6 +2,7 @@ import React, { FormEventHandler, useCallback } from 'react';
 import { Box, Text, Button, Spinner, color } from 'folds';
 import { MatrixClient } from 'matrix-js-sdk';
 import { decodeRecoveryKey, deriveRecoveryKeyFromPassphrase } from 'matrix-js-sdk/lib/crypto-api';
+import { useTranslation } from 'react-i18next';
 import { PasswordInput } from './password-input';
 import {
   SecretStorageKeyContent,
@@ -23,6 +24,7 @@ export function SecretStorageRecoveryPassphrase({
   passphraseContent,
   onDecodedRecoveryKey,
 }: SecretStorageRecoveryPassphraseProps) {
+  const { t } = useTranslation();
   const mx = useMatrixClient();
   const alive = useAlive();
 
@@ -78,11 +80,12 @@ export function SecretStorageRecoveryPassphrase({
     <Box as="form" onSubmit={handleSubmit} direction="Column" gap="100">
       <Box gap="200" alignItems="End">
         <Box grow="Yes" direction="Column" gap="100">
-          <Text size="L400">Recovery Passphrase</Text>
+          <Text size="L400">{t('Pages.verify.passphrase')}</Text>
           <PasswordInput
             name="recoveryPassphraseInput"
+            aria-label={t('Pages.verify.passphrase')}
             size="400"
-            variant="Secondary"
+            variant="Surface"
             radii="300"
             autoFocus
             required
@@ -93,21 +96,21 @@ export function SecretStorageRecoveryPassphrase({
         <Box shrink="No" gap="200">
           <Button
             type="submit"
-            variant="Success"
+            variant="Primary"
             size="400"
             radii="300"
             disabled={loading}
-            before={loading && <Spinner size="200" variant="Success" fill="Solid" />}
+            before={loading && <Spinner size="200" variant="Primary" fill="Solid" />}
           >
             <Text as="span" size="B400">
-              Verify
+              {t('Phone.settings.verify')}
             </Text>
           </Button>
         </Box>
       </Box>
       {driveKeyState.status === AsyncStatus.Error && (
         <Text size="T200" style={{ color: color.Critical.Main }}>
-          <b>{driveKeyState.error.message}</b>
+          <b>{t('Pages.verify.passphrase_wrong')}</b>
         </Text>
       )}
     </Box>
@@ -141,6 +144,7 @@ export function SecretStorageRecoveryKey({
   keyContent,
   onDecodedRecoveryKey,
 }: SecretStorageRecoveryKeyProps) {
+  const { t } = useTranslation();
   const mx = useMatrixClient();
   const alive = useAlive();
 
@@ -175,11 +179,12 @@ export function SecretStorageRecoveryKey({
     <Box as="form" onSubmit={handleSubmit} direction="Column" gap="100">
       <Box gap="200" alignItems="End">
         <Box grow="Yes" direction="Column" gap="100">
-          <Text size="L400">Recovery Key</Text>
+          <Text size="L400">{t('Phone.settings.recovery_key')}</Text>
           <PasswordInput
             name="recoveryKeyInput"
+            aria-label={t('Phone.settings.recovery_key')}
             size="400"
-            variant="Secondary"
+            variant="Surface"
             radii="300"
             autoFocus
             required
@@ -190,21 +195,21 @@ export function SecretStorageRecoveryKey({
         <Box shrink="No" gap="200">
           <Button
             type="submit"
-            variant="Success"
+            variant="Primary"
             size="400"
             radii="300"
             disabled={loading}
-            before={loading && <Spinner size="200" variant="Success" fill="Solid" />}
+            before={loading && <Spinner size="200" variant="Primary" fill="Solid" />}
           >
             <Text as="span" size="B400">
-              Verify
+              {t('Phone.settings.verify')}
             </Text>
           </Button>
         </Box>
       </Box>
       {driveKeyState.status === AsyncStatus.Error && (
         <Text size="T200" style={{ color: color.Critical.Main }}>
-          <b>{driveKeyState.error.message}</b>
+          <b>{t('Phone.verify.key_mismatch')}</b>
         </Text>
       )}
     </Box>
