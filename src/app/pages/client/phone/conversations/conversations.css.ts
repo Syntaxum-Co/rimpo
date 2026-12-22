@@ -1,5 +1,6 @@
 import { globalStyle, style } from '@vanilla-extract/css';
 import { color, toRem } from 'folds';
+import { duration, easing } from '../../../../styles/Motion.css';
 import { rimpoAccent, rimpoSidebar } from '../../../../../colors.css';
 import {
   listRow,
@@ -124,7 +125,7 @@ export const chip = style({
   lineHeight: toRem(18),
   fontWeight: 550,
   whiteSpace: 'nowrap',
-  transition: 'background-color 150ms, color 150ms',
+  transition: `background-color ${duration.Fast} ${easing.Standard}, color ${duration.Fast} ${easing.Standard}`,
   selectors: {
     ...resetButton.selectors,
     '&[aria-pressed="true"]': {

@@ -41,9 +41,27 @@ import { lockPageZoom } from '../../../utils/pageZoom';
 
 // Labels are translation keys.
 const TABS: Array<BottomNavItem & { key: PhoneTab }> = [
-  { key: 'conversations', label: 'Phone.tabs.chats', icon: Icons.MessageCircle, to: getHomePath() },
-  { key: 'direct', label: 'Phone.tabs.direct', icon: Icons.User, to: getDirectPath() },
-  { key: 'activity', label: 'Phone.tabs.activity', icon: Icons.Bell, to: getInboxPath() },
+  {
+    key: 'conversations',
+    label: 'Phone.tabs.chats',
+    icon: Icons.MessageCircle,
+    gesture: 'pop',
+    to: getHomePath(),
+  },
+  {
+    key: 'direct',
+    label: 'Phone.tabs.direct',
+    icon: Icons.User,
+    gesture: 'lift',
+    to: getDirectPath(),
+  },
+  {
+    key: 'activity',
+    label: 'Phone.tabs.activity',
+    icon: Icons.Bell,
+    gesture: 'ring',
+    to: getInboxPath(),
+  },
 ];
 
 const isTab = (key: string): key is PhoneTab => TABS.some((tab) => tab.key === key);
@@ -54,7 +72,12 @@ const isTab = (key: string): key is PhoneTab => TABS.some((tab) => tab.key === k
  * dot for new activity: an unread mention or a pending invite, across every entry as the
  * Activity screen lists them.
  */
-const useUnreadSummary = (): { chats: number; direct: number; activity: boolean } => {
+const useUnreadSummary = (): {
+  chats: number;
+  direct: number;
+  activity: boolean;
+  waiting: number;
+} => {
   const graph = useSpaceGraph();
   const [entry] = usePhoneEntry();
   const { roomsFor } = useSpaceEntries();
@@ -73,6 +96,7 @@ const useUnreadSummary = (): { chats: number; direct: number; activity: boolean 
         ready,
       }),
       activity: hasNewActivity(ids, invites.length, unread),
+      waiting: ids.reduce((sum, id) => sum + (unread.get(id)?.highlight ?? 0), invites.length),
     };
   }, [graph, entry, roomsFor, rooms, directs, invites, unread, ready]);
 };
@@ -88,7 +112,7 @@ export function PhoneShell({ children }: { children: ReactNode }) {
   const { pathname } = location;
   const { t } = useTranslation();
   const { tab, root } = phoneLocation(pathname, location.state);
-  const { chats, direct, activity } = useUnreadSummary();
+  const { chats, direct, activity, waiting } = useUnreadSummary();
   const [fab, setFab] = useState<ShellFab>();
   const callEmbed = useCallEmbed();
   const callJoined = useCallJoined(callEmbed);
@@ -104,8 +128,9 @@ export function PhoneShell({ children }: { children: ReactNode }) {
       label: t(item.label),
       badge: badges[item.key],
       dot: item.key === 'activity' && activity,
+      waiting: item.key === 'activity' ? waiting : undefined,
     }));
-  }, [t, chats, direct, activity]);
+  }, [t, chats, direct, activity, waiting]);
 
   // Tab switches crossfade; the previous path is still in the ref while the new one renders.
   const previousPath = useRef(pathname);

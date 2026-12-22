@@ -1,4 +1,4 @@
-import React, { MouseEvent } from 'react';
+import React, { MouseEvent, useEffect, useRef, useState } from 'react';
 import classNames from 'classnames';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
@@ -14,6 +14,10 @@ export type BottomNavItem = {
   badge?: number;
   /** Something new needs attention on this tab: a small coral dot. */
   dot?: boolean;
+  /** How the icon answers being chosen. */
+  gesture?: keyof typeof css.bottomNavGesture;
+  /** How many things need attention: the icon answers once each time it goes up. */
+  waiting?: number;
 };
 
 const badgeText = (count: number): string => (count > 99 ? '99+' : String(count));
@@ -32,6 +36,13 @@ function BottomNavLink({
   const { t } = useTranslation();
   const { ref, onPointerDown } = useRipple<HTMLAnchorElement>();
   const badge = item.badge && item.badge > 0 ? badgeText(item.badge) : undefined;
+  const [moving, setMoving] = useState(false);
+  const waiting = item.waiting ?? 0;
+  const lastWaiting = useRef(waiting);
+  useEffect(() => {
+    if (waiting > lastWaiting.current) setMoving(true);
+    lastWaiting.current = waiting;
+  }, [waiting]);
   let name: string | undefined;
   if (badge) name = t('Phone.nav.tab_unread', { label: item.label, unread: badge });
   else if (item.dot) name = t('Phone.nav.tab_new', { label: item.label });
@@ -46,9 +57,18 @@ function BottomNavLink({
       aria-current={active ? 'page' : undefined}
       aria-label={name}
       onPointerDown={onPointerDown}
-      onClick={onSelect && ((event) => onSelect(item.key, event))}
+      onClick={(event) => {
+        if (!active) setMoving(true);
+        onSelect?.(item.key, event);
+      }}
     >
-      <span className={css.bottomNavIcon}>
+      <span
+        className={classNames(
+          css.bottomNavIcon,
+          moving && item.gesture && css.bottomNavGesture[item.gesture]
+        )}
+        onAnimationEnd={() => setMoving(false)}
+      >
         <Icon src={item.icon} size="400" filled={active} />
         {badge && (
           <span className={css.bottomNavBadge} aria-hidden>

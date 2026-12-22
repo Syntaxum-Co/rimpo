@@ -1,6 +1,7 @@
 import { globalStyle, keyframes, style, styleVariants } from '@vanilla-extract/css';
 import { color, config, toRem } from 'folds';
 import { rimpoAccent } from '../../../../../colors.css';
+import { MOTION_OK, duration, easing } from '../../../../styles/Motion.css';
 import {
   phoneMuted,
   phoneNavBg,
@@ -9,9 +10,9 @@ import {
   phoneSelectedOn,
 } from '../../../../styles/phoneTokens.css';
 
-// Motion: ~250 ms with the standard easing; reduced motion drops slides and ripples.
-const DURATION = '250ms';
-const EASING = 'cubic-bezier(0.2, 0, 0, 1)';
+// Panels and screens move at one pace; reduced motion drops slides and ripples.
+const DURATION = duration.Slow;
+const EASING = easing.Standard;
 const REDUCED_MOTION = '(prefers-reduced-motion: reduce)';
 
 const ellipsis = {
@@ -64,7 +65,7 @@ export const rippleFlat = style({
   backgroundColor: 'currentColor',
   pointerEvents: 'none',
   opacity: 0,
-  animation: `${rippleFade} 250ms linear forwards`,
+  animation: `${rippleFade} ${duration.Slow} linear forwards`,
 });
 
 /* Shared icon button (48 dp target, 24 dp icon) */
@@ -377,7 +378,7 @@ export const bottomNavItem = style({
   color: 'inherit',
   textDecoration: 'none',
   cursor: 'default',
-  transition: `background-color ${DURATION} ${EASING}, color ${DURATION} ${EASING}`,
+  transition: `background-color ${duration.Base} ${EASING}, color ${duration.Base} ${EASING}`,
   selectors: {
     '&:focus-visible': focusRing,
     '&[aria-current="page"]': {
@@ -394,7 +395,38 @@ export const bottomNavIcon = style({
   justifyContent: 'center',
 });
 
+/*
+ * Tab icons answer being chosen, once: touch has no hover. Each moves as what it shows would:
+ * the bubble pops, the person lifts, the bell rings (also once when something new needs you).
+ */
+const iconPop = keyframes({ '40%': { transform: 'scale(1.16)' } });
+const iconLift = keyframes({ '40%': { transform: `translateY(${toRem(-3)})` } });
+const iconRing = keyframes({
+  '25%': { transform: 'rotate(12deg)' },
+  '55%': { transform: 'rotate(-9deg)' },
+  '80%': { transform: 'rotate(4deg)' },
+});
+export const bottomNavGesture = styleVariants({
+  pop: {},
+  lift: {},
+  ring: {},
+});
+const gesture = (className: string, name: string, time: string) =>
+  globalStyle(`${className} svg`, {
+    transformOrigin: name === iconRing ? '50% 10%' : undefined,
+    '@media': { [MOTION_OK]: { animation: `${name} ${time} ${easing.Standard}` } },
+  });
+gesture(bottomNavGesture.pop, iconPop, duration.Slow);
+gesture(bottomNavGesture.lift, iconLift, duration.Slow);
+gesture(bottomNavGesture.ring, iconRing, '450ms');
+
+const badgePop = keyframes({ from: { opacity: 0, transform: 'scale(0.6)' } });
+const poppingIn = {
+  [MOTION_OK]: { animation: `${badgePop} ${duration.Base} ${easing.Soft} backwards` },
+};
+
 export const bottomNavBadge = style({
+  '@media': poppingIn,
   position: 'absolute',
   top: toRem(-5),
   left: `calc(50% + ${toRem(6)})`,
@@ -415,6 +447,7 @@ export const bottomNavBadge = style({
 
 /** Coral: something new on the tab needs attention (mentions, invites). */
 export const bottomNavDot = style({
+  '@media': poppingIn,
   position: 'absolute',
   top: toRem(7),
   left: toRem(44),

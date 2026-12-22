@@ -1,11 +1,12 @@
 import React, { PointerEvent, ReactNode, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import classNames from 'classnames';
+import { duration } from '../../../../styles/Motion.css';
 import { useBackLayer } from './useBackLayer';
 import * as css from './chrome.css';
 
 // Matches the slide-down transition, so the sheet unmounts once it is off screen.
-const EXIT_MS = 250;
+const EXIT_MS = parseInt(duration.Slow, 10);
 // Dragging past this share of the sheet height, or flinging faster than this, dismisses it.
 const DISMISS_SHARE = 0.25;
 const FLING_PX_PER_MS = 0.5;

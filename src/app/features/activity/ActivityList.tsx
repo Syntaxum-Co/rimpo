@@ -184,10 +184,14 @@ export function ActivityList({
         <div key={filter} className={FadeIn}>
           {items.map((item) => {
             if (item.kind === 'section') {
-              const later = filter === 'mentions' ? 'earlier' : 'updates';
+              let label = t('Pages.activity.needs_you');
+              if (item.section === 'updates') {
+                label =
+                  filter === 'mentions' ? t('Pages.activity.earlier') : t('Pages.activity.updates');
+              }
               return (
                 <h2 key={item.section} className={css.section}>
-                  {t(`Pages.activity.${item.section === 'updates' ? later : 'needs_you'}`)}
+                  {label}
                 </h2>
               );
             }
