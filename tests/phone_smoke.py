@@ -4268,6 +4268,8 @@ def join_requests(browser):
     expect(skip.or_(tabs).first).to_be_visible(timeout=60000)
     if skip.count():
         skip.click()
+        phone.get_by_role("dialog", name="Skip verification?").get_by_role(
+            "button", name="Skip", exact=True).click()
         expect(tabs).to_be_visible()
     phone.goto(f"{web}/home/{quote(asked, safe='')}/")
     phone.get_by_role("button", name="Ask to join", exact=True).click(timeout=60000)
@@ -4323,7 +4325,7 @@ def expired_session(browser):
     expect(page.locator("input[name=usernameInput]")).to_have_value(user)
     page.locator("input[name=passwordInput]").fill(password)
     page.get_by_role("button", name="Sign in", exact=True).click()
-    expect(page.get_by_role("navigation", name="Primary")).to_be_visible(timeout=60000)
+    page.wait_for_url(re.compile("/(home|verify)/"), timeout=60000)
     assert page.evaluate("localStorage.getItem('cinny_device_id')") == device
     page.context.close()
     print("Expired session: whose it was, and the same device after signing in.", flush=True)
