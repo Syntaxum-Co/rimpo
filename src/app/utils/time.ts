@@ -18,17 +18,32 @@ export const timeMon = (ts: number): string => dayjs(ts).format('MMM');
 export const timeMonth = (ts: number): string => dayjs(ts).format('MMMM');
 export const timeYear = (ts: number): string => dayjs(ts).format('YYYY');
 
-export const timeHourMinute = (ts: number, hour24Clock: boolean): string =>
-  dayjs(ts).format(hour24Clock ? 'HH:mm' : 'h:mm A');
+/** Languages that write the date from the year down and the time of day before the hour. */
+const YEAR_FIRST: Record<string, string> = {
+  ja: 'YYYY年M月D日',
+  ko: 'YYYY년 M월 D일',
+  'zh-cn': 'YYYY年M月D日',
+};
+
+export const timeHourMinute = (ts: number, hour24Clock: boolean): string => {
+  if (hour24Clock) return dayjs(ts).format('HH:mm');
+  return dayjs(ts).format(dayjs.locale() in YEAR_FIRST ? 'A h:mm' : 'h:mm A');
+};
 
 /** The time without its AM/PM: "8:30", or "20:30" on a 24-hour clock. */
 export const timeClockDigits = (ts: number, hour24Clock: boolean): string =>
   dayjs(ts).format(hour24Clock ? 'HH:mm' : 'h:mm');
 
+/** The default format, whose month is a word, follows the language's own order. */
 export const timeDayMonYear = (ts: number, dateFormatString: string): string =>
-  dayjs(ts).format(dateFormatString);
+  dayjs(ts).format(
+    dateFormatString === 'D MMM YYYY'
+      ? YEAR_FIRST[dayjs.locale()] ?? dateFormatString
+      : dateFormatString
+  );
 
-export const timeDayMonthYear = (ts: number): string => dayjs(ts).format('D MMMM YYYY');
+export const timeDayMonthYear = (ts: number): string =>
+  dayjs(ts).format(YEAR_FIRST[dayjs.locale()] ?? 'D MMMM YYYY');
 
 export const daysInMonth = (month: number, year: number): number =>
   dayjs(`${year}-${month}-1`).daysInMonth();

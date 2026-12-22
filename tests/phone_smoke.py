@@ -3278,6 +3278,66 @@ def assert_nav_not_link_styled(page, where):
     assert not styled, (where, styled)
 
 
+def language_choice(browser):
+    """Settings, Appearance: a language of one's own, kept through a reload and a sign-out."""
+    user, password = users[1]
+    folder = os.path.join(os.path.dirname(__file__), "..", "public", "locales")
+    names = {lng: json.load(open(os.path.join(folder, lng + ".json"), encoding="utf-8"))
+             for lng in ("de", "ja")}
+
+    def in_language(page, lng):
+        page.wait_for_function("lng => document.documentElement.lang === lng", arg=lng)
+
+    page = new_page(browser, DESKTOP)
+    login(page, user, password)
+    in_language(page, "en")
+    page.get_by_role("button", name="Settings", exact=True).click()
+    page.get_by_role("button", name="Appearance", exact=True).click()
+    page.get_by_role("button", name="Language: System default", exact=True).click()
+    page.get_by_text("Deutsch", exact=True).click()
+    in_language(page, "de")
+    german = names["de"]["Phone"]["settings"]
+    expect(page.get_by_role("button", name=german["appearance"], exact=True)).to_be_visible()
+    page.reload()
+    in_language(page, "de")
+    page.get_by_role("button", name=names["de"]["Desktop"]["nav"]["settings"], exact=True
+                     ).click(timeout=60000)
+    page.get_by_role("button", name=german["sign_out"], exact=True).click()
+    page.get_by_role("button", name=german["sign_out"], exact=True).last.click()
+    page.wait_for_url("**/login/**", timeout=60000)
+    in_language(page, "de")
+    expect(page.get_by_role("button", name=names["de"]["Auth"]["choose"]["login"], exact=True)
+           ).to_be_visible(timeout=30000)
+    page.context.close()
+
+    page = new_page(browser, PHONE)
+    login(page, user, password)
+    # An account that already uses encryption is first asked to confirm this device.
+    skip = page.get_by_role("button", name="Skip for now", exact=True)
+    page.wait_for_timeout(3000)
+    expect(skip.or_(page.get_by_role("navigation", name="Primary")).first
+           ).to_be_visible(timeout=60000)
+    if skip.count():
+        skip.click()
+        page.get_by_role("dialog", name="Skip verification?").get_by_role(
+            "button", name="Skip", exact=True).click()
+    open_settings(page)
+    settings_row(page, "Appearance").click()
+    settings_row(page, "Language").click()
+    page.get_by_role("radio", name="日本語", exact=True).click()
+    in_language(page, "ja")
+    page.reload()
+    in_language(page, "ja")
+    japanese = names["ja"]
+    settings_row(page, japanese["Common"]["language"]).click(timeout=60000)
+    page.get_by_role("radio", name=japanese["Phone"]["settings"]["theme_system"], exact=True
+                     ).click()
+    in_language(page, "en")
+    expect(page.get_by_role("heading", name="Appearance", exact=True)).to_be_visible()
+    page.context.close()
+    print("Language: picked in Settings, kept on this device, back to the system's", flush=True)
+
+
 def app_feel(browser):
     """No web tells on a touch phone, and the push transition with its parallax."""
     user, password = users[0]
@@ -4741,7 +4801,7 @@ SCENARIOS = [
     thread_flow, visual_v2, agents_tab, agents_manage, agent_approvals, approval_in_room,
     unsaved_agent,
     agent_encryption, activity_tab, settings_flow,
-    search_flow, explore_flow, native_screens, app_feel, device_feedback, direct_and_people, back_navigation,
+    search_flow, explore_flow, native_screens, language_choice, app_feel, device_feedback, direct_and_people, back_navigation,
     system_bar_insets, agent_actions, thread_wide_content, send_status,
     join_requests, expired_session,
 ]

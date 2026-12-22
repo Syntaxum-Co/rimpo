@@ -1,4 +1,5 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import classNames from 'classnames';
 import { Avatar, Box, Header, Icon, IconButton, MenuItem, Scroll, Text, as, config } from 'folds';
 import { Room } from 'matrix-js-sdk';
@@ -21,6 +22,7 @@ export type EventReadersProps = {
 };
 export const EventReaders = as<'div', EventReadersProps>(
   ({ className, room, eventId, requestClose, ...props }, ref) => {
+    const { t } = useTranslation();
     const mx = useMatrixClient();
     const useAuthentication = useMediaAuthentication();
     const latestEventReaders = useRoomEventReaders(room, eventId);
@@ -39,7 +41,7 @@ export const EventReaders = as<'div', EventReadersProps>(
       >
         <Header className={css.Header} variant="Surface" size="600">
           <Box grow="Yes">
-            <Text size="H3">Seen by</Text>
+            <Text size="H3">{t('Common.seen_by')}</Text>
           </Box>
           <IconButton size="300" onClick={requestClose}>
             <Icon src={Icons.Cross} />

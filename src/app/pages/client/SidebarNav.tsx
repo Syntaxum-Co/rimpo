@@ -1,4 +1,5 @@
 import React, { useRef } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Scroll } from 'folds';
 import { workspaceNavTheme } from '../../../colors.css';
 import rimpoIcon from '../../../../public/rimpo-icon.svg';
@@ -26,10 +27,11 @@ import {
 
 /** The icon rail: the phone tabs' destinations first, then spaces, then Explore and Search. */
 export function SidebarNav() {
+  const { t } = useTranslation();
   const scrollRef = useRef<HTMLDivElement>(null);
 
   return (
-    <Sidebar as="nav" aria-label="Workspace navigation" className={workspaceNavTheme}>
+    <Sidebar as="nav" aria-label={t('Common.navigation')} className={workspaceNavTheme}>
       <SidebarContent
         scrollable={
           <Scroll ref={scrollRef} variant="Background" size="0">

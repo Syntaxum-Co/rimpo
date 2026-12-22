@@ -273,7 +273,7 @@ This section changes the earlier visual rules after main moved to a new palette,
 
 ### Language
 
-- Phone copy goes through i18n (`t()` keys in `public/locales/en.json`). English is the source and fallback. Every phone key also gets a `pt-BR` entry. The language follows the device, as on main.
+- Phone copy goes through i18n (`t()` keys in `public/locales/en.json`). English is the source and fallback. Every key gets an entry in each language of `src/app/languages.ts`, with that language's plural forms; `src/app/languages.test.ts` checks it. The language follows the device unless one is picked in Settings, Appearance.
 
 ### Every screen native
 

@@ -1,3 +1,4 @@
+import { clearLocalStorage } from '../languages';
 import { expireStoredSession, getFallbackSession, setFallbackSession } from './sessions';
 
 /**
@@ -62,7 +63,7 @@ export const startSession = async (
   if (expired && (expired.userId !== userId || expired.deviceId !== deviceId)) {
     const databases = await indexedDB.databases();
     await Promise.all(databases.map(({ name }) => (name ? deleteDatabase(name) : undefined)));
-    localStorage.clear();
+    clearLocalStorage();
   }
   localStorage.removeItem(EXPIRED_KEY);
   setFallbackSession(accessToken, deviceId, userId, baseUrl);

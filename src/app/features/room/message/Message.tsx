@@ -216,7 +216,7 @@ export const Message = as<'div', MessageProps>(
           {agentLabel && (
             <Badge as="span" size="300" variant="Primary" fill="Soft">
               <Text as="span" size="L400">
-                AI
+                {t('Phone.agents.ai')}
               </Text>
             </Badge>
           )}

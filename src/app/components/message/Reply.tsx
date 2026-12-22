@@ -1,6 +1,7 @@
 import { Box, Icon, Text, as, color, toRem } from 'folds';
 import { EventTimelineSet, Room } from 'matrix-js-sdk';
 import React, { MouseEventHandler, ReactNode, useCallback, useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
 import classNames from 'classnames';
 import { Icons } from '../../icons';
 import { getMemberDisplayName } from '../../utils/room';
@@ -44,19 +45,23 @@ export const ReplyLayout = as<'div', ReplyLayoutProps>(
   )
 );
 
-export const ThreadIndicator = as<'div'>(({ ...props }, ref) => (
-  <Box
-    shrink="No"
-    className={css.ThreadIndicator}
-    alignItems="Center"
-    gap="100"
-    {...props}
-    ref={ref}
-  >
-    <Icon size="50" src={Icons.Thread} />
-    <Text size="L400">Thread</Text>
-  </Box>
-));
+export const ThreadIndicator = as<'div'>(({ ...props }, ref) => {
+  const { t } = useTranslation();
+
+  return (
+    <Box
+      shrink="No"
+      className={css.ThreadIndicator}
+      alignItems="Center"
+      gap="100"
+      {...props}
+      ref={ref}
+    >
+      <Icon size="50" src={Icons.Thread} />
+      <Text size="L400">{t('Room.thread.title')}</Text>
+    </Box>
+  );
+});
 
 type ReplyProps = {
   room: Room;

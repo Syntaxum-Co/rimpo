@@ -73,14 +73,20 @@ class MainActivity : TauriActivity() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val manager = getSystemService(NotificationManager::class.java)
             manager.deleteNotificationChannel(oldChannelId)
-            manager.createNotificationChannel(
-                NotificationChannel(channelId, "Messages", NotificationManager.IMPORTANCE_HIGH).apply {
-                    description = "New messages and invitations"
-                    enableVibration(true)
-                }
-            )
+            createChannel("Messages", "New messages and invitations")
         }
         pendingRoom = roomOf(intent)
+    }
+
+    /** Creating it again only renames it: Android keeps what the person chose for the channel. */
+    private fun createChannel(name: String, about: String) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
+        getSystemService(NotificationManager::class.java).createNotificationChannel(
+            NotificationChannel(channelId, name, NotificationManager.IMPORTANCE_HIGH).apply {
+                description = about
+                enableVibration(true)
+            }
+        )
     }
 
     // The WebView keeps reporting focus while the app is in the background, so the page is told
@@ -359,6 +365,10 @@ class MainActivity : TauriActivity() {
             labels.optString("summary").takeIf { it.contains("%1\$d") }?.let { summaryFormat = it.take(120) }
             labels.optString("public").ifBlank { null }?.let { publicText = it.take(60) }
             labels.optString("me").ifBlank { null }?.let { meName = it.take(40) }
+            // The page knows the app's language; Android's settings show the channel in it.
+            labels.optString("channel").ifBlank { null }?.let {
+                createChannel(it.take(40), labels.optString("channelDescription").take(120))
+            }
         }
         val room = roomOf(Intent().putExtra("rimpo_room", json.optString("room")))
         when (json.optString("type")) {

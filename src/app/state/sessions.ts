@@ -5,6 +5,7 @@
 //   setLocalStorageItem,
 // } from './utils/atomWithLocalStorage';
 
+import { clearLocalStorage } from '../languages';
 import {
   clearNativeSession,
   getNativeSession,
@@ -71,7 +72,7 @@ export function setFallbackSession(
 
 /** Signs this device out: empties localStorage and, in native apps, the secure storage. */
 export const clearStoredSession = async (): Promise<void> => {
-  window.localStorage.clear();
+  clearLocalStorage();
   fallbackSessionVersion += 1;
   if (isNativeApp()) await clearNativeSession();
 };

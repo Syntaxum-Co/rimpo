@@ -11,6 +11,7 @@ import {
 } from 'matrix-js-sdk';
 import { RoomServerAclEventContent } from 'matrix-js-sdk/lib/types';
 import { useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   addRoomIdToMDirect,
   getDMRoomFor,
@@ -170,38 +171,43 @@ export type CommandContent = {
 export type CommandRecord = Record<Command, CommandContent>;
 
 export const useCommands = (mx: MatrixClient, room: Room): CommandRecord => {
+  const { t } = useTranslation();
   const { navigateRoom } = useRoomNavigate();
 
-  const commands: CommandRecord = useMemo(
-    () => ({
+  const commands: CommandRecord = useMemo(() => {
+    // What is typed stays as it is in every language.
+    const withExample = (description: string, example: string) =>
+      t('Commands.with_example', { description, example });
+
+    return {
       [Command.Me]: {
         name: Command.Me,
-        description: 'Send action message',
+        description: t('Commands.me'),
         exe: async () => undefined,
       },
       [Command.Notice]: {
         name: Command.Notice,
-        description: 'Send notice message',
+        description: t('Commands.notice'),
         exe: async () => undefined,
       },
       [Command.Shrug]: {
         name: Command.Shrug,
-        description: 'Send ¯\\_(ツ)_/¯ as message',
+        description: t('Commands.send_text', { text: SHRUG }),
         exe: async () => undefined,
       },
       [Command.TableFlip]: {
         name: Command.TableFlip,
-        description: `Send ${TABLEFLIP} as message`,
+        description: t('Commands.send_text', { text: TABLEFLIP }),
         exe: async () => undefined,
       },
       [Command.UnFlip]: {
         name: Command.UnFlip,
-        description: `Send ${UNFLIP} as message`,
+        description: t('Commands.send_text', { text: UNFLIP }),
         exe: async () => undefined,
       },
       [Command.StartDm]: {
         name: Command.StartDm,
-        description: 'Start direct message with user. Example: /startdm userId1',
+        description: withExample(t('Commands.start_dm'), '/startdm userId1'),
         exe: async (payload) => {
           const rawIds = splitWithSpace(payload);
           const userIds = rawIds.filter((id) => isUserId(id) && id !== mx.getSafeUserId());
@@ -226,7 +232,7 @@ export const useCommands = (mx: MatrixClient, room: Room): CommandRecord => {
       },
       [Command.Join]: {
         name: Command.Join,
-        description: 'Join room with address. Example: /join address1 address2',
+        description: withExample(t('Commands.join'), '/join address1 address2'),
         exe: async (payload) => {
           const rawIds = splitWithSpace(payload);
           const roomIdOrAliases = rawIds.filter(
@@ -239,7 +245,7 @@ export const useCommands = (mx: MatrixClient, room: Room): CommandRecord => {
       },
       [Command.Leave]: {
         name: Command.Leave,
-        description: 'Leave current room.',
+        description: t('Commands.leave'),
         exe: async (payload) => {
           if (payload.trim() === '') {
             mx.leave(room.roomId);
@@ -252,7 +258,7 @@ export const useCommands = (mx: MatrixClient, room: Room): CommandRecord => {
       },
       [Command.Invite]: {
         name: Command.Invite,
-        description: 'Invite user to room. Example: /invite userId1 userId2 [-r reason]',
+        description: withExample(t('Commands.invite'), '/invite userId1 userId2 [-r reason]'),
         exe: async (payload) => {
           const [content, flags] = splitPayloadContentAndFlags(payload);
           const users = parseUsers(content);
@@ -263,7 +269,10 @@ export const useCommands = (mx: MatrixClient, room: Room): CommandRecord => {
       },
       [Command.DisInvite]: {
         name: Command.DisInvite,
-        description: 'Disinvite user to room. Example: /disinvite userId1 userId2 [-r reason]',
+        description: withExample(
+          t('Commands.dis_invite'),
+          '/disinvite userId1 userId2 [-r reason]'
+        ),
         exe: async (payload) => {
           const [content, flags] = splitPayloadContentAndFlags(payload);
           const users = parseUsers(content);
@@ -274,7 +283,10 @@ export const useCommands = (mx: MatrixClient, room: Room): CommandRecord => {
       },
       [Command.Kick]: {
         name: Command.Kick,
-        description: 'Kick user from room. Example: /kick userId1 userId2 servername [-r reason]',
+        description: withExample(
+          t('Commands.kick'),
+          '/kick userId1 userId2 servername [-r reason]'
+        ),
         exe: async (payload) => {
           const [content, flags] = splitPayloadContentAndFlags(payload);
           const users = parseUsers(content);
@@ -298,7 +310,7 @@ export const useCommands = (mx: MatrixClient, room: Room): CommandRecord => {
       },
       [Command.Ban]: {
         name: Command.Ban,
-        description: 'Ban user from room. Example: /ban userId1 userId2 servername [-r reason]',
+        description: withExample(t('Commands.ban'), '/ban userId1 userId2 servername [-r reason]'),
         exe: async (payload) => {
           const [content, flags] = splitPayloadContentAndFlags(payload);
           const users = parseUsers(content);
@@ -320,7 +332,7 @@ export const useCommands = (mx: MatrixClient, room: Room): CommandRecord => {
       },
       [Command.UnBan]: {
         name: Command.UnBan,
-        description: 'Unban user from room. Example: /unban userId1 userId2',
+        description: withExample(t('Commands.un_ban'), '/unban userId1 userId2'),
         exe: async (payload) => {
           const rawIds = splitWithSpace(payload);
           const users = rawIds.filter((id) => isUserId(id));
@@ -329,7 +341,7 @@ export const useCommands = (mx: MatrixClient, room: Room): CommandRecord => {
       },
       [Command.Ignore]: {
         name: Command.Ignore,
-        description: 'Ignore user. Example: /ignore userId1 userId2',
+        description: withExample(t('Commands.ignore'), '/ignore userId1 userId2'),
         exe: async (payload) => {
           const rawIds = splitWithSpace(payload);
           const userIds = rawIds.filter((id) => isUserId(id));
@@ -342,7 +354,7 @@ export const useCommands = (mx: MatrixClient, room: Room): CommandRecord => {
       },
       [Command.UnIgnore]: {
         name: Command.UnIgnore,
-        description: 'Unignore user. Example: /unignore userId1 userId2',
+        description: withExample(t('Commands.un_ignore'), '/unignore userId1 userId2'),
         exe: async (payload) => {
           const rawIds = splitWithSpace(payload);
           const userIds = rawIds.filter((id) => isUserId(id));
@@ -354,7 +366,7 @@ export const useCommands = (mx: MatrixClient, room: Room): CommandRecord => {
       },
       [Command.MyRoomNick]: {
         name: Command.MyRoomNick,
-        description: 'Change nick in current room.',
+        description: t('Commands.my_room_nick'),
         exe: async (payload) => {
           const nick = payload.trim();
           if (nick === '') return;
@@ -377,7 +389,7 @@ export const useCommands = (mx: MatrixClient, room: Room): CommandRecord => {
       },
       [Command.MyRoomAvatar]: {
         name: Command.MyRoomAvatar,
-        description: 'Change profile picture in current room. Example /myroomavatar mxc://xyzabc',
+        description: withExample(t('Commands.my_room_avatar'), '/myroomavatar mxc://xyzabc'),
         exe: async (payload) => {
           if (payload.match(/^mxc:\/\/\S+$/)) {
             const mEvent = room
@@ -400,7 +412,7 @@ export const useCommands = (mx: MatrixClient, room: Room): CommandRecord => {
       },
       [Command.ConvertToDm]: {
         name: Command.ConvertToDm,
-        description: 'Convert room to direct message',
+        description: t('Commands.convert_to_dm'),
         exe: async () => {
           const dmUserId = guessDmRoomUserId(room, mx.getSafeUserId());
           await addRoomIdToMDirect(mx, room.roomId, dmUserId);
@@ -408,15 +420,17 @@ export const useCommands = (mx: MatrixClient, room: Room): CommandRecord => {
       },
       [Command.ConvertToRoom]: {
         name: Command.ConvertToRoom,
-        description: 'Convert direct message to room',
+        description: t('Commands.convert_to_room'),
         exe: async () => {
           await removeRoomIdFromMDirect(mx, room.roomId);
         },
       },
       [Command.Delete]: {
         name: Command.Delete,
-        description:
-          'Delete messages from users. Example: /delete userId1 servername -past 1d|2h|5m|30s [-t m.room.message] [-r spam]',
+        description: withExample(
+          t('Commands.delete'),
+          '/delete userId1 servername -past 1d|2h|5m|30s [-t m.room.message] [-r spam]'
+        ),
         exe: async (payload) => {
           const [content, flags] = splitPayloadContentAndFlags(payload);
           const users = parseUsers(content);
@@ -482,8 +496,10 @@ export const useCommands = (mx: MatrixClient, room: Room): CommandRecord => {
       },
       [Command.Acl]: {
         name: Command.Acl,
-        description:
-          'Manage server access control list. Example /acl [-a servername1] [-d servername2] [-ra servername1] [-rd servername2]',
+        description: withExample(
+          t('Commands.acl'),
+          '/acl [-a servername1] [-d servername2] [-ra servername1] [-rd servername2]'
+        ),
         exe: async (payload) => {
           const [, flags] = splitPayloadContentAndFlags(payload);
 
@@ -531,9 +547,8 @@ export const useCommands = (mx: MatrixClient, room: Room): CommandRecord => {
           await mx.sendStateEvent(room.roomId, StateEvent.RoomServerAcl as any, aclContent);
         },
       },
-    }),
-    [mx, room, navigateRoom]
-  );
+    };
+  }, [mx, room, navigateRoom, t]);
 
   return commands;
 };

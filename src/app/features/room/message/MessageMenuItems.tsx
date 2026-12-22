@@ -253,7 +253,7 @@ export const MessageSourceCodeItem = as<
           >
             <Modal variant="Surface" size="500">
               <TextViewer
-                name="Source Code"
+                name={t('Common.source_code')}
                 langName="json"
                 text={getText()}
                 requestClose={handleClose}

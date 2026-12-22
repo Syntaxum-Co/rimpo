@@ -150,7 +150,7 @@ function ProfileAvatar({ profile, userId }: ProfileProps) {
             >
               <Modal className={ModalWide} variant="Surface" size="500">
                 <ImageEditor
-                  name={imageFile?.name ?? 'Unnamed'}
+                  name={imageFile?.name ?? t('Common.unnamed')}
                   url={imageFileURL}
                   requestClose={handleRemoveUpload}
                 />

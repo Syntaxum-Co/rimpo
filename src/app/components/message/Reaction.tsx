@@ -1,4 +1,5 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import { Box, Text, as } from 'folds';
 import classNames from 'classnames';
 import { MatrixClient, MatrixEvent, Room } from 'matrix-js-sdk';
@@ -6,6 +7,7 @@ import * as css from './Reaction.css';
 import { getHexcodeForEmoji, getShortcodeFor } from '../../plugins/emoji';
 import { getMemberDisplayName } from '../../utils/room';
 import { eventWithShortcode, getMxIdLocalPart, mxcUrlToHttp } from '../../utils/matrix';
+import { useNameList } from '../../hooks/useNameList';
 import { MediaImg } from '../media/MediaImg';
 
 export const Reaction = as<
@@ -52,6 +54,8 @@ type ReactionTooltipMsgProps = {
 };
 
 export function ReactionTooltipMsg({ room, reaction, events }: ReactionTooltipMsgProps) {
+  const { t } = useTranslation();
+  const nameList = useNameList();
   const shortCodeEvt = events.find(eventWithShortcode);
   const shortcode =
     shortCodeEvt?.getContent().shortcode ??
@@ -64,52 +68,5 @@ export function ReactionTooltipMsg({ room, reaction, events }: ReactionTooltipMs
       'Unknown'
   );
 
-  return (
-    <>
-      {names.length === 1 && <b>{names[0]}</b>}
-      {names.length === 2 && (
-        <>
-          <b>{names[0]}</b>
-          <Text as="span" size="Inherit" priority="300">
-            {' and '}
-          </Text>
-          <b>{names[1]}</b>
-        </>
-      )}
-      {names.length === 3 && (
-        <>
-          <b>{names[0]}</b>
-          <Text as="span" size="Inherit" priority="300">
-            {', '}
-          </Text>
-          <b>{names[1]}</b>
-          <Text as="span" size="Inherit" priority="300">
-            {' and '}
-          </Text>
-          <b>{names[2]}</b>
-        </>
-      )}
-      {names.length > 3 && (
-        <>
-          <b>{names[0]}</b>
-          <Text as="span" size="Inherit" priority="300">
-            {', '}
-          </Text>
-          <b>{names[1]}</b>
-          <Text as="span" size="Inherit" priority="300">
-            {', '}
-          </Text>
-          <b>{names[2]}</b>
-          <Text as="span" size="Inherit" priority="300">
-            {' and '}
-          </Text>
-          <b>{names.length - 3} others</b>
-        </>
-      )}
-      <Text as="span" size="Inherit" priority="300">
-        {' reacted with '}
-      </Text>
-      :<b>{shortcode}</b>:
-    </>
-  );
+  return <>{t('Common.reacted', { names: nameList(names, 4), reaction: `:${shortcode}:` })}</>;
 }

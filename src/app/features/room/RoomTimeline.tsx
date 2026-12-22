@@ -1393,16 +1393,12 @@ export function RoomTimeline({
                 >
                   <Box gap="200" alignItems="Center" wrap="Wrap">
                     <Badge as="span" size="300" variant="Primary" fill="Soft">
-                      <Text size="L400">AI</Text>
+                      <Text size="L400">{t('Phone.agents.ai')}</Text>
                     </Badge>
                     <Text size="T300">
-                      {phone ? (
-                        phone.labels.agentCompleted(report.agent.name)
-                      ) : (
-                        <>
-                          <b>{report.agent.name}</b> completed a request
-                        </>
-                      )}
+                      {phone
+                        ? phone.labels.agentCompleted(report.agent.name)
+                        : t('Phone.agent.completed', { agent: report.agent.name })}
                     </Text>
                   </Box>
                   <Text size="T200" priority="300">

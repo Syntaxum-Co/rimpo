@@ -5,8 +5,10 @@ import { useTranslation } from 'react-i18next';
 import { SequenceCard } from '../../../components/sequence-card';
 import { SettingTile } from '../../../components/setting-tile';
 import { useDateFormatItems } from '../../../hooks/useDateFormat';
+import { useLanguageChoice } from '../../../hooks/useLanguageChoice';
 import { useSetting } from '../../../state/hooks/settings';
 import { MessageLayout, settingsAtom } from '../../../state/settings';
+import { timeDayMonYear } from '../../../utils/time';
 import { SequenceCardStyle } from '../styles.css';
 import { SettingsPage } from '../SettingsPage';
 import { SettingsSelect } from '../SettingsSelect';
@@ -31,6 +33,7 @@ const cardProps = {
 
 function Display() {
   const { t } = useTranslation();
+  const language = useLanguageChoice();
   const { choice, palettes, setChoice, setPalette } = useThemeChoice();
   const [pageZoom, setPageZoom] = useSetting(settingsAtom, 'pageZoom');
   const [monochromeMode, setMonochromeMode] = useSetting(settingsAtom, 'monochromeMode');
@@ -39,6 +42,20 @@ function Display() {
   return (
     <Box direction="Column" gap="100">
       <Text size="L400">{t('Phone.settings.theme_section')}</Text>
+      <SequenceCard {...cardProps}>
+        <SettingTile
+          title={t('Common.language')}
+          description={t('Common.language_hint')}
+          after={
+            <SettingsSelect
+              label={t('Common.language')}
+              value={language.choice}
+              options={language.options}
+              onChange={language.choose}
+            />
+          }
+        />
+      </SequenceCard>
       <SequenceCard {...cardProps}>
         <SettingTile
           title={t('Phone.settings.theme')}
@@ -187,7 +204,10 @@ function TimeAndDate() {
               value={selected}
               options={formats.map(({ format }) => ({
                 value: format,
-                label: format === '' ? t('Pages.settings.date_custom') : dayjs().format(format),
+                label:
+                  format === ''
+                    ? t('Pages.settings.date_custom')
+                    : timeDayMonYear(Date.now(), format),
               }))}
               onChange={(format) => {
                 setSelected(format);

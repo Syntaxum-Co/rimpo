@@ -167,7 +167,7 @@ export function SearchResultGroup({
         return (
           <Box grow="Yes" direction="Column">
             <Text size="T400" priority="300">
-              Room Tombstone. {content.body}
+              {t('Common.room_replaced')} {content.body}
             </Text>
           </Box>
         );

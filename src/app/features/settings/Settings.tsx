@@ -13,6 +13,7 @@ import {
   OverlayBackdrop,
   OverlayCenter,
   Text,
+  toRem,
 } from 'folds';
 import FocusTrap from 'focus-trap-react';
 import { Icons } from '../../icons';
@@ -158,6 +159,11 @@ export function Settings({ initialPage, requestClose }: SettingsProps) {
                           variant="Background"
                           radii="300"
                           aria-pressed={activePage === item.page}
+                          style={{
+                            height: 'auto',
+                            minHeight: toRem(40),
+                            paddingBlock: config.space.S100,
+                          }}
                           before={<Icon src={item.icon} size="100" />}
                           onClick={() =>
                             item.page !== activePage && leave(() => setActivePage(item.page))
@@ -167,9 +173,9 @@ export function Settings({ initialPage, requestClose }: SettingsProps) {
                             style={{
                               fontWeight:
                                 activePage === item.page ? config.fontWeight.W600 : undefined,
+                              wordBreak: 'keep-all',
                             }}
                             size="T300"
-                            truncate
                           >
                             {t(item.name)}
                           </Text>

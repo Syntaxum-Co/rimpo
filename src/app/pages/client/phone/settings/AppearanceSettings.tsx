@@ -1,5 +1,6 @@
 import React, { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useLanguageChoice } from '../../../../hooks/useLanguageChoice';
 import { useSetting } from '../../../../state/hooks/settings';
 import { MessageSpacing, settingsAtom } from '../../../../state/settings';
 import {
@@ -16,13 +17,14 @@ import { getSettingsPath } from '../../../pathUtils';
 import { FormScreen, PickerSheet, Section, SwitchRow, ValueRow } from '../chrome';
 import { usePhoneBack } from '../hooks/usePhoneBack';
 
-type Picker = 'theme' | 'light' | 'dark' | 'size' | 'spacing';
+type Picker = 'language' | 'theme' | 'light' | 'dark' | 'size' | 'spacing';
 
 /** Appearance, as on desktop: the theme and its colors, text size, and how messages look. */
 export function AppearanceSettings() {
   const { t } = useTranslation();
   const back = usePhoneBack(getSettingsPath());
   const [swipeToReply, setSwipeToReply] = useSetting(settingsAtom, 'swipeToReply');
+  const language = useLanguageChoice();
   const { choice, palettes, setChoice, setPalette } = useThemeChoice();
   const [pageZoom, setPageZoom] = useSetting(settingsAtom, 'pageZoom');
   const [spacing, setSpacing] = useSetting(settingsAtom, 'messageSpacing');
@@ -46,6 +48,11 @@ export function AppearanceSettings() {
   return (
     <FormScreen title={t('Phone.settings.appearance')} onBack={back} data-phone-settings>
       <Section title={t('Phone.settings.theme_section')}>
+        <ValueRow
+          title={t('Common.language')}
+          value={language.options.find(({ value }) => value === language.choice)?.label}
+          onClick={() => setPicker('language')}
+        />
         <ValueRow
           title={t('Phone.settings.theme')}
           value={t(THEME_LABELS[choice])}
@@ -102,6 +109,14 @@ export function AppearanceSettings() {
           onChange={setSwipeToReply}
         />
       </Section>
+      <PickerSheet
+        open={picker === 'language'}
+        onClose={close}
+        title={t('Common.language')}
+        options={language.options}
+        selected={language.choice}
+        onSelect={pick(language.choose)}
+      />
       <PickerSheet
         open={picker === 'theme'}
         onClose={close}

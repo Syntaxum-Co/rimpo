@@ -22,7 +22,13 @@ export type AndroidNotification =
       room: string;
       direct: boolean;
       /** Words in the person's language for the group summary and the lock screen. */
-      labels: { summary: string; public: string; me: string };
+      labels: {
+        summary: string;
+        public: string;
+        me: string;
+        channel: string;
+        channelDescription: string;
+      };
     }
   | { type: 'invite'; title: string; body: string }
   | { type: 'clear'; room: string };

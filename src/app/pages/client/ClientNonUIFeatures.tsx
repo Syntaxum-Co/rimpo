@@ -197,7 +197,7 @@ function MessageNotifications() {
       const noti = new window.Notification(roomName, {
         icon: roomAvatar,
         badge: roomAvatar,
-        body: `New inbox notification from ${username}`,
+        body: t('Desktop.notifications.message_from', { name: username }),
         silent: true,
       });
 
@@ -210,7 +210,7 @@ function MessageNotifications() {
       notifRef.current?.close();
       notifRef.current = noti;
     },
-    [navigate]
+    [navigate, t]
   );
 
   const playSound = useCallback(() => {
@@ -275,6 +275,8 @@ function MessageNotifications() {
               summary: t('Desktop.notifications.summary', { messages: '%1$d', rooms: '%2$d' }),
               public: t('Desktop.notifications.public'),
               me: t('Desktop.notifications.me'),
+              channel: t('Common.channel'),
+              channelDescription: t('Common.channel_description'),
             },
           })
         );

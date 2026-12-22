@@ -319,15 +319,21 @@ export const SidebarNavBadge = style({
   boxShadow: `0 0 0 ${toRem(2)} ${color.Background.Container}`,
 });
 
+/** A long name takes a second line, at the soft hyphens and zero-width spaces of its copy. */
 export const SidebarNavLabel = style({
   maxWidth: '100%',
   overflow: 'hidden',
-  textOverflow: 'ellipsis',
-  whiteSpace: 'nowrap',
+  display: '-webkit-box',
+  WebkitBoxOrient: 'vertical',
+  WebkitLineClamp: 2,
+  textAlign: 'center',
+  wordBreak: 'keep-all',
   fontSize: toRem(11),
   lineHeight: toRem(14),
   fontWeight: config.fontWeight.W500,
   opacity: 0.85,
+  // Katakana names are a little wider than the rail.
+  selectors: { '&:lang(ja)': { fontSize: toRem(10) } },
 });
 
 globalStyle(`${SidebarNavButton}[data-active=true] ${SidebarNavLabel}`, {
