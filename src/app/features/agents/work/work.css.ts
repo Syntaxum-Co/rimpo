@@ -29,6 +29,10 @@ export const figure = style({
       backgroundColor: 'transparent',
       vars: { [behind]: color.SurfaceVariant.Container },
     },
+    // Without a frame, space tells two figures apart.
+    [`${card} &:not(:first-child), ${BubbleContent} &:not(:first-child)`]: {
+      marginTop: config.space.S400,
+    },
   },
 });
 

@@ -67,7 +67,10 @@ level to send), put buttons under its messages with `com.rimpo.agent.actions`, r
 `com.rimpo.agent.action` events and answer by editing its message. It can also show the
 tools it calls for an answer with `com.rimpo.agent.steps` in a notice it keeps editing, and
 answer with a small interface (`com.rimpo.agent.ui`, an A2UI 1.0 surface drawn from rimpo's own
-components, never code) when the message it answers says rimpo can draw it. Declared
+components, never code) when the message it answers says rimpo can draw it. rimpo's own A2UI
+catalog adds tables, figures and charts, drawn as HTML and SVG without a chart library
+(`src/app/features/agents/work/`). It is strict: a surface that breaks its limits is not drawn
+and the message's text shows. A table or chart is saved as CSV through `saveFile.ts`. Declared
 agents with `e2ee: true` are listed and callable in encrypted rooms. The bot authorizes every
 tap. See
 [the contract](docs/agents-outside-gateway.md).
