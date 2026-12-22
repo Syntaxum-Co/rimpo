@@ -235,7 +235,7 @@ async def test_a_run_stops_when_the_daily_budget_runs_out(gateway):
     script(gateway, {"tool": "list_tools"})
     await gateway.worker.execute(await ask(gateway, agent))
     assert len(gateway.provider.calls) == 3
-    assert "execution budget" in gateway.matrix.sent[0][2]["body"]
+    assert "execution budget" in gateway.matrix.answers[0]["body"]
     (row,) = await gateway.store.history("helper")
     assert row["usage"]["prompt_tokens"] == 3
 
@@ -372,7 +372,7 @@ async def test_arguments_mongodb_cannot_hold_do_not_break_a_run(gateway, argumen
     script(gateway, {"tool": "create_tool", "draft": draft}, "Done anyway")
     await gateway.worker.execute(await ask(gateway, agent))
     assert await status(gateway) == "completed"
-    assert "Done anyway" in gateway.matrix.sent[0][2]["body"]
+    assert "Done anyway" in gateway.matrix.answers[0]["body"]
 
 
 async def test_mcp_arguments_mongodb_cannot_hold_are_recorded(gateway):

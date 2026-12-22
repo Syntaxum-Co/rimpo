@@ -1014,7 +1014,17 @@
       "used_other": "{{name}} usou {{count}} ferramentas",
       "failed_one": "{{count}} falhou",
       "failed_other": "{{count}} falharam",
-      "list": "Ferramentas que {{name}} chamou"
+      "list": "Ferramentas que {{name}} chamou",
+      "tool": {
+        "execute_tool": "Usou uma ferramenta",
+        "create_tool": "Criou uma ferramenta",
+        "test_tool": "Testou uma ferramenta",
+        "update_tool": "Melhorou uma ferramenta",
+        "publish_tool": "Pediu aprovação para compartilhar uma ferramenta",
+        "delegate": "Consultou outro agente",
+        "remember": "Guardou uma anotação",
+        "forget": "Apagou uma anotação"
+      }
     },
     "ui": {
       "label": "Interface de {{name}}",

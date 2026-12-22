@@ -9,6 +9,7 @@ from pydantic import BaseModel, Field
 from .models import PROVIDER_NAMES, Agent, Completion, ProviderId
 
 REPORT_EVENT = "com.rimpo.agent.report"
+STEPS_KEY = "com.rimpo.agent.steps"
 
 
 def read_secret(path: Path) -> str:

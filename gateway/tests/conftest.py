@@ -14,6 +14,7 @@ from redis.asyncio import Redis
 
 from rimpo_gateway.app import app
 from rimpo_gateway.autonomous_tools import AutonomousTools, Draft, Principal
+from rimpo_gateway.integrations import STEPS_KEY
 from rimpo_gateway.mcp_server import McpTools
 from rimpo_gateway.models import Agent
 from rimpo_gateway.storage import Store
@@ -51,6 +52,19 @@ class FakeMatrix:
         self.sent = []
         self.fail_sends = 0
         self.on_failure = lambda: None
+
+    @property
+    def answers(self):
+        """The text messages sent, without the lists of steps that come before them."""
+        return [
+            body
+            for _, _, body in self.sent
+            if "body" in body and STEPS_KEY not in body
+        ]
+
+    @property
+    def steps(self):
+        return [body[STEPS_KEY] for _, _, body in self.sent if STEPS_KEY in body]
 
     def __call__(self, request):
         user = f"@{request.headers['Authorization'].removeprefix('Bearer ')}:test"

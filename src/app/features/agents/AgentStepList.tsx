@@ -19,6 +19,18 @@ function StepIcon({ status }: { status: AgentStep['status'] }) {
   return <Icon className={css.done} size="50" src={Icons.Check} />;
 }
 
+/** The Gateway's own tools, whose label is a phrase in English, then the name of what was used. */
+const GATEWAY_TOOLS: Record<string, string> = {
+  execute_tool: 'Agents.steps.tool.execute_tool',
+  create_tool: 'Agents.steps.tool.create_tool',
+  test_tool: 'Agents.steps.tool.test_tool',
+  update_tool: 'Agents.steps.tool.update_tool',
+  publish_tool: 'Agents.steps.tool.publish_tool',
+  delegate: 'Agents.steps.tool.delegate',
+  remember: 'Agents.steps.tool.remember',
+  forget: 'Agents.steps.tool.forget',
+};
+
 type AgentStepListProps = {
   agentName: string;
   steps: AgentSteps;
@@ -34,6 +46,12 @@ export function AgentStepList({ agentName, steps }: AgentStepListProps) {
   const [open, setOpen] = useState(false);
   const shown = working || open;
   const failedCount = steps.steps.filter((step) => step.status === 'failed').length;
+  const labelOf = ({ tool, label }: AgentStep): string => {
+    const key = GATEWAY_TOOLS[tool];
+    if (!key) return label;
+    const separator = label.indexOf(': ');
+    return separator < 0 ? t(key) : `${t(key)}${label.slice(separator)}`;
+  };
   let title = t('Agents.steps.working', { name: agentName });
   if (!working) {
     title = t('Agents.steps.used', { name: agentName, count: steps.steps.length });
@@ -61,8 +79,8 @@ export function AgentStepList({ agentName, steps }: AgentStepListProps) {
             // eslint-disable-next-line react/no-array-index-key
             <li key={index} className={css.step} data-step-status={step.status}>
               <StepIcon status={step.status} />
-              <Text className={css.label} as="span" size="T200" title={step.label}>
-                {step.label}
+              <Text className={css.label} as="span" size="T200" title={labelOf(step)}>
+                {labelOf(step)}
               </Text>
             </li>
           ))}

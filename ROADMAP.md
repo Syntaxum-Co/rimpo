@@ -36,7 +36,8 @@ A box is checked once the behavior has been exercised, not just when the code la
 - [x] Review approvals and the audit log from the client. Exercised on phone and desktop layouts in Chromium with a simulated Gateway.
 - [x] Delegation with linked runs, a depth limit, repeated-agent detection, expiry and a shared budget. Exercised with real MongoDB and Redis, a fake homeserver and a scripted provider.
 - [x] Bounded agent memory per room, off by default. Exercised the same way.
-- [ ] Show delegation, approvals and tool calls of Gateway agents in the room timeline.
+- [x] Show delegation and tool calls of Gateway agents in the room timeline, before the answer. Exercised with real MongoDB and Redis, a fake homeserver and a scripted provider.
+- [ ] Show requests to approve MCP tool calls in the room timeline. They are reviewed from Agents today.
 - [x] Test retries, concurrency, expiry, budget limits and approval attempts without permission, with real MongoDB and Redis and a fake homeserver.
 
 ## 4. Distribution

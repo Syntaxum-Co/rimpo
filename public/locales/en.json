@@ -1014,7 +1014,17 @@
       "used_other": "{{name}} used {{count}} tools",
       "failed_one": "{{count}} failed",
       "failed_other": "{{count}} failed",
-      "list": "Tools {{name}} called"
+      "list": "Tools {{name}} called",
+      "tool": {
+        "execute_tool": "Used a tool",
+        "create_tool": "Created a tool",
+        "test_tool": "Tested a tool",
+        "update_tool": "Improved a tool",
+        "publish_tool": "Asked for approval to share a tool",
+        "delegate": "Asked another agent",
+        "remember": "Saved a note",
+        "forget": "Deleted a note"
+      }
     },
     "ui": {
       "label": "Interface from {{name}}",

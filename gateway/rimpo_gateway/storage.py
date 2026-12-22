@@ -187,6 +187,11 @@ class Store:
             },
         )
 
+    async def delegated_agent_name(self, execution_id: str) -> str | None:
+        run = await self.jobs.find_one({"_id": execution_id}, {"agent_id": 1})
+        agent = await self.get_agent(run["agent_id"]) if run else None
+        return agent.name if agent else None
+
     async def finish(self, execution_id: str, status: str, **metadata):
         await self.jobs.update_one(
             {"_id": execution_id, "status": "processing"},

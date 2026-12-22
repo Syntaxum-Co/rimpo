@@ -3,7 +3,7 @@ import json
 import logging
 import secrets
 from collections.abc import Awaitable, Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from functools import partial
 from pathlib import Path
@@ -23,7 +23,7 @@ from .encryption import (
     supported,
 )
 from .encryption_storage import UNREADABLE_AFTER
-from .integrations import REPORT_EVENT, Matrix, Provider, read_secret
+from .integrations import REPORT_EVENT, STEPS_KEY, Matrix, Provider, read_secret
 from .models import MAX_QUEUE_AGE, PROVIDER_NAMES, Agent, Completion, Invocation, Report
 from .storage import Store
 
@@ -44,6 +44,20 @@ UNREADABLE_NOTICE = (
 EVENT_FIELDS = ("type", "content", "sender", "event_id", "origin_server_ts")
 
 
+# What a tool call looks like in the room. Looking tools up is left out: it is not work done.
+STEP_LABELS = {
+    "execute_tool": "Use a tool",
+    "create_tool": "Create a tool",
+    "test_tool": "Test a tool",
+    "update_tool": "Improve a tool",
+    "publish_tool": "Ask for approval to share a tool",
+    "delegate": "Ask another agent",
+    "remember": "Save a note",
+    "forget": "Delete a note",
+}
+MAX_ROOM_STEPS = 30
+
+
 class DeliveryDenied(Exception):
     pass
 
@@ -59,6 +73,20 @@ class Run:
     # The person, room and confirmed provider never change along the chain.
     job: dict
     budget: Budget
+    # What the whole chain did, in order, to show in the room.
+    steps: list[dict] = field(default_factory=list)
+
+
+def steps_content(steps: list[dict], relation: dict) -> dict:
+    """The notice that lists what was done for an answer; its text is for other clients."""
+    marks = {"done": "✓", "failed": "✗"}
+    return {
+        "msgtype": "m.notice",
+        "body": "\n".join(f"{marks[step['status']]} {step['label']}" for step in steps),
+        "m.mentions": {},
+        "m.relates_to": relation,
+        STEPS_KEY: {"version": 1, "state": "done", "steps": steps},
+    }
 
 
 def invocation_from_event(
@@ -454,6 +482,13 @@ class Worker:
                 }
             )
 
+        principal = Principal(
+            workspace=self.tool_workspace,
+            team=run.job["room_id"],
+            user=run.job["sender"],
+            agent=agent.matrix_user_id,
+        )
+
         async def complete(instructions: str, prompt: str) -> Completion:
             configured = agent.model_copy(
                 update={
@@ -472,6 +507,16 @@ class Worker:
 
         async def audit(action: str, identifier: str | None, success: bool):
             await self.store.record_tool_call(run.id, action, identifier, success)
+            if action in STEP_LABELS and len(run.steps) < MAX_ROOM_STEPS:
+                name = await self.step_name(principal, action, identifier)
+                label = STEP_LABELS[action] + (f": {name}" if name else "")
+                run.steps.append(
+                    {
+                        "tool": action,
+                        "label": label,
+                        "status": "done" if success else "failed",
+                    }
+                )
 
         if options is False or not options.enabled:
             run.budget.turns -= 1
@@ -492,12 +537,7 @@ class Worker:
 
         return await run_with_tools(
             AutonomousToolEngine(self.store.tool_registry),
-            Principal(
-                workspace=self.tool_workspace,
-                team=run.job["room_id"],
-                user=run.job["sender"],
-                agent=agent.matrix_user_id,
-            ),
+            principal,
             options,
             prompt,
             complete,
@@ -508,6 +548,22 @@ class Worker:
             run.budget,
             await self.host(agent, run, authorized),
         )
+
+    async def step_name(
+        self, principal: Principal, action: str, identifier: str | None
+    ) -> str | None:
+        """The name of the tool or agent a call was about, never what was asked or returned."""
+        if identifier is None or action in ("remember", "forget"):
+            return None
+        if action == "delegate":
+            return await self.store.delegated_agent_name(identifier)
+        try:
+            tool, number = await AutonomousToolEngine(self.store.tool_registry).lookup(
+                principal, identifier
+            )
+        except ValueError:
+            return None
+        return tool.version(number).name
 
     async def host(
         self, agent: Agent, run: Run, authorized: Callable[[], Awaitable[bool]]
@@ -604,7 +660,12 @@ class Worker:
             event_id=run.job["event_id"],
         )
         nested = Run(
-            execution_id, run.root_id, (*run.chain, child.id), run.job, run.budget
+            execution_id,
+            run.root_id,
+            (*run.chain, child.id),
+            run.job,
+            run.budget,
+            run.steps,
         )
         run.budget.turns -= 1
         run.budget.deadline = deadline
@@ -682,13 +743,27 @@ class Worker:
         if not await self.reserve(agent):
             await self.store.finish(execution_id, "rate_limited")
             return
+        run = Run(execution_id, execution_id, (agent.id,), job, Budget())
         completion = await self.think(
             agent,
-            Run(execution_id, execution_id, (agent.id,), job, Budget()),
+            run,
             job["prompt"],
             authorized,
         )
         post = partial(self.post, agent, matrix, bool(job.get("encrypted")))
+        if run.steps:
+            try:
+                await self.deliver(
+                    post,
+                    authorized,
+                    job["room_id"],
+                    "m.room.message",
+                    f"{execution_id}-steps",
+                    steps_content(run.steps, answer_relation(job)),
+                )
+            except Exception as error:
+                # The answer matters more, and it checks access again.
+                log.warning("Steps not posted (%s)", type(error).__name__)
         try:
             fallback_id = await self.deliver(
                 post,

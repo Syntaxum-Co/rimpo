@@ -103,6 +103,10 @@ on its first tool call and edits it as the work goes; the answer itself is a sep
   (a domain, a case number, a search), never a tool's result; the agent keeps them free of
   private data.
 
+The Gateway posts one such notice, already `done`, before an answer that used tools or other
+agents. Its labels name the tool or agent, never what was asked or returned; rimpo shows the
+Gateway's own actions in the reader's language.
+
 ## Interfaces an agent builds: `com.rimpo.agent.ui` (A2UI 1.0)
 
 An agent can answer with a small interface instead of text: a card with a list, figures and

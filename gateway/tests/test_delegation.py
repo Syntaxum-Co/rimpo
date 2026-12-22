@@ -65,8 +65,23 @@ async def test_delegated_run_is_linked_and_only_the_first_agent_answers(gateway)
     assert parent["tool_calls"][0]["tool_id"] == child["_id"]
     assert results(gateway)["answer"] == "Title"
     assert gateway.provider.calls[1] == ("writer", "Write a title")
-    messages = [body for _, kind, body in gateway.matrix.sent if "body" in body]
+    messages = gateway.matrix.answers
     assert len(messages) == 1 and messages[0]["body"].startswith("Final")
+    # The room sees who was asked, not what was asked or answered.
+    assert gateway.matrix.steps == [
+        {
+            "version": 1,
+            "state": "done",
+            "steps": [
+                {
+                    "tool": "delegate",
+                    "label": "Ask another agent: writer",
+                    "status": "done",
+                }
+            ],
+        }
+    ]
+    assert "title" not in str(gateway.matrix.sent[0]).lower()
     # Finished runs keep no copy of the task or the answer.
     assert "Write a title" not in str([parent, child])
 
@@ -78,6 +93,43 @@ async def test_delegation_is_off_unless_configured(gateway):
     assert len(await run(gateway, agent)) == 1
     assert "error" in results(gateway)
     assert all(name == "helper" for name, _ in gateway.provider.calls)
+
+
+async def test_the_room_sees_the_steps_of_the_whole_chain_before_the_answer(gateway):
+    tool = await gateway.publish()
+    agent = await gateway.configure(delegates=["writer"])
+    await add(gateway, "writer")
+    play(
+        gateway,
+        helper=[{"tool": "list_tools"}, delegate("writer"), delegate("nobody"), "Final"],
+        writer=[
+            {"tool": "execute_tool", "id": tool, "arguments": {"value": 41}},
+            "Title",
+        ],
+    )
+    await run(gateway, agent)
+    (block,) = gateway.matrix.steps
+    assert [(step["label"], step["status"]) for step in block["steps"]] == [
+        ("Use a tool: double", "done"),
+        ("Ask another agent: writer", "done"),
+        ("Ask another agent", "failed"),
+    ]
+    first = gateway.matrix.sent[0][2]
+    assert first["body"].splitlines()[0] == "✓ Use a tool: double"
+    assert "41" not in str(first) and "82" not in str(first)
+    assert gateway.matrix.sent[1][2]["body"].startswith("Final")
+
+
+async def test_steps_that_cannot_be_posted_do_not_cost_the_answer(gateway, monkeypatch):
+    monkeypatch.setattr("rimpo_gateway.worker.RETRY_DELAY", 0)
+    agent = await gateway.configure(delegates=["writer"])
+    await add(gateway, "writer")
+    play(gateway, helper=[delegate("writer"), "Final"], writer=["Title"])
+    gateway.matrix.fail_sends = 3
+    await run(gateway, agent)
+    assert gateway.matrix.steps == []
+    assert gateway.matrix.answers[0]["body"].startswith("Final")
+    assert await status(gateway) == "completed"
 
 
 async def test_only_listed_agents_can_be_called(gateway):
@@ -172,7 +224,7 @@ async def test_the_chain_shares_one_turn_and_token_budget(gateway, monkeypatch):
     # The child loops until the budget ends, but leaves its parent a turn to answer.
     assert len(gateway.provider.calls) == loop.MAX_STEPS
     assert gateway.provider.calls[-1][0] == "helper"
-    assert gateway.matrix.sent[0][2]["body"].startswith("Final")
+    assert gateway.matrix.answers[0]["body"].startswith("Final")
 
     gateway.provider.calls.clear()
     monkeypatch.setattr(loop, "MAX_REPORTED_TOKENS", 25)
@@ -269,7 +321,7 @@ async def test_a_full_memory_still_fits_the_context(gateway):
     stored = await gateway.store.memory.notes("helper", ROOM)
     assert 0 < len(kept) < MAX_NOTES
     assert kept[-1]["id"] == stored[-1].id
-    assert gateway.matrix.sent[0][2]["body"].startswith("Final")
+    assert gateway.matrix.answers[0]["body"].startswith("Final")
 
     # A request that leaves no room for notes is still answered.
     job = await ask(gateway, agent, "$long", "é" * 4000)
