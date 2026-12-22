@@ -1024,6 +1024,14 @@
       "save": "a enregistré un service connecté",
       "delete": "a supprimé un service connecté"
     },
+    "files": {
+      "ask": "Demander à {{name}}",
+      "shares": "Votre question part chez {{provider}}, avec le nom, les colonnes, quelques lignes et des résultats de {{file}}.",
+      "shares_openrouter": "Votre question part chez {{provider}} et le fournisseur du modèle, avec le nom, les colonnes, quelques lignes et des résultats de {{file}}.",
+      "step_query": "A lu le fichier",
+      "step_send": "A créé un fichier",
+      "refused": "Impossible de lire le fichier"
+    },
     "steps": {
       "working": "{{name}} travaille…",
       "used_one": "{{name}} a utilisé {{count}} outil",

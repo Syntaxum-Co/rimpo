@@ -1001,6 +1001,14 @@
       "save": "保存了已连接的服务",
       "delete": "移除了已连接的服务"
     },
+    "files": {
+      "ask": "询问 {{name}}",
+      "shares": "你的问题会连同 {{file}} 的名称、列、部分行和结果一起发送给 {{provider}}。",
+      "shares_openrouter": "你的问题会连同 {{file}} 的名称、列、部分行和结果一起发送给 {{provider}} 和模型提供商。",
+      "step_query": "读取了文件",
+      "step_send": "创建了文件",
+      "refused": "无法读取文件"
+    },
     "steps": {
       "working": "{{name}} 正在处理…",
       "used_other": "{{name}} 使用了 {{count}} 个工具",

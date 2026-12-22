@@ -1024,6 +1024,14 @@
       "save": "salvou um serviço conectado",
       "delete": "removeu um serviço conectado"
     },
+    "files": {
+      "ask": "Perguntar a {{name}}",
+      "shares": "Sua pergunta vai para {{provider}}, com o nome, as colunas, algumas linhas e resultados de {{file}}.",
+      "shares_openrouter": "Sua pergunta vai para {{provider}} e o provedor do modelo, com o nome, as colunas, algumas linhas e resultados de {{file}}.",
+      "step_query": "Leu o arquivo",
+      "step_send": "Criou um arquivo",
+      "refused": "Não conseguiu ler o arquivo"
+    },
     "steps": {
       "working": "{{name}} está trabalhando…",
       "used_one": "{{name}} usou {{count}} ferramenta",

@@ -4090,6 +4090,97 @@ def agent_actions(browser):
           flush=True)
 
 
+def agent_files(browser):
+    """Asking an agent about a spreadsheet: a reply to the file that mentions the agent.
+
+    Bob plays the agent. Alice replies to a CSV file, is offered the agent, reads what goes to
+    the provider in the composer, and sends. A reply that mentions no agent stays a plain reply.
+    """
+    (user, password), (other, other_password) = users
+    alice = api_login(user, password)
+    bob = api_login(other, other_password)
+    token, bot = alice["access_token"], bob["access_token"]
+    room_id = api("/createRoom", token, {
+        "name": f"sales-{stamp}", "preset": "private_chat", "invite": [bob["user_id"]],
+        "power_level_content_override": {"users": {bob["user_id"]: 50}},
+    })["room_id"]
+    room = quote(room_id, safe="")
+    api(f"/join/{room}", bot, {})
+    api(f"/rooms/{room}/state/com.rimpo.agent/{quote(bob['user_id'], safe='')}", bot, {
+        "version": 1, "name": "Notes", "e2ee": True, "provider": "openrouter", "files": True,
+    }, method="PUT")
+    data = "Data;Cidade;Valor\n03/12/2026;Recife;1.234,56\n04/12/2026;Olinda;99,90\n".encode()
+    upload = urllib.request.Request(f"{hs}/_matrix/media/v3/upload", data=data, headers={
+        "Authorization": f"Bearer {token}", "Content-Type": "text/csv"})
+    with urllib.request.urlopen(upload) as response:
+        uri = json.load(response)["content_uri"]
+    name = "vendas-dezembro.csv"
+    file_id = api(f"/rooms/{room}/send/m.room.message/{stamp}-file", token, {
+        "msgtype": "m.file", "body": name, "filename": name, "url": uri,
+        "info": {"mimetype": "text/csv", "size": len(data)},
+    }, method="PUT")["event_id"]
+
+    def last_text():
+        events = api(f"/rooms/{room}/messages?dir=b&limit=10", bot)["chunk"]
+        return next((e["content"] for e in events
+                     if e["content"].get("msgtype") == "m.text"), {})
+
+    def wait_text(words):
+        for _ in range(60):
+            if words in last_text().get("body", ""):
+                return last_text()
+            time.sleep(0.5)
+        raise AssertionError(f"{words!r} never arrived: {last_text()}")
+
+    page = new_page(browser, PHONE, touch=True)
+    login(page, user, password)
+    page.goto(f"{web}/home/{room}/")
+    message = page.locator(f'[data-message-id="{file_id}"]')
+    expect(message).to_be_visible(timeout=60000)
+    composer = page.locator("[data-editable-name=RoomInput]")
+
+    def reply():
+        long_press(page, message)
+        page.get_by_role("button", name="Reply", exact=True).click()
+
+    ask = page.get_by_role("button", name="Ask Notes", exact=True)
+    shares = page.locator("[data-file-question]")
+
+    # Not asking anything of an agent: the reply says nothing about the file to anyone.
+    reply()
+    expect(ask).to_be_visible(timeout=20000)
+    expect(shares).to_have_count(0)
+    shot(page, "agent-files-offer.png")
+    composer.click()
+    page.keyboard.type("thanks for this")
+    page.get_by_role("button", name="Send", exact=True).click()
+    plain = wait_text("thanks for this")
+    assert "com.rimpo.agent.file" not in plain and not plain["body"].startswith("--"), plain
+
+    reply()
+    ask.click()
+    expect(ask).to_have_count(0)
+    expect(shares).to_contain_text("OpenRouter")
+    expect(shares).to_contain_text(name)
+    page.keyboard.type("what is the total by city?")
+    shot(page, "agent-files-ask.png")
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    page.get_by_role("button", name="Send", exact=True).click()
+    asked = wait_text("what is the total by city?")
+    assert asked["body"] == f"--openrouter {bob['user_id']} what is the total by city?", asked
+    assert asked["com.rimpo.agent.file"] == {
+        "version": 1, "event_id": file_id, "language": "en"}, asked
+    assert asked["m.mentions"]["user_ids"] == [bob["user_id"]], asked
+    assert asked["m.relates_to"] == {"m.in_reply_to": {"event_id": file_id}}, asked
+    expect(shares).to_have_count(0)
+    # The confirmation is for the agent; people read the question.
+    expect(page.get_by_text("what is the total by city?").first).to_be_visible()
+    expect(page.get_by_text("--openrouter")).to_have_count(0)
+    page.context.close()
+    print("Agent files: a reply to a CSV offers the agent, says what goes to the provider, and "
+          "sends the request; a plain reply stays plain.", flush=True)
+
+
 def thread_wide_content(browser):
     """A notice with a wide table as the thread root and a reply quoting a long mention:
     the thread screen stays as wide as the phone (it used to scroll sideways)."""
@@ -5050,7 +5141,7 @@ SCENARIOS = [
     unsaved_agent,
     agent_encryption, activity_tab, settings_flow,
     search_flow, explore_flow, native_screens, language_choice, app_feel, device_feedback, direct_and_people, back_navigation,
-    system_bar_insets, agent_actions, thread_wide_content, send_status,
+    system_bar_insets, agent_actions, agent_files, thread_wide_content, send_status,
     join_requests, expired_session, android_share_and_actions,
 ]
 

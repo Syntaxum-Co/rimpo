@@ -1024,6 +1024,14 @@
       "save": "saved a connected service",
       "delete": "removed a connected service"
     },
+    "files": {
+      "ask": "Ask {{name}}",
+      "shares": "Your question goes to {{provider}}, with the name, columns, some rows and results of {{file}}.",
+      "shares_openrouter": "Your question goes to {{provider}} and the model’s provider, with the name, columns, some rows and results of {{file}}.",
+      "step_query": "Read the file",
+      "step_send": "Created a file",
+      "refused": "Couldn’t read the file"
+    },
     "steps": {
       "working": "{{name}} is working…",
       "used_one": "{{name}} used {{count}} tool",

@@ -49,6 +49,7 @@ import {
   UserMentionAutocomplete,
   EmoticonAutocomplete,
   createEmoticonElement,
+  createMentionElement,
   moveCursor,
   resetEditorHistory,
   customHtmlEqualsPlainText,
@@ -127,6 +128,9 @@ import { useRoomName } from '../../hooks/useRoomMeta';
 import { RoomAgentControl } from '../agents/RoomAgentControl';
 import { useRoomAgentDirectory } from '../agents/RoomAgentDirectory';
 import { AGENT_UI_CAPABILITIES_KEY, agentUiCapabilities } from '../agents/agentUi';
+import { FileQuestionLine, useFileQuestion } from '../agents/files/FileQuestion';
+import { askAboutFile } from '../agents/files/fileQuestion';
+import type { RoomAgent } from '../agents/agentEvents';
 import { haptic } from '../../plugins/android/ui';
 import { useVoiceMessage, VoiceBar, VoiceHost, VoiceMicButton } from '../voice-message';
 import * as css from './RoomInput.css';
@@ -173,7 +177,7 @@ interface RoomInputProps {
 }
 export const RoomInput = forwardRef<HTMLDivElement, RoomInputProps>(
   ({ editor, fileDropContainerRef, roomId, room, threadRootId, phone }, ref) => {
-    const { t } = useTranslation();
+    const { t, i18n } = useTranslation();
     const mx = useMatrixClient();
     const hasAgents = useRoomAgentDirectory().length > 0;
     const draftKey = getComposerDraftKey(roomId, threadRootId);
@@ -302,10 +306,14 @@ export const RoomInput = forwardRef<HTMLDivElement, RoomInputProps>(
     const closePhoneEmoji = useCallback(() => setPhoneEmoji(false), []);
     const [phoneEmojiTab, setPhoneEmojiTab] = useState(EmojiBoardTab.Emoji);
     const saveDraft = useComposerDraft(room, editor, draftKey);
+    // As text, so that writing does not render again until the mentions change.
+    const [mentioned, setMentioned] = useState('');
+    const fileQuestion = useFileQuestion(room, replyDraft, mentioned.split(' '));
     const handleChange = useCallback(() => {
       setHasText(!isEmptyEditor(editor));
+      setMentioned(Array.from(getMentions(mx, roomId, editor).users).join(' '));
       saveDraft();
-    }, [editor, saveDraft]);
+    }, [mx, roomId, editor, saveDraft]);
 
     // Shared from another app, or a reply that a notification could not send: it joins what is
     // already written here, and the person sends it.
@@ -467,7 +475,13 @@ export const RoomInput = forwardRef<HTMLDivElement, RoomInputProps>(
           content['m.relates_to'].is_falling_back = false;
         }
       }
-      mx.sendMessage(roomId, content as any);
+      const asked = msgType === MsgType.Text ? fileQuestion?.agent : undefined;
+      mx.sendMessage(
+        roomId,
+        (fileQuestion && asked
+          ? askAboutFile(content, fileQuestion.fileId, asked, fileQuestion.agents, i18n.language)
+          : content) as any
+      );
       if (threadRootId && alsoSendToRoom) {
         // A plain reply to the root in the main timeline, so the room sees it and can open the thread.
         mx.sendMessage(roomId, {
@@ -494,6 +508,8 @@ export const RoomInput = forwardRef<HTMLDivElement, RoomInputProps>(
       getThreadRelation,
       phone,
       hasAgents,
+      fileQuestion,
+      i18n.language,
     ]);
 
     const handleKeyDown: KeyboardEventHandler = useCallback(
@@ -550,6 +566,15 @@ export const RoomInput = forwardRef<HTMLDivElement, RoomInputProps>(
       setAutocompleteQuery(
         range && getAutocompleteQuery<AutocompletePrefix>(editor, range, AUTOCOMPLETE_PREFIXES)
       );
+    };
+
+    const handleAskAboutFile = (agent: RoomAgent) => {
+      ReactEditor.focus(editor);
+      // First, as in "@Notes what is the total?", whatever is already written.
+      Transforms.select(editor, Editor.start(editor, []));
+      editor.insertNode(createMentionElement(agent.matrixUserId, `@${agent.name}`, false));
+      moveCursor(editor, true);
+      Transforms.select(editor, Editor.end(editor, []));
     };
 
     const handleCloseAutocomplete = useCallback(() => {
@@ -739,6 +764,9 @@ export const RoomInput = forwardRef<HTMLDivElement, RoomInputProps>(
                       </ReplyLayout>
                     </Box>
                   </Box>
+                  {fileQuestion && (
+                    <FileQuestionLine question={fileQuestion} onAsk={handleAskAboutFile} />
+                  )}
                 </div>
               )
             }

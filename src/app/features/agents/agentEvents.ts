@@ -12,6 +12,8 @@ export type RoomAgent = {
   provider?: ProviderId;
   /** Reads and writes encrypted rooms itself (a declared bot); Gateway agents do not. */
   e2ee?: boolean;
+  /** Computes over CSV and XLSX files it is asked about (`com.rimpo.agent.file`). */
+  files?: boolean;
 };
 
 /** Whether a configured agent entry is well formed (config.json is not trusted to be). */
