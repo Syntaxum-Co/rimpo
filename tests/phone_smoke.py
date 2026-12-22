@@ -2392,6 +2392,19 @@ def open_settings(page):
            ).to_be_visible()
 
 
+def assert_touch_stays_inside(target):
+    """The circle a touch draws is placed by, and cut to, the element that was touched."""
+    held = target.evaluate("""host => {
+      const { left, top } = host.getBoundingClientRect();
+      host.dispatchEvent(new PointerEvent('pointerdown', {
+        bubbles: true, button: 0, clientX: left + 20, clientY: top + 20 }));
+      const circle = host.lastElementChild;
+      return [circle.getAttribute('aria-hidden'), circle.offsetParent === host,
+        getComputedStyle(host).overflow];
+    }""")
+    assert held == ["true", True, "hidden"], held
+
+
 def settings_row(page, title):
     return page.get_by_role("button", name=re.compile("^" + re.escape(title)))
 
@@ -3352,7 +3365,10 @@ def language_choice(browser):
             "button", name="Skip", exact=True).click()
     open_settings(page)
     settings_row(page, "Appearance").click()
+    assert_touch_stays_inside(settings_row(page, "Language"))
+    assert_touch_stays_inside(page.get_by_role("switch").first)
     settings_row(page, "Language").click()
+    assert_touch_stays_inside(page.get_by_role("radio", name="日本語", exact=True))
     page.get_by_role("radio", name="日本語", exact=True).click()
     in_language(page, "ja")
     page.reload()

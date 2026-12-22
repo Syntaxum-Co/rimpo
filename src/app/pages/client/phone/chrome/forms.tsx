@@ -7,6 +7,7 @@ import React, {
   useRef,
   useState,
 } from 'react';
+import classNames from 'classnames';
 import { Icon } from 'folds';
 import { useTranslation } from 'react-i18next';
 import { Icons } from '../../../../icons';
@@ -14,7 +15,7 @@ import { BottomSheet } from './BottomSheet';
 import { ListRow } from './ListRow';
 import { TopAppBar } from './TopAppBar';
 import { useRipple } from './ripple';
-import { sheetActionButton } from './chrome.css';
+import { rippleHost, sheetActionButton } from './chrome.css';
 import * as css from './forms.css';
 
 /** A pushed screen holding a form or a settings list: the app bar on top, the body scrolls. */
@@ -266,7 +267,7 @@ export function SwitchRow({
       role="switch"
       aria-checked={checked}
       aria-disabled={disabled || undefined}
-      className={css.switchRow}
+      className={classNames(css.switchRow, rippleHost)}
       onPointerDown={disabled ? undefined : onPointerDown}
       onClick={() => !disabled && onChange(!checked)}
     >
@@ -359,7 +360,7 @@ function RadioOption({
       type="button"
       role="radio"
       aria-checked={checked}
-      className={css.radioRow}
+      className={classNames(css.radioRow, rippleHost)}
       onPointerDown={onPointerDown}
       onClick={onSelect}
     >

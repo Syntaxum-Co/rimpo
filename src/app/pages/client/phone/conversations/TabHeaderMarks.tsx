@@ -16,6 +16,7 @@ import { UserAvatar } from '../../../../components/user-avatar';
 import { usePendingApprovals } from '../../../../features/agents/approvals/usePendingApprovals';
 import { getAgentsPath, getSettingsPath } from '../../../pathUtils';
 import { TopAppBarAction, useRipple } from '../chrome';
+import { rippleHost } from '../chrome/chrome.css';
 import { phoneLocation, PhoneTabState } from '../tabs';
 import { SpaceEntry } from '../data/spaces';
 import { useEntryName } from './SpaceSwitcherSheet';
@@ -38,7 +39,7 @@ export function OwnAvatar() {
     <button
       ref={ref}
       type="button"
-      className={css.ownAvatarButton}
+      className={classNames(css.ownAvatarButton, rippleHost)}
       aria-label={t('Phone.conversations.profile')}
       onPointerDown={onPointerDown}
       onClick={() => navigate(getSettingsPath())}
