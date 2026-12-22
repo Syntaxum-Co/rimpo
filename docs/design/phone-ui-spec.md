@@ -312,5 +312,6 @@ This section wins over everything above it. The names, colors, motion and gradie
 - **Direct.** A person without a picture has the color of their messages. Notes, the conversation with oneself, is always the first row, with its own icon and the last note under its name.
 - **Activity.** "Needs you", "Updates" and "Earlier", the same as on desktop. The chips are All, Mentions and Invites. An invite says who sent it and what it is for, and is answered in the row.
 - **Explore.** A phone screen: a search field, All, Rooms and Spaces chips, the server it looks at (tap to change it), and rows that open a preview before joining.
+- **My tasks.** Open tasks from every room, grouped as Overdue, Today, Next 7 days, Later and No date. It is not a tab: it opens from Settings and from a room's menu, next to Saved messages, and on desktop from Tasks in the rail. A task finished there stays in place until the screen closes.
 - **Settings.** Account, Notifications, Appearance, Devices & security and About, as on desktop. Appearance has theme, the colors of the light and dark themes, text size and message spacing. The layout holds at 125% text.
 - **Shared screens.** Loading, connection errors, unknown pages and the start screen look the same on both platforms.

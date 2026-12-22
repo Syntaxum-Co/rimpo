@@ -58,6 +58,10 @@ Notes is a conversation with oneself, so it uses the ordinary room screen, sync 
 - **Company.** The app offers no way to invite anyone there. If another client does, the room stops being Notes on every device and shows as an ordinary room. The next time Notes is opened, a new one is created.
 - **Where it is kept.** The notes are on the homeserver, which holds ciphertext, but can see that the room exists, its name and marker, and when something was sent. As with any room, a signed-in device keeps synced events, still encrypted, and the keys to read them in IndexedDB, and signing out deletes both. Unsent text is not written to storage. A device that isn't sending its keys to a backup says so once in the conversation, since those notes may not open elsewhere.
 
+### Tasks
+
+A task is an ordinary room message with a versioned `com.rimpo.task` key, and each change to it is a message that references it (`src/app/features/tasks/`). Every client works out the same state from the events, so no server component is involved. The person's open tasks are found through private account data that holds IDs only. [Tasks](docs/tasks.md) has the contract, who may change what, and what the list can miss.
+
 ## Standalone Gateway
 
 The Agent Gateway in `gateway/` runs FastAPI and an async worker in the same process. Each agent has its own Matrix account on the configured homeserver. The Matrix client keeps talking to the homeserver directly. The worker reads `/sync` through the Client-Server API, saves its cursor after queuing events, and drops the backlog from the first sync. It serves encrypted rooms only for agents that an administrator gave a lasting Matrix device. A sidecar process per agent runs the Matrix.org Rust crypto library and keeps the keys in an encrypted store on disk; the Gateway makes all requests and decisions. New keys are on disk before the cursor moves, and requests from encrypted rooms are queued encrypted. [Encrypted rooms](gateway/ENCRYPTED_ROOMS.md) has the library comparison, the trust policy and what is stored where.
