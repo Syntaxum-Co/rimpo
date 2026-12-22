@@ -75,19 +75,26 @@ const dayNumber = (ts: number): number => {
   return Date.UTC(at.getFullYear(), at.getMonth(), at.getDate()) / (24 * HOUR_MS);
 };
 
+/** A day as a date: "Jan 12". */
+export const reminderDate = (ts: number, nowTs: number, locale: string): string => {
+  const at = new Date(ts);
+  return new Intl.DateTimeFormat(locale, {
+    month: 'short',
+    day: 'numeric',
+    year: at.getFullYear() === new Date(nowTs).getFullYear() ? undefined : 'numeric',
+  }).format(at);
+};
+
 /** The day of a reminder in words: "today", "tomorrow", "Friday", "Jan 12". */
 export const reminderDay = (ts: number, nowTs: number, locale: string): string => {
   const days = dayNumber(ts) - dayNumber(nowTs);
   if (Math.abs(days) <= 1) {
     return new Intl.RelativeTimeFormat(locale, { numeric: 'auto' }).format(days, 'day');
   }
-  const at = new Date(ts);
-  if (days > 0 && days < 7) return new Intl.DateTimeFormat(locale, { weekday: 'long' }).format(at);
-  return new Intl.DateTimeFormat(locale, {
-    month: 'short',
-    day: 'numeric',
-    year: at.getFullYear() === new Date(nowTs).getFullYear() ? undefined : 'numeric',
-  }).format(at);
+  if (days > 0 && days < 7) {
+    return new Intl.DateTimeFormat(locale, { weekday: 'long' }).format(new Date(ts));
+  }
+  return reminderDate(ts, nowTs, locale);
 };
 
 /** Due ones, the latest first, and those to come, the soonest first. */

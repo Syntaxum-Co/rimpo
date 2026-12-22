@@ -70,7 +70,6 @@ function GoneReminderRow({
     <div className={css.row}>
       <div className={css.rowMain}>
         <RowContent
-          avatar={{ userId: reminder.event_id }}
           contextIcon={Icons.Alarm}
           context={t('Reminders.reminder')}
           ts={reminder.due_ts}

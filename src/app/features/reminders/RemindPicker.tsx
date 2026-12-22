@@ -11,7 +11,7 @@ import { androidNotificationBridge } from '../../utils/androidNotifications';
 import { notificationPermission } from '../../utils/dom';
 import { timeHourMinute } from '../../utils/time';
 import { Reminder, ReminderTarget } from './reminderList';
-import { fromFields, nextFullHour, reminderPresets, toFields } from './reminderTimes';
+import { fromFields, nextFullHour, reminderDate, reminderPresets, toFields } from './reminderTimes';
 import { useChangeReminder, useReminder, useReminderWhen } from './useReminders';
 import * as css from './RemindPicker.css';
 
@@ -110,7 +110,7 @@ type RemindPickerProps = { target: ReminderTarget; touch?: boolean; onDone: () =
 
 /** When to be reminded of a message; one tap sets it. Changes or ends the one it has. */
 export function RemindPicker({ target, touch, onDone }: RemindPickerProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const now = useMinuteNow();
   const when = useReminderWhen();
   const notifies = useNotifies();
@@ -146,7 +146,7 @@ export function RemindPicker({ target, touch, onDone }: RemindPickerProps) {
   return (
     <div className={classNames(css.root, touch && css.touch)}>
       <p className={css.intro}>
-        {reminder && (
+        {reminder && !due && (
           <span className={css.current}>
             {t('Reminders.set_for', { when: when(reminder.due_ts, now) })}
           </span>
@@ -163,7 +163,12 @@ export function RemindPicker({ target, touch, onDone }: RemindPickerProps) {
         >
           <span className={css.rowLabel}>{t(`Reminders.${key}`)}</span>
           <span className={css.rowTime}>
-            {key === 'monday' ? when(ts, now) : timeHourMinute(ts, hour24Clock)}
+            {key === 'monday'
+              ? t('Reminders.when', {
+                  day: reminderDate(ts, now, i18n.language),
+                  time: timeHourMinute(ts, hour24Clock),
+                })
+              : timeHourMinute(ts, hour24Clock)}
           </span>
         </button>
       ))}

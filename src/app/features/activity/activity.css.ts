@@ -247,6 +247,15 @@ export const time = style({
   fontVariantNumeric: 'tabular-nums',
 });
 
+/** "Tomorrow, 9:00": the words come in lower case, as inside a sentence. */
+export const when = style([
+  time,
+  { selectors: { '&::first-letter': { textTransform: 'uppercase' } } },
+]);
+
+/** Stands where the picture would be when nobody can be named. */
+export const noAvatar = style({ backgroundColor: phoneRaised, color: phoneMuted });
+
 export const avatar = style({
   width: toRem(36),
   height: toRem(36),
@@ -394,6 +403,7 @@ const button = style({
   borderRadius: toRem(8),
   fontSize: toRem(13),
   fontWeight: 600,
+  textAlign: 'center',
   selectors: {
     '&:focus-visible': { ...focusRing, outlineOffset: toRem(2) },
     '&[aria-disabled="true"]': { opacity: 0.6 },

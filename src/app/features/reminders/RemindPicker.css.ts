@@ -108,6 +108,8 @@ export const input = style({
   outline: 'none',
   selectors: {
     '&:focus': { borderColor: color.Primary.Main },
+    // The browser draws the field's own icon and calendar.
+    'body.dark-theme &, body.butter-theme &': { colorScheme: 'dark' },
     '&[aria-invalid=true]': { borderColor: color.Critical.Main },
     [`${touch} &`]: { height: toRem(56), borderRadius: toRem(14), fontSize: toRem(16) },
   },
