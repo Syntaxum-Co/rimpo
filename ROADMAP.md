@@ -8,7 +8,7 @@ A box is checked once the behavior has been exercised, not just when the code la
 - [x] Test login, sync, two-way messaging and persistence across reloads in Chromium against Synapse 1.166.0 and Tuwunel 2.1.0.
 - [x] Test E2EE in Chromium across two independent sessions, and confirm the homeserver timeline only holds encrypted message events.
 - [x] Set up the Tauri 2 wrapper and the GitHub Actions build matrix.
-- [ ] Test device verification, key backup recovery and authenticated media.
+- [x] Test device verification, key backup recovery and authenticated media in Chromium against Synapse 1.166.0.
 - [ ] Test Tauri 2 startup on WebView2, WebKitGTK, WKWebView and Android System WebView.
 - [ ] Store sessions in the platform's secure storage.
 

@@ -91,6 +91,27 @@ settings, and resets it on later runs so it knows the recovery key. From then on
 phone session of that user opens on "Protect this device"; `tests/matrix_smoke.py` checks the
 account's keys and skips the prompt when it appears.
 
+## Security smoke test
+
+`tests/security_smoke.py` checks encryption and media access with the same setup and environment
+as the phone test. CI runs it last. It also needs `signedjson`, which comes with Synapse
+(`python -m pip install signedjson` when Synapse runs in Docker). Scenarios:
+
+- `emoji_verification`: two sessions of one user compare emoji. Both must show the same emoji
+  and end up verified, the cross-signing signatures the server returns are checked with the
+  keys, and the new session can read older messages.
+- `verification_refused`: mismatched emoji and a withdrawn request leave the session unverified.
+- `backup_recovery`: with no other session online, a wrong recovery key is rejected and the
+  right one decrypts older messages, on desktop and phone.
+- `media_service_worker` and `media_without_worker`: images in plain and encrypted rooms, with
+  the access token added by the service worker or by the page. The client talks to Synapse
+  through a local proxy that records every request, and a second local server stands in for
+  another host, which must never receive the token.
+
+`SECURITY_SMOKE_ONLY=<scenario>` runs a single one. `MATRIX_TEST_CHROMIUM=<path>` picks the
+browser executable. The test signs the second user out of every other session and resets that
+user's cross-signing, so use disposable accounts.
+
 ## Voice message smoke test
 
 `tests/voice_smoke.py` records voice messages with Chromium's fake microphone (a beep every
