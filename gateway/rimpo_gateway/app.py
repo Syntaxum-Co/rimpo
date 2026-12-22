@@ -1,5 +1,4 @@
 import asyncio
-import logging
 import os
 import secrets
 from contextlib import asynccontextmanager, suppress
@@ -23,12 +22,12 @@ from pymongo import AsyncMongoClient
 from pymongo.errors import DuplicateKeyError
 from redis.asyncio import Redis
 
+from .admin_audit import audit
 from .approvals import (
     OPERATOR,
     Approval,
     ApprovalId,
     AuditCursor,
-    AuditEntry,
     Decision,
 )
 from .autonomous_tools import AutonomousToolEngine, AutonomousTools
@@ -36,8 +35,10 @@ from .autonomous_tools.engine import Conflict, ToolUnavailable
 from .autonomous_tools.loop import ToolId
 from .autonomous_tools.network import Network, network_client, parse_hosts
 from .autonomous_tools.registry import Publication, Record
+from .connections_api import router as connections_router
 from .cors import WorkspaceCors, allowed_origins_from_env
 from .encryption import Encryption, EncryptionUnavailable
+from .github import GitHub
 from .integrations import Matrix, configured_providers, read_secret
 from .mcp_server import Caller, McpTools
 from .memory import Note
@@ -52,8 +53,6 @@ from .models import (
 )
 from .storage import Store
 from .worker import Worker
-
-audit_log = logging.getLogger("uvicorn.error")
 
 
 def homeserver_url() -> str:
@@ -82,6 +81,7 @@ async def lifespan(app: FastAPI):
     app.state.allowed_origins = allowed_origins_from_env()
     secret_dir = Path(os.environ["MATRIX_TOKEN_DIR"])
     url = homeserver_url()
+    connection_keys = os.environ.get("RIMPO_CONNECTION_KEYS_DIR")
     tool_hosts = parse_hosts(os.environ.get("RIMPO_TOOL_HOSTS", ""))
     app.state.workspace_admins = {
         item.strip()
@@ -112,6 +112,9 @@ async def lifespan(app: FastAPI):
             encryption=Encryption.from_env(store.encryption),
             admins=lambda: app.state.workspace_admins,
             network=Network(tool_http, tool_hosts),
+            github=GitHub(
+                tool_http, Path(connection_keys) if connection_keys else None
+            ),
         )
         app.state.store = store
         app.state.worker = worker
@@ -188,20 +191,6 @@ async def require_workspace_admin(
 
 
 agents = APIRouter()
-
-
-async def audit(request: Request, action: str, target: str, **fields):
-    """Record an administrator's action under the identity checked for this request."""
-    entry = AuditEntry(
-        actor=getattr(request.state, "workspace_admin", OPERATOR),
-        action=action,
-        target=target,
-        **fields,
-    )
-    audit_log.info(
-        "%s by %r on %s: %s", entry.action, entry.actor, entry.target, entry.outcome
-    )
-    await request.app.state.store.audit.add(entry)
 
 
 @app.get("/health")
@@ -689,6 +678,7 @@ async def user_agents(
     return entries
 
 
+agents.include_router(connections_router)
 app.include_router(agents, prefix="/v1", dependencies=[Depends(require_admin)])
 app.include_router(
     agents, prefix="/v1/workspace", dependencies=[Depends(require_workspace_admin)]

@@ -7,6 +7,7 @@ from pymongo import ReturnDocument
 from pymongo.errors import DuplicateKeyError
 
 from .approvals import Approvals, AuditLog
+from .connections import ConnectionRecords
 from .encryption_storage import EncryptionRecords
 from .memory import RoomMemory
 from .models import MAX_QUEUE_AGE, Agent, Invocation
@@ -34,6 +35,7 @@ class Store:
         self.approvals = Approvals(database)
         self.audit = AuditLog(database)
         self.memory = RoomMemory(database)
+        self.connections = ConnectionRecords(database)
         self.encryption = EncryptionRecords(database)
 
     async def initialize(self):

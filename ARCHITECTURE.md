@@ -104,4 +104,6 @@ for an answer, and `com.rimpo.agent.approval` for a call that waits for an admin
 latter never has the arguments, which only administrators get, from the Gateway. See
 [the tools guide](gateway/AUTONOMOUS_TOOLS.md).
 
+[Connected services](gateway/CONNECTIONS.md) are the Gateway's own reads from GitHub, in `connections.py` and `github.py`. An administrator binds a connection to rooms, agents and repositories. It is checked again before each request, and each read goes through the same single-use approvals. After one, the rest of the run can't store, delegate or send anything.
+
 Timeline events `com.rimpo.agent.{task,status,tool_call,tool_result,approval,report,delegation}` carry a schema version, a run ID and a typed payload. The client renders them after decryption and checks that the sender is the account bound to the agent. The Gateway also posts an `m.room.message` with a related summary for regular clients, and keeps sensitive data out of those fallbacks.

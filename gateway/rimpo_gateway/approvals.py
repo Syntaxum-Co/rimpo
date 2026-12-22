@@ -107,6 +107,9 @@ class AuditEntry(BaseModel):
         "tool.publish",
         "tool.rollback",
         "tool.run",
+        "connection.save",
+        "connection.delete",
+        "connection.read",
         "approval.request",
         "approval.decide",
     ]
@@ -271,6 +274,13 @@ class Approvals:
                 },
                 return_document=ReturnDocument.AFTER,
             )
+        )
+
+    async def withdraw(self, tool_id: str):
+        """End the requests and unused approvals for something that changed."""
+        await self.records.update_many(
+            {"tool_id": tool_id, "status": {"$in": ["pending", "approved"]}},
+            {"$set": {"status": "expired"}, "$unset": {"open_key": ""}},
         )
 
     async def consume(

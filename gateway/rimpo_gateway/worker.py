@@ -16,6 +16,7 @@ from .autonomous_tools import AutonomousToolEngine, Principal
 from .autonomous_tools.loop import Budget, Host, TurnResult, run_with_tools
 from .autonomous_tools.network import Network
 from .autonomous_tools.registry import Tool
+from .connections import Connections
 from .encryption import (
     Device,
     Encryption,
@@ -26,6 +27,7 @@ from .encryption import (
     supported,
 )
 from .encryption_storage import UNREADABLE_AFTER
+from .github import OPERATIONS, GitHub
 from .integrations import REPORT_EVENT, STEPS_KEY, Matrix, Provider, read_secret
 from .models import MAX_QUEUE_AGE, PROVIDER_NAMES, Agent, Completion, Invocation, Report
 from .storage import Store
@@ -58,6 +60,7 @@ STEP_LABELS = {
     "delegate": "Ask another agent",
     "remember": "Save a note",
     "forget": "Delete a note",
+    "read_connection": "Read a connected service",
 }
 MAX_ROOM_STEPS = 30
 MAX_APPROVED_BYTES = 4000
@@ -182,10 +185,15 @@ class Worker:
         encryption: Encryption | None = None,
         admins: Callable[[], AbstractSet[str]] = frozenset,
         network: Network | None = None,
+        github: GitHub | None = None,
     ):
         self.store = store
         self.engine = AutonomousToolEngine(store.tool_registry, network=network)
         self.tool_calls = ToolCalls(self, admins)
+        # Without a directory of keys, no connection can be used.
+        self.connections = Connections(
+            store.connections, github or GitHub(matrix_http, None)
+        )
         self.redis = redis
         self.matrix_http = matrix_http
         self.homeserver = homeserver
@@ -562,7 +570,11 @@ class Worker:
         self, principal: Principal, action: str, identifier: str | None
     ) -> str | None:
         """The name of the tool or agent a call was about, never what was asked or returned."""
-        if identifier is None or action in ("remember", "forget"):
+        if identifier is None or action in (
+            "remember",
+            "forget",
+            "read_connection",
+        ):
             return None
         if action == "delegate":
             return await self.store.delegated_agent_name(identifier)
@@ -616,17 +628,25 @@ class Worker:
                 "remember": remember,
                 "forget": forget,
             }
-        if self.engine.permissions and not run.job.get("encrypted"):
+        connections = (
+            ()
+            if run.job.get("encrypted")
+            else await self.connections.available(agent.id, room_id)
+        )
+        if (self.engine.permissions or connections) and not run.job.get("encrypted"):
             matrix = self.matrix(agent.id)
 
-            async def invoke(
-                tool: Tool, number: int, arguments: dict[str, JsonValue]
-            ) -> JsonValue:
+            async def check_access():
                 # Approvals and the audit log store arguments in the clear.
                 if not await authorized() or not await self.authorized(
                     agent, matrix, run.job, plaintext_only=True
                 ):
                     raise ValueError("this tool is not available here")
+
+            async def invoke(
+                tool: Tool, number: int, arguments: dict[str, JsonValue]
+            ) -> JsonValue:
+                await check_access()
                 return await self.tool_calls.run(
                     agent,
                     room_id,
@@ -637,6 +657,30 @@ class Worker:
                     relation=answer_relation(run.job),
                 )
 
+            async def read_connection(
+                connection: str, operation: str, arguments: dict[str, JsonValue]
+            ) -> dict:
+                await check_access()
+                result = await self.tool_calls.read_connection(
+                    agent,
+                    room_id,
+                    run.job["sender"],
+                    connection,
+                    operation,
+                    arguments,
+                    relation=answer_relation(run.job),
+                )
+                run.budget.connected_read = True
+                return result
+
+            if connections:
+                options |= {
+                    "connections": connections,
+                    "read_operations": tuple(
+                        operation.usage for operation in OPERATIONS.values()
+                    ),
+                    "read_connection": read_connection,
+                }
             approved = await self.tool_calls.approved(agent, room_id, run.job["sender"])
             fits = len(json.dumps(approved).encode()) <= MAX_APPROVED_BYTES
             options |= {

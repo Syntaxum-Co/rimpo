@@ -572,7 +572,9 @@ async def test_provider_change_requires_room_and_message_consent(agent):
 
     worker = Worker(
         SimpleNamespace(
-            is_agent_account=AsyncMock(return_value=False), tool_registry=None
+            is_agent_account=AsyncMock(return_value=False),
+            tool_registry=None,
+            connections=None,
         ),
         None,
         None,
@@ -745,6 +747,7 @@ async def test_store_lists_an_agent_stored_under_a_reserved_id(agent):
         autonomous_tool_metrics=SimpleNamespace(),
         approvals=SimpleNamespace(),
         audit_log=SimpleNamespace(),
+        connections=SimpleNamespace(),
         **encryption_collections(),
         agent_memory=SimpleNamespace(
             delete_many=AsyncMock(return_value=SimpleNamespace(deleted_count=0))
@@ -801,6 +804,7 @@ async def test_store_delete_agent_removes_the_agent_and_its_cursor():
         autonomous_tool_metrics=SimpleNamespace(),
         approvals=SimpleNamespace(),
         audit_log=SimpleNamespace(),
+        connections=SimpleNamespace(),
         **encryption_collections(),
         agent_memory=SimpleNamespace(
             delete_many=AsyncMock(return_value=SimpleNamespace(deleted_count=0))

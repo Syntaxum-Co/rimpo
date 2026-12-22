@@ -305,7 +305,8 @@ rely on it for data that must never be stored.
 `GET /audit` returns the newest entries; pass the last `id` as `before` for the
 next page and `limit` for up to 200 entries. It records agent changes, tool
 publication and rollback, approval requests and decisions, and the start and
-outcome of each run over MCP or with network access, with who asked for it. A run whose start cannot be
+outcome of each run over MCP or with network access, with who asked for it. Changes to
+[connected services](CONNECTIONS.md) and reads from them are there too. A run whose start cannot be
 recorded does not happen. The Gateway never edits or removes entries, and never
 expires them; retention is up to the operator. Refused access goes to the service
 log only, so that people without permission can't fill the database. Costs of

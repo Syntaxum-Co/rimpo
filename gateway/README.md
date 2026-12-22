@@ -72,6 +72,12 @@ for the standalone SDK example, sharing scopes and approval API, and for
 [calling approved tools from MCP clients](AUTONOMOUS_TOOLS.md#approved-tools-over-mcp),
 [delegation](AUTONOMOUS_TOOLS.md#delegation) and [room memory](AUTONOMOUS_TOOLS.md#room-memory).
 
+## Connected services
+
+An administrator can connect a service to chosen rooms and agents. Agents can then read from the
+connected GitHub repositories, with the credential kept on the server and an approval for each
+read. See [Connected services](CONNECTIONS.md).
+
 ## Encrypted rooms
 
 With `"encryption": {"enabled": true}` an agent keeps its own Matrix device and also serves
