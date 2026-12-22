@@ -71,7 +71,7 @@ One word for one thing, on every platform and in every language. The full glossa
 
 ## Motion and softness
 
-- Motion comes from `src/app/styles/Motion.css.ts`: opacity and transform only, at most 250 ms (450 ms for the bell), and no endless loops. Everything stops with reduced motion.
+- Motion comes from `src/app/styles/Motion.css.ts`: opacity and transform only, at most 250 ms (450 ms for the bell). Nothing loops except a spinner, a loading placeholder and the typing dots. Everything stops with reduced motion.
 - An icon moves once, when it tells you something: the bell rings on hover, a gear turns, an arrow nudges.
 - A pressed control gives a little. New content fades in; it does not fly.
 - **Gradients** are allowed when they are barely noticeable, stay within one hue (petrol on petrol, surface on surface) and do a job, such as content fading under a bar. When in doubt, use a flat color. No blends between hues, no glow, no gradient text, buttons or borders, and no animated grid.
