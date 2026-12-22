@@ -8,6 +8,36 @@
       "reload": "Reload"
     }
   },
+  "RoomFacts": {
+    "invite": {
+      "title": "Invite",
+      "close": "Close",
+      "user": "User ID",
+      "reason": "Reason (optional)",
+      "send": "Invite",
+      "history_all": "They’ll see earlier messages too.",
+      "history_some": "They may see earlier messages too.",
+      "history_invited": "They’ll see messages from this invite on.",
+      "history_joined": "They’ll see messages from when they join.",
+      "history_limited_later": "They’ll see new messages, and maybe some from before the history setting changed.",
+      "history_world": "Anyone can read this room, even without an invite.",
+      "server_room": "{{server}} is another server. It will keep its own copy of this room.",
+      "server_space": "{{server}} is another server. It will keep its own copy of this space.",
+      "server_refused": "Only people from {{server}} can join.",
+      "space_rooms_one": "They can also join the rooms open to this space’s members, including {{count}} you’re in.",
+      "space_rooms_other": "They can also join the rooms open to this space’s members, including {{count}} you’re in."
+    },
+    "leave_space": {
+      "title": "Leave space",
+      "close": "Close",
+      "question": "Leave {{name}}?",
+      "rooms_one": "You’ll stay in {{count}} of its rooms. Leave it separately if you want to stop getting its messages.",
+      "rooms_other": "You’ll stay in {{count}} of its rooms. Leave each one if you want to stop getting its messages.",
+      "action": "Leave space",
+      "leaving": "Leaving…",
+      "failed": "Couldn’t leave the space. Try again."
+    }
+  },
   "Auth": {
     "footer": {
       "about": "About",

@@ -106,6 +106,18 @@ class AutonomousToolEngine:
                 results.append(result)
         return results
 
+    async def discover_published(
+        self, principal: Principal, limit: int, after: str = ""
+    ) -> tuple[list[tuple[Tool, int]], str | None]:
+        """One page of approved versions and the ID to continue after, if any."""
+        tools = await self.registry.search(principal, "", limit, after)
+        published = [
+            (tool, number)
+            for tool in tools
+            if (number := tool.published_version(principal)) is not None
+        ]
+        return published, tools[-1].id if len(tools) == limit else None
+
     async def validate(
         self, draft: Draft, history: tuple[Version, ...] = ()
     ) -> tuple[dict, dict]:
@@ -219,19 +231,29 @@ class AutonomousToolEngine:
         self, principal: Principal, identifier: str, arguments: dict[str, JsonValue]
     ) -> JsonValue:
         tool, number = await self.lookup(principal, identifier)
+        return await self.run(tool, number, arguments)
+
+    def check_arguments(self, tool: Tool, number: int, arguments: dict[str, JsonValue]):
         version = tool.version(number)
         if version.permissions or version.dependencies:
             raise ToolUnavailable("tool requires unsupported capabilities")
         if json_size(arguments) > 8192 or not matches(version.input_schema, arguments):
             raise ValueError("arguments do not match tool schema or size limit")
+
+    async def run(
+        self, tool: Tool, number: int, arguments: dict[str, JsonValue]
+    ) -> JsonValue:
+        """Run a version the caller has already resolved and authorized."""
+        self.check_arguments(tool, number, arguments)
+        version = tool.version(number)
         try:
             result = await self.sandbox.run(version.source, arguments)
             if not matches(version.output_schema, result):
                 raise SandboxError("result does not match tool schema")
         except SandboxError:
-            await self.registry.record(identifier, number, False)
+            await self.registry.record(tool.id, number, False)
             raise
-        await self.registry.record(identifier, number, True)
+        await self.registry.record(tool.id, number, True)
         return result
 
     async def request_publication(
