@@ -31,6 +31,7 @@ import {
 import { Room } from 'matrix-js-sdk';
 import { isKeyHotkey } from 'is-hotkey';
 import FocusTrap from 'focus-trap-react';
+import { useTranslation } from 'react-i18next';
 import { Icons } from '../../icons';
 import { stopPropagation } from '../../utils/keyboard';
 import { useDirectUsers } from '../../hooks/useDirectUsers';
@@ -42,6 +43,7 @@ import { AsyncStatus, useAsyncCallback } from '../../hooks/useAsyncCallback';
 import { useMatrixClient } from '../../hooks/useMatrixClient';
 import { BreakWord } from '../../styles/Text.css';
 import { useAlive } from '../../hooks/useAlive';
+import { InviteFacts } from './InviteFacts';
 
 const SEARCH_OPTIONS: UseAsyncSearchOptions = {
   limit: 1000,
@@ -56,6 +58,7 @@ type InviteUserProps = {
   requestClose: () => void;
 };
 export function InviteUserPrompt({ room, requestClose }: InviteUserProps) {
+  const { t } = useTranslation();
   const mx = useMatrixClient();
   const alive = useAlive();
 
@@ -169,11 +172,16 @@ export function InviteUserPrompt({ room, requestClose }: InviteUserProps) {
               >
                 <Box grow="Yes">
                   <Text size="H4" truncate>
-                    Invite
+                    {t('RoomFacts.invite.title')}
                   </Text>
                 </Box>
                 <Box shrink="No">
-                  <IconButton size="300" radii="300" onClick={requestClose}>
+                  <IconButton
+                    size="300"
+                    radii="300"
+                    onClick={requestClose}
+                    aria-label={t('RoomFacts.invite.close')}
+                  >
                     <Icon src={Icons.Cross} />
                   </IconButton>
                 </Box>
@@ -187,7 +195,7 @@ export function InviteUserPrompt({ room, requestClose }: InviteUserProps) {
                 gap="400"
               >
                 <Box direction="Column" gap="100">
-                  <Text size="L400">User ID</Text>
+                  <Text size="L400">{t('RoomFacts.invite.user')}</Text>
                   <div>
                     <Input
                       size="500"
@@ -259,8 +267,9 @@ export function InviteUserPrompt({ room, requestClose }: InviteUserProps) {
                     )}
                   </div>
                 </Box>
+                <InviteFacts room={room} userId={validUserId} />
                 <Box direction="Column" gap="100">
-                  <Text size="L400">Reason (Optional)</Text>
+                  <Text size="L400">{t('RoomFacts.invite.reason')}</Text>
                   <TextArea
                     size="500"
                     name="reasonInput"
@@ -279,7 +288,7 @@ export function InviteUserPrompt({ room, requestClose }: InviteUserProps) {
                   disabled={!validUserId || inviting}
                   before={inviting && <Spinner size="200" variant="Primary" fill="Solid" />}
                 >
-                  <Text size="B400">Invite</Text>
+                  <Text size="B400">{t('RoomFacts.invite.send')}</Text>
                 </Button>
               </Box>
             </Box>

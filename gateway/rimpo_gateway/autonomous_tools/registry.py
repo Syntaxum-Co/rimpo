@@ -86,6 +86,10 @@ class Tool(Record):
     def visible_version(self, principal: Principal) -> int | None:
         if self.owns(principal):
             return self.active
+        return self.published_version(principal)
+
+    def published_version(self, principal: Principal) -> int | None:
+        """The approved version, even for the owner, whose active one may be unreviewed."""
         publication = self.published
         if (
             publication
