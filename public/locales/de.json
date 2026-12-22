@@ -1018,6 +1018,12 @@
       "no_answer": "{{name}} hat noch nicht geantwortet.",
       "user_placeholder": "@person:server"
     },
+    "connections": {
+      "step": "Verbundenen Dienst gelesen",
+      "read": "hat einen verbundenen Dienst gelesen",
+      "save": "hat einen verbundenen Dienst gespeichert",
+      "delete": "hat einen verbundenen Dienst entfernt"
+    },
     "steps": {
       "working": "{{name}} arbeitet…",
       "used_one": "{{name}} hat {{count}} Werkzeug genutzt",

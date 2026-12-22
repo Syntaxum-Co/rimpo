@@ -995,6 +995,12 @@
       "no_answer": "{{name}} 尚未回答。",
       "user_placeholder": "@person:server"
     },
+    "connections": {
+      "step": "读取了已连接的服务",
+      "read": "读取了已连接的服务",
+      "save": "保存了已连接的服务",
+      "delete": "移除了已连接的服务"
+    },
     "steps": {
       "working": "{{name}} 正在处理…",
       "used_other": "{{name}} 使用了 {{count}} 个工具",
