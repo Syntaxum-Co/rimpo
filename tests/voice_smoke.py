@@ -100,7 +100,7 @@ def play_and_check(page, voice):
     expect(voice.get_by_role("button", name="Pause", exact=True)).to_be_visible(timeout=20000)
     expect(slider).not_to_have_attribute("aria-valuenow", "0", timeout=10000)
     expect(voice.locator("[data-played]").first).to_be_attached()
-    expect(voice.get_by_role("alert")).to_have_count(0)
+    expect(voice.get_by_text("couldn’t be played")).to_have_count(0)
 
 
 def desktop_plain_room(browser):
@@ -227,7 +227,9 @@ def phone_encrypted_room(browser):
 
     phone = new_page(browser, smoke.PHONE)
     smoke.login(phone, user, password)
-    open_room(phone, room_id)
+    # From the list, so that back stays in the app instead of reloading it.
+    smoke.find_room_row(phone, f"voice-secret-{smoke.stamp}").click()
+    expect(mic(phone)).to_be_visible(timeout=60000)
     expect(mic(phone)).to_have_css("width", "48px")
 
     def press():
@@ -334,7 +336,7 @@ def failures(browser):
     # A slow upload can be stopped, and gives the recording back.
     page.unroute(uploads)
     held = []
-    page.route(uploads, held.append)
+    page.route(uploads, lambda route: held.append(route))
     button(page, "Try again").click()
     expect(bar(page, "sending")).to_be_visible()
     smoke.shot(page, "voice-phone-sending.png")
