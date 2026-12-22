@@ -20,7 +20,7 @@
       }
     ],
     "security": {
-      "capabilities": [],
+      "capabilities": ["session"],
       "csp": {
         "default-src": "'self'",
         "script-src": "'self' 'wasm-unsafe-eval' 'sha256-dT6noyex1I8o5CS9Sx/y8UOqwpZYIridpGz92gcObIM='",
