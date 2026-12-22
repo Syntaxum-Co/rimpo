@@ -19,7 +19,7 @@ export const mentionedRooms = (roomIds: Iterable<string>, unread: RoomToUnread):
   Array.from(new Set(roomIds)).filter((id) => isRoomMentioned(unread, id));
 
 /**
- * The Activity tab's coral dot: a pending invite, or an unread mention in one of these rooms
+ * The Activity tab's coral dot: a pending invite or request, or an unread mention in one of these rooms
  * (the joined rooms, spaces left out). The Activity screen lists the same things: every
  * invite, and the mentions, with the unread ones marked and "Mark all as read" for those rooms.
  */
@@ -156,11 +156,14 @@ export type ActivityItem =
   | { kind: 'section'; section: 'needs_you' | 'updates' }
   /** "Nothing needs you", over a list that still has updates. */
   | { kind: 'clear' }
+  | { kind: 'request'; key: string }
   | { kind: 'invite'; roomId: string; spam?: true }
   | { kind: 'spam'; count: number; open: boolean }
   | UpdateItem;
 
 export type ActivityGroups = {
+  /** People asking to join a room where you may let them in. */
+  requests?: readonly string[];
   /** Rooms you are invited to, likely spam left out. */
   invites: readonly string[];
   /** Mentions and replies you have not read. */
@@ -171,16 +174,17 @@ export type ActivityGroups = {
 };
 
 /**
- * The rows a filter shows: "Needs you" (invites, since someone waits for an answer, then unread
- * mentions), then "Updates". Invites alone need no labels. Likely spam never needs you: it is
+ * The rows a filter shows: "Needs you" (requests to join and invites, since someone waits for
+ * an answer, then unread mentions), then "Updates". Invites alone need no labels. Likely spam never needs you: it is
  * one row after the group, with its invites under it once opened.
  */
 export const activityItems = (
   filter: ActivityFilter,
-  { invites, mentions, updates, spam }: ActivityGroups
+  { requests = [], invites, mentions, updates, spam }: ActivityGroups
 ): ActivityItem[] => {
   const needs: ActivityItem[] = [];
   if (filter !== 'mentions') {
+    requests.forEach((key) => needs.push({ kind: 'request', key }));
     invites.forEach((roomId) => needs.push({ kind: 'invite', roomId }));
   }
   if (filter !== 'invites') {

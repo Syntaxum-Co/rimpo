@@ -23,6 +23,8 @@ import { JoinRule, MatrixError, Room } from 'matrix-js-sdk';
 import { IHierarchyRoom } from 'matrix-js-sdk/lib/@types/spaces';
 import { Icons } from '../../icons';
 import { RoomAvatar, RoomIcon, TintedInitials } from '../../components/room-avatar';
+import { useAskedToJoin } from '../../hooks/useAskedToJoin';
+import { joinOrAsk } from '../../utils/joinOrAsk';
 import { useMatrixClient } from '../../hooks/useMatrixClient';
 import { HierarchyItem } from '../../hooks/useSpaceHierarchy';
 import { LocalRoomSummaryLoader } from '../../components/RoomSummaryLoader';
@@ -40,15 +42,27 @@ import { useMediaAuthentication } from '../../hooks/useMediaAuthentication';
 
 type RoomJoinButtonProps = {
   roomId: string;
+  joinRule?: string;
   via?: string[];
 };
-function RoomJoinButton({ roomId, via }: RoomJoinButtonProps) {
+function RoomJoinButton({ roomId, joinRule, via }: RoomJoinButtonProps) {
   const { t } = useTranslation();
   const mx = useMatrixClient();
 
-  const [joinState, join] = useAsyncCallback<Room, MatrixError, []>(
-    useCallback(() => mx.joinRoom(roomId, { viaServers: via }), [mx, roomId, via])
+  const [joinState, join] = useAsyncCallback<Room | 'asked', MatrixError, []>(
+    useCallback(
+      () => joinOrAsk(mx, roomId, { viaServers: via, joinRule }),
+      [mx, roomId, via, joinRule]
+    )
   );
+  const waiting = useAskedToJoin(roomId);
+  if (waiting || (joinState.status === AsyncStatus.Success && joinState.data === 'asked')) {
+    return (
+      <Text role="status" size="T200" priority="300" style={{ flexShrink: 0 }}>
+        {t('Pages.lobby.asked_short')}
+      </Text>
+    );
+  }
 
   const canJoin = joinState.status === AsyncStatus.Idle || joinState.status === AsyncStatus.Error;
 
@@ -91,7 +105,7 @@ function RoomJoinButton({ roomId, via }: RoomJoinButtonProps) {
         onClick={join}
         disabled={!canJoin}
       >
-        <Text size="B300">{t('Pages.lobby.join')}</Text>
+        <Text size="B300">{t(joinRule === 'knock' ? 'Pages.lobby.ask' : 'Pages.lobby.join')}</Text>
       </Chip>
     </Box>
   );
@@ -411,7 +425,13 @@ export const RoomItemCard = as<'div', RoomItemCardProps>(
                   }
                   memberCount={summary.num_joined_members}
                   suggested={content.suggested}
-                  options={<RoomJoinButton roomId={roomId} via={content.via} />}
+                  options={
+                    <RoomJoinButton
+                      roomId={roomId}
+                      joinRule={summary.join_rule}
+                      via={content.via}
+                    />
+                  }
                 />
               )}
             </>

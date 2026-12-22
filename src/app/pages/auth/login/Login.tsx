@@ -11,11 +11,13 @@ import { SSOLogin } from '../SSOLogin';
 import { TokenLogin } from './TokenLogin';
 import { OrDivider } from '../OrDivider';
 import { getLoginPath, withSearchParam } from '../../pathUtils';
+import { ExpiredSessionNotice, useExpiredUserId } from '../ExpiredSessionNotice';
 import { AuthFormHeader } from '../AuthFormHeader';
 import { useAuthStep } from '../AuthStepContext';
 import * as css from '../styles.css';
 import { usePathWithOrigin } from '../../../hooks/usePathWithOrigin';
 import { LoginPathSearchParams } from '../../paths';
+import { getMxIdLocalPart } from '../../../utils/matrix';
 import { useClientConfig } from '../../../hooks/useClientConfig';
 
 const getLoginTokenSearchParam = () => {
@@ -44,6 +46,7 @@ export function Login() {
   const { hashRouter } = useClientConfig();
   const { loginFlows, registerFlows } = useAuthFlows();
   const authStep = useAuthStep();
+  const expiredUserId = useExpiredUserId();
   const canRegister = registerFlows.status === RegisterFlowStatus.FlowRequired;
   const [searchParams] = useSearchParams();
   const loginSearchParams = useLoginSearchParams(searchParams);
@@ -64,13 +67,16 @@ export function Login() {
   return (
     <Box direction="Column" gap="500">
       <AuthFormHeader />
+      <ExpiredSessionNotice />
       {parsedFlows.token && loginSearchParams.loginToken && (
         <TokenLogin token={loginSearchParams.loginToken} />
       )}
       {parsedFlows.password && (
         <>
           <PasswordLoginForm
-            defaultUsername={loginSearchParams.username}
+            defaultUsername={
+              loginSearchParams.username ?? (expiredUserId && getMxIdLocalPart(expiredUserId))
+            }
             defaultEmail={loginSearchParams.email}
           />
           <span data-spacing-node />

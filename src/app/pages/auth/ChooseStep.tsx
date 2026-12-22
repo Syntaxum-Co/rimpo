@@ -2,6 +2,7 @@ import React, { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { SSOAction, createClient } from 'matrix-js-sdk';
 import * as css from './styles.css';
+import { ExpiredSessionNotice } from './ExpiredSessionNotice';
 import { ServerBlock } from './ServerBlock';
 import { useAuthFlows, RegisterFlowStatus } from '../../hooks/useAuthFlows';
 import { useParsedLoginFlows } from '../../hooks/useParsedLoginFlows';
@@ -39,6 +40,7 @@ export function ChooseStep({ onChangeServer, onLogin, onRegister }: ChooseStepPr
         </button>
       )}
       <ServerBlock serverName={server} baseUrl={baseUrl} />
+      <ExpiredSessionNotice />
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
         {parsed.password && (
           <button type="button" className={css.PrimaryButton} onClick={onLogin}>

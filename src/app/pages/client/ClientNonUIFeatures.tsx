@@ -102,10 +102,13 @@ function InviteNotifications() {
 
   const notify = useCallback(
     (count: number) => {
-      const noti = new window.Notification('Invitation', {
+      const noti = new window.Notification('Rimpo', {
         icon: rimpoLogo,
         badge: rimpoLogo,
-        body: `You have ${count} new invitation request.`,
+        body:
+          count > 1
+            ? t('Desktop.notifications.invites', { count })
+            : t('Desktop.notifications.invite'),
         silent: true,
       });
 
@@ -114,7 +117,7 @@ function InviteNotifications() {
         noti.close();
       };
     },
-    [navigate]
+    [navigate, t]
   );
 
   const playSound = useCallback(() => {

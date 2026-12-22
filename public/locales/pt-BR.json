@@ -239,7 +239,7 @@
       "filter_unread": "Não lidas",
       "empty_all": "Ainda não há conversas",
       "empty_unread": "Você está em dia",
-      "section_pinned": "Fixadas",
+      "section_pinned": "Favoritas",
       "section_recent": "Recentes",
       "yesterday": "Ontem",
       "agent": "com agente",
@@ -1123,7 +1123,9 @@
         "invites_other": "{{count}} convites para responder",
         "see_activity": "Ver tudo em Atividade",
         "continue": "Continuar",
-        "hide_checklist": "Ocultar primeiros passos"
+        "hide_checklist": "Ocultar primeiros passos",
+        "requests_one": "{{count}} pedido para entrar",
+        "requests_other": "{{count}} pedidos para entrar"
       },
       "agents_page": {
         "text": "Membros de IA que você pode chamar nas suas salas. Mencione um deles em uma mensagem ou use Perguntar a um agente.",
@@ -1684,7 +1686,9 @@
       "new_password": "Nova senha",
       "reset_email_unknown": "Nenhuma conta neste servidor usa esse e-mail.",
       "reset_email_failed": "Não foi possível enviar o e-mail. Tente de novo ou fale com o administrador do servidor.",
-      "reset_failed": "Não foi possível alterar a senha. Tente de novo."
+      "reset_failed": "Não foi possível alterar a senha. Tente de novo.",
+      "expired_title": "A sessão de {{userId}} terminou",
+      "expired_text": "Entre de novo com a mesma conta para manter as mensagens criptografadas neste dispositivo. Entrar com outra conta apaga essas mensagens daqui."
     },
     "activity": {
       "needs_you": "Precisa de você",
@@ -1708,7 +1712,14 @@
       "error_load": "Não foi possível carregar sua atividade.",
       "pane_hint": "Abra algo da lista para ler e responder aqui.",
       "fact_server": "{{name}} está em outro servidor, {{server}}.",
-      "fact_encrypted": "As mensagens são criptografadas: só quem está na sala consegue ler."
+      "fact_encrypted": "As mensagens são criptografadas: só quem está na sala consegue ler.",
+      "context_request": "Pedido para entrar em {{room}}",
+      "request_text": "Quer entrar",
+      "let_in": "Deixar entrar",
+      "letting_in": "Deixando entrar…",
+      "request_let_in": "{{name}} já pode entrar",
+      "request_declined": "Pedido recusado",
+      "request_failed": "Não foi possível responder ao pedido. Tente de novo."
     },
     "settings": {
       "close": "Fechar",
@@ -1837,7 +1848,10 @@
       "favorite_packs": "Pacotes favoritos",
       "cinny_source": "Código-fonte do Cinny",
       "cinny_support": "Apoiar o Cinny",
-      "name_colors_hint": "Se não, cada pessoa mantém a cor do seu avatar"
+      "name_colors_hint": "Se não, cada pessoa mantém a cor do seu avatar",
+      "plain_session": "Seu acesso está guardado sem criptografia",
+      "plain_session_hint": "O armazenamento seguro deste dispositivo não o aceitou, então alguém com acesso aos seus arquivos poderia usá-lo. O rimpo tenta de novo cada vez que abre.",
+      "saved_summary": "Mensagens que você guardou para rever"
     },
     "switcher": {
       "title": "Ir ou fazer",
@@ -1935,7 +1949,11 @@
       "pin": "Fixar na barra lateral",
       "unpin": "Desafixar da barra lateral",
       "to_top": "Voltar ao topo",
-      "reordering": "Salvando a nova ordem…"
+      "reordering": "Salvando a nova ordem…",
+      "ask": "Pedir para entrar",
+      "ask_named": "Pedir para entrar em {{name}}",
+      "asked": "Pedido enviado. Você poderá entrar assim que alguém aceitar.",
+      "asked_short": "Pedido enviado"
     },
     "approvals": {
       "title": "Aprovações",

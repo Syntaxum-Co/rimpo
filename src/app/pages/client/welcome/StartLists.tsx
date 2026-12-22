@@ -12,6 +12,7 @@ import { RoomAvatar, TintedInitials } from '../../../components/room-avatar';
 import { DirectAvatar } from '../../../components/user-avatar';
 import { UnreadBadge, useUnreadLabel } from '../../../components/unread-badge';
 import { mDirectAtom } from '../../../state/mDirectList';
+import { joinRequestsAtom } from '../../../state/joinRequests';
 import { allInvitesAtom } from '../../../state/room-list/inviteList';
 import { roomToParentsAtom } from '../../../state/room/roomToParents';
 import { roomToUnreadAtom } from '../../../state/room/roomToUnread';
@@ -115,6 +116,7 @@ export function StartLists() {
   const rooms = useHomeRooms();
   const directs = useDirectRooms();
   const invites = useAtomValue(allInvitesAtom).length;
+  const requests = useAtomValue(joinRequestsAtom).length;
   const roomToUnread = useAtomValue(roomToUnreadAtom);
   // Sorted on every render: the revision re-renders it when activity changes.
   useRoomListRevision();
@@ -134,7 +136,7 @@ export function StartLists() {
         <h2 id={needsId} className={css.SectionTitle}>
           {t('Desktop.shell.start.needs_you')}
         </h2>
-        {needsYou.length === 0 && invites === 0 ? (
+        {needsYou.length === 0 && invites === 0 && requests === 0 ? (
           <p className={css.Quiet}>{t('Desktop.shell.start.needs_nothing')}</p>
         ) : (
           <ul className={css.StartList}>
@@ -142,10 +144,22 @@ export function StartLists() {
               <li>
                 <Link className={css.StartRow} data-unread to={getInboxInvitesPath()}>
                   <span className={css.InviteIcon}>
-                    <Icon size="200" src={Icons.UserPlus} />
+                    <Icon size="200" src={Icons.Mail} />
                   </span>
                   <span className={css.StartName}>
                     {t('Desktop.shell.start.invites', { count: invites })}
+                  </span>
+                </Link>
+              </li>
+            )}
+            {requests > 0 && (
+              <li>
+                <Link className={css.StartRow} data-unread to={getInboxInvitesPath()}>
+                  <span className={css.InviteIcon}>
+                    <Icon size="200" src={Icons.UserPlus} />
+                  </span>
+                  <span className={css.StartName}>
+                    {t('Desktop.shell.start.requests', { count: requests })}
                   </span>
                 </Link>
               </li>

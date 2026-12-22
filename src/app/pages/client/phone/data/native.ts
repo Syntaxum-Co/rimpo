@@ -80,6 +80,7 @@ export type HierarchyChild = {
   topic?: string;
   num_joined_members: number;
   room_type?: string;
+  join_rule?: string;
 };
 
 export type LobbyRow = {
@@ -88,6 +89,7 @@ export type LobbyRow = {
   topic?: string;
   members: number;
   space: boolean;
+  joinRule?: string;
   joined: boolean;
 };
 
@@ -108,6 +110,7 @@ export const lobbyRows = (
       topic: child.topic || undefined,
       members: child.num_joined_members,
       space: child.room_type === 'm.space',
+      ...(child.join_rule && { joinRule: child.join_rule }),
       joined: isJoined(child.room_id),
     }));
   const byName = (a: LobbyRow, b: LobbyRow) => a.name.localeCompare(b.name);

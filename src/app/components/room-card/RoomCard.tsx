@@ -28,6 +28,8 @@ import { useJoinedRoomId } from '../../hooks/useJoinedRoomId';
 import { useElementSizeObserver } from '../../hooks/useElementSizeObserver';
 import { getRoomAvatarUrl, getStateEvent } from '../../utils/room';
 import { useStateEventCallback } from '../../hooks/useStateEventCallback';
+import { useAskedToJoin } from '../../hooks/useAskedToJoin';
+import { joinOrAsk } from '../../utils/joinOrAsk';
 import { useMediaAuthentication } from '../../hooks/useMediaAuthentication';
 
 type GridColumnCount = '1' | '2' | '3';
@@ -89,6 +91,9 @@ type RoomCardProps = {
   topic?: string;
   memberCount?: number;
   roomType?: string;
+  /** With a rule that takes requests, the button asks to join when joining is refused. */
+  joinRule?: string;
+  roomId?: string;
   viaServers?: string[];
   onView?: (roomId: string) => void;
   renderTopicViewer: (name: string, topic: string, requestClose: () => void) => ReactNode;
@@ -104,6 +109,8 @@ export const RoomCard = as<'div', RoomCardProps>(
       topic,
       memberCount,
       roomType,
+      joinRule,
+      roomId,
       viaServers,
       onView,
       renderTopicViewer,
@@ -148,9 +155,15 @@ export const RoomCard = as<'div', RoomCardProps>(
       )
     );
 
-    const [joinState, join] = useAsyncCallback<Room, MatrixError, []>(
-      useCallback(() => mx.joinRoom(roomIdOrAlias, { viaServers }), [mx, roomIdOrAlias, viaServers])
+    const [joinState, join] = useAsyncCallback<Room | 'asked', MatrixError, []>(
+      useCallback(
+        () => joinOrAsk(mx, roomIdOrAlias, { viaServers, joinRule }),
+        [mx, roomIdOrAlias, viaServers, joinRule]
+      )
     );
+    const waiting = useAskedToJoin(roomId);
+    const asked =
+      waiting || (joinState.status === AsyncStatus.Success && joinState.data === 'asked');
     const joining =
       joinState.status === AsyncStatus.Loading || joinState.status === AsyncStatus.Success;
 
@@ -222,7 +235,12 @@ export const RoomCard = as<'div', RoomCardProps>(
             </Text>
           </Button>
         )}
-        {typeof joinedRoomId !== 'string' && joinState.status !== AsyncStatus.Error && (
+        {typeof joinedRoomId !== 'string' && asked && (
+          <Text role="status" size="T200" priority="300">
+            {t('Pages.lobby.asked')}
+          </Text>
+        )}
+        {typeof joinedRoomId !== 'string' && !asked && joinState.status !== AsyncStatus.Error && (
           <Button
             onClick={join}
             variant="Primary"
@@ -232,11 +250,13 @@ export const RoomCard = as<'div', RoomCardProps>(
             before={joining && <Spinner size="50" variant="Primary" fill="Soft" />}
           >
             <Text size="B300" truncate>
-              {joining ? t('Pages.explore.joining') : t('Pages.lobby.join')}
+              {joining
+                ? t('Pages.explore.joining')
+                : t(joinRule === 'knock' ? 'Pages.lobby.ask' : 'Pages.lobby.join')}
             </Text>
           </Button>
         )}
-        {typeof joinedRoomId !== 'string' && joinState.status === AsyncStatus.Error && (
+        {typeof joinedRoomId !== 'string' && !asked && joinState.status === AsyncStatus.Error && (
           <Box direction="Column" gap="200">
             <Text role="alert" size="T200" style={{ color: color.Critical.Main }}>
               {joinState.error.data?.error || t('Pages.lobby.join_failed')}

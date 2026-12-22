@@ -1,6 +1,8 @@
 import React, { useCallback, useState } from 'react';
 import { useAtomValue } from 'jotai';
 import { useTranslation } from 'react-i18next';
+import { useAskedToJoin } from '../../../../hooks/useAskedToJoin';
+import { joinOrAsk } from '../../../../utils/joinOrAsk';
 import { useMatrixClient } from '../../../../hooks/useMatrixClient';
 import { useMediaAuthentication } from '../../../../hooks/useMediaAuthentication';
 import { useAlive } from '../../../../hooks/useAlive';
@@ -18,6 +20,37 @@ import { usePhoneBack } from '../hooks/usePhoneBack';
 import { failureKey } from '../data/native';
 import * as css from './create.css';
 
+type JoinActionProps = {
+  roomId?: string;
+  asked: boolean;
+  busy: boolean;
+  label: string;
+  onClick: () => void;
+};
+
+/** The preview's one action, or word that the request to join was sent. */
+function JoinAction({ roomId, asked, busy, label, onClick }: JoinActionProps) {
+  const { t } = useTranslation();
+  const waiting = useAskedToJoin(roomId);
+  if (asked || waiting) {
+    return (
+      <p role="status" className={css.previewMeta}>
+        {t('Pages.lobby.asked')}
+      </p>
+    );
+  }
+  return (
+    <button
+      type="button"
+      className={css.primaryAction}
+      aria-disabled={busy || undefined}
+      onClick={onClick}
+    >
+      {label}
+    </button>
+  );
+}
+
 /**
  * A room or space the account has not joined, opened by address, link or lobby: its face from
  * the server's summary and one action, Cinny's join. Once joined it opens in this screen's place.
@@ -32,6 +65,7 @@ export function JoinPreview({ roomIdOrAlias, eventId, viaServers }: JoinBeforeNa
   const joinedId = useJoinedRoomId(allRooms, roomIdOrAlias);
   const { navigateRoom, navigateSpace } = useRoomNavigate();
   const [busy, setBusy] = useState(false);
+  const [asked, setAsked] = useState(false);
   const [error, setError] = useState<string>();
 
   const open = useCallback(
@@ -42,13 +76,15 @@ export function JoinPreview({ roomIdOrAlias, eventId, viaServers }: JoinBeforeNa
     [mx, navigateRoom, navigateSpace, eventId]
   );
 
-  const join = () => {
+  const join = (joinRule?: string) => {
     if (busy) return;
     setBusy(true);
     setError(undefined);
-    mx.joinRoom(roomIdOrAlias, { viaServers }).then(
+    joinOrAsk(mx, roomIdOrAlias, { viaServers, joinRule }).then(
       (room) => {
-        if (alive()) open(room.roomId);
+        if (!alive()) return;
+        if (room === 'asked') setAsked(true);
+        else open(room.roomId);
       },
       (failure) => {
         if (!alive()) return;
@@ -72,6 +108,7 @@ export function JoinPreview({ roomIdOrAlias, eventId, viaServers }: JoinBeforeNa
           : undefined;
         const members = summary?.num_joined_members;
         let action = space ? t('Phone.join.join_space') : t('Phone.join.join_room');
+        if (summary?.join_rule === 'knock') action = t('Pages.lobby.ask');
         if (busy) action = t('Phone.join.joining');
         if (joinedId) action = t('Phone.join.open');
         return (
@@ -105,14 +142,13 @@ export function JoinPreview({ roomIdOrAlias, eventId, viaServers }: JoinBeforeNa
                   {error}
                 </p>
               )}
-              <button
-                type="button"
-                className={css.primaryAction}
-                aria-disabled={busy || undefined}
-                onClick={joinedId ? () => open(joinedId) : join}
-              >
-                {action}
-              </button>
+              <JoinAction
+                roomId={summary?.room_id}
+                asked={asked && !joinedId}
+                busy={busy}
+                label={action}
+                onClick={joinedId ? () => open(joinedId) : () => join(summary?.join_rule)}
+              />
             </div>
           </FormScreen>
         );

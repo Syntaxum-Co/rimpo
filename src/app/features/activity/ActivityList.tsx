@@ -13,6 +13,7 @@ import type { InviteData } from '../../pages/client/inbox/inviteData';
 import { FadeIn } from '../../styles/Motion.css';
 import { ACTIVITY_FILTERS, ActivityFilter, MentionKind } from './data';
 import { InviteRow } from './InviteRow';
+import { JoinRequestRow } from './JoinRequestRow';
 import { MessageRow } from './MessageRow';
 import type { Activity } from './useActivity';
 import * as css from './activity.css';
@@ -217,6 +218,18 @@ export function ActivityList({
                   </span>
                   <Icon src={item.open ? Icons.ChevronTop : Icons.ChevronBottom} size="100" />
                 </button>
+              );
+            }
+            if (item.kind === 'request') {
+              const entry = activity.request(item.key);
+              if (!entry) return null;
+              return (
+                <JoinRequestRow
+                  key={item.key}
+                  entry={entry}
+                  now={now}
+                  onSettled={activity.settleRequest}
+                />
               );
             }
             if (item.kind === 'invite') {

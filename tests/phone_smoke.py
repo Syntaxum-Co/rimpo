@@ -4109,7 +4109,7 @@ def send_status_in(browser, alice, bob, encrypted):
     assert took < 2, f"the message took {took:.2f}s to show"
     assert row.locator("[data-send-pending]").evaluate(
         "(el) => getComputedStyle(el).opacity") == "0.6"
-    shot(page, f"send_status_{tag}_sending")
+    shot(page, f"send_status_{tag}_sending.png")
 
     # Confirmed: the clock goes away once the server has it.
     mode["pass"] = True
@@ -4130,7 +4130,7 @@ def send_status_in(browser, alice, bob, encrypted):
     status = row.locator("[data-send-status]")
     expect(status).to_have_attribute("data-send-status", "failed", timeout=30000)
     expect(status).to_contain_text("Not sent")
-    shot(page, f"send_status_{tag}_failed")
+    shot(page, f"send_status_{tag}_failed.png")
     page.unroute(watched)
     before = len(server_events())
     status.get_by_role("button", name="Try again").click()
@@ -4242,11 +4242,99 @@ def agent_approvals(browser):
     print("Agents: tool approvals and the activity log verified on phone and desktop.", flush=True)
 
 
+def join_requests(browser):
+    """Asking to join on the phone, and answering from Activity on the desktop."""
+    (user, password), (other, other_password) = users
+    alice, bob = api_login(user, password), api_login(other, other_password)
+
+    def knock_room(name):
+        return api("/createRoom", alice["access_token"], {
+            "name": f"{name}-{stamp}", "preset": "private_chat",
+            "initial_state": [{"type": "m.room.join_rules", "state_key": "",
+                               "content": {"join_rule": "knock"}}],
+        })["room_id"]
+
+    def membership(room_id):
+        path = f"/rooms/{quote(room_id, safe='')}/state/m.room.member/"
+        return api(path + quote(bob["user_id"], safe=""), alice["access_token"])["membership"]
+
+    asked, declined = knock_room("ask"), knock_room("refuse")
+    phone = new_page(browser, PHONE)
+    login(phone, other, other_password)
+    # An account that already uses encryption is first asked to confirm this device.
+    skip = phone.get_by_role("button", name="Skip for now", exact=True)
+    tabs = phone.get_by_role("navigation", name="Primary")
+    phone.wait_for_timeout(3000)
+    expect(skip.or_(tabs).first).to_be_visible(timeout=60000)
+    if skip.count():
+        skip.click()
+        expect(tabs).to_be_visible()
+    phone.goto(f"{web}/home/{quote(asked, safe='')}/")
+    phone.get_by_role("button", name="Ask to join", exact=True).click(timeout=60000)
+    expect(phone.get_by_role("status").filter(has_text="Request sent")).to_be_visible(timeout=20000)
+    shot(phone, "join-request-sent.png")
+    assert membership(asked) == "knock"
+    # It still says so when the page is opened again.
+    phone.reload()
+    expect(phone.get_by_role("status").filter(has_text="Request sent")).to_be_visible(timeout=60000)
+    api(f"/knock/{quote(declined, safe='')}", bob["access_token"], {"reason": "from sales"})
+
+    desk = new_page(browser, DESKTOP)
+    login(desk, user, password)
+    desk.goto(web + "/inbox/invites/")
+    row = desk.locator("[data-join-request]").filter(has_text=f"ask-{stamp}")
+    refused = desk.locator("[data-join-request]").filter(has_text=f"refuse-{stamp}")
+    expect(row).to_be_visible(timeout=60000)
+    expect(refused).to_contain_text("from sales")
+    shot(desk, "join-requests.png")
+    row.get_by_role("button", name="Let in", exact=True).click()
+    expect(row.get_by_role("status")).to_contain_text("can join now")
+    refused.get_by_role("button", name="Decline", exact=True).click()
+    expect(refused.get_by_role("status")).to_have_text("Request declined")
+    expect(desk.locator("[data-join-request]").filter(has_text=stamp)).to_have_count(
+        0, timeout=15000)
+    assert membership(asked) == "invite" and membership(declined) == "leave"
+    # The phone's screen now lets Bob in.
+    phone.goto(f"{web}/home/{quote(asked, safe='')}/")
+    phone.get_by_role("button", name="Ask to join", exact=True).click(timeout=60000)
+    expect(phone.get_by_role("banner").get_by_role("heading", name=f"ask-{stamp}")).to_be_visible(
+        timeout=30000)
+    assert membership(asked) == "join"
+    phone.context.close()
+    desk.context.close()
+    print("Join requests: asked on the phone, let in and declined from Activity.", flush=True)
+
+
+def expired_session(browser):
+    """The server ends the session and lets the device keep its data: the sign-in screen says whose
+    it was, and signing in again keeps the same device."""
+    user, password = users[0]
+    page = new_page(browser, PHONE)
+    login(page, user, password)
+    device = page.evaluate("localStorage.getItem('cinny_device_id')")
+    ended = {"errcode": "M_UNKNOWN_TOKEN", "error": "Session expired", "soft_logout": True}
+    page.context.route("**/_matrix/client/*/sync?*",
+                       lambda route: route.fulfill(status=401, json=ended))
+    notice = page.locator("[data-expired-session]")
+    expect(notice).to_contain_text(f"@{user}:", timeout=60000)
+    shot(page, "expired-session.png")
+    page.context.unroute("**/_matrix/client/*/sync?*")
+    page.get_by_role("button", name="Sign in", exact=True).click()
+    expect(page.locator("input[name=usernameInput]")).to_have_value(user)
+    page.locator("input[name=passwordInput]").fill(password)
+    page.get_by_role("button", name="Sign in", exact=True).click()
+    expect(page.get_by_role("navigation", name="Primary")).to_be_visible(timeout=60000)
+    assert page.evaluate("localStorage.getItem('cinny_device_id')") == device
+    page.context.close()
+    print("Expired session: whose it was, and the same device after signing in.", flush=True)
+
+
 SCENARIOS = [
     shell_tabs, conversations_and_switcher, sign_in_screen, verify_prompt, room_flow,
     thread_flow, visual_v2, agents_tab, agents_manage, agent_approvals, activity_tab, settings_flow,
     search_flow, explore_flow, native_screens, app_feel, device_feedback, direct_and_people, back_navigation,
     system_bar_insets, agent_actions, thread_wide_content, send_status,
+    join_requests, expired_session,
 ]
 
 if __name__ == "__main__":

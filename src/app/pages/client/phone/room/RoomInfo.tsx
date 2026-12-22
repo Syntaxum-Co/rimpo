@@ -28,7 +28,6 @@ import {
   getRoomAvatarUrl,
 } from '../../../../utils/room';
 import { bytesToSize, nameInitials } from '../../../../utils/common';
-import { RoomAvatar, TintedInitials } from '../../../../components/room-avatar';
 import { UserAvatar } from '../../../../components/user-avatar';
 import { haptic } from '../../../../plugins/android/ui';
 import {
@@ -52,7 +51,7 @@ import {
   SkeletonRows,
   TopAppBar,
 } from '../chrome';
-import { PhoneAvatar } from '../chrome/PhoneAvatar';
+import { ConversationFace, PhoneAvatar } from '../chrome/PhoneAvatar';
 import * as listCss from '../conversations/conversations.css';
 import { RoomNotificationMode } from '../../../../hooks/useRoomsNotificationPreferences';
 import { RoomNotificationsSheet, useRoomNotificationMode } from './RoomNotificationsSheet';
@@ -253,10 +252,11 @@ export function RoomInfo() {
       <div className={css.info}>
         <div className={css.infoHeader}>
           <PhoneAvatar size={48} shape={direct ? 'circle' : 'square'}>
-            <RoomAvatar
+            <ConversationFace
               roomId={room.roomId}
+              name={name}
               src={avatarSrc}
-              renderFallback={() => <TintedInitials id={room.roomId} name={name} />}
+              userId={direct ? room.guessDMUserId() : undefined}
             />
           </PhoneAvatar>
           <p className={css.infoName}>{name}</p>

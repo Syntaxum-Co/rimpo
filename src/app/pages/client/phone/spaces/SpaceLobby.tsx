@@ -4,6 +4,8 @@ import { useAtomValue } from 'jotai';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Icons } from '../../../../icons';
+import { useAskedToJoin } from '../../../../hooks/useAskedToJoin';
+import { joinOrAsk } from '../../../../utils/joinOrAsk';
 import { useMatrixClient } from '../../../../hooks/useMatrixClient';
 import { useMediaAuthentication } from '../../../../hooks/useMediaAuthentication';
 import { useSpace } from '../../../../hooks/useSpace';
@@ -55,6 +57,8 @@ function LobbyChild({ row, avatarUrl, via, onOpen, onError }: ChildProps) {
   const mx = useMatrixClient();
   const authenticated = useMediaAuthentication();
   const [joining, setJoining] = useState(false);
+  const [asked, setAsked] = useState(false);
+  const waiting = useAskedToJoin(row.roomId);
   const src = avatarUrl
     ? mxcUrlToHttp(mx, avatarUrl, authenticated, 96, 96, 'crop') ?? undefined
     : undefined;
@@ -63,14 +67,20 @@ function LobbyChild({ row, avatarUrl, via, onOpen, onError }: ChildProps) {
     if (joining) return;
     setJoining(true);
     // The row turns into Open once the room is in the room list.
-    mx.joinRoom(row.roomId, { viaServers: via }).catch((failure) => {
-      setJoining(false);
-      onError(t(failureKey(failure)));
-    });
+    joinOrAsk(mx, row.roomId, { viaServers: via, joinRule: row.joinRule }).then(
+      (result) => {
+        if (result === 'asked') setAsked(true);
+      },
+      (failure) => {
+        setJoining(false);
+        onError(t(failureKey(failure)));
+      }
+    );
   };
 
   let subtitle = t('Phone.room.members', { count: row.members });
-  if (row.space) subtitle = `${t('Phone.spaces.space')} · ${subtitle}`;
+  if (asked || waiting) subtitle = t('Pages.lobby.asked_short');
+  else if (row.space) subtitle = `${t('Phone.spaces.space')} · ${subtitle}`;
 
   return (
     <li className={actionListItem}>
@@ -87,7 +97,7 @@ function LobbyChild({ row, avatarUrl, via, onOpen, onError }: ChildProps) {
             </PhoneAvatar>
           }
           title={row.name}
-          subtitle={row.topic ?? subtitle}
+          subtitle={asked || waiting ? subtitle : row.topic ?? subtitle}
         />
       </div>
       {row.joined ? (
@@ -100,15 +110,23 @@ function LobbyChild({ row, avatarUrl, via, onOpen, onError }: ChildProps) {
           {t('Phone.join.open')}
         </button>
       ) : (
-        <button
-          type="button"
-          className={tonalButton}
-          aria-label={t('Phone.lobby.join_named', { name: row.name })}
-          aria-disabled={joining || undefined}
-          onClick={join}
-        >
-          {joining ? t('Phone.join.joining') : t('Phone.join.submit')}
-        </button>
+        !asked &&
+        !waiting && (
+          <button
+            type="button"
+            className={tonalButton}
+            aria-label={t(
+              row.joinRule === 'knock' ? 'Pages.lobby.ask_named' : 'Phone.lobby.join_named',
+              { name: row.name }
+            )}
+            aria-disabled={joining || undefined}
+            onClick={join}
+          >
+            {joining
+              ? t('Phone.join.joining')
+              : t(row.joinRule === 'knock' ? 'Pages.lobby.ask' : 'Phone.join.submit')}
+          </button>
+        )
       )}
     </li>
   );

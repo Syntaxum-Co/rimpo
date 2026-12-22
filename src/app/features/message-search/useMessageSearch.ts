@@ -92,6 +92,8 @@ export const useMessageSearch = (params: MessageSearchParams) => {
             },
             filter: {
               limit,
+              // Room names and topics match too, and have nothing to show as a message.
+              types: ['m.room.message'],
               rooms,
               senders,
             },

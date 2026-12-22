@@ -26,6 +26,7 @@ import {
   useSecretStorageKeyContent,
 } from '../../../hooks/useSecretStorage';
 import { useCrossSigningActive } from '../../../hooks/useCrossSigning';
+import { getNativeSessionStorage } from '../../../state/nativeSession';
 import { BackupRestoreTile } from '../../../components/BackupRestore';
 
 function DevicesPlaceholder() {
@@ -112,6 +113,12 @@ export function Devices({ requestClose }: DevicesProps) {
             >
               {crypto && <DeviceKeyDetails crypto={crypto} />}
             </DeviceTile>
+            {getNativeSessionStorage() === 'plaintext' && (
+              <SettingTile
+                title={t('Pages.settings.plain_session')}
+                description={t('Pages.settings.plain_session_hint')}
+              />
+            )}
             {crossSigningActive &&
               verificationStatus === VerificationStatus.Unverified &&
               defaultSecretStorageKeyId &&

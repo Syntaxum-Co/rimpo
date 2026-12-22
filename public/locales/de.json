@@ -135,7 +135,9 @@
         "invites_other": "{{count}} Einladungen zu beantworten",
         "see_activity": "Alles unter Aktivität ansehen",
         "continue": "Weitermachen",
-        "hide_checklist": "Erste Schritte ausblenden"
+        "hide_checklist": "Erste Schritte ausblenden",
+        "requests_one": "{{count}} Beitrittsanfrage",
+        "requests_other": "{{count}} Beitrittsanfragen"
       },
       "agents_page": {
         "text": "KI-Mitglieder, die du in deinen Räumen rufen kannst. Erwähne sie in einer Nachricht oder frag sie direkt.",

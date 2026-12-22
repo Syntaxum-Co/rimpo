@@ -6,6 +6,7 @@ import { useNavigate } from 'react-router-dom';
 import { Icon } from 'folds';
 import { useTranslation } from 'react-i18next';
 import { Icons } from '../../../../icons';
+import { getNativeSessionStorage } from '../../../../state/nativeSession';
 import { useMatrixClient } from '../../../../hooks/useMatrixClient';
 import { useDeviceList, useSplitCurrentDevice } from '../../../../hooks/useDeviceList';
 import { VerificationStatus } from '../../../../hooks/useDeviceVerificationStatus';
@@ -32,6 +33,7 @@ import {
   Section,
   TextEditSheet,
   useRipple,
+  WarningNote,
 } from '../chrome';
 import { usePhoneBack } from '../hooks/usePhoneBack';
 import { useThisDeviceVerification } from '../hooks/useThisDeviceVerification';
@@ -391,6 +393,11 @@ export function DevicesSecurity() {
         <ThisDeviceRow device={currentDevice} security={security} />
         {security === 'unverified' && (
           <p className={formCss.sectionNote}>{t('Phone.settings.verify_hint')}</p>
+        )}
+        {getNativeSessionStorage() === 'plaintext' && (
+          <WarningNote>
+            {t('Pages.settings.plain_session')}. {t('Pages.settings.plain_session_hint')}
+          </WarningNote>
         )}
       </Section>
 

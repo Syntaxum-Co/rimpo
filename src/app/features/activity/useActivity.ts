@@ -7,6 +7,7 @@ import { useSetting } from '../../state/hooks/settings';
 import { settingsAtom } from '../../state/settings';
 import { allRoomsAtom } from '../../state/room-list/roomList';
 import { allInvitesAtom } from '../../state/room-list/inviteList';
+import { JoinRequest, joinRequestKey, joinRequestsAtom } from '../../state/joinRequests';
 import { roomToUnreadAtom } from '../../state/room/roomToUnread';
 import {
   InviteData,
@@ -88,6 +89,37 @@ const useInvites = (held?: string) => {
   return { invites, pendingCount: pending.length, settle };
 };
 
+export type RequestOutcome = 'let_in' | 'declined';
+
+export type ActivityRequest = { request: JoinRequest; outcome?: RequestOutcome };
+
+/** Requests to join waiting for you, newest first, and for a moment the ones just answered. */
+const useRequests = () => {
+  const pending = useAtomValue(joinRequestsAtom);
+  const [answered, setAnswered] = useState<ActivityRequest[]>([]);
+
+  const settle = useCallback((entry: ActivityRequest, outcome: RequestOutcome) => {
+    setAnswered((list) => [...list, { ...entry, outcome }]);
+  }, []);
+  useEffect(() => {
+    if (answered.length === 0) return undefined;
+    const timer = window.setTimeout(() => setAnswered([]), SETTLE_MS);
+    return () => window.clearTimeout(timer);
+  }, [answered]);
+
+  const requests = useMemo(() => {
+    const byKey = new Map<string, ActivityRequest>(
+      [...pending]
+        .sort((a, b) => (b.ts ?? 0) - (a.ts ?? 0))
+        .map((request) => [joinRequestKey(request), { request }])
+    );
+    answered.forEach((entry) => byKey.set(joinRequestKey(entry.request), entry));
+    return byKey;
+  }, [pending, answered]);
+
+  return { requests, pendingCount: pending.length, settle };
+};
+
 /** Counts the times `value` went up (new mentions), ignoring the times it went down. */
 const useRisingCount = (value: number): number => {
   const previous = useRef(value);
@@ -103,8 +135,10 @@ export type Activity = {
   items: ActivityItem[];
   notification: (eventId: string) => INotification | undefined;
   invite: (roomId: string) => ActivityInvite | undefined;
+  request: (key: string) => ActivityRequest | undefined;
   /** Whether you still have to read this row's message, or its room's newer ones. */
   isUnread: (notification: INotification, mention: boolean) => boolean;
+  /** Invites and requests to join, not answered yet. */
   inviteCount: number;
   status: 'loading' | 'ready' | 'error';
   hasNew: boolean;
@@ -112,6 +146,7 @@ export type Activity = {
   loadMore?: () => void;
   setAtTop: (atTop: boolean) => void;
   settleInvite: (entry: ActivityInvite, outcome: InviteOutcome) => void;
+  settleRequest: (entry: ActivityRequest, outcome: RequestOutcome) => void;
   /** Marks whole rooms as read, their threads included. */
   markRead: (roomIds: string[]) => Promise<void>;
   /** The rooms "Mark all as read" clears: what lights the tab's dot. */
@@ -140,6 +175,7 @@ export const useActivity = (filter: ActivityFilter, held?: string): Activity => 
     [graph, rooms, unread]
   );
   const { invites, pendingCount, settle } = useInvites(held);
+  const { requests, pendingCount: requestCount, settle: settleRequest } = useRequests();
   const [spamOpen, setSpamOpen] = useState(false);
   const [atTop, setAtTopState] = useState(true);
   const [seenMentions, setSeenMentions] = useState(0);
@@ -194,6 +230,7 @@ export const useActivity = (filter: ActivityFilter, held?: string): Activity => 
 
   return {
     items: activityItems(filter, {
+      requests: Array.from(requests.keys()),
       invites: roomIds(false),
       mentions: needsYou,
       updates: activityUpdates(feed.notifications, new Set(needsYou)),
@@ -201,8 +238,9 @@ export const useActivity = (filter: ActivityFilter, held?: string): Activity => 
     }),
     notification: (eventId) => byEventId.get(eventId),
     invite: (roomId) => byRoomId.get(roomId),
+    request: (key) => requests.get(key),
     isUnread,
-    inviteCount: pendingCount,
+    inviteCount: pendingCount + requestCount,
     status: filter === 'invites' ? 'ready' : feed.status,
     hasNew: filter !== 'invites' && newMentions > seenMentions,
     reload: () => {
@@ -212,6 +250,7 @@ export const useActivity = (filter: ActivityFilter, held?: string): Activity => 
     loadMore: filter !== 'invites' && feed.hasMore ? feed.loadMore : undefined,
     setAtTop: setAtTopState,
     settleInvite: settle,
+    settleRequest,
     markRead: useCallback(
       (ids: string[]) => markRoomsRead(mx, ids, hideActivity),
       [mx, hideActivity]

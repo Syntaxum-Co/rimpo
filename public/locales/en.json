@@ -239,7 +239,7 @@
       "filter_unread": "Unread",
       "empty_all": "No conversations yet",
       "empty_unread": "You’re all caught up",
-      "section_pinned": "Pinned",
+      "section_pinned": "Favorites",
       "section_recent": "Recent",
       "yesterday": "Yesterday",
       "agent": "with an agent",
@@ -1123,7 +1123,9 @@
         "invites_other": "{{count}} invitations to answer",
         "see_activity": "See all in Activity",
         "continue": "Continue",
-        "hide_checklist": "Hide getting started"
+        "hide_checklist": "Hide getting started",
+        "requests_one": "{{count}} request to join",
+        "requests_other": "{{count}} requests to join"
       },
       "agents_page": {
         "text": "AI members you can call in your rooms. Mention one in a message, or use Ask an agent.",
@@ -1684,7 +1686,9 @@
       "new_password": "New password",
       "reset_email_unknown": "No account on this server uses that email.",
       "reset_email_failed": "Couldn't send the email. Try again, or ask your server’s administrator.",
-      "reset_failed": "Couldn't change the password. Try again."
+      "reset_failed": "Couldn't change the password. Try again.",
+      "expired_title": "The session of {{userId}} ended",
+      "expired_text": "Sign in again as the same person to keep the encrypted messages on this device. Signing in as someone else removes them."
     },
     "activity": {
       "needs_you": "Needs you",
@@ -1708,7 +1712,14 @@
       "error_load": "Couldn’t load your activity.",
       "pane_hint": "Open something from the list to read and answer it here.",
       "fact_server": "{{name}} is on another server, {{server}}.",
-      "fact_encrypted": "Messages are encrypted: only people in the room can read them."
+      "fact_encrypted": "Messages are encrypted: only people in the room can read them.",
+      "context_request": "Request to join {{room}}",
+      "request_text": "Wants to join",
+      "let_in": "Let in",
+      "letting_in": "Letting in…",
+      "request_let_in": "{{name}} can join now",
+      "request_declined": "Request declined",
+      "request_failed": "Couldn’t answer the request. Try again."
     },
     "settings": {
       "close": "Close",
@@ -1837,7 +1848,10 @@
       "favorite_packs": "Favorite packs",
       "cinny_source": "Cinny source code",
       "cinny_support": "Support Cinny",
-      "name_colors_hint": "Otherwise each person keeps the color of their avatar"
+      "name_colors_hint": "Otherwise each person keeps the color of their avatar",
+      "plain_session": "Your sign-in is stored without encryption",
+      "plain_session_hint": "This device’s secure storage didn’t take it, so someone with access to your files could use it. rimpo tries again each time it opens.",
+      "saved_summary": "Messages you kept to come back to"
     },
     "switcher": {
       "title": "Go to or do",
@@ -1935,7 +1949,11 @@
       "pin": "Pin to sidebar",
       "unpin": "Unpin from sidebar",
       "to_top": "Scroll to top",
-      "reordering": "Saving the new order…"
+      "reordering": "Saving the new order…",
+      "ask": "Ask to join",
+      "ask_named": "Ask to join {{name}}",
+      "asked": "Request sent. You can join as soon as someone lets you in.",
+      "asked_short": "Request sent"
     },
     "approvals": {
       "title": "Approvals",

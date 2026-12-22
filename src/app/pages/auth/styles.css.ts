@@ -435,6 +435,20 @@ export const CardNote = style({
   textAlign: 'center',
 });
 
+/** Something worth knowing before signing in. */
+export const Notice = style({
+  display: 'flex',
+  flexDirection: 'column',
+  gap: toRem(4),
+  padding: `${toRem(12)} ${toRem(14)}`,
+  borderRadius: toRem(10),
+  backgroundColor: authColors.badge,
+  color: authColors.text,
+  fontSize: toRem(13),
+  lineHeight: 1.45,
+});
+export const NoticeTitle = style({ fontWeight: 600, overflowWrap: 'anywhere' });
+
 export const CardDivider = style({
   height: 1,
   backgroundColor: authColors.cardLine,

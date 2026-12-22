@@ -18,6 +18,7 @@ import { resolveColor } from '../../../utils/resolveColor';
 import { setSystemBars } from '../../../plugins/android/ui';
 import { allRoomsAtom } from '../../../state/room-list/roomList';
 import { mDirectAtom } from '../../../state/mDirectList';
+import { joinRequestsAtom } from '../../../state/joinRequests';
 import { allInvitesAtom } from '../../../state/room-list/inviteList';
 import { roomToUnreadAtom } from '../../../state/room/roomToUnread';
 import { getDirectPath, getHomePath, getInboxPath } from '../../pathUtils';
@@ -84,7 +85,7 @@ const useUnreadSummary = (): {
   const { roomsFor } = useSpaceEntries();
   const rooms = useAtomValue(allRoomsAtom);
   const directs = useAtomValue(mDirectAtom);
-  const invites = useAtomValue(allInvitesAtom);
+  const invites = useAtomValue(allInvitesAtom).length + useAtomValue(joinRequestsAtom).length;
   const unread = useAtomValue(roomToUnreadAtom);
   const ready = useRoomListReady();
   return useMemo(() => {
@@ -102,8 +103,8 @@ const useUnreadSummary = (): {
         unread,
         ready,
       }),
-      activity: hasNewActivity(ids, invites.length, unread),
-      waiting: ids.reduce((sum, id) => sum + (unread.get(id)?.highlight ?? 0), invites.length),
+      activity: hasNewActivity(ids, invites, unread),
+      waiting: ids.reduce((sum, id) => sum + (unread.get(id)?.highlight ?? 0), invites),
     };
   }, [graph, entry, roomsFor, rooms, directs, invites, unread, ready]);
 };

@@ -14,8 +14,6 @@ import { Presence, useUserPresence } from '../../../../hooks/useUserPresence';
 import { roomToParentsAtom } from '../../../../state/room/roomToParents';
 import { getCanonicalAliasOrRoomId } from '../../../../utils/matrix';
 import { getDirectRoomAvatarUrl, getRoomAvatarUrl } from '../../../../utils/room';
-import { RoomAvatar, TintedInitials } from '../../../../components/room-avatar';
-import { UserAvatar } from '../../../../components/user-avatar';
 import { useRoomAgentDirectory } from '../../../../features/agents/RoomAgentDirectory';
 import { useCallableRoomAgents } from '../../../../features/agents/RoomAgentControl';
 import {
@@ -27,7 +25,7 @@ import {
 import { _SearchPathSearchParams } from '../../../paths';
 import { afterLayersClose, BottomSheet, TopAppBar, TopAppBarAction } from '../chrome';
 import { ActionRow } from '../conversations/RoomActionsSheet';
-import { PhoneAvatar } from '../chrome/PhoneAvatar';
+import { ConversationFace, PhoneAvatar } from '../chrome/PhoneAvatar';
 import { pendingAskAtom } from '../state';
 import { pendingAskFor } from '../data/agents';
 import { RoomNotificationsSheet } from './RoomNotificationsSheet';
@@ -151,15 +149,7 @@ export function PhoneRoomHeader({
         onBack={onBack}
         leading={
           <PhoneAvatar size={32} shape={direct ? 'circle' : 'square'}>
-            {dmUserId ? (
-              <UserAvatar userId={dmUserId} src={avatarSrc} alt={name} />
-            ) : (
-              <RoomAvatar
-                roomId={room.roomId}
-                src={avatarSrc}
-                renderFallback={() => <TintedInitials id={room.roomId} name={name} />}
-              />
-            )}
+            <ConversationFace roomId={room.roomId} name={name} src={avatarSrc} userId={dmUserId} />
           </PhoneAvatar>
         }
         title={

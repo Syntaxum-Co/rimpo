@@ -32,14 +32,18 @@ export function ContactInformation() {
         gap="400"
       >
         <SettingTile title={t('Pages.settings.email')} description={t('Pages.settings.email_hint')}>
-          <Box>
+          <Box gap="200" wrap="Wrap">
+            {emailIds?.length === 0 && (
+              <Text size="T200" priority="300">
+                {t('Pages.settings.contact_no_email')}
+              </Text>
+            )}
             {emailIds?.map((email) => (
               <Chip key={email.address} as="span" variant="Primary" radii="Pill">
                 <Text size="T200">{email.address}</Text>
               </Chip>
             ))}
           </Box>
-          {/* <Input defaultValue="" variant="Surface" radii="300" /> */}
         </SettingTile>
       </SequenceCard>
     </Box>
