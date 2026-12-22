@@ -6021,6 +6021,378 @@ def personal_notes(browser):
     forget_notes(bob)
 
 
+POLL_START = "org.matrix.msc3381.poll.start"
+POLL_RESPONSE = "org.matrix.msc3381.poll.response"
+POLL_END = "org.matrix.msc3381.poll.end"
+POLL_TEXT = "org.matrix.msc1767.text"
+
+
+def element_poll(question, options, limit=1, kind="disclosed", **change):
+    """A start event shaped as Element sends it; options get the IDs "0", "1"..."""
+    listed = "\n".join(f"{n}. {text}" for n, text in enumerate(options, 1))
+    return {
+        POLL_TEXT: f"{question}\n{listed}",
+        POLL_START: {
+            "kind": f"org.matrix.msc3381.poll.{kind}", "max_selections": limit,
+            "question": {POLL_TEXT: question, "body": question, "msgtype": "m.text"},
+            "answers": [{"id": str(n), POLL_TEXT: text} for n, text in enumerate(options)],
+            **change,
+        },
+    }
+
+
+def poll_reference(poll_id, **content):
+    return {"m.relates_to": {"rel_type": "m.reference", "event_id": poll_id}, **content}
+
+
+def polls_in(browser, alice, bob, encrypted):
+    """One room: rimpo's own polls between two clients, then events another client would send."""
+    kind = "encrypted" if encrypted else "plain"
+    initial = [{"type": "m.room.encryption", "state_key": "",
+                "content": {"algorithm": "m.megolm.v1.aes-sha2"}}] if encrypted else []
+    name = f"Trip {kind} {stamp}"
+    room_id = room_by_alias(alice, f"polls-{kind}-{stamp}", {
+        "name": name, "preset": "private_chat", "invite": [bob["user_id"]],
+        "initial_state": initial})
+    room = quote(room_id, safe="")
+    api("/join/" + room, bob["access_token"], {})
+
+    def raw(user, event_type, content):
+        return api(f"/rooms/{room}/send/{event_type}/{uuid.uuid4().hex}", user["access_token"],
+                   content, method="PUT")["event_id"]
+
+    def sent(event_type):
+        found = api(f"/rooms/{room}/messages?dir=b&limit=60", bob["access_token"])["chunk"]
+        return [event for event in found if event["type"] == event_type]
+
+    phone = new_page(browser, PHONE, touch=True)
+    desktop = new_page(browser, DESKTOP)
+    login(phone, *users[0])
+    login(desktop, *users[1])
+    for page in (phone, desktop):
+        page.goto(f"{web}/home/{room}/")
+        expect(page.locator("[contenteditable=true]").first).to_be_visible(timeout=30000)
+        page.wait_for_timeout(1500)
+
+    def card(page, question):
+        return page.locator("[data-poll]").filter(has_text=question)
+
+    def option(page, question, text):
+        return card(page, question).locator("[data-poll-option]").filter(has_text=text)
+
+    # Alice writes one on the phone. What is missing is said at its field.
+    question = f"Where do we eat {stamp}?"
+    phone.locator("[data-phone-composer]").get_by_role("button", name="Attach", exact=True).click()
+    sheet = phone.get_by_role("dialog", name="Attach")
+    wait_settled(sheet)
+    shot(phone, f"polls-{kind}-attach.png")
+    sheet.get_by_role("button", name="Poll", exact=True).click()
+    form = phone.get_by_role("dialog", name="New poll")
+    expect(form).to_be_visible()
+    wait_settled(form)
+    expect(form.get_by_label("Question")).to_be_focused()
+    send = form.get_by_role("button", name="Send", exact=True)
+    assert_touch_target(phone, send)
+    send.click()
+    expect(form.get_by_text("Write a question.")).to_be_visible()
+    expect(form.get_by_text("Write at least two options.")).to_be_visible()
+    shot(phone, f"polls-{kind}-errors.png")
+    form.get_by_label("Question").fill(question)
+    form.get_by_label("Option 1").fill("Pizza by the river")
+    form.get_by_label("Option 1").press("Enter")
+    expect(form.get_by_label("Option 2")).to_be_focused()
+    expect(form.get_by_label("Option 3")).to_have_count(0)
+    phone.keyboard.type("Pizza by the river")
+    expect(form.get_by_text("This option is already in the list.")).to_be_visible()
+    form.get_by_label("Option 2").fill("Sushi")
+    expect(form.get_by_text("This option is already in the list.")).to_have_count(0)
+    form.get_by_label("Option 3").fill("Whatever is still open when we get there")
+    # Closed by accident: nothing is lost.
+    phone.keyboard.press("Escape")
+    expect(form).to_have_count(0)
+    phone.locator("[data-phone-composer]").get_by_role("button", name="Attach", exact=True).click()
+    phone.get_by_role("dialog", name="Attach").get_by_role("button", name="Poll").click()
+    expect(form.get_by_label("Option 3")).to_have_value("Whatever is still open when we get there")
+    wait_settled(form)
+    shot(phone, f"polls-{kind}-form.png")
+    send.click()
+    expect(form).to_have_count(0)
+    expect(card(phone, question)).to_be_visible()
+    expect(card(phone, question)).to_contain_text("No votes yet", timeout=30000)
+    if encrypted:
+        poll_api(lambda: len(sent("m.room.encrypted")) == 1, "the poll was not sent")
+        poll_id = sent("m.room.encrypted")[0]["event_id"]
+    else:
+        poll_api(lambda: len(sent(POLL_START)) == 1, "the poll was not sent")
+        start = sent(POLL_START)[0]
+        poll_id = start["event_id"]
+        body = start["content"][POLL_START]
+        assert body["question"][POLL_TEXT] == question, start
+        assert body["kind"] == "org.matrix.msc3381.poll.disclosed" and body["max_selections"] == 1
+        assert [answer[POLL_TEXT] for answer in body["answers"]] == [
+            "Pizza by the river", "Sushi", "Whatever is still open when we get there"], start
+        assert len({answer["id"] for answer in body["answers"]}) == 3, start
+        assert start["content"][POLL_TEXT].startswith(question), start
+
+    # Bob answers on the desktop, Alice sees it, votes and changes the vote with one tap each.
+    sushi, pizza = option(desktop, question, "Sushi"), option(desktop, question, "Pizza")
+    expect(sushi.get_by_role("button")).to_be_visible(timeout=30000)
+    sushi.get_by_role("button").click()
+    expect(sushi.get_by_role("button")).to_have_attribute("aria-pressed", "true")
+    mine = option(phone, question, "Pizza").get_by_role("button")
+    theirs = option(phone, question, "Sushi").get_by_role("button")
+    expect(theirs).to_have_accessible_name(re.compile("Sushi.*1 vote, 100%"), timeout=30000)
+    assert_touch_target(phone, mine)
+    assert mine.bounding_box()["height"] >= 48, mine.bounding_box()
+    mine.tap()
+    expect(mine).to_have_attribute("aria-pressed", "true")
+    expect(option(desktop, question, "Pizza")).to_contain_text("1 · 50%", timeout=30000)
+    expect(card(phone, question)).to_contain_text("2 people voted")
+    shots_light_and_dark(phone, f"polls-{kind}-phone-open")
+    shots_light_and_dark(desktop, f"polls-{kind}-desktop-open")
+    theirs.tap()
+    expect(mine).to_have_attribute("aria-pressed", "false")
+    expect(option(desktop, question, "Sushi")).to_contain_text("2 · 100%", timeout=30000)
+    if encrypted:
+        # Votes say which poll they are for, as other clients need, and nothing else.
+        votes = [event for event in sent("m.room.encrypted")
+                 if event["content"].get("m.relates_to", {}).get("event_id") == poll_id]
+        assert len(votes) == 3, votes
+        assert not sent(POLL_START) and not sent(POLL_RESPONSE), "a poll went in the clear"
+    else:
+        votes = sent(POLL_RESPONSE)
+        assert len(votes) == 3, votes
+        assert all(event["content"]["m.relates_to"] ==
+                   {"rel_type": "m.reference", "event_id": poll_id} for event in votes), votes
+        assert votes[0]["content"][POLL_RESPONSE]["answers"] == [start["content"][POLL_START][
+            "answers"][1]["id"]], votes[0]
+
+    # Who voted.
+    card(phone, question).get_by_role("button", name="2 people voted").tap()
+    voters = phone.get_by_role("dialog", name="Who voted")
+    wait_settled(voters)
+    expect(voters.get_by_role("listitem")).to_have_count(2)
+    shot(phone, f"polls-{kind}-voters.png")
+    phone.keyboard.press("Escape")
+    expect(voters).to_have_count(0)
+    card(desktop, question).get_by_role("button", name="2 people voted").click()
+    expect(desktop.get_by_role("dialog", name="Who voted")).to_be_visible()
+    shot(desktop, f"polls-{kind}-voters-desktop.png")
+    desktop.keyboard.press("Escape")
+
+    # Bob may not end Alice's poll: he has no button, and his end event does nothing.
+    expect(card(desktop, question).get_by_role("button", name="End poll")).to_have_count(0)
+    raw(bob, POLL_END, poll_reference(poll_id, **{POLL_END: {}, POLL_TEXT: "Forged end"}))
+    # An unencrypted vote as Element shapes it, for an option that does not exist: Bob has none.
+    raw(bob, POLL_RESPONSE, poll_reference(poll_id, **{POLL_RESPONSE: {"answers": ["nope"]}}))
+    expect(card(phone, question)).to_contain_text("1 person voted", timeout=30000)
+    expect(card(phone, question)).to_have_attribute("data-poll", "open")
+    expect(phone.get_by_text("Forged end")).to_have_count(0)
+    expect(phone.get_by_text(re.compile("ended the poll"))).to_have_count(0)
+    pizza.get_by_role("button").click()
+    expect(option(phone, question, "Pizza")).to_contain_text("1 · 50%", timeout=30000)
+    sushi.get_by_role("button").click()
+    expect(option(phone, question, "Sushi")).to_contain_text("2 · 100%", timeout=30000)
+
+    # A device that starts cold counts the same votes.
+    desktop.reload()
+    expect(option(desktop, question, "Sushi")).to_contain_text("2 · 100%", timeout=60000)
+
+    # Alice ends it: a question first, then the winner everywhere, and no more votes.
+    card(phone, question).get_by_role("button", name="End poll").tap()
+    confirm = phone.get_by_role("dialog", name="End this poll?")
+    wait_settled(confirm)
+    shot(phone, f"polls-{kind}-end.png")
+    confirm.get_by_role("button", name="Cancel").click()
+    expect(confirm).to_have_count(0)
+    card(phone, question).get_by_role("button", name="End poll").tap()
+    wait_settled(confirm)
+    confirm.get_by_role("button", name="End poll").click()
+    expect(confirm).to_have_count(0, timeout=30000)
+    for page in (phone, desktop):
+        expect(card(page, question)).to_have_attribute("data-poll", "ended", timeout=30000)
+        expect(option(page, question, "Sushi")).to_contain_text("Most votes")
+        expect(card(page, question).get_by_role("button", name=re.compile("Sushi|End"))
+               ).to_have_count(0)
+        expect(page.get_by_role("button", name=f"ended the poll “{question}”")).to_be_visible()
+    shots_light_and_dark(phone, f"polls-{kind}-phone-ended")
+    shots_light_and_dark(desktop, f"polls-{kind}-desktop-ended")
+    if not encrypted:
+        end = [event for event in sent(POLL_END) if event["sender"] == alice["user_id"]]
+        assert len(end) == 1 and end[0]["content"][POLL_TEXT] == (
+            "The poll has ended. Top answer: Sushi"), end
+        assert end[0]["content"]["m.relates_to"]["event_id"] == poll_id, end
+    raw(bob, POLL_RESPONSE, poll_reference(poll_id, **{POLL_RESPONSE: {"answers": []}}))
+    phone.wait_for_timeout(1500)
+    expect(option(phone, question, "Sushi")).to_contain_text("2 · 100%")
+
+    # Results kept for the end, several answers, as Element sends them: no number until then, on
+    # screen or in a name.
+    hidden = f"Which days {stamp}?"
+    hidden_id = raw(bob, POLL_START, element_poll(hidden, ["Friday", "Saturday", "Sunday"], 2,
+                                                  "undisclosed"))
+    friday = option(phone, hidden, "Friday").get_by_role("button")
+    raw(bob, POLL_RESPONSE, poll_reference(hidden_id, **{POLL_RESPONSE: {"answers": ["0", "1"]}}))
+    expect(friday).to_be_enabled(timeout=30000)
+    friday.tap()
+    option(phone, hidden, "Saturday").get_by_role("button").tap()
+    expect(option(phone, hidden, "Saturday").get_by_role("button")
+           ).to_have_attribute("aria-pressed", "true")
+    phone.wait_for_timeout(1500)
+    expect(friday).to_have_accessible_name("Friday")
+    expect(friday).to_have_attribute("aria-pressed", "true")
+    expect(card(phone, hidden)).to_contain_text("Results show when the poll ends")
+    assert not re.search(r"\d+ ?(·|%|vote|people|person)", card(phone, hidden).inner_text())
+    shots_light_and_dark(phone, f"polls-{kind}-hidden")
+    raw(bob, POLL_END, poll_reference(hidden_id, **{POLL_END: {}, POLL_TEXT: "Ended"}))
+    expect(option(phone, hidden, "Friday")).to_contain_text("Tied", timeout=30000)
+    expect(option(phone, hidden, "Friday")).to_contain_text("2 · 100%")
+    shot(phone, f"polls-{kind}-tie.png")
+
+    if not encrypted:
+        poll_other_forms(phone, desktop, alice, bob, raw, sent, card, option, name)
+    phone.context.close()
+    desktop.context.close()
+    for user in (bob, alice):
+        leave_and_forget(user, room_id)
+    print(f"Polls ({kind}): created, answered, changed, listed voters, ended, hidden results "
+          "and a tie.", flush=True)
+
+
+def poll_other_forms(phone, desktop, alice, bob, raw, sent, card, option, name):
+    """The merged form, broken polls, and where a poll is named: lists, replies, threads."""
+    # The form merged into the specification is read, and answered in the same form.
+    question = f"Bus or train {stamp}?"
+    stable_id = raw(bob, "m.poll.start", {
+        "m.text": [{"body": f"{question} 1. Bus 2. Train"}],
+        "m.poll": {"kind": "m.disclosed", "max_selections": 1,
+                   "question": {"m.text": [{"body": question}]},
+                   "answers": [{"m.id": "bus", "m.text": [{"body": "Bus"}]},
+                               {"m.id": "train", "m.text": [{"body": "Train"}]}]},
+    })
+    option(phone, question, "Train").get_by_role("button").tap(timeout=30000)
+    poll_api(lambda: sent("m.poll.response"), "no vote in the merged form")
+    vote = sent("m.poll.response")[0]["content"]
+    assert vote == poll_reference(stable_id, **{"m.selections": ["train"]}), vote
+
+    # Broken ones show their text and offer nothing to vote on.
+    for number, change in enumerate((
+            {"answers": [{"id": str(n), POLL_TEXT: str(n)} for n in range(21)]},
+            {"answers": [{"id": "0", POLL_TEXT: "x"}, {"id": "0", POLL_TEXT: "y"}]},
+            {"answers": "none"}, {"max_selections": "2"})):
+        text = f"Broken {number} {stamp} <b>bold</b>"
+        raw(bob, POLL_START, element_poll(text, ["Yes", "No"], **change))
+        broken = phone.locator('[data-poll="text"]').filter(has_text=text)
+        expect(broken).to_contain_text("1. Yes", timeout=30000)
+        expect(broken.get_by_role("button")).to_have_count(0)
+
+    # A deleted poll is a deleted message.
+    gone = f"Never mind {stamp}?"
+    gone_id = raw(bob, POLL_START, element_poll(gone, ["Yes", "No"]))
+    expect(card(phone, gone)).to_be_visible(timeout=30000)
+    api(f"/rooms/{quote(room_on_screen(phone), safe='')}/redact/{quote(gone_id, safe='')}/"
+        f"{uuid.uuid4().hex}", bob["access_token"], {}, method="PUT")
+    expect(card(phone, gone)).to_have_count(0, timeout=30000)
+
+    # Its actions: copied and answered as text, never forwarded away from its votes.
+    last = f"Who drives {stamp}?"
+    last_id = raw(bob, POLL_START, element_poll(last, ["Alice", "Bob"]))
+    expect(card(phone, last)).to_be_visible(timeout=30000)
+    phone.wait_for_timeout(500)
+    long_press(phone, card(phone, last).get_by_text(last))
+    actions = phone.get_by_role("dialog", name="Message actions")
+    wait_settled(actions)
+    expect(actions.get_by_role("button", name="Copy text", exact=True)).to_be_visible()
+    expect(actions.get_by_role("button", name="Forward", exact=True)).to_have_count(0)
+    shot(phone, "polls-actions.png")
+    actions.get_by_role("button", name="Reply", exact=True).click()
+    expect(phone.locator("[data-phone-composer]")).to_contain_text(f"Poll: {last}")
+    phone.keyboard.type("Not me")
+    phone.get_by_role("button", name="Send", exact=True).click()
+    expect(phone.locator("[data-message-id]").filter(has_text="Not me")
+           ).to_contain_text(f"Poll: {last}", timeout=30000)
+    shot(phone, "polls-reply.png")
+
+    # A poll inside a thread is sent to the thread, and answered there.
+    room_url = phone.url
+    phone.goto(room_url.rstrip("/") + "/")
+    root = f"Let us plan {stamp}"
+    root_id = raw(alice, "m.room.message", {"msgtype": "m.text", "body": root})
+    row = phone.locator(f'[data-message-id="{root_id}"]')
+    expect(row).to_be_visible(timeout=30000)
+    phone.wait_for_timeout(500)
+    long_press(phone, row.get_by_text(root))
+    wait_settled(actions)
+    actions.get_by_role("button", name="Reply in thread", exact=True).click()
+    composer = phone.locator("[data-phone-composer]")
+    composer.get_by_role("button", name="Attach", exact=True).click(timeout=30000)
+    phone.get_by_role("dialog", name="Attach").get_by_role("button", name="Poll").click()
+    form = phone.get_by_role("dialog", name="New poll")
+    threaded = f"Which car {stamp}?"
+    form.get_by_label("Question").fill(threaded)
+    form.get_by_label("Option 1").fill("The red one")
+    form.get_by_label("Option 2").fill("The van")
+    form.get_by_role("button", name="Send", exact=True).click()
+    option(phone, threaded, "The van").get_by_role("button").tap(timeout=30000)
+    expect(option(phone, threaded, "The van")).to_contain_text("1 · 100%", timeout=30000)
+    in_thread = [event for event in sent(POLL_START) if event["sender"] == alice["user_id"]][0]
+    relation = in_thread["content"]["m.relates_to"]
+    assert relation["rel_type"] == "m.thread" and relation["event_id"] == root_id, in_thread
+    shot(phone, "polls-thread.png")
+
+    # The conversation list names the last poll.
+    raw(bob, POLL_START, element_poll(f"One more {stamp}?", ["Yes", "No"]))
+    phone.goto(web + "/home/")
+    expect(find_room_row(phone, name)).to_contain_text(f"Poll: One more {stamp}?", timeout=30000)
+    shot(phone, "polls-list.png")
+
+    # Desktop: the attach button offers a file or a poll.
+    desktop.get_by_role("button", name="Attach", exact=True).click()
+    shot(desktop, "polls-desktop-menu.png")
+    desktop.get_by_role("button", name="Poll", exact=True).click()
+    form = desktop.get_by_role("dialog", name="New poll")
+    expect(form.get_by_label("Question")).to_be_focused()
+    several = f"What do we bring {stamp}?"
+    form.get_by_label("Question").fill(several)
+    for number, text in enumerate(("Sunscreen", "Cards", "Speaker"), 1):
+        form.get_by_label(f"Option {number}").fill(text)
+    form.get_by_role("switch", name="Allow more than one answer").click()
+    form.get_by_role("switch", name="Hide results until the poll ends").click()
+    shots_light_and_dark(desktop, "polls-desktop-form")
+    form.get_by_role("button", name="Send poll").click()
+    expect(form).to_have_count(0)
+    for text in ("Sunscreen", "Cards"):
+        option(desktop, several, text).get_by_role("button").click(timeout=30000)
+    poll_api(lambda: any(len(event["content"].get(POLL_RESPONSE, {}).get("answers", [])) == 2
+                         for event in sent(POLL_RESPONSE)), "both answers were not sent")
+    mine = [event for event in sent(POLL_START) if event["sender"] == bob["user_id"]][0]
+    assert mine["content"][POLL_START]["max_selections"] == 3, mine
+    assert mine["content"][POLL_START]["kind"] == "org.matrix.msc3381.poll.undisclosed", mine
+    # The desktop's confirmation, and Escape.
+    card(desktop, several).get_by_role("button", name="End poll").click()
+    confirm = desktop.get_by_role("dialog", name="End this poll?")
+    shot(desktop, "polls-desktop-end.png")
+    desktop.keyboard.press("Escape")
+    expect(confirm).to_have_count(0)
+    card(desktop, several).get_by_role("button", name="End poll").click()
+    confirm.get_by_role("button", name="End poll").click()
+    expect(card(desktop, several)).to_have_attribute("data-poll", "ended", timeout=30000)
+    expect(option(desktop, several, "Cards")).to_contain_text("Tied")
+
+
+def room_on_screen(page):
+    """The ID of the room on screen."""
+    return unquote(page.url.split("/home/", 1)[1].split("/", 1)[0].split("?", 1)[0])
+
+
+def polls(browser):
+    """Polls between a phone and a desktop, in a plain and an encrypted room, and with events
+    shaped as Element's and as the merged specification's."""
+    alice, bob = (api_login(*user) for user in users[:2])
+    for encrypted in (False, True):
+        polls_in(browser, alice, bob, encrypted)
+
+
 SCENARIOS = [
     shell_tabs, conversations_and_switcher, sign_in_screen, verify_prompt, room_flow,
     thread_flow, visual_v2, agents_tab, agents_manage, agent_approvals, approval_in_room,
@@ -6034,6 +6406,7 @@ SCENARIOS = [
     agent_files,
     issue_approval, server_tool_approval,
     personal_notes,
+    polls,
 ]
 
 if __name__ == "__main__":
