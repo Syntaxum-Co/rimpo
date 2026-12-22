@@ -123,7 +123,6 @@ export function OtherDevices({ devices, refreshDeviceList, showVerification }: O
                   variant="Primary"
                   fill="Soft"
                   radii="300"
-                  outlined
                   onClick={handleDashboardOIDC}
                 >
                   <Text size="B300">{t('Pages.settings.open')}</Text>

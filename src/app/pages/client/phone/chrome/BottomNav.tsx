@@ -12,6 +12,8 @@ export type BottomNavItem = {
   icon: IconSrc;
   to: string;
   badge?: number;
+  /** Something it counts mentions you: the badge is coral. */
+  mention?: boolean;
   /** Something new needs attention on this tab: a small coral dot. */
   dot?: boolean;
   /** How the icon answers being chosen. */
@@ -71,7 +73,7 @@ function BottomNavLink({
       >
         <Icon src={item.icon} size="400" filled={active} />
         {badge && (
-          <span className={css.bottomNavBadge} aria-hidden>
+          <span className={css.bottomNavBadge} data-mention={item.mention} aria-hidden>
             {badge}
           </span>
         )}

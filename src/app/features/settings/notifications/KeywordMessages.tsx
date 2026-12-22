@@ -96,7 +96,6 @@ function KeywordInput() {
         size="400"
         variant="Primary"
         fill="Soft"
-        outlined
         radii="300"
         type="submit"
         disabled={addingKeyword}

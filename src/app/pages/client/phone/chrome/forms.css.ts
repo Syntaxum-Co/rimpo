@@ -200,6 +200,8 @@ export const valueTitle = style({
 
 export const valueText = style({
   display: 'block',
+  overflow: 'hidden',
+  textOverflow: 'ellipsis',
   fontSize: toRem(14),
   lineHeight: toRem(20),
   color: phoneMuted,

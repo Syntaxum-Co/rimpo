@@ -117,7 +117,6 @@ function ProfileAvatar({ profile, userId }: ProfileProps) {
             size="300"
             variant="Primary"
             fill="Soft"
-            outlined
             radii="300"
             disabled={disableSetAvatar}
           >

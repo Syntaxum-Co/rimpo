@@ -43,6 +43,7 @@ export const problemOf = (error: unknown): VoiceProblem => {
   const name = error instanceof Error || error instanceof DOMException ? error.name : '';
   if (name === 'NotAllowedError' || name === 'SecurityError') return 'denied';
   if (name === 'NotFoundError' || name === 'OverconstrainedError') return 'no-microphone';
+  if (name === 'NotSupportedError') return 'unsupported';
   if (name === 'NotReadableError' || name === 'AbortError') return 'busy';
   return 'broken';
 };

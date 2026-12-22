@@ -13,7 +13,8 @@ import { allRoomsAtom } from '../../../../state/room-list/roomList';
 import { MSpaceChildContent, StateEvent } from '../../../../../types/matrix/room';
 import { getCanonicalAliasOrRoomId, getMxIdServer, mxcUrlToHttp } from '../../../../utils/matrix';
 import { getRoomAvatarUrl, getStateEvent } from '../../../../utils/room';
-import { RoomAvatar } from '../../../../components/room-avatar';
+import { nameInitials } from '../../../../utils/common';
+import { RoomAvatar, TintedInitials } from '../../../../components/room-avatar';
 import {
   getHomeCreatePath,
   getHomePath,
@@ -33,7 +34,7 @@ import {
 } from '../chrome';
 import { RowIcon } from '../settings/common';
 import { InviteSheet } from '../room/InviteSheet';
-import { PhoneAvatar, TintedInitials } from '../chrome/PhoneAvatar';
+import { PhoneAvatar } from '../chrome/PhoneAvatar';
 import { usePhoneBack } from '../hooks/usePhoneBack';
 import { failureKey, LobbyRow, lobbyRows } from '../data/native';
 import { tonalButton } from '../settings/settings.css';
@@ -185,7 +186,7 @@ export function SpaceLobby() {
             roomId={space.roomId}
             src={getRoomAvatarUrl(mx, space, 96, authenticated)}
             alt={name}
-            renderFallback={() => <TintedInitials id={space.roomId} name={name} />}
+            renderFallback={() => nameInitials(name)}
           />
         </PhoneAvatar>
         <span className={css.lobbyMeta}>

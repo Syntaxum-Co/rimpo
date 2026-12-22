@@ -38,7 +38,8 @@ export interface Settings {
   urlPreview: boolean;
   encUrlPreview: boolean;
   showHiddenEvents: boolean;
-  legacyUsernameColor: boolean;
+  /** Names take the color of the person's role instead of their own. */
+  roleNameColors: boolean;
   /** Phones: pull a message to the right to answer it. */
   swipeToReply: boolean;
 
@@ -85,7 +86,7 @@ const defaultSettings: Settings = {
   urlPreview: true,
   encUrlPreview: false,
   showHiddenEvents: false,
-  legacyUsernameColor: false,
+  roleNameColors: false,
   swipeToReply: true,
 
   showNotifications: true,

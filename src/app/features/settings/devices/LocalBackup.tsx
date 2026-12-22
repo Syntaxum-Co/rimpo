@@ -104,7 +104,6 @@ function ExportKeys() {
             size="400"
             variant="Primary"
             fill="Soft"
-            outlined
             radii="300"
             disabled={exporting}
             before={exporting ? <Spinner size="200" variant="Primary" fill="Soft" /> : undefined}
@@ -141,7 +140,6 @@ function ExportKeysTile() {
               size="300"
               variant="Primary"
               fill="Soft"
-              outlined
               radii="300"
             >
               <Text as="span" size="B300" truncate>
@@ -227,7 +225,6 @@ function ImportKeys({ file, onDone }: ImportKeysProps) {
             size="400"
             variant="Primary"
             fill="Soft"
-            outlined
             radii="300"
             disabled={decrypting}
             before={decrypting ? <Spinner size="200" variant="Primary" fill="Soft" /> : undefined}
@@ -286,7 +283,6 @@ function ImportKeysTile() {
                 size="300"
                 variant="Primary"
                 fill="Soft"
-                outlined
                 radii="300"
               >
                 <Text as="span" size="B300">

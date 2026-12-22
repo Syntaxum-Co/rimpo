@@ -5,9 +5,9 @@ import { Icons } from '../../../../icons';
 import { useMatrixClient } from '../../../../hooks/useMatrixClient';
 import { useMediaAuthentication } from '../../../../hooks/useMediaAuthentication';
 import { mxcUrlToHttp } from '../../../../utils/matrix';
-import { RoomAvatar } from '../../../../components/room-avatar';
+import { RoomAvatar, TintedInitials } from '../../../../components/room-avatar';
 import { ListRow } from '../chrome';
-import { PhoneAvatar, TintedInitials } from '../chrome/PhoneAvatar';
+import { PhoneAvatar } from '../chrome/PhoneAvatar';
 import { DirectoryRow } from '../data/explore';
 import * as css from './explore.css';
 

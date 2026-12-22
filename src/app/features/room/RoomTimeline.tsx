@@ -556,7 +556,7 @@ export function RoomTimeline({
   );
   const closePhoneActions = useCallback(() => setPhoneActionsEvent(undefined), []);
   const [messageSpacing] = useSetting(settingsAtom, 'messageSpacing');
-  const [legacyUsernameColor] = useSetting(settingsAtom, 'legacyUsernameColor');
+  const [roleNameColors] = useSetting(settingsAtom, 'roleNameColors');
   const direct = useIsDirectRoom();
   const [hideMembershipEvents] = useSetting(settingsAtom, 'hideMembershipEvents');
   const [hideNickAvatarEvents] = useSetting(settingsAtom, 'hideNickAvatarEvents');
@@ -1459,7 +1459,7 @@ export function RoomTimeline({
                     onClick={handleOpenReply}
                     getMemberPowerTag={getMemberPowerTag}
                     accessibleTagColors={accessiblePowerTagColors}
-                    legacyUsernameColor={legacyUsernameColor || direct}
+                    legacyUsernameColor={!roleNameColors || direct}
                   />
                 )
               }
@@ -1480,7 +1480,7 @@ export function RoomTimeline({
               showDeveloperTools={showDeveloperTools}
               memberPowerTag={getMemberPowerTag(senderId)}
               accessibleTagColors={accessiblePowerTagColors}
-              legacyUsernameColor={legacyUsernameColor || direct}
+              legacyUsernameColor={!roleNameColors || direct}
               hour24Clock={hour24Clock}
               threadSummary={renderThreadSummary(mEventId)}
               dateFormatString={dateFormatString}
@@ -1573,7 +1573,7 @@ export function RoomTimeline({
                   onClick={handleOpenReply}
                   getMemberPowerTag={getMemberPowerTag}
                   accessibleTagColors={accessiblePowerTagColors}
-                  legacyUsernameColor={legacyUsernameColor || direct}
+                  legacyUsernameColor={!roleNameColors || direct}
                 />
               )
             }
@@ -1594,7 +1594,7 @@ export function RoomTimeline({
             showDeveloperTools={showDeveloperTools}
             memberPowerTag={getMemberPowerTag(mEvent.getSender() ?? '')}
             accessibleTagColors={accessiblePowerTagColors}
-            legacyUsernameColor={legacyUsernameColor || direct}
+            legacyUsernameColor={!roleNameColors || direct}
             hour24Clock={hour24Clock}
             threadSummary={renderThreadSummary(mEventId)}
             dateFormatString={dateFormatString}
@@ -1727,7 +1727,7 @@ export function RoomTimeline({
             showDeveloperTools={showDeveloperTools}
             memberPowerTag={getMemberPowerTag(mEvent.getSender() ?? '')}
             accessibleTagColors={accessiblePowerTagColors}
-            legacyUsernameColor={legacyUsernameColor || direct}
+            legacyUsernameColor={!roleNameColors || direct}
             hour24Clock={hour24Clock}
             threadSummary={renderThreadSummary(mEventId)}
             dateFormatString={dateFormatString}

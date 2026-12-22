@@ -7,13 +7,14 @@ import { Icons } from '../../../../icons';
 import { useMatrixClient } from '../../../../hooks/useMatrixClient';
 import { useMediaAuthentication } from '../../../../hooks/useMediaAuthentication';
 import { roomToUnreadAtom } from '../../../../state/room/roomToUnread';
+import { nameInitials } from '../../../../utils/common';
 import { getRoomAvatarUrl } from '../../../../utils/room';
 import { RoomAvatar } from '../../../../components/room-avatar';
 import { BottomSheet, ListRow } from '../chrome';
 import { entryKey, SpaceEntry } from '../data/spaces';
 import { countUnreadRooms, isRoomUnread } from '../data/conversations';
 import { useSpaceEntries } from '../hooks/useSpaceGraph';
-import { PhoneAvatar, TintedInitials } from '../chrome/PhoneAvatar';
+import { PhoneAvatar } from '../chrome/PhoneAvatar';
 import * as css from './conversations.css';
 
 export const useEntryName = (entry: SpaceEntry): string => {
@@ -41,11 +42,7 @@ export function EntryAvatar({ entry }: { entry: SpaceEntry }) {
   const src = room ? getRoomAvatarUrl(mx, room, 96, authenticated) : undefined;
   return (
     <PhoneAvatar size={32} shape="square">
-      <RoomAvatar
-        roomId={entry.spaceId}
-        src={src}
-        renderFallback={() => <TintedInitials id={entry.spaceId} name={name} />}
-      />
+      <RoomAvatar roomId={entry.spaceId} src={src} renderFallback={() => nameInitials(name)} />
     </PhoneAvatar>
   );
 }

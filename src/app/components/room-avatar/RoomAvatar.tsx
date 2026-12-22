@@ -3,6 +3,8 @@ import { AvatarFallback, AvatarImage, Icon, color } from 'folds';
 import React, { ComponentProps, ReactEventHandler, ReactNode, forwardRef, useState } from 'react';
 import { Icons } from '../../icons';
 import * as css from './RoomAvatar.css';
+import colorMXID from '../../../util/colorMXID';
+import { nameInitials } from '../../utils/common';
 import { getRoomIconSrc } from '../../utils/room';
 import { useAuthenticatedMediaUrl } from '../../hooks/useAuthenticatedMediaUrl';
 
@@ -52,6 +54,15 @@ export function RoomAvatar({ src, alt, renderFallback, neutral }: RoomAvatarProp
       onLoad={handleLoad}
       draggable={false}
     />
+  );
+}
+
+/** A room without a picture: its initial on its own color, the same on phone and desktop. */
+export function TintedInitials({ id, name }: { id: string; name: string }) {
+  return (
+    <span className={css.Tint} style={{ ['--room-hue' as string]: colorMXID(id) }}>
+      {nameInitials(name)}
+    </span>
   );
 }
 

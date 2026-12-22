@@ -26,7 +26,7 @@ import { Room } from 'matrix-js-sdk';
 import { Icons } from '../../icons';
 import { useStateEvent } from '../../hooks/useStateEvent';
 import { PageHeader } from '../../components/page';
-import { RoomAvatar, RoomIcon } from '../../components/room-avatar';
+import { RoomAvatar, TintedInitials } from '../../components/room-avatar';
 import { UserAvatar } from '../../components/user-avatar';
 import { AvatarPresence, PresenceBadge } from '../../components/presence';
 import { Presence, useUserPresence } from '../../hooks/useUserPresence';
@@ -426,10 +426,7 @@ function HeaderAvatar({
         roomId={room.roomId}
         src={src}
         alt={name}
-        neutral
-        renderFallback={() => (
-          <RoomIcon size="200" joinRule={room.getJoinRule()} roomType={room.getType()} />
-        )}
+        renderFallback={() => <TintedInitials id={room.roomId} name={name} />}
       />
     </Avatar>
   );

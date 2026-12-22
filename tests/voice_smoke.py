@@ -362,8 +362,11 @@ SCENARIOS = [desktop_plain_room, phone_encrypted_room, failures]
 
 if __name__ == "__main__":
     with sync_playwright() as p:
-        browser = p.chromium.launch(channel=os.environ.get("MATRIX_TEST_BROWSER_CHANNEL"),
-            executable_path=os.environ.get("MATRIX_TEST_CHROMIUM"),
+        chromium = os.environ.get("MATRIX_TEST_CHROMIUM")
+        # Playwright's default headless shell has no microphone, not even a simulated one: ask for
+        # the whole browser.
+        channel = os.environ.get("MATRIX_TEST_BROWSER_CHANNEL", None if chromium else "chromium")
+        browser = p.chromium.launch(channel=channel, executable_path=chromium,
                                     args=["--use-fake-device-for-media-stream"])
         try:
             only = os.environ.get("PHONE_SMOKE_ONLY")  # a scenario name, to run just that one

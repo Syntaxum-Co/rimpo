@@ -14,7 +14,7 @@ import { Presence, useUserPresence } from '../../../../hooks/useUserPresence';
 import { roomToParentsAtom } from '../../../../state/room/roomToParents';
 import { getCanonicalAliasOrRoomId } from '../../../../utils/matrix';
 import { getDirectRoomAvatarUrl, getRoomAvatarUrl } from '../../../../utils/room';
-import { RoomAvatar } from '../../../../components/room-avatar';
+import { RoomAvatar, TintedInitials } from '../../../../components/room-avatar';
 import { UserAvatar } from '../../../../components/user-avatar';
 import { useRoomAgentDirectory } from '../../../../features/agents/RoomAgentDirectory';
 import { useCallableRoomAgents } from '../../../../features/agents/RoomAgentControl';
@@ -27,7 +27,7 @@ import {
 import { _SearchPathSearchParams } from '../../../paths';
 import { afterLayersClose, BottomSheet, TopAppBar, TopAppBarAction } from '../chrome';
 import { ActionRow } from '../conversations/RoomActionsSheet';
-import { PhoneAvatar, TintedInitials } from '../chrome/PhoneAvatar';
+import { PhoneAvatar } from '../chrome/PhoneAvatar';
 import { pendingAskAtom } from '../state';
 import { pendingAskFor } from '../data/agents';
 import { RoomNotificationsSheet } from './RoomNotificationsSheet';

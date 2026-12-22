@@ -1,8 +1,6 @@
 import React, { ReactNode } from 'react';
 import { Avatar, toRem } from 'folds';
-import { nameInitials } from '../../../../utils/common';
-import colorMXID from '../../../../../util/colorMXID';
-import { RoomAvatar } from '../../../../components/room-avatar';
+import { RoomAvatar, TintedInitials } from '../../../../components/room-avatar';
 import { UserAvatar } from '../../../../components/user-avatar';
 import * as css from './chrome.css';
 
@@ -22,15 +20,6 @@ export function PhoneAvatar({ size, shape, children }: PhoneAvatarProps) {
     >
       {children}
     </Avatar>
-  );
-}
-
-/** Initials on a tint of the room's own hue, for rooms without a picture. */
-export function TintedInitials({ id, name }: { id: string; name: string }) {
-  return (
-    <span className={css.tint} style={{ ['--phone-tint' as string]: colorMXID(id) }}>
-      {nameInitials(name)}
-    </span>
   );
 }
 

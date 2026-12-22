@@ -1751,7 +1751,7 @@
       "spacing_wide": "Grande",
       "encrypted_previews": "Prévia de links em salas criptografadas",
       "encrypted_previews_hint": "Seu servidor vê os links das prévias que ele gera",
-      "name_colors": "Uma cor para o nome de cada pessoa",
+      "name_colors": "Colorir nomes pelo cargo",
       "writing_section": "Escrita",
       "enter_newline": "Enter começa uma nova linha",
       "enter_newline_hint": "Envie com {{keys}}.",
@@ -1836,7 +1836,8 @@
       "own_pack_unnamed": "Seus emojis e figurinhas",
       "favorite_packs": "Pacotes favoritos",
       "cinny_source": "Código-fonte do Cinny",
-      "cinny_support": "Apoiar o Cinny"
+      "cinny_support": "Apoiar o Cinny",
+      "name_colors_hint": "Se não, cada pessoa mantém a cor do seu avatar"
     },
     "switcher": {
       "title": "Ir ou fazer",

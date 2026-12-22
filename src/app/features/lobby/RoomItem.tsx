@@ -22,7 +22,7 @@ import FocusTrap from 'focus-trap-react';
 import { JoinRule, MatrixError, Room } from 'matrix-js-sdk';
 import { IHierarchyRoom } from 'matrix-js-sdk/lib/@types/spaces';
 import { Icons } from '../../icons';
-import { RoomAvatar, RoomIcon } from '../../components/room-avatar';
+import { RoomAvatar, RoomIcon, TintedInitials } from '../../components/room-avatar';
 import { useMatrixClient } from '../../hooks/useMatrixClient';
 import { HierarchyItem } from '../../hooks/useSpaceHierarchy';
 import { LocalRoomSummaryLoader } from '../../components/RoomSummaryLoader';
@@ -176,25 +176,21 @@ function RoomProfileError({ roomId, suggested, inaccessibleRoom, via }: RoomProf
 
 type RoomProfileProps = {
   roomId: string;
-  roomType?: string;
   name: string;
   topic?: string;
   avatarUrl?: string;
   suggested?: boolean;
   memberCount?: number;
-  joinRule?: JoinRule;
   options?: ReactNode;
   onOpen?: MouseEventHandler<HTMLButtonElement>;
 };
 function RoomProfile({
   roomId,
-  roomType,
   name,
   topic,
   avatarUrl,
   suggested,
   memberCount,
-  joinRule,
   options,
   onOpen,
 }: RoomProfileProps) {
@@ -206,7 +202,7 @@ function RoomProfile({
           roomId={roomId}
           src={avatarUrl}
           alt={name}
-          renderFallback={() => <RoomIcon size="200" joinRule={joinRule} roomType={roomType} />}
+          renderFallback={() => <TintedInitials id={roomId} name={name} />}
         />
       </Avatar>
       <Box grow="Yes" direction="Column">
@@ -363,7 +359,6 @@ export const RoomItemCard = as<'div', RoomItemCardProps>(
               {(localSummary) => (
                 <RoomProfile
                   roomId={roomId}
-                  roomType={localSummary.roomType}
                   name={localSummary.name}
                   topic={localSummary.topic}
                   avatarUrl={
@@ -373,7 +368,6 @@ export const RoomItemCard = as<'div', RoomItemCardProps>(
                   }
                   memberCount={localSummary.memberCount}
                   suggested={content.suggested}
-                  joinRule={localSummary.joinRule}
                   onOpen={joined ? onOpen : undefined}
                   options={
                     joined ? undefined : <RoomJoinButton roomId={roomId} via={content.via} />
@@ -407,7 +401,6 @@ export const RoomItemCard = as<'div', RoomItemCardProps>(
               {summary && (
                 <RoomProfile
                   roomId={roomId}
-                  roomType={summary.room_type}
                   name={summary.name || summary.canonical_alias || roomId}
                   topic={summary.topic}
                   avatarUrl={
@@ -418,7 +411,6 @@ export const RoomItemCard = as<'div', RoomItemCardProps>(
                   }
                   memberCount={summary.num_joined_members}
                   suggested={content.suggested}
-                  joinRule={summary.join_rule}
                   options={<RoomJoinButton roomId={roomId} via={content.via} />}
                 />
               )}

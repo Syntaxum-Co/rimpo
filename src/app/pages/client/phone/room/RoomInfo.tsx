@@ -28,7 +28,7 @@ import {
   getRoomAvatarUrl,
 } from '../../../../utils/room';
 import { bytesToSize, nameInitials } from '../../../../utils/common';
-import { RoomAvatar } from '../../../../components/room-avatar';
+import { RoomAvatar, TintedInitials } from '../../../../components/room-avatar';
 import { UserAvatar } from '../../../../components/user-avatar';
 import { haptic } from '../../../../plugins/android/ui';
 import {
@@ -52,7 +52,7 @@ import {
   SkeletonRows,
   TopAppBar,
 } from '../chrome';
-import { PhoneAvatar, TintedInitials } from '../chrome/PhoneAvatar';
+import { PhoneAvatar } from '../chrome/PhoneAvatar';
 import * as listCss from '../conversations/conversations.css';
 import { RoomNotificationMode } from '../../../../hooks/useRoomsNotificationPreferences';
 import { RoomNotificationsSheet, useRoomNotificationMode } from './RoomNotificationsSheet';

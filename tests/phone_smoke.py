@@ -1262,6 +1262,8 @@ def thread_flow(browser):
     typed = "Starting tonight, runbook to follow"
     page.keyboard.type(typed)
     expect(send).to_be_visible()
+    # Send pops in: measure it once it has settled.
+    page.wait_for_function("(e) => e.getAnimations().length === 0", arg=send.element_handle())
     send_box = send.bounding_box()
     assert round(send_box["width"]) == 48 and round(send_box["height"]) == 48, send_box
     page.mouse.move(0, 0)

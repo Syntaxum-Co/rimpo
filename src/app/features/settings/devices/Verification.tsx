@@ -134,7 +134,6 @@ export function VerifyCurrentDeviceTile({
               variant="Critical"
               fill="Soft"
               radii="300"
-              outlined
               onClick={() => setManualVerification(true)}
             >
               <Text as="span" size="B300">

@@ -8,7 +8,7 @@ import { Room } from 'matrix-js-sdk';
 import { Icons } from '../../../icons';
 import { useMatrixClient } from '../../../hooks/useMatrixClient';
 import { useMediaAuthentication } from '../../../hooks/useMediaAuthentication';
-import { RoomAvatar, RoomIcon } from '../../../components/room-avatar';
+import { RoomAvatar, TintedInitials } from '../../../components/room-avatar';
 import { DirectAvatar } from '../../../components/user-avatar';
 import { UnreadBadge, useUnreadLabel } from '../../../components/unread-badge';
 import { mDirectAtom } from '../../../state/mDirectList';
@@ -63,9 +63,7 @@ function StartRow({ room, now }: { room: Room; now: number }) {
             <RoomAvatar
               roomId={room.roomId}
               src={getRoomAvatarUrl(mx, room, 96, authenticated)}
-              renderFallback={() => (
-                <RoomIcon size="200" joinRule={room.getJoinRule()} roomType={room.getType()} />
-              )}
+              renderFallback={() => <TintedInitials id={room.roomId} name={name} />}
             />
           )}
         </Avatar>

@@ -12,12 +12,12 @@ import { useRoomAvatar, useRoomName, useRoomTopic } from '../../../../hooks/useR
 import { useRoomNavigate } from '../../../../hooks/useRoomNavigate';
 import { getMxIdLocalPart, mxcUrlToHttp } from '../../../../utils/matrix';
 import { mDirectAtom } from '../../../../state/mDirectList';
-import { RoomAvatar } from '../../../../components/room-avatar';
+import { RoomAvatar, TintedInitials } from '../../../../components/room-avatar';
 import { UserAvatar } from '../../../../components/user-avatar';
 import { usePowerLevels } from '../../../../hooks/usePowerLevels';
 import { useRoomCreators } from '../../../../hooks/useRoomCreators';
 import { useRoomPermissions } from '../../../../hooks/useRoomPermissions';
-import { PhoneAvatar, TintedInitials } from '../chrome/PhoneAvatar';
+import { PhoneAvatar } from '../chrome/PhoneAvatar';
 import * as css from './room.css';
 
 /**

@@ -16,3 +16,15 @@ export const RoomAvatar = style({
     },
   },
 });
+
+/** Initials on a tint of the room's own hue. */
+export const Tint = style({
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+  width: '100%',
+  height: '100%',
+  backgroundColor: `color-mix(in srgb, var(--room-hue) 30%, ${color.Background.Container})`,
+  color: 'var(--room-hue)',
+  fontWeight: 700,
+});

@@ -76,6 +76,8 @@ const useUnreadSummary = (): {
   direct: number;
   activity: boolean;
   waiting: number;
+  /** The tabs where something unread mentions you. */
+  mentions: Partial<Record<PhoneTab, boolean>>;
 } => {
   const graph = useSpaceGraph();
   const [entry] = usePhoneEntry();
@@ -87,7 +89,13 @@ const useUnreadSummary = (): {
   const ready = useRoomListReady();
   return useMemo(() => {
     const ids = rooms.filter((id) => !graph.isSpace(id));
+    const mentioned = (roomIds: Iterable<string>) =>
+      [...roomIds].some((id) => (unread.get(id)?.highlight ?? 0) > 0);
     return {
+      mentions: {
+        conversations: mentioned(roomsFor(entry)),
+        direct: mentioned(rooms.filter((id) => directs.has(id))),
+      },
       ...tabBadges({
         entryRooms: roomsFor(entry),
         directRooms: rooms.filter((id) => directs.has(id)),
@@ -111,7 +119,7 @@ export function PhoneShell({ children }: { children: ReactNode }) {
   const { pathname } = location;
   const { t } = useTranslation();
   const { tab, root } = phoneLocation(pathname, location.state);
-  const { chats, direct, activity, waiting } = useUnreadSummary();
+  const { chats, direct, activity, waiting, mentions } = useUnreadSummary();
   const [fab, setFab] = useState<ShellFab>();
   const callEmbed = useCallEmbed();
   const callJoined = useCallJoined(callEmbed);
@@ -126,10 +134,11 @@ export function PhoneShell({ children }: { children: ReactNode }) {
       ...item,
       label: t(item.label),
       badge: badges[item.key],
+      mention: mentions[item.key],
       dot: item.key === 'activity' && activity,
       waiting: item.key === 'activity' ? waiting : undefined,
     }));
-  }, [t, chats, direct, activity, waiting]);
+  }, [t, chats, direct, activity, waiting, mentions]);
 
   // Tab switches crossfade; the previous path is still in the ref while the new one renders.
   const previousPath = useRef(pathname);

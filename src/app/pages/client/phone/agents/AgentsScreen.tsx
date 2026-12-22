@@ -20,7 +20,6 @@ import { SpaceSwitcherSheet, useEntryName } from '../conversations/SpaceSwitcher
 import { keepOpener } from '../tabs';
 import { PhoneAvatar } from '../chrome/PhoneAvatar';
 import { usePhoneBack } from '../hooks/usePhoneBack';
-import * as listCss from '../conversations/conversations.css';
 import { useAgentDirectory } from './useAgentDirectory';
 import { useRecentAgentActivity } from './useRecentAgentActivity';
 import { RoomRowAvatar } from '../chrome/RoomRowAvatar';
@@ -155,7 +154,7 @@ export function AgentsScreen() {
   );
 
   return (
-    <div className={listCss.screen}>
+    <div className={css.screen}>
       <TopAppBar
         title={t('Phone.tabs.agents')}
         subtitle={entryName}

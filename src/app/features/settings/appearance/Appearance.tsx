@@ -206,7 +206,7 @@ function MessageDisplay() {
   const { t } = useTranslation();
   const [layout, setLayout] = useSetting(settingsAtom, 'messageLayout');
   const [spacing, setSpacing] = useSetting(settingsAtom, 'messageSpacing');
-  const [legacyColor, setLegacyColor] = useSetting(settingsAtom, 'legacyUsernameColor');
+  const [roleColors, setRoleColors] = useSetting(settingsAtom, 'roleNameColors');
   const [mediaAutoLoad, setMediaAutoLoad] = useSetting(settingsAtom, 'mediaAutoLoad');
   const [urlPreview, setUrlPreview] = useSetting(settingsAtom, 'urlPreview');
   const [encUrlPreview, setEncUrlPreview] = useSetting(settingsAtom, 'encUrlPreview');
@@ -266,7 +266,8 @@ function MessageDisplay() {
       <SequenceCard {...cardProps}>
         <SettingTile
           title={t('Pages.settings.name_colors')}
-          after={<Switch variant="Primary" value={legacyColor} onChange={setLegacyColor} />}
+          description={t('Pages.settings.name_colors_hint')}
+          after={<Switch variant="Primary" value={roleColors} onChange={setRoleColors} />}
         />
       </SequenceCard>
     </Box>

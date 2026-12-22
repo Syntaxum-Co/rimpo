@@ -1134,7 +1134,7 @@
         "replied_in": "{{agent}} replied in {{room}}",
         "more_rooms": "+{{count}} more",
         "empty_title": "No agents in your rooms yet",
-        "empty_text": "When a workspace admin adds an agent to one of your rooms, it shows up here.",
+        "empty_text": "When a server admin adds an agent to one of your rooms, it shows up here.",
         "unavailable": "The agent directory isn’t answering. Some agents may be missing."
       }
     },
@@ -1751,7 +1751,7 @@
       "spacing_wide": "Wide",
       "encrypted_previews": "Link previews in encrypted rooms",
       "encrypted_previews_hint": "Your server sees the links it makes previews for",
-      "name_colors": "A color for each person’s name",
+      "name_colors": "Color names by role",
       "writing_section": "Writing",
       "enter_newline": "Enter starts a new line",
       "enter_newline_hint": "Send with {{keys}} instead.",
@@ -1836,7 +1836,8 @@
       "own_pack_unnamed": "Your emojis and stickers",
       "favorite_packs": "Favorite packs",
       "cinny_source": "Cinny source code",
-      "cinny_support": "Support Cinny"
+      "cinny_support": "Support Cinny",
+      "name_colors_hint": "Otherwise each person keeps the color of their avatar"
     },
     "switcher": {
       "title": "Go to or do",
