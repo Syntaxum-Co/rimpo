@@ -36,7 +36,7 @@ export const card = style({
 
 export const kind = style({
   display: 'flex',
-  alignItems: 'center',
+  alignItems: 'flex-start',
   gap: toRem(6),
   margin: 0,
   fontSize: toRem(13),
@@ -61,6 +61,7 @@ export const option = style({
   alignItems: 'flex-start',
   gap: toRem(12),
   width: `calc(100% + ${toRem(16)})`,
+  maxWidth: 'none',
   minHeight: toRem(40),
   margin: `0 ${toRem(-8)}`,
   padding: toRem(8),
@@ -194,10 +195,17 @@ export const textButton = style({
 export const textButtonPhone = style({ minHeight: toRem(48), minWidth: toRem(48) });
 
 /** The line that says a poll ended, which opens it. */
-export const endLine = style([
-  textButton,
-  { minHeight: 0, color: 'inherit', fontWeight: 400, overflowWrap: 'anywhere' },
-]);
+export const endLine = style({
+  ...button,
+  padding: 0,
+  borderRadius: toRem(4),
+  cursor: 'pointer',
+  overflowWrap: 'anywhere',
+  selectors: { '&:focus-visible': { ...focusRing, outlineOffset: toRem(2) } },
+  '@media': {
+    '(hover: hover)': { selectors: { '&:hover': { textDecoration: 'underline' } } },
+  },
+});
 
 /* Who voted */
 
@@ -259,6 +267,11 @@ export const error = style({
   fontSize: toRem(13),
   lineHeight: toRem(18),
   color: color.Critical.Main,
+});
+
+/** The field a problem is about; the text under it says which. */
+export const fieldWrong = style({
+  selectors: { '&&': { boxShadow: `inset 0 0 0 ${toRem(2)} ${color.Critical.Main}` } },
 });
 
 export const setting = style({ display: 'flex', alignItems: 'center', gap: toRem(16) });

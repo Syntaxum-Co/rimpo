@@ -1,4 +1,4 @@
-import React, { ReactNode } from 'react';
+import React, { ReactNode, useRef } from 'react';
 import FocusTrap from 'focus-trap-react';
 import {
   Box,
@@ -28,17 +28,21 @@ type PollDialogProps = {
 /** Desktop: the dialog of everything a poll opens. */
 export function PollDialog({ title, onClose, children, actions }: PollDialogProps) {
   const { t } = useTranslation();
+  const ref = useRef<HTMLDivElement>(null);
   return (
     <Overlay open backdrop={<OverlayBackdrop />}>
       <OverlayCenter>
         <FocusTrap
           focusTrapOptions={{
+            // Where one writes, or else the first button.
+            initialFocus: () => ref.current?.querySelector('textarea') ?? undefined,
             onDeactivate: onClose,
             clickOutsideDeactivates: true,
             escapeDeactivates: stopPropagation,
           }}
         >
           <Dialog
+            ref={ref}
             variant="Surface"
             className={`${css.dialog} ${RiseIn}`}
             role="dialog"

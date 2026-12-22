@@ -1,16 +1,17 @@
-import { ReactNode } from 'react';
+import React, { ReactElement, ReactNode } from 'react';
 import type { MatrixEvent, Room } from 'matrix-js-sdk';
 import { useTranslation } from 'react-i18next';
 import { useRoomEvent } from '../../hooks/useRoomEvent';
 import { getMemberDisplayName } from '../../utils/room';
 import { getMxIdLocalPart } from '../../utils/matrix';
+import { fillSlots, slot } from '../../utils/fillSlots';
 import { getPollReference, isPollStartType, readPoll } from './pollContent';
 import { mayEndPoll } from './usePoll';
 
 type PollEndProps = {
   room: Room;
   mEvent: MatrixEvent;
-  children: (line: string, pollId: string) => ReactNode;
+  children: (line: ReactNode, pollId: string) => ReactElement;
 };
 
 /**
@@ -26,5 +27,11 @@ export function PollEnd({ room, mEvent, children }: PollEndProps) {
   const poll = readPoll(start.getContent());
   if (!poll || !mayEndPoll(room, start, sender)) return null;
   const name = getMemberDisplayName(room, sender) ?? getMxIdLocalPart(sender) ?? sender;
-  return children(t('Polls.ended_by', { name, question: poll.question }), pollId);
+  return children(
+    fillSlots(t('Polls.ended_by', { name: slot('name'), question: slot('question') }), {
+      name: <b>{name}</b>,
+      question: poll.question,
+    }),
+    pollId
+  );
 }

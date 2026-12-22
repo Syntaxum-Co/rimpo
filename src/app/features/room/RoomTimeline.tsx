@@ -1417,9 +1417,11 @@ export function RoomTimeline({
             }
             iconSrc={Icons.Chart}
             content={
-              <button type="button" className={endLine} onClick={() => handleOpenEvent(pollId)}>
-                {line}
-              </button>
+              <Text size="T300" priority="300" style={{ minWidth: 0 }}>
+                <button type="button" className={endLine} onClick={() => handleOpenEvent(pollId)}>
+                  {line}
+                </button>
+              </Text>
             }
           />
         </Event>

@@ -49,7 +49,7 @@ export function AttachButton({ onFile, onPoll }: AttachButtonProps) {
           }}
         >
           <Menu className={RiseIn}>
-            <Box direction="Column" gap="100" style={{ padding: config.space.S100 }}>
+            <Box direction="Column" gap="100" style={{ padding: config.space.S100, minWidth: 160 }}>
               <MenuItem
                 size="300"
                 radii="300"

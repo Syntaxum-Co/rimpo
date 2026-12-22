@@ -196,7 +196,7 @@ function PollView({
         data-poll={ended ? 'ended' : 'open'}
       >
         <p className={css.kind}>
-          <Icon src={Icons.Chart} size="50" aria-hidden />
+          <Icon src={Icons.Chart} size="50" style={{ marginTop: 1 }} aria-hidden />
           <span>{ended ? kind() : `${t('Polls.name')} · ${kind()}`}</span>
         </p>
         <p className={css.question} id={questionId} dir="auto">

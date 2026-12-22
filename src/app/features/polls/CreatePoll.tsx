@@ -161,7 +161,9 @@ export function CreatePoll({ open, phone, onClose, onSend }: CreatePollProps) {
                 <Input
                   size="400"
                   radii="300"
-                  variant={error ? 'Critical' : 'Background'}
+                  variant="Background"
+                  outlined
+                  className={error ? css.fieldWrong : undefined}
                   {...field}
                 />
               )}
@@ -233,12 +235,12 @@ export function CreatePoll({ open, phone, onClose, onSend }: CreatePollProps) {
           </label>
           <TextArea
             id={`${id}-question`}
-            // eslint-disable-next-line jsx-a11y/no-autofocus -- the dialog opened to write it.
-            autoFocus
             rows={2}
             resize="None"
             radii="300"
-            variant={questionError ? 'Critical' : 'Background'}
+            variant="Background"
+            outlined
+            className={questionError ? css.fieldWrong : undefined}
             placeholder={t('Polls.question_hint')}
             value={form.question}
             aria-invalid={!!questionError}
