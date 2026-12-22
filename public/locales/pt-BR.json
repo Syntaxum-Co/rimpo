@@ -1109,5 +1109,15 @@
       "sent": "Mensagem de voz enviada",
       "discarded": "Gravação descartada"
     }
+  },
+  "SecureSession": {
+    "waiting_title": "Aguardando o cofre de senhas",
+    "waiting_body": "O Rimpo guarda sua sessão no armazenamento seguro deste aparelho. Desbloqueie-o se o sistema pedir.",
+    "failed_title": "Não foi possível ler sua sessão",
+    "failed_body": "O Rimpo a guarda no armazenamento seguro deste aparelho, que não a devolveu. Nada foi apagado: desbloqueie o armazenamento e tente de novo.",
+    "retry": "Tentar de novo",
+    "sign_in": "Entrar novamente",
+    "sign_in_warning": "Isso remove as chaves de criptografia deste aparelho. Mensagens sem backup podem ficar ilegíveis.",
+    "sign_in_confirm": "Remover chaves e entrar"
   }
 }

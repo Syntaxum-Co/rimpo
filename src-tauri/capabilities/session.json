@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "session",
+  "description": "Lets the bundled main window load, save and clear the Matrix session in the platform's secure storage, and nothing else.",
+  "windows": ["main"],
+  "permissions": ["allow-load-session", "allow-save-session", "allow-clear-session"]
+}

@@ -5,6 +5,15 @@
 //   setLocalStorageItem,
 // } from './utils/atomWithLocalStorage';
 
+import {
+  clearNativeSession,
+  getNativeSession,
+  isNativeApp,
+  loadNativeSession,
+  storeNativeSession,
+} from './nativeSession';
+import { readPlaintextSession, writePlaintextSession } from './plaintextSession';
+
 export type Session = {
   baseUrl: string;
   userId: string;
@@ -33,44 +42,39 @@ export type SessionStoreName = {
 let fallbackSessionVersion = 0;
 export const getFallbackSessionVersion = (): number => fallbackSessionVersion;
 
+/**
+ * Native apps keep the session in the platform's secure storage. Call this once, before React
+ * renders, so the synchronous reads below find it. On the web there is nothing to load.
+ * Rejects when a session is known to be stored but could not be read.
+ */
+export const loadStoredSession = async (): Promise<void> => {
+  if (!isNativeApp()) return;
+  await loadNativeSession();
+  fallbackSessionVersion += 1;
+};
+
 export function setFallbackSession(
   accessToken: string,
   deviceId: string,
   userId: string,
   baseUrl: string
 ) {
-  localStorage.setItem('cinny_access_token', accessToken);
-  localStorage.setItem('cinny_device_id', deviceId);
-  localStorage.setItem('cinny_user_id', userId);
-  localStorage.setItem('cinny_hs_base_url', baseUrl);
+  const session = { baseUrl, userId, deviceId, accessToken };
+  if (isNativeApp()) storeNativeSession(session);
+  else writePlaintextSession(session);
   fallbackSessionVersion += 1;
 }
-export const removeFallbackSession = () => {
-  localStorage.removeItem('cinny_hs_base_url');
-  localStorage.removeItem('cinny_user_id');
-  localStorage.removeItem('cinny_device_id');
-  localStorage.removeItem('cinny_access_token');
+
+/** Signs this device out: empties localStorage and, in native apps, the secure storage. */
+export const clearStoredSession = async (): Promise<void> => {
+  window.localStorage.clear();
   fallbackSessionVersion += 1;
+  if (isNativeApp()) await clearNativeSession();
 };
+
 export const getFallbackSession = (): Session | undefined => {
-  const baseUrl = localStorage.getItem('cinny_hs_base_url');
-  const userId = localStorage.getItem('cinny_user_id');
-  const deviceId = localStorage.getItem('cinny_device_id');
-  const accessToken = localStorage.getItem('cinny_access_token');
-
-  if (baseUrl && userId && deviceId && accessToken) {
-    const session: Session = {
-      baseUrl,
-      userId,
-      deviceId,
-      accessToken,
-      fallbackSdkStores: true,
-    };
-
-    return session;
-  }
-
-  return undefined;
+  const session = isNativeApp() ? getNativeSession() : readPlaintextSession();
+  return session && { ...session, fallbackSdkStores: true };
 };
 /**
  * End of migration code for old session

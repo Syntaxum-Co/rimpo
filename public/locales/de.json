@@ -192,5 +192,15 @@
       "sent": "Sprachnachricht gesendet",
       "discarded": "Aufnahme verworfen"
     }
+  },
+  "SecureSession": {
+    "waiting_title": "Warten auf den Schlüsselbund",
+    "waiting_body": "Rimpo bewahrt deine Anmeldung im sicheren Speicher dieses Geräts auf. Entsperre ihn, wenn das System danach fragt.",
+    "failed_title": "Deine Anmeldung konnte nicht gelesen werden",
+    "failed_body": "Rimpo bewahrt sie im sicheren Speicher dieses Geräts auf, der sie nicht herausgegeben hat. Es wurde nichts gelöscht: Entsperre den Speicher und versuche es erneut.",
+    "retry": "Erneut versuchen",
+    "sign_in": "Neu anmelden",
+    "sign_in_warning": "Dadurch werden die Verschlüsselungsschlüssel auf diesem Gerät entfernt. Nachrichten ohne Backup können unlesbar werden.",
+    "sign_in_confirm": "Schlüssel entfernen und anmelden"
   }
 }
