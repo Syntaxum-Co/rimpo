@@ -203,7 +203,7 @@ export const largeHeader = style({
   zIndex: 1,
   padding: `calc(var(--phone-top) + ${toRem(6)}) ${toRem(16)} ${toRem(10)}`,
   backgroundColor: color.Background.Container,
-  // Petrol under the status bar, fading into the content (dark themes only).
+  // The status bar takes this same color (PhoneShell).
   color: color.Background.OnContainer,
 });
 

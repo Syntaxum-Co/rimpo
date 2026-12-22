@@ -12,7 +12,6 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { useAtomValue } from 'jotai';
 import { useTranslation } from 'react-i18next';
 import { useCallEmbed, useCallJoined } from '../../../hooks/useCallEmbed';
-import { rimpoSidebar } from '../../../../colors.css';
 import { Icons } from '../../../icons';
 import { ThemeKind, useTheme } from '../../../hooks/useTheme';
 import { resolveColor } from '../../../utils/resolveColor';
@@ -150,7 +149,7 @@ export function PhoneShell({ children }: { children: ReactNode }) {
       setSystemBars({
         navColor,
         navLightIcons: dark,
-        statusColor: barColor ?? (root && dark ? rimpoSidebar : navColor),
+        statusColor: barColor ?? navColor,
         statusLightIcons: barColor ? !dark : dark,
       });
     });
