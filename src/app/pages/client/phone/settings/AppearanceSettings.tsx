@@ -1,44 +1,81 @@
 import React, { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSetting } from '../../../../state/hooks/settings';
-import { settingsAtom } from '../../../../state/settings';
+import { MessageSpacing, settingsAtom } from '../../../../state/settings';
+import {
+  DARK_PALETTES,
+  LIGHT_PALETTES,
+  SPACING_LABELS,
+  SPACINGS,
+  textSizes,
+  THEME_CHOICES,
+  THEME_LABELS,
+} from '../../../../features/settings/appearance/options';
+import { useThemeChoice } from '../../../../features/settings/appearance/useAppearance';
 import { getSettingsPath } from '../../../pathUtils';
 import { FormScreen, PickerSheet, Section, SwitchRow, ValueRow } from '../chrome';
 import { usePhoneBack } from '../hooks/usePhoneBack';
-import { THEME_LABELS, ThemeChoice, themeChoice, themeSettings } from '../data/settings';
 
-const THEME_CHOICES: ThemeChoice[] = ['system', 'light', 'dark'];
+type Picker = 'theme' | 'light' | 'dark' | 'size' | 'spacing';
 
-/** Appearance: the theme as a radio sheet, and the display switches that matter on a phone. */
+/** Appearance, as on desktop: the theme and its colors, text size, and how messages look. */
 export function AppearanceSettings() {
   const { t } = useTranslation();
   const back = usePhoneBack(getSettingsPath());
-  const [useSystemTheme, setUseSystemTheme] = useSetting(settingsAtom, 'useSystemTheme');
-  const [themeId, setThemeId] = useSetting(settingsAtom, 'themeId');
+  const { choice, palettes, setChoice, setPalette } = useThemeChoice();
+  const [pageZoom, setPageZoom] = useSetting(settingsAtom, 'pageZoom');
+  const [spacing, setSpacing] = useSetting(settingsAtom, 'messageSpacing');
   const [hour24Clock, setHour24Clock] = useSetting(settingsAtom, 'hour24Clock');
   const [mediaAutoLoad, setMediaAutoLoad] = useSetting(settingsAtom, 'mediaAutoLoad');
   const [urlPreview, setUrlPreview] = useSetting(settingsAtom, 'urlPreview');
-  const [picker, setPicker] = useState(false);
-  const closePicker = useCallback(() => setPicker(false), []);
-  const theme = themeChoice({ useSystemTheme, themeId });
+  const [picker, setPicker] = useState<Picker>();
+  const close = useCallback(() => setPicker(undefined), []);
 
-  const choose = (choice: ThemeChoice) => {
-    const next = themeSettings(choice);
-    if (next.themeId) setThemeId(next.themeId);
-    setUseSystemTheme(next.useSystemTheme);
-    setPicker(false);
-  };
+  const pick =
+    <T extends string>(set: (value: T) => void) =>
+    (value: T) => {
+      set(value);
+      close();
+    };
+  const named = (items: { value: string; label: string }[]) =>
+    items.map(({ value, label }) => ({ value, label: t(label) }));
+  const nameOf = (items: { value: string; label: string }[], value: string) =>
+    named(items).find((item) => item.value === value)?.label ?? value;
 
   return (
     <FormScreen title={t('Phone.settings.appearance')} onBack={back} data-phone-settings>
       <Section title={t('Phone.settings.theme_section')}>
         <ValueRow
           title={t('Phone.settings.theme')}
-          value={t(THEME_LABELS[theme])}
-          onClick={() => setPicker(true)}
+          value={t(THEME_LABELS[choice])}
+          onClick={() => setPicker('theme')}
+        />
+        {choice !== 'dark' && (
+          <ValueRow
+            title={t('Pages.settings.light_colors')}
+            value={nameOf(LIGHT_PALETTES, palettes.light)}
+            onClick={() => setPicker('light')}
+          />
+        )}
+        {choice !== 'light' && (
+          <ValueRow
+            title={t('Pages.settings.dark_colors')}
+            value={nameOf(DARK_PALETTES, palettes.dark)}
+            onClick={() => setPicker('dark')}
+          />
+        )}
+        <ValueRow
+          title={t('Pages.settings.text_size')}
+          value={`${pageZoom}%`}
+          onClick={() => setPicker('size')}
         />
       </Section>
       <Section title={t('Phone.settings.messages_section')}>
+        <ValueRow
+          title={t('Pages.settings.spacing')}
+          value={t(SPACING_LABELS[spacing])}
+          onClick={() => setPicker('spacing')}
+        />
         <SwitchRow
           title={t('Phone.settings.clock_24')}
           subtitle={t('Phone.settings.clock_24_hint')}
@@ -59,12 +96,44 @@ export function AppearanceSettings() {
         />
       </Section>
       <PickerSheet
-        open={picker}
-        onClose={closePicker}
+        open={picker === 'theme'}
+        onClose={close}
         title={t('Phone.settings.theme')}
-        options={THEME_CHOICES.map((choice) => ({ value: choice, label: t(THEME_LABELS[choice]) }))}
-        selected={theme}
-        onSelect={choose}
+        options={THEME_CHOICES.map((value) => ({ value, label: t(THEME_LABELS[value]) }))}
+        selected={choice}
+        onSelect={pick(setChoice)}
+      />
+      <PickerSheet
+        open={picker === 'light'}
+        onClose={close}
+        title={t('Pages.settings.light_colors')}
+        options={named(LIGHT_PALETTES)}
+        selected={palettes.light}
+        onSelect={pick((value) => setPalette('light', value))}
+      />
+      <PickerSheet
+        open={picker === 'dark'}
+        onClose={close}
+        title={t('Pages.settings.dark_colors')}
+        options={named(DARK_PALETTES)}
+        selected={palettes.dark}
+        onSelect={pick((value) => setPalette('dark', value))}
+      />
+      <PickerSheet
+        open={picker === 'size'}
+        onClose={close}
+        title={t('Pages.settings.text_size')}
+        options={textSizes(pageZoom).map((size) => ({ value: String(size), label: `${size}%` }))}
+        selected={String(pageZoom)}
+        onSelect={pick((size) => setPageZoom(Number(size)))}
+      />
+      <PickerSheet
+        open={picker === 'spacing'}
+        onClose={close}
+        title={t('Pages.settings.spacing')}
+        options={SPACINGS.map((value) => ({ value, label: t(SPACING_LABELS[value]) }))}
+        selected={spacing}
+        onSelect={pick((value: MessageSpacing) => setSpacing(value))}
       />
     </FormScreen>
   );

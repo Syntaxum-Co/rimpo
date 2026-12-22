@@ -1,4 +1,5 @@
 import React, { useCallback, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Box, Text, Icon, Button, MenuItem } from 'folds';
 import { Icons } from '../../../icons';
 import { SequenceCard } from '../../../components/sequence-card';
@@ -14,6 +15,7 @@ type AccountDataProps = {
   onSelect: (type: string | null) => void;
 };
 export function AccountData({ expand, onExpandToggle, onSelect }: AccountDataProps) {
+  const { t } = useTranslation();
   const mx = useMatrixClient();
   const [accountDataTypes, setAccountDataKeys] = useState(() =>
     Array.from(mx.store.accountData.keys())
@@ -28,7 +30,7 @@ export function AccountData({ expand, onExpandToggle, onSelect }: AccountDataPro
 
   return (
     <Box direction="Column" gap="100">
-      <Text size="L400">Account Data</Text>
+      <Text size="L400">{t('Pages.settings.account_data')}</Text>
       <SequenceCard
         className={SequenceCardStyle}
         variant="SurfaceVariant"
@@ -36,29 +38,28 @@ export function AccountData({ expand, onExpandToggle, onSelect }: AccountDataPro
         gap="400"
       >
         <SettingTile
-          title="Global"
-          description="Data stored in your global account data."
+          title={t('Pages.settings.account_data_global')}
+          description={t('Pages.settings.account_data_hint')}
           after={
             <Button
               onClick={() => onExpandToggle(!expand)}
-              variant="Secondary"
+              variant="Primary"
               fill="Soft"
               size="300"
               radii="300"
               outlined
-              before={
-                <Icon src={expand ? Icons.ChevronTop : Icons.ChevronBottom} size="100" filled />
-              }
             >
-              <Text size="B300">{expand ? 'Collapse' : 'Expand'}</Text>
+              <Text size="B300">
+                {expand ? t('Pages.settings.hide') : t('Pages.settings.show')}
+              </Text>
             </Button>
           }
         />
         {expand && (
           <Box direction="Column" gap="100">
             <Box justifyContent="SpaceBetween">
-              <Text size="L400">Events</Text>
-              <Text size="L400">Total: {accountDataTypes.length}</Text>
+              <Text size="L400">{t('Pages.settings.account_data_types')}</Text>
+              <Text size="L400">{accountDataTypes.length}</Text>
             </Box>
             <CutoutCard>
               <MenuItem
@@ -71,7 +72,7 @@ export function AccountData({ expand, onExpandToggle, onSelect }: AccountDataPro
               >
                 <Box grow="Yes">
                   <Text size="T200" truncate>
-                    Add New
+                    {t('Pages.settings.account_data_new')}
                   </Text>
                 </Box>
               </MenuItem>

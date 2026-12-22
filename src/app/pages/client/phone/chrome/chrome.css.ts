@@ -368,7 +368,8 @@ export const bottomNav = style({
 
 export const bottomNavItem = style({
   position: 'relative',
-  width: toRem(76),
+  // Narrower only when a large text size needs the room.
+  width: `min(${toRem(76)}, 20vw)`,
   display: 'flex',
   flexDirection: 'column',
   alignItems: 'center',
@@ -450,7 +451,7 @@ export const bottomNavDot = style({
   '@media': poppingIn,
   position: 'absolute',
   top: toRem(7),
-  left: toRem(44),
+  left: `calc(50% + ${toRem(6)})`,
   width: toRem(8),
   height: toRem(8),
   borderRadius: toRem(4),
@@ -480,9 +481,7 @@ export const fab = style({
   borderRadius: toRem(22),
   backgroundColor: color.Primary.Main,
   color: color.Primary.OnMain,
-  boxShadow: `0 ${toRem(8)} ${toRem(24)} color-mix(in srgb, ${
-    color.Primary.Main
-  } 32%, transparent)`,
+  boxShadow: `0 ${toRem(8)} ${toRem(24)} ${color.Other.Shadow}`,
   cursor: 'default',
   selectors: {
     '&:focus-visible': {
@@ -670,7 +669,7 @@ export const listRowSubtitle = style({
   ...ellipsis,
   fontSize: toRem(14),
   lineHeight: toRem(20),
-  opacity: 0.72,
+  color: phoneMuted,
 });
 
 export const listRowTrailing = style({

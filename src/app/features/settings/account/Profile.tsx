@@ -6,6 +6,7 @@ import React, {
   useMemo,
   useState,
 } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   Box,
   Text,
@@ -49,6 +50,7 @@ type ProfileProps = {
   userId: string;
 };
 function ProfileAvatar({ profile, userId }: ProfileProps) {
+  const { t } = useTranslation();
   const mx = useMatrixClient();
   const useAuthentication = useMediaAuthentication();
   const capabilities = useCapabilities();
@@ -89,13 +91,9 @@ function ProfileAvatar({ profile, userId }: ProfileProps) {
 
   return (
     <SettingTile
-      title={
-        <Text as="span" size="L400">
-          Avatar
-        </Text>
-      }
+      title={t('Phone.settings.photo')}
       after={
-        <Avatar size="500" radii="300">
+        <Avatar size="500" radii="Pill">
           <UserAvatar
             userId={userId}
             src={avatarUrl}
@@ -113,17 +111,17 @@ function ProfileAvatar({ profile, userId }: ProfileProps) {
           />
         </Box>
       ) : (
-        <Box gap="200">
+        <Box gap="200" style={{ marginTop: config.space.S100 }}>
           <Button
             onClick={() => pickFile('image/*')}
             size="300"
-            variant="Secondary"
+            variant="Primary"
             fill="Soft"
             outlined
             radii="300"
             disabled={disableSetAvatar}
           >
-            <Text size="B300">Upload</Text>
+            <Text size="B300">{t('Phone.settings.change_photo')}</Text>
           </Button>
           {avatarUrl && (
             <Button
@@ -134,7 +132,7 @@ function ProfileAvatar({ profile, userId }: ProfileProps) {
               disabled={disableSetAvatar}
               onClick={() => setAlertRemove(true)}
             >
-              <Text size="B300">Remove</Text>
+              <Text size="B300">{t('Phone.settings.remove')}</Text>
             </Button>
           )}
         </Box>
@@ -183,18 +181,23 @@ function ProfileAvatar({ profile, userId }: ProfileProps) {
                 size="500"
               >
                 <Box grow="Yes">
-                  <Text size="H4">Remove Avatar</Text>
+                  <Text size="H4">{t('Phone.settings.remove_photo_title')}</Text>
                 </Box>
-                <IconButton size="300" onClick={() => setAlertRemove(false)} radii="300">
+                <IconButton
+                  size="300"
+                  onClick={() => setAlertRemove(false)}
+                  radii="300"
+                  aria-label={t('Pages.settings.close')}
+                >
                   <Icon src={Icons.Cross} />
                 </IconButton>
               </Header>
               <Box style={{ padding: config.space.S400 }} direction="Column" gap="400">
                 <Box direction="Column" gap="200">
-                  <Text priority="400">Are you sure you want to remove profile avatar?</Text>
+                  <Text priority="400">{t('Phone.settings.remove_photo_text')}</Text>
                 </Box>
                 <Button variant="Critical" onClick={handleRemoveAvatar}>
-                  <Text size="B400">Remove</Text>
+                  <Text size="B400">{t('Phone.settings.remove')}</Text>
                 </Button>
               </Box>
             </Dialog>
@@ -206,6 +209,7 @@ function ProfileAvatar({ profile, userId }: ProfileProps) {
 }
 
 function ProfileDisplayName({ profile, userId }: ProfileProps) {
+  const { t } = useTranslation();
   const mx = useMatrixClient();
   const capabilities = useCapabilities();
   const disableSetDisplayname = capabilities['m.set_displayname']?.enabled === false;
@@ -246,11 +250,8 @@ function ProfileDisplayName({ profile, userId }: ProfileProps) {
   const hasChanges = displayName !== defaultDisplayName;
   return (
     <SettingTile
-      title={
-        <Text as="span" size="L400">
-          Display Name
-        </Text>
-      }
+      title={t('Phone.settings.display_name')}
+      description={t('Phone.settings.display_name_hint')}
     >
       <Box direction="Column" grow="Yes" gap="100">
         <Box
@@ -263,9 +264,10 @@ function ProfileDisplayName({ profile, userId }: ProfileProps) {
             <Input
               required
               name="displayNameInput"
+              aria-label={t('Phone.settings.display_name')}
               value={displayName}
               onChange={handleChange}
-              variant="Secondary"
+              variant="Surface"
               radii="300"
               style={{ paddingRight: config.space.S200 }}
               readOnly={changingDisplayName || disableSetDisplayname}
@@ -274,10 +276,11 @@ function ProfileDisplayName({ profile, userId }: ProfileProps) {
                 !changingDisplayName && (
                   <IconButton
                     type="reset"
+                    aria-label={t('Pages.settings.clear')}
                     onClick={handleReset}
                     size="300"
                     radii="300"
-                    variant="Secondary"
+                    variant="SurfaceVariant"
                   >
                     <Icon src={Icons.Cross} size="100" />
                   </IconButton>
@@ -287,15 +290,13 @@ function ProfileDisplayName({ profile, userId }: ProfileProps) {
           </Box>
           <Button
             size="400"
-            variant={hasChanges ? 'Success' : 'Secondary'}
-            fill={hasChanges ? 'Solid' : 'Soft'}
-            outlined
+            variant="Primary"
             radii="300"
             disabled={!hasChanges || changingDisplayName}
             type="submit"
           >
-            {changingDisplayName && <Spinner variant="Success" fill="Solid" size="300" />}
-            <Text size="B400">Save</Text>
+            {changingDisplayName && <Spinner variant="Primary" fill="Solid" size="300" />}
+            <Text size="B400">{t('Phone.settings.save')}</Text>
           </Button>
         </Box>
       </Box>
@@ -304,13 +305,14 @@ function ProfileDisplayName({ profile, userId }: ProfileProps) {
 }
 
 export function Profile() {
+  const { t } = useTranslation();
   const mx = useMatrixClient();
   const userId = mx.getUserId()!;
   const profile = useUserProfile(userId);
 
   return (
     <Box direction="Column" gap="100">
-      <Text size="L400">Profile</Text>
+      <Text size="L400">{t('Phone.settings.profile_section')}</Text>
       <SequenceCard
         className={SequenceCardStyle}
         variant="SurfaceVariant"
