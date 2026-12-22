@@ -92,7 +92,7 @@ Nothing here needs an outside service. Reminders and templates are private to th
 - [ ] Say that a reminder can't notify while the app is closed, where that is the case.
 - [ ] Turn a message into a task with an owner and a date, readable as text in other Matrix clients.
 - [ ] List my open tasks across rooms, and drop those from rooms I left.
-- [ ] Schedule a message, change or cancel it, and hide the option when the server doesn't support it.
+- [ ] Schedule a message, change or cancel it. Check whether the server has it enabled, and say so when it doesn't.
 - [ ] Create, answer and close a poll, also from another Matrix client and in encrypted rooms.
 - [ ] Save message templates and insert one from the composer without sending it.
 
