@@ -58,11 +58,14 @@ export const SidebarNavButton = as<'button', SidebarNavButtonProps>(
         ref={ref}
       >
         <span className={css.SidebarNavIcon}>
-          <span key={ringing} className={rings && ringing > 0 ? css.RingOnce : css.SidebarNavGlyph}>
+          <span
+            key={`glyph-${ringing}`}
+            className={rings && ringing > 0 ? css.RingOnce : css.SidebarNavGlyph}
+          >
             <Icon size="300" src={icon} filled={active} />
           </span>
           {unread && (
-            <span key={total} className={classNames(css.SidebarNavBadge, PopIn)}>
+            <span key={`badge-${total}`} className={classNames(css.SidebarNavBadge, PopIn)}>
               <UnreadBadge highlight={unread.highlight > 0} count={unread.total} />
             </span>
           )}
