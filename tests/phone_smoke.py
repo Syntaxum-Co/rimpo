@@ -6021,6 +6021,177 @@ def personal_notes(browser):
     forget_notes(bob)
 
 
+# Records what the page asks the system to show, with the permission given.
+FAKE_NOTIFICATIONS = """
+window.__notifications = [];
+window.Notification = class {
+  static permission = 'granted';
+  static requestPermission = async () => 'granted';
+  constructor(title, options) { window.__notifications.push({ title, body: options?.body }); }
+  close() {}
+};
+"""
+
+
+def reminders(browser):
+    """A reminder set on the phone is found in Activity on the desktop, falls due on both, is
+    postponed on one and done on the other. Account data holds IDs and times, never text."""
+    alice, bob = (api_login(*user) for user in users[:2])
+    token = alice["access_token"]
+    room_id = shared_room(alice, bob, f"reminders-{stamp}", "Purchasing")
+    room = quote(room_id, safe="")
+    path = f"/user/{quote(alice['user_id'], safe='')}/account_data/com.rimpo.reminders"
+
+    def stored():
+        return api(path, token)["items"]
+
+    def store(*items):
+        api(path, token, {"version": 1, "items": [
+            {"room_id": room_id, "event_id": event_id, "due_ts": due, "created_ts": 1}
+            for event_id, due in items]}, "PUT")
+
+    def now():
+        return int(time.time() * 1000)
+
+    def send(text):
+        return api(f"/rooms/{room}/send/m.room.message/{uuid.uuid4().hex}", bob["access_token"],
+                   {"msgtype": "m.text", "body": text}, "PUT")["event_id"]
+
+    store()
+    mark_all_read(token)
+    reject_invites(token)
+    text = f"Can you look over the supplier contract before we sign? {stamp}"
+    event_id = send(text)
+    phone = new_page(browser, PHONE, touch=True)
+    desktop = new_page(browser, DESKTOP)
+    for page in (phone, desktop):
+        page.add_init_script(FAKE_NOTIFICATIONS)
+        login(page, *users[0])
+
+    # Set from the message's actions, with one tap on a time.
+    phone.goto(web + "/home/" + room)
+    message = phone.get_by_text(text).last
+    expect(message).to_be_visible(timeout=60000)
+    phone.wait_for_timeout(1000)
+    long_press(phone, message)
+    phone.get_by_role("button", name="Remind me", exact=True).click()
+    sheet = phone.get_by_role("dialog", name="Remind me")
+    expect(sheet.get_by_text("Rimpo notifies you only while it’s open.")).to_be_visible()
+    wait_settled(sheet)
+    for row in sheet.get_by_role("button").all():
+        assert row.bounding_box()["height"] >= 48, row.inner_text()
+    shots_light_and_dark(phone, "reminders-phone-sheet")
+    sheet.get_by_role("button", name="Tomorrow morning").click()
+    expect(sheet).to_have_count(0)
+    expect(phone.locator("[data-message-reminder]")).to_contain_text("tomorrow", timeout=30000)
+    shot(phone, "reminders-phone-message.png")
+    [item] = stored()
+    assert set(item) == {"room_id", "event_id", "due_ts", "created_ts"}, item
+    assert (item["room_id"], item["event_id"]) == (room_id, event_id), item
+
+    # The other device has it: in Activity among those to come, and in the message's menu.
+    desktop.goto(web + "/inbox/notifications/")
+    panel = desktop.get_by_role("region", name="Activity", exact=True)
+    panel.get_by_role("button", name="Upcoming reminders (1)").click(timeout=60000)
+    upcoming = panel.locator("[data-reminder=upcoming]")
+    expect(upcoming).to_contain_text(text, timeout=30000)
+    expect(upcoming).to_contain_text("tomorrow")
+    shot(desktop, "reminders-desktop-upcoming.png")
+    upcoming.locator("[data-activity-row]").click()
+    message = desktop.locator("[data-message-id]").get_by_text(text)
+    message.click(button="right", timeout=30000)
+    desktop.get_by_role("button", name="Change reminder", exact=True).last.click()
+    dialog = desktop.get_by_role("dialog", name="Change reminder")
+    expect(dialog).to_contain_text("Set for tomorrow")
+    shot(desktop, "reminders-desktop-dialog.png")
+
+    # A date and time of one's own: not in the past.
+    dialog.get_by_role("button", name="Pick a date and time").click()
+    set_button = dialog.get_by_role("button", name="Set reminder", exact=True)
+    dialog.get_by_label("Date", exact=True).fill("2020-01-01")
+    expect(dialog.get_by_role("alert")).to_contain_text("That time has passed")
+    expect(set_button).to_have_attribute("aria-disabled", "true")
+    far = datetime.fromtimestamp(time.time() + 60 * 24 * 3600).replace(
+        hour=16, minute=30, second=0, microsecond=0)
+    dialog.get_by_label("Date", exact=True).fill(far.strftime("%Y-%m-%d"))
+    dialog.get_by_label("Time", exact=True).fill("16:30")
+    expect(dialog.get_by_role("alert")).to_have_count(0)
+    shot(desktop, "reminders-desktop-custom.png")
+    set_button.click()
+    expect(dialog).to_have_count(0)
+    # The page's own time zone decides what 16:30 is.
+    due = desktop.evaluate("(day) => new Date(day + 'T16:30').getTime()", far.strftime("%Y-%m-%d"))
+    assert [item["due_ts"] for item in stored()] == [due], stored()
+
+    # It falls due while both are open: in Activity, counted, and notified once on each.
+    dot = phone.get_by_role("navigation", name="Primary").locator("[data-activity-dot]")
+    phone.goto(web + "/home/")
+    desktop.goto(web + "/home/")
+    expect(desktop.get_by_role("button", name=re.compile("^Activity"))).to_be_visible(
+        timeout=60000)
+    expect(phone.get_by_role("navigation", name="Primary")).to_be_visible(timeout=60000)
+    expect(dot).to_have_count(0)
+    store((event_id, now() + 5000))
+    expect(dot).to_be_visible(timeout=30000)
+    bob_name = api(f"/profile/{quote(bob['user_id'], safe='')}/displayname", token).get(
+        "displayname") or users[1][0]
+    for page in (phone, desktop):
+        page.wait_for_function("window.__notifications.length > 0", timeout=30000)
+        assert page.evaluate("window.__notifications") == [
+            {"title": "Reminder in Purchasing", "body": f"Message from {bob_name}"}]
+    desktop.goto(web + "/inbox/notifications/")
+    due_row = "[data-reminder=due]"
+    expect(panel.locator(due_row)).to_contain_text(text, timeout=60000)
+    expect(panel.get_by_role("heading", name="Needs you", exact=True)).to_be_visible()
+    desktop.wait_for_timeout(1500)
+    assert desktop.evaluate("window.__notifications") == [], "notified again after a reload"
+    shot(desktop, "reminders-desktop-due.png")
+
+    # Opened in place from the phone's Activity, then postponed there: gone from both lists.
+    phone.get_by_role("link", name=re.compile("^Activity")).click()
+    row = phone.locator(due_row)
+    expect(row).to_contain_text(text, timeout=30000)
+    shots_light_and_dark(phone, "reminders-phone-due")
+    row.locator("[data-activity-row]").click()
+    phone.wait_for_url(re.compile("/" + re.escape(quote(event_id, safe="")) + "/?$"))
+    expect(phone.get_by_text(text).last).to_be_visible(timeout=30000)
+    phone.go_back()
+    row.get_by_role("button", name="Postpone", exact=True).click()
+    sheet = phone.get_by_role("dialog", name="Postpone reminder")
+    wait_settled(sheet)
+    shot(phone, "reminders-phone-postpone.png")
+    sheet.get_by_role("button", name="In 1 hour").click()
+    expect(row).to_have_count(0, timeout=30000)
+    expect(panel.locator(due_row)).to_have_count(0, timeout=30000)
+    expect(dot).to_have_count(0)
+    [item] = stored()
+    assert abs(item["due_ts"] - now() - 3600_000) < 60_000, item
+
+    # Done on the desktop clears the phone. A deleted message says so, and can be cleared too.
+    gone_id = send(f"Old draft {stamp}")
+    store((event_id, now() - 1000), (gone_id, now() - 2000))
+    expect(row).to_have_count(2, timeout=30000)
+    api(f"/rooms/{room}/redact/{quote(gone_id, safe='')}/{uuid.uuid4().hex}", bob["access_token"],
+        {}, "PUT")
+    gone = phone.locator(due_row).filter(has_text="Message unavailable")
+    expect(gone).to_have_count(1, timeout=30000)
+    expect(gone.get_by_role("button")).to_have_count(1)
+    shot(phone, "reminders-phone-gone.png")
+    gone.get_by_role("button", name="Done", exact=True).click()
+    expect(row).to_have_count(1, timeout=30000)
+    panel.locator(due_row).get_by_role("button", name="Done", exact=True).click()
+    expect(row).to_have_count(0, timeout=30000)
+    expect(dot).to_have_count(0)
+    assert stored() == [], stored()
+
+    phone.context.close()
+    desktop.context.close()
+    for user in (bob, alice):
+        leave_and_forget(user, room_id)
+    print("Reminders: set, found and changed on another device, due and notified once on each, "
+          "postponed, done, and a deleted message.", flush=True)
+
+
 SCENARIOS = [
     shell_tabs, conversations_and_switcher, sign_in_screen, verify_prompt, room_flow,
     thread_flow, visual_v2, agents_tab, agents_manage, agent_approvals, approval_in_room,
@@ -6034,6 +6205,7 @@ SCENARIOS = [
     agent_files,
     issue_approval, server_tool_approval,
     personal_notes,
+    reminders,
 ]
 
 if __name__ == "__main__":
