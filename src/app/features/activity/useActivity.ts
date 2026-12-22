@@ -26,6 +26,8 @@ import {
   mentionedRooms,
   sortInvites,
 } from './data';
+import { dueRemindersAtom, upcomingRemindersAtom } from '../reminders/reminderAtoms';
+import { Reminder, reminderKey } from '../reminders/reminderList';
 import { markRoomsRead } from './markRoomsRead';
 import { useActivityFeed } from './useActivityFeed';
 import { SETTLE_MS, useLingering } from './useLingering';
@@ -136,6 +138,7 @@ export type Activity = {
   notification: (eventId: string) => INotification | undefined;
   invite: (roomId: string) => ActivityInvite | undefined;
   request: (key: string) => ActivityRequest | undefined;
+  reminder: (key: string) => Reminder | undefined;
   /** Whether you still have to read this row's message, or its room's newer ones. */
   isUnread: (notification: INotification, mention: boolean) => boolean;
   /** Invites and requests to join, not answered yet. */
@@ -153,11 +156,12 @@ export type Activity = {
   mentionedRoomIds: string[];
   spamOpen: boolean;
   toggleSpam: () => void;
+  toggleUpcoming: () => void;
 };
 
 /**
- * Everything the Activity list shows, on both platforms: "Needs you" (invites and unread
- * mentions) and "Updates" (what else notified you), newest first in each group. `held` is the
+ * Everything the Activity list shows, on both platforms: "Needs you" (due reminders, invites and
+ * unread mentions) and "Updates" (what else notified you), newest first in each group. `held` is the
  * event or room open beside the list; its row stays put while it is being read.
  */
 export const useActivity = (filter: ActivityFilter, held?: string): Activity => {
@@ -176,6 +180,9 @@ export const useActivity = (filter: ActivityFilter, held?: string): Activity => 
   );
   const { invites, pendingCount, settle } = useInvites(held);
   const { requests, pendingCount: requestCount, settle: settleRequest } = useRequests();
+  const dueReminders = useAtomValue(dueRemindersAtom);
+  const upcomingReminders = useAtomValue(upcomingRemindersAtom);
+  const [upcomingOpen, setUpcomingOpen] = useState(false);
   const [spamOpen, setSpamOpen] = useState(false);
   const [atTop, setAtTopState] = useState(true);
   const [seenMentions, setSeenMentions] = useState(0);
@@ -230,6 +237,8 @@ export const useActivity = (filter: ActivityFilter, held?: string): Activity => 
 
   return {
     items: activityItems(filter, {
+      reminders: dueReminders.map(reminderKey),
+      upcoming: { keys: upcomingReminders.map(reminderKey), open: upcomingOpen },
       requests: Array.from(requests.keys()),
       invites: roomIds(false),
       mentions: needsYou,
@@ -239,6 +248,8 @@ export const useActivity = (filter: ActivityFilter, held?: string): Activity => 
     notification: (eventId) => byEventId.get(eventId),
     invite: (roomId) => byRoomId.get(roomId),
     request: (key) => requests.get(key),
+    reminder: (key) =>
+      [...dueReminders, ...upcomingReminders].find((item) => reminderKey(item) === key),
     isUnread,
     inviteCount: pendingCount + requestCount,
     status: filter === 'invites' ? 'ready' : feed.status,
@@ -258,5 +269,6 @@ export const useActivity = (filter: ActivityFilter, held?: string): Activity => 
     mentionedRoomIds,
     spamOpen,
     toggleSpam: () => setSpamOpen((open) => !open),
+    toggleUpcoming: () => setUpcomingOpen((open) => !open),
   };
 };

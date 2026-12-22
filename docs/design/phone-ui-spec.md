@@ -310,7 +310,7 @@ This section wins over everything above it. The names, colors, motion and gradie
 - **Names.** The tabs are Rooms, Direct and Activity. Where this document says Chats, Conversations, session or Matrix ID, the app says Rooms, device and address. `Sparkles` is not used; agents have the `Bot` icon.
 - **Rooms.** Beside the All and Unread chips, a Mentions chip opens Activity on its mentions. It is the only shortcut there, because threads across rooms and saved messages have no list to lead to.
 - **Direct.** A person without a picture has the color of their messages. Notes, the conversation with oneself, is always the first row, with its own icon and the last note under its name.
-- **Activity.** "Needs you", "Updates" and "Earlier", the same as on desktop. The chips are All, Mentions and Invites. An invite says who sent it and what it is for, and is answered in the row.
+- **Activity.** "Needs you", "Updates" and "Earlier", the same as on desktop. The chips are All, Mentions and Invites. An invite says who sent it and what it is for, and is answered in the row. A due reminder comes first under "Needs you", with Done and Postpone; those to come wait behind one row, "Upcoming reminders".
 - **Explore.** A phone screen: a search field, All, Rooms and Spaces chips, the server it looks at (tap to change it), and rows that open a preview before joining.
 - **Settings.** Account, Notifications, Appearance, Devices & security and About, as on desktop. Appearance has theme, the colors of the light and dark themes, text size and message spacing. The layout holds at 125% text.
 - **Shared screens.** Loading, connection errors, unknown pages and the start screen look the same on both platforms.

@@ -19,15 +19,16 @@ export const mentionedRooms = (roomIds: Iterable<string>, unread: RoomToUnread):
   Array.from(new Set(roomIds)).filter((id) => isRoomMentioned(unread, id));
 
 /**
- * The Activity tab's coral dot: a pending invite or request, or an unread mention in one of these rooms
- * (the joined rooms, spaces left out). The Activity screen lists the same things: every
+ * The Activity tab's coral dot: something that asks for you (a pending invite or
+ * request, a due reminder), or an unread mention in one of these rooms (the joined rooms, spaces
+ * left out). The Activity screen lists the same things: every
  * invite, and the mentions, with the unread ones marked and "Mark all as read" for those rooms.
  */
 export const hasNewActivity = (
   roomIds: Iterable<string>,
-  inviteCount: number,
+  askingCount: number,
   unread: RoomToUnread
-): boolean => inviteCount > 0 || mentionedRooms(roomIds, unread).length > 0;
+): boolean => askingCount > 0 || mentionedRooms(roomIds, unread).length > 0;
 
 /**
  * Whether a mention row shows as unread: the server has not seen it read, and its room still
@@ -35,6 +36,9 @@ export const hasNewActivity = (
  */
 export const isUnreadMention = (read: boolean, roomMentioned: boolean): boolean =>
   !read && roomMentioned;
+
+/** What a row opens: a notification has this shape, and more. */
+export type OpenedMessage = { room_id: string; event: { event_id: string } };
 
 export type MentionKind =
   | { kind: 'thread'; threadRootId: string }
@@ -159,9 +163,15 @@ export type ActivityItem =
   | { kind: 'request'; key: string }
   | { kind: 'invite'; roomId: string; spam?: true }
   | { kind: 'spam'; count: number; open: boolean }
+  | { kind: 'reminder'; key: string; upcoming?: true }
+  | { kind: 'upcoming'; count: number; open: boolean }
   | UpdateItem;
 
 export type ActivityGroups = {
+  /** Reminders of your own that are due. */
+  reminders?: readonly string[];
+  /** Reminders to come, behind one collapsed row. */
+  upcoming?: { keys: readonly string[]; open: boolean };
   /** People asking to join a room where you may let them in. */
   requests?: readonly string[];
   /** Rooms you are invited to, likely spam left out. */
@@ -174,15 +184,17 @@ export type ActivityGroups = {
 };
 
 /**
- * The rows a filter shows: "Needs you" (requests to join and invites, since someone waits for
- * an answer, then unread mentions), then "Updates". Invites alone need no labels. Likely spam never needs you: it is
- * one row after the group, with its invites under it once opened.
+ * The rows a filter shows: "Needs you" (due reminders, which you asked to see now; requests to
+ * join and invites, since someone waits for an answer; then unread mentions), then "Updates".
+ * Invites alone need no labels. Likely spam never needs you, nor do reminders to come: each is
+ * one row after the group, with what it holds under it once opened. Reminders show under "All".
  */
 export const activityItems = (
   filter: ActivityFilter,
-  { requests = [], invites, mentions, updates, spam }: ActivityGroups
+  { reminders = [], upcoming, requests = [], invites, mentions, updates, spam }: ActivityGroups
 ): ActivityItem[] => {
   const needs: ActivityItem[] = [];
+  if (filter === 'all') reminders.forEach((key) => needs.push({ kind: 'reminder', key }));
   if (filter !== 'mentions') {
     requests.forEach((key) => needs.push({ kind: 'request', key }));
     invites.forEach((roomId) => needs.push({ kind: 'invite', roomId }));
@@ -199,11 +211,19 @@ export const activityItems = (
   }
   if (filter === 'invites') return [...needs, ...suspects];
 
+  const waiting: ActivityItem[] = [];
+  if (filter === 'all' && upcoming && upcoming.keys.length > 0) {
+    waiting.push({ kind: 'upcoming', count: upcoming.keys.length, open: upcoming.open });
+    if (upcoming.open) {
+      upcoming.keys.forEach((key) => waiting.push({ kind: 'reminder', key, upcoming: true }));
+    }
+  }
   const later = updates.length > 0;
   if (needs.length > 0) needs.unshift({ kind: 'section', section: 'needs_you' });
-  else if (later) needs.push({ kind: 'section', section: 'needs_you' }, { kind: 'clear' });
+  else if (later || waiting.length > 0)
+    needs.push({ kind: 'section', section: 'needs_you' }, { kind: 'clear' });
   if (later) suspects.push({ kind: 'section', section: 'updates' }, ...updates);
-  return [...needs, ...suspects];
+  return [...needs, ...waiting, ...suspects];
 };
 
 type NotificationLike = { event: { event_id: string }; read: boolean };

@@ -30,6 +30,8 @@ import { copyToClipboard } from '../../../utils/dom';
 import { stopPropagation } from '../../../utils/keyboard';
 import { FadeIn, RiseIn } from '../../../styles/Motion.css';
 import { forwardMessageAtom } from '../forward/forwardMessageAtom';
+import { remindMessageAtom } from '../../reminders/reminderAtoms';
+import { useReminder } from '../../reminders/useReminders';
 import { useSaveMessage } from '../saved/useSaveMessage';
 import {
   getEventFacts,
@@ -145,8 +147,10 @@ export function MessageActionsBar({
   const { download, error: downloadError } = useDownloadMessage(mEvent);
   const error = saveError ?? downloadError;
   const forward = useSetAtom(forwardMessageAtom);
+  const reminder = !!useReminder(room.roomId, eventId);
+  const remind = useSetAtom(remindMessageAtom);
   const [copied, setCopied] = useState(false);
-  const labels = getMessageActionLabels(t, { saved, pinned });
+  const labels = getMessageActionLabels(t, { saved, pinned, reminder });
   const actions = getMessageActions({
     ...getEventFacts(room, mEvent, mx.getSafeUserId()),
     canReact: !!canSendReaction,
@@ -183,6 +187,7 @@ export function MessageActionsBar({
     download: () => download(),
     forward: () => forward({ room, mEvent }),
     save: () => toggleSaved(),
+    remind: () => remind({ room_id: room.roomId, event_id: eventId }),
     edit: () => onEditId?.(mEvent.getId()),
   };
 

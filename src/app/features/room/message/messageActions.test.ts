@@ -26,6 +26,7 @@ describe('getMessageActions', () => {
       'download',
       'forward',
       'save',
+      'remind',
       'pin',
       'report',
     ]);

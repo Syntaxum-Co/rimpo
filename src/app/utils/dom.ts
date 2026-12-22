@@ -255,3 +255,12 @@ export const getMouseEventCords = (event: MouseEvent) => ({
   width: 0,
   height: 0,
 });
+
+/**
+ * Whether the person is looking at the app: the page is visible and focused, and on Android the
+ * activity is in front (it sets `rimpoAppForeground`, as its WebView keeps focus in the background).
+ */
+export const appInForeground = (): boolean =>
+  (window as Window & { rimpoAppForeground?: boolean }).rimpoAppForeground !== false &&
+  document.visibilityState === 'visible' &&
+  document.hasFocus();

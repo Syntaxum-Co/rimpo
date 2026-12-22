@@ -1,3 +1,5 @@
+import type { TFunction } from 'i18next';
+
 export type AndroidNotificationPermission = 'prompt' | 'granted' | 'denied';
 
 type AndroidNotificationBridge = {
@@ -40,6 +42,22 @@ export type AndroidNotification =
   | { type: 'clear'; room: string }
   /** The answer to a `NotificationAction`: done, or say on the notification that it failed. */
   | { type: 'actionDone'; id: number; ok: boolean };
+
+/** The words a message's notification needs around what the message says. */
+export const androidMessageLabels = (
+  t: TFunction
+): Extract<AndroidNotification, { type: 'message' }>['labels'] => ({
+  // Android fills in the counts.
+  summary: t('Desktop.notifications.summary', { messages: '%1$d', rooms: '%2$d' }),
+  public: t('Desktop.notifications.public'),
+  me: t('Desktop.notifications.me'),
+  channel: t('Common.channel'),
+  channelDescription: t('Common.channel_description'),
+  reply: t('Phone.message.reply'),
+  read: t('Phone.roomActions.mark_read'),
+  replyFailed: t('Desktop.notifications.reply_failed'),
+  readFailed: t('Desktop.notifications.read_failed'),
+});
 
 /** The JSON the Android app shows as a notification (title, text, and the room a tap opens). */
 export const androidNotification = (notification: AndroidNotification): string =>

@@ -15,6 +15,7 @@ export const MESSAGE_ACTIONS = [
   'download',
   'forward',
   'save',
+  'remind',
   'pin',
   'edit',
   'delete',
@@ -30,6 +31,7 @@ export const MESSAGE_ACTION_ICONS: Record<MessageAction, IconSrc> = {
   download: Icons.Download,
   forward: Icons.Forward,
   save: Icons.Bookmark,
+  remind: Icons.Alarm,
   pin: Icons.Pin,
   edit: Icons.Pencil,
   delete: Icons.Delete,
@@ -38,7 +40,7 @@ export const MESSAGE_ACTION_ICONS: Record<MessageAction, IconSrc> = {
 
 export const getMessageActionLabels = (
   t: TFunction,
-  { saved, pinned }: { saved: boolean; pinned: boolean }
+  { saved, pinned, reminder }: { saved: boolean; pinned: boolean; reminder: boolean }
 ): Record<MessageAction, string> => ({
   react: t('Room.action.react'),
   reply: t('Room.action.reply'),
@@ -47,6 +49,7 @@ export const getMessageActionLabels = (
   download: t('Room.media.download'),
   forward: t('Room.action.forward'),
   save: saved ? t('Room.action.unsave') : t('Room.action.save'),
+  remind: reminder ? t('Reminders.change') : t('Reminders.action'),
   pin: pinned ? t('Room.action.unpin') : t('Room.action.pin'),
   edit: t('Room.action.edit'),
   delete: t('Room.action.delete'),
@@ -81,6 +84,7 @@ export const getMessageActions = (facts: MessageActionFacts): MessageAction[] =>
     download: live && facts.hasFile,
     forward: live && facts.forwardable,
     save: live,
+    remind: live,
     pin: live && facts.canPin,
     edit: live && facts.canEdit,
     delete: live && facts.canDelete,

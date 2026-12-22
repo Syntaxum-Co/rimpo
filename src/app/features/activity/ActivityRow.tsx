@@ -2,16 +2,20 @@ import React, { ReactNode } from 'react';
 import classNames from 'classnames';
 import { Avatar, Icon, IconSrc } from 'folds';
 import { useTranslation } from 'react-i18next';
+import { Icons } from '../../icons';
 import { UserAvatar } from '../../components/user-avatar';
 import { formatConversationTime } from '../../pages/client/phone/data/conversations';
 import * as css from './activity.css';
 
 type RowContentProps = {
-  avatar: { userId: string; src?: string };
+  /** Left out when the message, and so its author, is gone. */
+  avatar?: { userId: string; src?: string };
   contextIcon: IconSrc;
   /** What happened and where, before who: "Mention in general". */
   context: string;
   ts?: number;
+  /** Said in place of `ts`: a time still to come. */
+  when?: string;
   now: number;
   person: string;
   agent?: boolean;
@@ -28,6 +32,7 @@ export function RowContent({
   contextIcon,
   context,
   ts,
+  when,
   now,
   person,
   agent,
@@ -43,14 +48,19 @@ export function RowContent({
           <Icon src={contextIcon} size="Inherit" />
         </span>
         <span className={css.contextText}>{context}</span>
-        {ts !== undefined && (
+        {when && <span className={css.when}>{when}</span>}
+        {!when && ts !== undefined && (
           <time className={css.time} dateTime={new Date(ts).toISOString()}>
             {formatConversationTime(ts, now, i18n.language, t('Phone.conversations.yesterday'))}
           </time>
         )}
       </span>
-      <Avatar aria-hidden className={css.avatar}>
-        <UserAvatar userId={avatar.userId} src={avatar.src} alt={person} />
+      <Avatar aria-hidden className={classNames(css.avatar, !avatar && css.noAvatar)}>
+        {avatar ? (
+          <UserAvatar userId={avatar.userId} src={avatar.src} alt={person} />
+        ) : (
+          <Icon src={Icons.Message} size="200" />
+        )}
       </Avatar>
       <span className={css.body}>
         <span className={css.personLine}>
@@ -76,10 +86,12 @@ type ActivityRowProps = RowContentProps & {
   onOpen: () => void;
   /** A button of its own beside the row's, so it is not part of the row's name. */
   action?: ReactNode;
+  /** Buttons under the row's text. */
+  answer?: ReactNode;
 };
 
 /** A row that opens a message, with an optional way to settle it without opening. */
-export function ActivityRow({ selected, onOpen, action, ...content }: ActivityRowProps) {
+export function ActivityRow({ selected, onOpen, action, answer, ...content }: ActivityRowProps) {
   return (
     <div className={css.row}>
       <button
@@ -92,6 +104,7 @@ export function ActivityRow({ selected, onOpen, action, ...content }: ActivityRo
         <RowContent {...content} />
       </button>
       {action}
+      {answer}
     </div>
   );
 }
