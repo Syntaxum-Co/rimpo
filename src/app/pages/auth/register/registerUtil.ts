@@ -16,7 +16,7 @@ import {
 } from '../../afterLoginRedirectPath';
 import { getHomePath, getLoginPath, withSearchParam } from '../../pathUtils';
 import { getMxIdLocalPart, getMxIdServer } from '../../../utils/matrix';
-import { setFallbackSession } from '../../../state/sessions';
+import { startSession } from '../../../state/expiredSession';
 
 export enum RegisterError {
   UserTaken = 'UserTaken',
@@ -119,10 +119,15 @@ export const useRegisterComplete = (data?: CustomRegisterResponse) => {
       const deviceId = response.device_id;
 
       if (accessToken && deviceId) {
-        setFallbackSession(accessToken, deviceId, userId, baseUrl);
         const afterLoginRedirectPath = getAfterLoginRedirectPath();
-        deleteAfterLoginRedirectPath();
-        navigate(afterLoginRedirectPath ?? getHomePath(), { replace: true });
+        startSession(accessToken, deviceId, userId, baseUrl).then(
+          () => {
+            deleteAfterLoginRedirectPath();
+            navigate(afterLoginRedirectPath ?? getHomePath(), { replace: true });
+          },
+          // Another person's data could not be removed: don't open the app on top of it.
+          () => window.location.reload()
+        );
       } else {
         const username = getMxIdLocalPart(userId);
         const userServer = getMxIdServer(userId);

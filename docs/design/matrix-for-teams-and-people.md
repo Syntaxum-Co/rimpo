@@ -49,7 +49,7 @@ server's operator, and costs search, Gateway agents and audit.
 | Join a community      | Public rooms; reports; servers can refuse all invites (`m.invite_permission_config`) [S] | Possible spam grouped, ignore, report                                    | No "nobody can invite me" switch                                                                    | "Who can invite you: anyone / no one"                     |
 | Stay private          | Private read receipts; ignore list                                                       | One switch hides reading and typing (`hideActivity`)                     | Other servers see what is sent                                                                      | "Your server and theirs keep this"                        |
 | Change phone          | Confirm with another device, or the recovery key; the spec also has QR codes             | Emoji comparison or recovery key (`verify/ProtectDevice.tsx`)            | No QR                                                                                               | "Confirm on your old phone"                               |
-| Lose the phone or key | Reset identity; old encrypted messages stay locked                                       | Reset exists on desktop (`settings/devices/Verification.tsx`), not phone | The start checklist doesn't mention the key; an expired session also erases keys (`ClientRoot.tsx`) | "Without your recovery key, old messages can't be opened" |
+| Lose the phone or key | Reset identity; old encrypted messages stay locked                                       | Reset exists on desktop (`settings/devices/Verification.tsx`), not phone | The start checklist doesn't mention the key | "Without your recovery key, old messages can't be opened" |
 
 Android notifications work only while the app runs (README). That matters more to a family than
 any feature above.
@@ -101,9 +101,10 @@ Today the UI mixes "User ID" and "Matrix ID", "device" and "session", and in Por
 3. **Requests to join in Activity.** Both. High, medium. `pages/client/inbox`,
    `phone/activity`, a way to ask in `join-address-prompt`. No server. Verify: ask, let in, decline
    with two accounts.
-4. **Don't lose keys.** People. High, medium. Recovery key in the start checklist, reset on
-   phone, and keep keys when the server says the session only expired (`ClientRoot.tsx`). No server. Verify: expire a session, sign in, read old
-   messages.
+4. **Don't lose keys.** People. High, medium. _Partly done:_ when the server says a session only
+   expired, the keys stay and the next sign-in uses the same device (`state/expiredSession.ts`;
+   tested in Chromium with Synapse's `session_lifetime`). Left: recovery key in the start
+   checklist, reset on phone, and a sign-in screen that says whose session expired. No server.
 5. **Notifications with the app closed.** People. High, large. `plugins/android`. Needs a push
    gateway. Verify on a device.
 6. **Say that leaving a space keeps its rooms.** Both. Medium, small. _Done on desktop_
