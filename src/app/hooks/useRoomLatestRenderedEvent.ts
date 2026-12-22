@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { settingsAtom } from '../state/settings';
 import { useSetting } from '../state/hooks/settings';
 import { MessageEvent, StateEvent } from '../../types/matrix/room';
+import { getRowEventType } from '../utils/matrix-crypto';
 import { isMembershipChanged, reactionOrEditEvent } from '../utils/room';
 
 export const useRoomLatestRenderedEvent = (room: Room) => {
@@ -28,7 +29,7 @@ export const useRoomLatestRenderedEvent = (room: Room) => {
         }
 
         if (
-          evt.getType() === MessageEvent.RoomMessage ||
+          getRowEventType(evt) === MessageEvent.RoomMessage ||
           evt.getType() === MessageEvent.RoomMessageEncrypted ||
           evt.getType() === MessageEvent.Sticker ||
           evt.getType() === StateEvent.RoomName ||

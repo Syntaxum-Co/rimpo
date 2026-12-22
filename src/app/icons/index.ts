@@ -116,6 +116,7 @@ import {
   TextQuote,
   Trash,
   TriangleExclamationPoint,
+  Trophy,
   Type,
   Underline,
   User,
@@ -351,6 +352,7 @@ export const Icons = {
   VolumeHighLock: withBadge(Volume2, Lock),
   VolumeMute: lucide(VolumeX),
   // Rimpo additions
+  Trophy: lucide(Trophy),
   Bot: lucide(Bot),
   Devices: lucide(MonitorSmartphone),
   Warning: lucide(TriangleExclamationPoint),

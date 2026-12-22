@@ -25,6 +25,18 @@ describe('messagePreviewText', () => {
     );
   });
 
+  it('names a poll with its question, and its text when it is malformed', () => {
+    const answers = ['a', 'b'].map((id) => ({ id, 'org.matrix.msc1767.text': id }));
+    const poll = { question: { 'org.matrix.msc1767.text': 'Lunch?' }, answers };
+    const text = { 'org.matrix.msc1767.text': 'Lunch? 1. a 2. b' };
+    expect(messagePreviewText({ ...text, 'org.matrix.msc3381.poll.start': poll })).toBe(
+      'Poll: Lunch?'
+    );
+    expect(
+      messagePreviewText({ ...text, 'org.matrix.msc3381.poll.start': { ...poll, answers: [] } })
+    ).toBe('Lunch? 1. a 2. b');
+  });
+
   it('uses the body when the HTML has no text', () => {
     expect(
       messagePreviewText({

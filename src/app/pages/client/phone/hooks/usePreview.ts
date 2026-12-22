@@ -10,6 +10,8 @@ import {
   RoomEventHandlerMap,
 } from 'matrix-js-sdk';
 import { useMatrixClient } from '../../../../hooks/useMatrixClient';
+import { isPollStartType, POLL_START_TYPES } from '../../../../features/polls/pollContent';
+import { messagePreviewText } from '../../../../utils/previewText';
 import { voiceLength } from '../../../../features/voice-message/voiceContent';
 import { PreviewInput, PreviewLabels, previewParts } from '../data/preview';
 
@@ -33,6 +35,7 @@ const PREVIEW_TYPES: string[] = [
   EventType.RoomMessage,
   EventType.RoomMessageEncrypted,
   EventType.Sticker,
+  ...POLL_START_TYPES,
 ];
 
 /** Whether an event is the kind a conversation row previews (a message, not an edit). */
@@ -52,6 +55,9 @@ export const previewInputFor = (
   if (event.isDecryptionFailure()) return { ...base, kind: 'undecryptable' };
   if (event.getType() === EventType.RoomMessageEncrypted) return { ...base, kind: 'encrypted' };
   const content = event.getContent();
+  if (isPollStartType(event.getType())) {
+    return { ...base, kind: 'text', body: messagePreviewText(content) };
+  }
   const body = typeof content.body === 'string' ? content.body : undefined;
   if (event.getType() === EventType.Sticker) return { ...base, kind: 'other', body };
   const kind = (typeof content.msgtype === 'string' && MSG_KINDS[content.msgtype]) || 'other';

@@ -1,5 +1,7 @@
 import type { RoomToUnread } from '../../../types/matrix/room';
+import { messagePreviewText } from '../../utils/previewText';
 import { trimReplyFromBody } from '../../utils/room';
+import { isPollStartType } from '../polls/pollContent';
 import { voiceLength } from '../voice-message/voiceContent';
 import { getThreadRootId } from '../../pages/client/inbox/notificationTimeline';
 import { isRoomMentioned } from '../../pages/client/phone/data/conversations';
@@ -83,6 +85,9 @@ export const rawPreviewInput = (
   if (event.unsigned?.redacted_because) return 'deleted';
   const base = { senderId: event.sender, senderName, ownUserId, isDirect: false };
   if (event.type === 'm.room.encrypted') return { ...base, kind: 'encrypted' };
+  if (isPollStartType(event.type)) {
+    return { ...base, kind: 'text', body: messagePreviewText(event.content) };
+  }
   const { body, msgtype } = event.content;
   const text = typeof body === 'string' ? trimReplyFromBody(body) : undefined;
   if (event.type !== 'm.room.message') return { ...base, kind: 'other', body: text };

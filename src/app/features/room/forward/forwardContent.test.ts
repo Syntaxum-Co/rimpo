@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { getForwardContent } from './forwardContent';
+import { MatrixEvent } from 'matrix-js-sdk';
+import { getForwardContent, isForwardable } from './forwardContent';
 
 describe('getForwardContent', () => {
   it('drops what points at the original room', () => {
@@ -37,5 +38,14 @@ describe('getForwardContent', () => {
       info,
       'm.mentions': {},
     });
+  });
+});
+
+describe('isForwardable', () => {
+  it('leaves a poll in its room, where its votes are', () => {
+    const of = (type: string) => isForwardable(new MatrixEvent({ type, content: { body: 'x' } }));
+    expect(of('m.room.message')).toBe(true);
+    expect(of('org.matrix.msc3381.poll.start')).toBe(false);
+    expect(of('m.poll.start')).toBe(false);
   });
 });

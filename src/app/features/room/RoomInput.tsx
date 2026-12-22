@@ -134,11 +134,15 @@ import { askAboutFile } from '../agents/files/askAboutFile';
 import type { RoomAgent } from '../agents/agentEvents';
 import { haptic } from '../../plugins/android/ui';
 import { useVoiceMessage, VoiceBar, VoiceHost, VoiceMicButton } from '../voice-message';
+import { CreatePoll } from '../polls/CreatePoll';
+import { buildPollStart, POLL_START_TYPES, PollDraft } from '../polls/pollContent';
+import { maySendPollEvent } from '../polls/usePoll';
 import * as css from './RoomInput.css';
 import * as composerCss from './composer/Composer.css';
 import { ComposerButton } from './composer/ComposerButton';
+import { AttachButton } from './composer/AttachButton';
 import { useComposerDraft } from './composer/useComposerDraft';
-import { IconNudge, IconTurn, PopIn } from '../../styles/Motion.css';
+import { IconNudge, PopIn } from '../../styles/Motion.css';
 
 /** Opens the system file chooser, or the camera when `capture` is set. */
 export type PickFiles = (accept: string, capture?: 'user' | 'environment') => void;
@@ -148,8 +152,8 @@ export type PhoneComposerOptions = {
   placeholder: string;
   /** Translated names of the field's buttons, and the thread's "also send" choice. */
   labels: { emoji: string; attach: string; send: string; alsoSendToRoom?: string };
-  /** Opens the attach choices; each choice calls `pick`. */
-  onAttach: (pick: PickFiles) => void;
+  /** Opens the attach choices; each choice calls `pick`, or `onPoll` where polls can be sent. */
+  onAttach: (pick: PickFiles, onPoll?: () => void) => void;
   /**
    * Holds the emoji board in a bottom sheet with Emoji and Stickers tabs; system back closes
    * it.
@@ -307,6 +311,8 @@ export const RoomInput = forwardRef<HTMLDivElement, RoomInputProps>(
     const [hasText, setHasText] = useState(false);
     const canSend = hasText || selectedFiles.length > 0;
     const [phoneEmoji, setPhoneEmoji] = useState(false);
+    const [pollOpen, setPollOpen] = useState(false);
+    const closePoll = useCallback(() => setPollOpen(false), []);
     const closePhoneEmoji = useCallback(() => setPhoneEmoji(false), []);
     const [phoneEmojiTab, setPhoneEmojiTab] = useState(EmojiBoardTab.Emoji);
     const saveDraft = useComposerDraft(room, editor, draftKey);
@@ -591,6 +597,20 @@ export const RoomInput = forwardRef<HTMLDivElement, RoomInputProps>(
       moveCursor(editor);
     };
 
+    // Polls are for asking others, so Notes has none.
+    const openPoll =
+      !notes && maySendPollEvent(room, POLL_START_TYPES[0]) ? () => setPollOpen(true) : undefined;
+    const handleSendPoll = (draft: PollDraft) => {
+      const { type, content } = buildPollStart(draft);
+      const threadRelation = getThreadRelation();
+      // A failure shows on the message, with "Try again".
+      mx.sendEvent(
+        roomId,
+        type as any,
+        (threadRelation ? { ...content, 'm.relates_to': threadRelation } : content) as any
+      ).catch(() => undefined);
+    };
+
     const handleStickerSelect = async (mxc: string, shortcode: string, label: string) => {
       const stickerUrl = mxcUrlToHttp(mx, mxc, useAuthentication);
       if (!stickerUrl) return;
@@ -798,7 +818,7 @@ export const RoomInput = forwardRef<HTMLDivElement, RoomInputProps>(
                 <IconButton
                   aria-label={phone.labels.attach}
                   className={css.PhoneComposerIcon}
-                  onClick={() => phone.onAttach(pickFile)}
+                  onClick={() => phone.onAttach(pickFile, openPoll)}
                   variant="SurfaceVariant"
                   size="300"
                   radii="300"
@@ -813,12 +833,7 @@ export const RoomInput = forwardRef<HTMLDivElement, RoomInputProps>(
                   {toolbar && <Toolbar />}
                   <div className={composerCss.ComposerActions}>
                     {/* Things to add. */}
-                    <ComposerButton
-                      icon={Icons.Plus}
-                      className={IconTurn}
-                      label={t('Room.composer.attach')}
-                      onClick={() => pickFile('*')}
-                    />
+                    <AttachButton onFile={() => pickFile('*')} onPoll={openPoll} />
                     <span className={composerCss.ComposerDivider} aria-hidden />
                     {/* Ways to write. */}
                     <UseStateProvider initial={undefined}>
@@ -952,6 +967,7 @@ export const RoomInput = forwardRef<HTMLDivElement, RoomInputProps>(
             </Text>
           </Box>
         )}
+        <CreatePoll open={pollOpen} phone={!!phone} onClose={closePoll} onSend={handleSendPoll} />
         {phone && (
           <phone.EmojiSheet
             open={phoneEmoji}

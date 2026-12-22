@@ -2,20 +2,22 @@ import React from 'react';
 import { useTranslation } from 'react-i18next';
 import type { PickFiles } from '../../../../features/room/RoomInput';
 import { Icons } from '../../../../icons';
-import { BottomSheet } from '../chrome';
+import { afterLayersClose, BottomSheet } from '../chrome';
 import { ActionRow } from '../conversations/RoomActionsSheet';
 
 type AttachSheetProps = {
   /** The composer's file picker; the sheet is open while set. */
   pick?: PickFiles;
+  /** Writes a poll; left out where one can't be sent. */
+  onPoll?: () => void;
   onClose: () => void;
 };
 
 /**
- * Attach: Photo & video, Camera and File. The system chooser opens inside the tap, so the
+ * Attach: Photo & video, Camera, File and Poll. The system chooser opens inside the tap, so the
  * browser still counts it as a user gesture; the picked files go to Cinny's upload board.
  */
-export function AttachSheet({ pick, onClose }: AttachSheetProps) {
+export function AttachSheet({ pick, onPoll, onClose }: AttachSheetProps) {
   const { t } = useTranslation();
   const choose = (accept: string, capture?: 'environment') => {
     pick?.(accept, capture);
@@ -34,6 +36,16 @@ export function AttachSheet({ pick, onClose }: AttachSheetProps) {
         onClick={() => choose('image/*', 'environment')}
       />
       <ActionRow icon={Icons.File} label={t('Phone.attach.file')} onClick={() => choose('*')} />
+      {onPoll && (
+        <ActionRow
+          icon={Icons.Chart}
+          label={t('Polls.name')}
+          onClick={() => {
+            onClose();
+            afterLayersClose(onPoll);
+          }}
+        />
+      )}
     </BottomSheet>
   );
 }

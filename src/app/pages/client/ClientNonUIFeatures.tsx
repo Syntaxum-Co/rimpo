@@ -12,6 +12,7 @@ import {
   shouldNotify,
 } from '../../utils/notifyDecision';
 import { messagePreviewText } from '../../utils/previewText';
+import { notifiesByRules } from '../../features/polls/pollNotify';
 import rimpoLogo from '../../../../public/rimpo.png';
 import rimpoIcon from '../../../../public/rimpo-icon.svg';
 import rimpoUnreadLogo from '../../../../public/rimpo-icon-unread.svg';
@@ -244,7 +245,7 @@ function MessageNotifications() {
       const content = mEvent.getContent();
       const target = replyTarget(content);
       const wanted = shouldNotify({
-        pushNotify: !!mx.getPushActionsForEvent(mEvent, true)?.notify,
+        pushNotify: notifiesByRules(mx, mEvent),
         msgtype: content.msgtype,
         direct: mDirects.has(room.roomId),
         mentionsMe: mentionsUser(content, myId),

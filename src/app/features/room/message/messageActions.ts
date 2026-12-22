@@ -4,6 +4,7 @@ import type { TFunction } from 'i18next';
 import { Icons } from '../../../icons';
 import { getEditedEvent, trimReplyFromBody } from '../../../utils/room';
 import { isForwardable } from '../forward/forwardContent';
+import { isPollStartType, pollText } from '../../polls/pollContent';
 import { getMessageFile } from './messageFile';
 
 /** What can be done with a message, in the order every surface shows it. */
@@ -100,6 +101,7 @@ export const getMessageText = (room: Room, mEvent: MatrixEvent): string | undefi
   const id = mEvent.getId();
   const edited = id ? getEditedEvent(id, mEvent, room.getUnfilteredTimelineSet()) : undefined;
   const content = edited?.getContent()['m.new_content'] ?? mEvent.getContent();
+  if (isPollStartType(mEvent.getType())) return pollText(content);
   if (!TEXT_TYPES.includes(content.msgtype) || typeof content.body !== 'string') return undefined;
   return trimReplyFromBody(content.body);
 };
