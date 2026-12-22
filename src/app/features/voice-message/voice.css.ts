@@ -45,6 +45,7 @@ export const Message = style({
   width: toRem(340),
   maxWidth: '100%',
   minHeight: toRem(52),
+  marginTop: toRem(4),
   padding: `${toRem(6)} ${toRem(8)}`,
   borderRadius: toRem(12),
   border: hairline,
