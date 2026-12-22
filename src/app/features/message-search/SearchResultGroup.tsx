@@ -301,8 +301,9 @@ export function SearchResultGroup({
                     <Chip
                       data-event-id={mainEventId}
                       onClick={handleOpenClick}
-                      variant="Secondary"
-                      radii="400"
+                      variant="SurfaceVariant"
+                      outlined
+                      radii="300"
                     >
                       <Text size="T200">{t('Room.search.open')}</Text>
                     </Chip>

@@ -222,14 +222,7 @@ export const Message = as<'div', MessageProps>(
           )}
           {!compactLayout && timeJSX}
         </Box>
-        <Box shrink="No" gap="100">
-          {messageLayout === MessageLayout.Modern && hover && !phone && (
-            <Text as="span" size="T200" priority="300">
-              {senderId}
-            </Text>
-          )}
-          {compactLayout && timeJSX}
-        </Box>
+        {compactLayout && <Box shrink="No">{timeJSX}</Box>}
       </Box>
     );
 

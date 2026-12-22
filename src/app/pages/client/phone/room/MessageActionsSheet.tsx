@@ -10,6 +10,7 @@ import { haptic } from '../../../../plugins/android/ui';
 import { StateEvent } from '../../../../../types/matrix/room';
 import type { PhoneMessageActionsProps } from '../../../../features/room/RoomTimeline';
 import { forwardMessageAtom } from '../../../../features/room/forward/forwardMessageAtom';
+import { useDownloadMessage } from '../../../../features/room/message/messageFile';
 import { useSaveMessage } from '../../../../features/room/saved/useSaveMessage';
 import {
   getEventFacts,
@@ -96,6 +97,7 @@ export function MessageActionsSheet({
   const mEvent = openEvent ?? shownEvent;
   const id = mEvent?.getId();
   const { saved, toggleSaved, error: saveError } = useSaveMessage(room.roomId, id ?? '');
+  const { download, error: downloadError } = useDownloadMessage(mEvent);
   if (!mEvent || !id) return null;
 
   const pinned = pinnedEvents.includes(id);
@@ -110,6 +112,8 @@ export function MessageActionsSheet({
     canDelete: !!(canRedact || (canDeleteOwn && facts.own)),
   }).filter((action) => action !== 'reply_thread' || onReplyInThread);
   const labels = getMessageActionLabels(t, { saved, pinned });
+
+  const shownError = error ?? saveError ?? downloadError;
 
   const act = (action: () => void) => {
     action();
@@ -148,12 +152,20 @@ export function MessageActionsSheet({
     setBusy(false);
   };
 
+  const handleDownload = async () => {
+    if (busy) return;
+    setBusy(true);
+    if (await download()) onClose();
+    setBusy(false);
+  };
+
   const handlers: Record<MessageAction, () => void> = {
     // The row of reactions stands in for this one.
     react: () => undefined,
     reply: () => act(() => onReply(id)),
     reply_thread: () => act(() => onReplyInThread?.(id)),
     copy_text: () => act(() => text && copyToClipboard(text)),
+    download: handleDownload,
     forward: () => act(() => setForward({ room, mEvent })),
     save: handleSave,
     pin: handlePin,
@@ -230,9 +242,9 @@ export function MessageActionsSheet({
                 onClick={handlers[action]}
               />
             ))}
-          {(error ?? saveError) && (
+          {shownError && (
             <div className={`${listCss.confirm} ${listCss.error}`} role="alert">
-              {error ?? saveError}
+              {shownError}
             </div>
           )}
         </>

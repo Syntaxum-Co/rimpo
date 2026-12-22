@@ -19,6 +19,7 @@ import { useRoomNavigate } from '../../../hooks/useRoomNavigate';
 import { useSetting } from '../../../state/hooks/settings';
 import { settingsAtom } from '../../../state/settings';
 import { mDirectAtom } from '../../../state/mDirectList';
+import { EmptyPage } from '../../../components/empty-page';
 import { Page, PageHeader } from '../../../components/page';
 import { Time } from '../../../components/message';
 import { UserAvatar } from '../../../components/user-avatar';
@@ -107,14 +108,11 @@ export function SavedMessages() {
               </Text>
             )}
             {items.length === 0 && (
-              <div className={css.Empty}>
-                <Text as="h2" size="H5">
-                  {t('Room.saved.empty_title')}
-                </Text>
-                <Text size="T300" priority="300">
-                  {t('Room.saved.empty_text')}
-                </Text>
-              </div>
+              <EmptyPage
+                icon={Icons.Bookmark}
+                title={t('Room.saved.empty_title')}
+                text={t('Room.saved.empty_text')}
+              />
             )}
             {items.map((item) => {
               const room = mx.getRoom(item.room_id);

@@ -123,7 +123,7 @@ export const VideoContent = as<'div', VideoContentProps>(
         {!autoPlay && !blurred && srcState.status === AsyncStatus.Idle && (
           <Box className={css.AbsoluteContainer} alignItems="Center" justifyContent="Center">
             <Button
-              variant="Secondary"
+              variant="Primary"
               fill="Solid"
               radii="300"
               size="300"
@@ -151,7 +151,7 @@ export const VideoContent = as<'div', VideoContentProps>(
             <TooltipProvider
               tooltip={
                 typeof spoilerReason === 'string' && (
-                  <Tooltip variant="Secondary">
+                  <Tooltip>
                     <Text>{spoilerReason}</Text>
                   </Tooltip>
                 )
@@ -162,7 +162,7 @@ export const VideoContent = as<'div', VideoContentProps>(
               {(triggerRef) => (
                 <Chip
                   ref={triggerRef}
-                  variant="Secondary"
+                  variant="Primary"
                   radii="Pill"
                   size="500"
                   outlined
@@ -180,7 +180,7 @@ export const VideoContent = as<'div', VideoContentProps>(
           !load &&
           !blurred && (
             <Box className={css.AbsoluteContainer} alignItems="Center" justifyContent="Center">
-              <Spinner variant="Secondary" />
+              <Spinner variant="Primary" />
             </Box>
           )}
         {(error || srcState.status === AsyncStatus.Error) && (

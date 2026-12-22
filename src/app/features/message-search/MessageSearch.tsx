@@ -1,13 +1,13 @@
 import React, { RefObject, useEffect, useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Text, Box, Button, Icon, config, Spinner, IconButton, Line, toRem } from 'folds';
+import { Text, Box, Icon, config, Spinner, IconButton, Line, toRem } from 'folds';
 import { useAtomValue } from 'jotai';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { useSearchParams } from 'react-router-dom';
 import { SearchOrderBy } from 'matrix-js-sdk';
 import { Icons } from '../../icons';
-import { PageHero, PageHeroEmpty, PageHeroSection } from '../../components/page';
+import { EmptyPage } from '../../components/empty-page';
 import { useMatrixClient } from '../../hooks/useMatrixClient';
 import { _SearchPathSearchParams } from '../../pages/paths';
 import { useSetting } from '../../state/hooks/settings';
@@ -228,33 +228,19 @@ export function MessageSearch({
       </Box>
 
       {!msgSearchParams.term && status === 'pending' && (
-        <PageHeroEmpty>
-          <PageHeroSection>
-            <PageHero
-              icon={<Icon size="600" src={Icons.Message} />}
-              title={t('Room.search.title')}
-              subTitle={t('Room.search.text')}
-            />
-          </PageHeroSection>
-        </PageHeroEmpty>
+        <EmptyPage
+          icon={Icons.Search}
+          title={t('Room.search.empty')}
+          text={t('Room.search.text')}
+        />
       )}
 
       {msgSearchParams.term && groups.length === 0 && status === 'success' && (
-        <PageHeroEmpty>
-          <PageHeroSection>
-            <PageHero
-              icon={<Icon size="600" src={Icons.Search} />}
-              title={t('Room.search.none')}
-              subTitle={t('Room.search.none_text', { term: msgSearchParams.term })}
-            >
-              <Box justifyContent="Center">
-                <Button variant="Secondary" size="300" onClick={handleSearchClear}>
-                  <Text size="B300">{t('Room.search.clear')}</Text>
-                </Button>
-              </Box>
-            </PageHero>
-          </PageHeroSection>
-        </PageHeroEmpty>
+        <EmptyPage
+          icon={Icons.Search}
+          title={t('Room.search.none')}
+          text={t('Room.search.none_text', { term: msgSearchParams.term })}
+        />
       )}
 
       {((msgSearchParams.term && status === 'pending') ||

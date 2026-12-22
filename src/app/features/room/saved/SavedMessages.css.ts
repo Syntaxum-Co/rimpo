@@ -87,10 +87,3 @@ export const Remove = style({
 });
 
 export const Failed = style({ color: color.Critical.Main, padding: config.space.S300 });
-
-export const Empty = style({
-  display: 'flex',
-  flexDirection: 'column',
-  gap: config.space.S100,
-  padding: `${config.space.S700} ${toRem(12)}`,
-});

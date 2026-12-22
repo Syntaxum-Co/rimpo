@@ -1,5 +1,6 @@
 import { Badge, Box, Icon, IconButton, Spinner, Text, as, toRem } from 'folds';
 import React, { ReactNode, useCallback } from 'react';
+import { useTranslation } from 'react-i18next';
 import { EncryptedAttachmentInfo } from 'browser-encrypt-attachment';
 import FileSaver from 'file-saver';
 import { Icons } from '../../icons';
@@ -23,6 +24,7 @@ type FileDownloadButtonProps = {
   encInfo?: EncryptedAttachmentInfo;
 };
 export function FileDownloadButton({ filename, url, mimeType, encInfo }: FileDownloadButtonProps) {
+  const { t } = useTranslation();
   const mx = useMatrixClient();
   const useAuthentication = useMediaAuthentication();
 
@@ -46,6 +48,8 @@ export function FileDownloadButton({ filename, url, mimeType, encInfo }: FileDow
     <IconButton
       disabled={downloading}
       onClick={download}
+      aria-label={t('Room.media.download')}
+      title={t('Room.media.download')}
       variant={hasError ? 'Critical' : 'SurfaceVariant'}
       size="300"
       radii="300"
@@ -67,7 +71,7 @@ export type FileHeaderProps = {
 export const FileHeader = as<'div', FileHeaderProps>(({ body, mimeType, after, ...props }, ref) => (
   <Box alignItems="Center" gap="200" grow="Yes" {...props} ref={ref}>
     <Box shrink="No">
-      <Badge style={badgeStyles} variant="Secondary" radii="Pill">
+      <Badge style={badgeStyles} variant="Primary" fill="Soft" radii="300">
         <Text size="O400" truncate>
           {mimeTypeToExt(mimeType)}
         </Text>

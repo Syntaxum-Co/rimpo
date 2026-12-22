@@ -9,7 +9,6 @@ import React, {
 import { useTranslation } from 'react-i18next';
 import {
   Box,
-  Chip,
   Text,
   Icon,
   Line,
@@ -40,6 +39,7 @@ import {
 import { DebounceOptions, useDebounce } from '../../hooks/useDebounce';
 import { VirtualTile } from '../../components/virtualizer';
 import { stopPropagation } from '../../utils/keyboard';
+import * as css from './MessageSearch.css';
 
 type OrderButtonProps = {
   order?: string;
@@ -101,18 +101,16 @@ function OrderButton({ order, onChange }: OrderButtonProps) {
         </FocusTrap>
       }
     >
-      <Chip
-        variant="SurfaceVariant"
-        radii="Pill"
-        after={<Icon size="50" src={Icons.Sort} />}
+      <button
+        type="button"
+        className={css.FilterChip}
+        aria-haspopup="menu"
+        aria-expanded={!!menuAnchor}
         onClick={handleOpenMenu}
       >
-        {rankOrder ? (
-          <Text size="T200">{t('Room.search.relevance')}</Text>
-        ) : (
-          <Text size="T200">{t('Room.search.recent')}</Text>
-        )}
-      </Chip>
+        {rankOrder ? t('Room.search.relevance') : t('Room.search.recent')}
+        <Icon size="50" src={Icons.Sort} />
+      </button>
     </PopOut>
   );
 }
@@ -297,7 +295,7 @@ function SelectRoomButton({ roomList, selectedRooms, onChange }: SelectRoomButto
               </Scroll>
               <Line variant="Surface" size="300" />
               <Box shrink="No" direction="Column" gap="100" style={{ padding: config.space.S200 }}>
-                <Button size="300" variant="Secondary" radii="300" onClick={handleSave}>
+                <Button size="300" variant="Primary" radii="300" onClick={handleSave}>
                   {localSelected && localSelected.length > 0 ? (
                     <Text size="B300">
                       {t('Room.search.apply_count', { count: localSelected.length })}
@@ -309,8 +307,8 @@ function SelectRoomButton({ roomList, selectedRooms, onChange }: SelectRoomButto
                 <Button
                   size="300"
                   radii="300"
-                  variant="Secondary"
-                  fill="Soft"
+                  variant="Primary"
+                  fill="None"
                   onClick={handleDeselectAll}
                   disabled={!localSelected || localSelected.length === 0}
                 >
@@ -322,14 +320,16 @@ function SelectRoomButton({ roomList, selectedRooms, onChange }: SelectRoomButto
         </FocusTrap>
       }
     >
-      <Chip
+      <button
+        type="button"
+        className={css.FilterChip}
+        aria-haspopup="dialog"
+        aria-expanded={!!menuAnchor}
         onClick={handleOpenMenu}
-        variant="SurfaceVariant"
-        radii="Pill"
-        before={<Icon size="100" src={Icons.PlusCircle} />}
       >
-        <Text size="T200">{t('Room.search.add_room')}</Text>
-      </Chip>
+        <Icon size="50" src={Icons.Plus} />
+        {t('Room.search.add_room')}
+      </button>
     </PopOut>
   );
 }
@@ -360,62 +360,51 @@ export function SearchFilters({
   const mx = useMatrixClient();
 
   return (
-    <Box direction="Column" gap="100">
-      <Text size="L400">{t('Room.search.where')}</Text>
-      <Box gap="200" wrap="Wrap">
-        <Chip
-          variant={!global ? 'Primary' : 'Surface'}
-          aria-pressed={!global}
-          before={!global && <Icon size="100" src={Icons.Check} />}
-          outlined
-          onClick={() => onGlobalChange()}
+    <Box gap="200" wrap="Wrap" role="group" aria-label={t('Room.search.where')}>
+      <button
+        type="button"
+        className={css.FilterChip}
+        aria-pressed={!global}
+        onClick={() => onGlobalChange()}
+      >
+        <span className={css.FilterChipText}>{defaultRoomsFilterName}</span>
+      </button>
+      {allowGlobal && (
+        <button
+          type="button"
+          className={css.FilterChip}
+          aria-pressed={!!global}
+          onClick={() => onGlobalChange(true)}
         >
-          <Text size="T200">{defaultRoomsFilterName}</Text>
-        </Chip>
-        {allowGlobal && (
-          <Chip
-            variant={global ? 'Primary' : 'Surface'}
-            aria-pressed={global}
-            before={global && <Icon size="100" src={Icons.Check} />}
-            outlined
-            onClick={() => onGlobalChange(true)}
-          >
-            <Text size="T200">{t('Room.search.everywhere')}</Text>
-          </Chip>
-        )}
-        <Line
-          style={{ margin: `${config.space.S100} 0` }}
-          direction="Vertical"
-          variant="Surface"
-          size="300"
-        />
-        {selectedRooms?.map((roomId) => {
-          const room = mx.getRoom(roomId);
-          if (!room) return null;
+          {t('Room.search.everywhere')}
+        </button>
+      )}
+      {selectedRooms?.map((roomId) => {
+        const room = mx.getRoom(roomId);
+        if (!room) return null;
 
-          return (
-            <Chip
-              key={roomId}
-              variant="Primary"
-              onClick={() => onSelectedRoomsChange(selectedRooms.filter((rId) => rId !== roomId))}
-              radii="Pill"
-              before={
-                <Icon size="50" src={getRoomIconSrc(Icons, room.getType(), room.getJoinRule())} />
-              }
-              after={<Icon size="50" src={Icons.Cross} />}
-            >
-              <Text size="T200">{room.name}</Text>
-            </Chip>
-          );
-        })}
-        <SelectRoomButton
-          roomList={roomList}
-          selectedRooms={selectedRooms}
-          onChange={onSelectedRoomsChange}
-        />
-        <Box grow="Yes" data-spacing-node />
-        <OrderButton order={order} onChange={onOrderChange} />
-      </Box>
+        return (
+          <button
+            key={roomId}
+            type="button"
+            className={css.FilterChip}
+            data-active
+            aria-label={t('Room.search.remove_room', { name: room.name })}
+            onClick={() => onSelectedRoomsChange(selectedRooms.filter((rId) => rId !== roomId))}
+          >
+            <Icon size="50" src={getRoomIconSrc(Icons, room.getType(), room.getJoinRule())} />
+            <span className={css.FilterChipText}>{room.name}</span>
+            <Icon size="50" src={Icons.Cross} />
+          </button>
+        );
+      })}
+      <SelectRoomButton
+        roomList={roomList}
+        selectedRooms={selectedRooms}
+        onChange={onSelectedRoomsChange}
+      />
+      <Box grow="Yes" data-spacing-node />
+      <OrderButton order={order} onChange={onOrderChange} />
     </Box>
   );
 }

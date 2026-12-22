@@ -4,6 +4,7 @@ import type { TFunction } from 'i18next';
 import { Icons } from '../../../icons';
 import { getEditedEvent, trimReplyFromBody } from '../../../utils/room';
 import { isForwardable } from '../forward/forwardContent';
+import { getMessageFile } from './messageFile';
 
 /** What can be done with a message, in the order every surface shows it. */
 export const MESSAGE_ACTIONS = [
@@ -11,6 +12,7 @@ export const MESSAGE_ACTIONS = [
   'reply',
   'reply_thread',
   'copy_text',
+  'download',
   'forward',
   'save',
   'pin',
@@ -25,6 +27,7 @@ export const MESSAGE_ACTION_ICONS: Record<MessageAction, IconSrc> = {
   reply: Icons.ReplyArrow,
   reply_thread: Icons.ThreadPlus,
   copy_text: Icons.Copy,
+  download: Icons.Download,
   forward: Icons.Forward,
   save: Icons.Bookmark,
   pin: Icons.Pin,
@@ -41,6 +44,7 @@ export const getMessageActionLabels = (
   reply: t('Room.action.reply'),
   reply_thread: t('Room.action.reply_thread'),
   copy_text: t('Room.action.copy_text'),
+  download: t('Room.media.download'),
   forward: t('Room.action.forward'),
   save: saved ? t('Room.action.unsave') : t('Room.action.save'),
   pin: pinned ? t('Room.action.unpin') : t('Room.action.pin'),
@@ -57,6 +61,8 @@ export type MessageActionFacts = {
   /** A reply inside a thread, which cannot start another one. */
   inThread: boolean;
   hasText: boolean;
+  /** Carries a file, image, video or audio. */
+  hasFile: boolean;
   forwardable: boolean;
   canReact: boolean;
   canPin: boolean;
@@ -72,6 +78,7 @@ export const getMessageActions = (facts: MessageActionFacts): MessageAction[] =>
     reply: live,
     reply_thread: live && !facts.inThread,
     copy_text: !facts.redacted && facts.hasText,
+    download: live && facts.hasFile,
     forward: live && facts.forwardable,
     save: live,
     pin: live && facts.canPin,
@@ -104,7 +111,7 @@ export const getEventFacts = (
   userId: string
 ): Pick<
   MessageActionFacts,
-  'own' | 'redacted' | 'sent' | 'inThread' | 'hasText' | 'forwardable'
+  'own' | 'redacted' | 'sent' | 'inThread' | 'hasText' | 'hasFile' | 'forwardable'
 > => {
   const id = mEvent.getId();
   return {
@@ -114,6 +121,7 @@ export const getEventFacts = (
     sent: !!id && !id.startsWith('~'),
     inThread: mEvent.threadRootId !== undefined && mEvent.threadRootId !== id,
     hasText: !!getMessageText(room, mEvent),
+    hasFile: !mEvent.isDecryptionFailure() && !!getMessageFile(mEvent.getContent()),
     forwardable: isForwardable(mEvent),
   };
 };

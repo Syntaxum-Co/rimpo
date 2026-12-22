@@ -26,7 +26,6 @@ export function SearchInput({ active, loading, searchInputRef, onSearch, onReset
 
   return (
     <Box as="form" direction="Column" gap="100" onSubmit={handleSearchSubmit}>
-      <span data-spacing-node />
       <Input
         ref={searchInputRef}
         style={{ paddingRight: config.space.S300 }}
@@ -49,7 +48,7 @@ export function SearchInput({ active, loading, searchInputRef, onSearch, onReset
             <Chip
               key="resetButton"
               type="reset"
-              variant="Secondary"
+              variant="SurfaceVariant"
               size="400"
               radii="Pill"
               outlined

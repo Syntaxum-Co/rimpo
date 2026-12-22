@@ -158,7 +158,7 @@ export const ImageContent = as<'div', ImageContentProps>(
         {!autoPlay && !markedAsSpoiler && srcState.status === AsyncStatus.Idle && (
           <Box className={css.AbsoluteContainer} alignItems="Center" justifyContent="Center">
             <Button
-              variant="Secondary"
+              variant="Primary"
               fill="Solid"
               radii="300"
               size="300"
@@ -187,7 +187,7 @@ export const ImageContent = as<'div', ImageContentProps>(
             <TooltipProvider
               tooltip={
                 typeof spoilerReason === 'string' && (
-                  <Tooltip variant="Secondary">
+                  <Tooltip>
                     <Text>{spoilerReason}</Text>
                   </Tooltip>
                 )
@@ -198,7 +198,7 @@ export const ImageContent = as<'div', ImageContentProps>(
               {(triggerRef) => (
                 <Chip
                   ref={triggerRef}
-                  variant="Secondary"
+                  variant="Primary"
                   radii="Pill"
                   size="500"
                   outlined
@@ -219,7 +219,7 @@ export const ImageContent = as<'div', ImageContentProps>(
           !load &&
           !blurred && (
             <Box className={css.AbsoluteContainer} alignItems="Center" justifyContent="Center">
-              <Spinner variant="Secondary" />
+              <Spinner variant="Primary" />
             </Box>
           )}
         {(error || srcState.status === AsyncStatus.Error) && (

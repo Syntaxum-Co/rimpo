@@ -1,4 +1,5 @@
 import React, { ReactNode, useCallback, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   Box,
   Button,
@@ -37,11 +38,11 @@ import {
 import { useMediaAuthentication } from '../../../hooks/useMediaAuthentication';
 import { ModalWide } from '../../../styles/Modal.css';
 
-const renderErrorButton = (retry: () => void, text: string) => (
+const renderErrorButton = (retry: () => void, text: string, message: string) => (
   <TooltipProvider
     tooltip={
       <Tooltip variant="Critical">
-        <Text>Failed to load file!</Text>
+        <Text>{message}</Text>
       </Tooltip>
     }
     position="Top"
@@ -50,7 +51,7 @@ const renderErrorButton = (retry: () => void, text: string) => (
     {(triggerRef) => (
       <Button
         ref={triggerRef}
-        size="400"
+        size="300"
         variant="Critical"
         fill="Soft"
         outlined
@@ -58,7 +59,7 @@ const renderErrorButton = (retry: () => void, text: string) => (
         onClick={retry}
         before={<Icon size="100" src={Icons.Warning} filled />}
       >
-        <Text size="B400" truncate>
+        <Text size="B300" truncate>
           {text}
         </Text>
       </Button>
@@ -80,6 +81,7 @@ type ReadTextFileProps = {
   renderViewer: (props: RenderTextViewerProps) => ReactNode;
 };
 export function ReadTextFile({ body, mimeType, url, encInfo, renderViewer }: ReadTextFileProps) {
+  const { t } = useTranslation();
   const mx = useMatrixClient();
   const useAuthentication = useMediaAuthentication();
   const [textViewer, setTextViewer] = useState(false);
@@ -130,27 +132,27 @@ export function ReadTextFile({ body, mimeType, url, encInfo, renderViewer }: Rea
         </Overlay>
       )}
       {textState.status === AsyncStatus.Error ? (
-        renderErrorButton(loadText, 'Open File')
+        renderErrorButton(loadText, t('Room.media.open_file'), t('Room.media.file_failed'))
       ) : (
         <Button
-          variant="Secondary"
-          fill="Solid"
+          variant="Primary"
+          fill="Soft"
           radii="300"
-          size="400"
+          size="300"
           onClick={() =>
             textState.status === AsyncStatus.Success ? setTextViewer(true) : loadText()
           }
           disabled={textState.status === AsyncStatus.Loading}
           before={
             textState.status === AsyncStatus.Loading ? (
-              <Spinner fill="Solid" size="100" variant="Secondary" />
+              <Spinner fill="Soft" size="100" variant="Primary" />
             ) : (
-              <Icon size="100" src={Icons.ArrowRight} filled />
+              <Icon size="100" src={Icons.Eye} />
             )
           }
         >
-          <Text size="B400" truncate>
-            Open File
+          <Text size="B300" truncate>
+            {t('Room.media.open_file')}
           </Text>
         </Button>
       )}
@@ -171,6 +173,7 @@ export type ReadPdfFileProps = {
   renderViewer: (props: RenderPdfViewerProps) => ReactNode;
 };
 export function ReadPdfFile({ body, mimeType, url, encInfo, renderViewer }: ReadPdfFileProps) {
+  const { t } = useTranslation();
   const mx = useMatrixClient();
   const useAuthentication = useMediaAuthentication();
   const [pdfViewer, setPdfViewer] = useState(false);
@@ -216,25 +219,25 @@ export function ReadPdfFile({ body, mimeType, url, encInfo, renderViewer }: Read
         </Overlay>
       )}
       {pdfState.status === AsyncStatus.Error ? (
-        renderErrorButton(loadPdf, 'Open PDF')
+        renderErrorButton(loadPdf, t('Room.media.open_file'), t('Room.media.file_failed'))
       ) : (
         <Button
-          variant="Secondary"
-          fill="Solid"
+          variant="Primary"
+          fill="Soft"
           radii="300"
-          size="400"
+          size="300"
           onClick={() => (pdfState.status === AsyncStatus.Success ? setPdfViewer(true) : loadPdf())}
           disabled={pdfState.status === AsyncStatus.Loading}
           before={
             pdfState.status === AsyncStatus.Loading ? (
-              <Spinner fill="Solid" size="100" variant="Secondary" />
+              <Spinner fill="Soft" size="100" variant="Primary" />
             ) : (
-              <Icon size="100" src={Icons.ArrowRight} filled />
+              <Icon size="100" src={Icons.Eye} />
             )
           }
         >
-          <Text size="B400" truncate>
-            Open PDF
+          <Text size="B300" truncate>
+            {t('Room.media.open_file')}
           </Text>
         </Button>
       )}
@@ -250,6 +253,7 @@ export type DownloadFileProps = {
   encInfo?: EncryptedAttachmentInfo;
 };
 export function DownloadFile({ body, mimeType, url, info, encInfo }: DownloadFileProps) {
+  const { t } = useTranslation();
   const mx = useMatrixClient();
   const useAuthentication = useMediaAuthentication();
 
@@ -267,14 +271,18 @@ export function DownloadFile({ body, mimeType, url, info, encInfo }: DownloadFil
     }, [mx, url, useAuthentication, mimeType, encInfo, body])
   );
 
+  const downloadLabel = info.size
+    ? t('Room.media.download_size', { size: bytesToSize(info.size) })
+    : t('Room.media.download');
+
   return downloadState.status === AsyncStatus.Error ? (
-    renderErrorButton(download, `Retry Download (${bytesToSize(info.size ?? 0)})`)
+    renderErrorButton(download, t('Room.info.retry'), t('Room.media.file_failed'))
   ) : (
     <Button
-      variant="Secondary"
-      fill="Soft"
+      variant="Primary"
+      fill="None"
       radii="300"
-      size="400"
+      size="300"
       onClick={() =>
         downloadState.status === AsyncStatus.Success
           ? FileSaver.saveAs(downloadState.data, body)
@@ -285,11 +293,13 @@ export function DownloadFile({ body, mimeType, url, info, encInfo }: DownloadFil
         downloadState.status === AsyncStatus.Loading ? (
           <Spinner fill="Soft" size="100" variant="Secondary" />
         ) : (
-          <Icon size="100" src={Icons.Download} filled />
+          <Icon size="100" src={Icons.Download} />
         )
       }
     >
-      <Text size="B400" truncate>{`Download (${bytesToSize(info.size ?? 0)})`}</Text>
+      <Text size="B300" truncate>
+        {downloadLabel}
+      </Text>
     </Button>
   );
 }
@@ -302,7 +312,7 @@ type FileContentProps = {
 };
 export const FileContent = as<'div', FileContentProps>(
   ({ body, mimeType, renderAsTextFile, renderAsPdfFile, children, ...props }, ref) => (
-    <Box direction="Column" gap="300" {...props} ref={ref}>
+    <Box gap="200" wrap="Wrap" {...props} ref={ref}>
       {(READABLE_TEXT_MIME_TYPES.includes(mimeType) ||
         READABLE_EXT_TO_MIME_TYPE[getFileNameExt(body)]) &&
         renderAsTextFile()}

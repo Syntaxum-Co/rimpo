@@ -38,6 +38,7 @@ import {
   MESSAGE_ACTION_ICONS,
   MessageAction,
 } from './messageActions';
+import { useDownloadMessage } from './messageFile';
 import {
   MessageAllReactionItem,
   MessageCopyLinkItem,
@@ -138,7 +139,9 @@ export function MessageActionsBar({
   const mx = useMatrixClient();
   const eventId = mEvent.getId() ?? '';
   const pinned = useRoomPinnedEvents(room).includes(eventId);
-  const { saved, toggleSaved, error } = useSaveMessage(room.roomId, eventId);
+  const { saved, toggleSaved, error: saveError } = useSaveMessage(room.roomId, eventId);
+  const { download, error: downloadError } = useDownloadMessage(mEvent);
+  const error = saveError ?? downloadError;
   const forward = useSetAtom(forwardMessageAtom);
   const [copied, setCopied] = useState(false);
   const labels = getMessageActionLabels(t, { saved, pinned });
@@ -175,6 +178,7 @@ export function MessageActionsBar({
       copyToClipboard(getMessageText(room, mEvent) ?? '');
       setCopied(true);
     },
+    download: () => download(),
     forward: () => forward({ room, mEvent }),
     save: () => toggleSaved(),
     edit: () => onEditId?.(mEvent.getId()),
