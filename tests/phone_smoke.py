@@ -3199,7 +3199,7 @@ def native_screens(browser):
     expect(invite).to_have_count(0)
     assert page.url == info_url, page.url
 
-    page.get_by_role("button", name=re.compile("^Pinned messages")).click()
+    page.get_by_role("button", name=re.compile(r"^\d+ pinned messages?$")).click()
     pinned = page.get_by_role("dialog", name="Pinned messages")
     expect(pinned).to_be_visible()
     assert_no_desktop_chrome(page)
