@@ -20,6 +20,7 @@ import { useCallableRoomAgents } from '../../../../features/agents/RoomAgentCont
 import {
   getHomeSearchPath,
   getSavedPath,
+  getTasksPath,
   getSpaceSearchPath,
   withSearchParam,
 } from '../../../pathUtils';
@@ -218,6 +219,14 @@ export function PhoneRoomHeader({
           onClick={() => {
             setSheet(undefined);
             navigate(getSavedPath(), { replace: true });
+          }}
+        />
+        <ActionRow
+          icon={Icons.Tasks}
+          label={t('Tasks.mine')}
+          onClick={() => {
+            setSheet(undefined);
+            navigate(getTasksPath(), { replace: true });
           }}
         />
         {!notes && (

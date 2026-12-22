@@ -26,6 +26,7 @@ describe('phoneLocation', () => {
     ['/explore/', 'conversations'],
     ['/create', 'conversations'],
     ['/saved/', 'conversations'],
+    ['/tasks/', 'conversations'],
     ['/settings/', 'conversations'],
     ['/settings/devices/', 'conversations'],
     ['/verify/', 'conversations'],

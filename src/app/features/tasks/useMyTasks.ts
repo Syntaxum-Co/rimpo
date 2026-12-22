@@ -1,0 +1,96 @@
+import { useCallback, useMemo, useState, useSyncExternalStore } from 'react';
+import { useQueries } from '@tanstack/react-query';
+import type { Room } from 'matrix-js-sdk';
+import { useAccountData } from '../../hooks/useAccountData';
+import { useMatrixClient } from '../../hooks/useMatrixClient';
+import { useMinuteNow } from '../../pages/client/phone/hooks/useMinuteNow';
+import { MAX_MY_TASKS, MY_TASKS_EVENT, parseMyTasks, taskKey, TaskRef } from './taskIndex';
+import { calendarDay, TaskGroup, taskGroup, TASK_GROUPS } from './taskDates';
+import { taskStateOf } from './taskEvents';
+import type { TaskState } from './taskState';
+import { getTaskTracker } from './TaskTracker';
+import { taskQuery, useTaskUpdates } from './useTask';
+
+export type MyTask = {
+  key: string;
+  room: Room;
+  eventId: string;
+  /** The thread it is in. */
+  threadId?: string;
+  ts: number;
+  state: TaskState;
+};
+
+const NO_GAPS: string[] = [];
+const nothing = () => () => undefined;
+
+/** The person's open tasks in the rooms they are in, by date. */
+export const useMyTasks = () => {
+  const mx = useMatrixClient();
+  const me = mx.getSafeUserId();
+  const today = calendarDay(useMinuteNow());
+  const event = useAccountData(MY_TASKS_EVENT);
+  const listed = useMemo(() => parseMyTasks(event?.getContent()), [event]);
+  // Marked done here: they stay until the screen closes, so a slip can be undone where it was.
+  const [kept, setKept] = useState<TaskRef[]>([]);
+  useTaskUpdates();
+
+  const refs = [...new Map([...listed, ...kept].map((ref) => [taskKey(ref), ref])).values()];
+  const joined = refs.flatMap((ref) => {
+    const room = mx.getRoom(ref.room_id);
+    return room?.getMyMembership() === 'join' ? [{ ref, room }] : [];
+  });
+  const answers = useQueries({
+    queries: joined.map(({ ref, room }) => taskQuery(mx, room, ref.event_id)),
+  });
+
+  const tasks: MyTask[] = [];
+  let loading = 0;
+  let unread = 0;
+  answers.forEach(({ data, isPending, isError }, index) => {
+    const { ref, room } = joined[index];
+    const key = taskKey(ref);
+    if (isPending) loading += 1;
+    else if (isError || data?.locked) unread += 1;
+    const task = data?.event;
+    const state = task && !data.locked && taskStateOf(room, task, data.changes);
+    if (!state || state.owner !== me) return;
+    if (state.done && !kept.some((other) => taskKey(other) === key)) return;
+    const root = task.threadRootId;
+    const threadId = root === ref.event_id ? undefined : root;
+    tasks.push({ key, room, eventId: ref.event_id, threadId, ts: task.getTs(), state });
+  });
+  tasks.sort((a, b) => (a.state.due ?? '').localeCompare(b.state.due ?? '') || b.ts - a.ts);
+  const groups: { group: TaskGroup; tasks: MyTask[] }[] = TASK_GROUPS.map((group) => ({
+    group,
+    tasks: tasks.filter(({ state }) => taskGroup(state.due, today) === group),
+  })).filter((group) => group.tasks.length > 0);
+
+  const keep = useCallback(
+    (ref: TaskRef) => setKept((all) => [...all.filter((o) => taskKey(o) !== taskKey(ref)), ref]),
+    []
+  );
+  const retry = () => {
+    answers.forEach(({ refetch, isError, data }) => {
+      if (isError || data?.locked) refetch();
+    });
+  };
+
+  const tracker = getTaskTracker(mx);
+  const gaps = useSyncExternalStore(
+    tracker?.subscribe ?? nothing,
+    tracker?.getGaps ?? (() => NO_GAPS)
+  );
+  return {
+    groups,
+    loading,
+    /** Tasks this device couldn't get or read. */
+    unread,
+    retry,
+    keep,
+    full: listed.length >= MAX_MY_TASKS,
+    /** Rooms with messages that were too many to look through. */
+    gaps,
+    readGaps: () => tracker?.readGaps() ?? Promise.resolve(),
+  };
+};

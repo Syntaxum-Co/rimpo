@@ -1,5 +1,9 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
+import { useParams } from 'react-router-dom';
+import { useSetAtom } from 'jotai';
+import { taskEditorAtom } from '../../../../features/tasks/taskEditorAtom';
+import { useRoom } from '../../../../hooks/useRoom';
 import type { PickFiles } from '../../../../features/room/RoomInput';
 import { Icons } from '../../../../icons';
 import { BottomSheet } from '../chrome';
@@ -12,11 +16,14 @@ type AttachSheetProps = {
 };
 
 /**
- * Attach: Photo & video, Camera and File. The system chooser opens inside the tap, so the
+ * Attach: Photo & video, Camera, File, and a task. The system chooser opens inside the tap, so the
  * browser still counts it as a user gesture; the picked files go to Cinny's upload board.
  */
 export function AttachSheet({ pick, onClose }: AttachSheetProps) {
   const { t } = useTranslation();
+  const room = useRoom();
+  const { threadRootId } = useParams();
+  const makeTask = useSetAtom(taskEditorAtom);
   const choose = (accept: string, capture?: 'environment') => {
     pick?.(accept, capture);
     onClose();
@@ -34,6 +41,14 @@ export function AttachSheet({ pick, onClose }: AttachSheetProps) {
         onClick={() => choose('image/*', 'environment')}
       />
       <ActionRow icon={Icons.File} label={t('Phone.attach.file')} onClick={() => choose('*')} />
+      <ActionRow
+        icon={Icons.Tasks}
+        label={t('Tasks.task')}
+        onClick={() => {
+          onClose();
+          makeTask({ room, thread: threadRootId });
+        }}
+      />
     </BottomSheet>
   );
 }

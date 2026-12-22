@@ -13,6 +13,7 @@ import {
 import {
   AgentsTab,
   SavedTab,
+  TasksTab,
   CreateTab,
   DirectTab,
   HomeTab,
@@ -43,6 +44,7 @@ export function SidebarNav() {
               <DirectTab />
               <InboxTab />
               <SavedTab />
+              <TasksTab />
               <AgentsTab />
             </SidebarStack>
             <SidebarStackSeparator />

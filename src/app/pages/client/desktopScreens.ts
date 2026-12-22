@@ -17,6 +17,7 @@ export const Explore = lazyNamed(() => import('./explore/Explore'), 'Explore');
 export const FeaturedRooms = lazyNamed(() => import('./explore/Featured'), 'FeaturedRooms');
 export const PublicRooms = lazyNamed(() => import('./explore/Server'), 'PublicRooms');
 export const Inbox = lazyNamed(() => import('./inbox/Inbox'), 'Inbox');
+export const MyTasks = lazyNamed(() => import('../../features/tasks/MyTasks'), 'MyTasks');
 export const SavedMessages = lazyNamed(
   () => import('../../features/room/saved/SavedMessages'),
   'SavedMessages'
@@ -69,6 +70,7 @@ const screens = [
   PublicRooms,
   Inbox,
   SavedMessages,
+  MyTasks,
   ActivityPane,
   ActivityStart,
   Create,

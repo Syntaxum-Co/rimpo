@@ -21,7 +21,7 @@ import {
   Button,
 } from 'folds';
 import { useNavigate } from 'react-router-dom';
-import { useAtomValue } from 'jotai';
+import { useAtomValue, useSetAtom } from 'jotai';
 import { Room } from 'matrix-js-sdk';
 import { Icons } from '../../icons';
 import { useStateEvent } from '../../hooks/useStateEvent';
@@ -86,6 +86,7 @@ import { useCallEmbed, useCallStart } from '../../hooks/useCallEmbed';
 import { useLivekitSupport } from '../../hooks/useLivekitSupport';
 import { webRTCSupported } from '../../utils/rtc';
 import { RoomInfoTab, useRoomInfoPanel } from '../../state/roomInfoPanel';
+import { taskEditorAtom } from '../tasks/taskEditorAtom';
 import { useThreadParams } from './thread/useThreadParams';
 
 type RoomMenuProps = {
@@ -108,6 +109,7 @@ const RoomMenu = forwardRef<HTMLDivElement, RoomMenuProps>(({ room, requestClose
   const { navigateRoom } = useRoomNavigate();
   const navigate = useNavigate();
 
+  const makeTask = useSetAtom(taskEditorAtom);
   const [invitePrompt, setInvitePrompt] = useState(false);
 
   const handleMarkAsRead = () => {
@@ -194,6 +196,21 @@ const RoomMenu = forwardRef<HTMLDivElement, RoomMenuProps>(({ room, requestClose
             {t('Room.header.saved')}
           </Text>
         </MenuItem>
+        {room.maySendMessage() && (
+          <MenuItem
+            onClick={() => {
+              requestClose();
+              makeTask({ room });
+            }}
+            size="300"
+            after={<Icon size="100" src={Icons.Tasks} />}
+            radii="300"
+          >
+            <Text style={{ flexGrow: 1 }} as="span" size="T300" truncate>
+              {t('Tasks.create')}
+            </Text>
+          </MenuItem>
+        )}
       </Box>
       <Line variant="Surface" size="300" />
       <Box direction="Column" gap="100" style={{ padding: config.space.S100 }}>

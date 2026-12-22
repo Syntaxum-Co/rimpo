@@ -30,6 +30,7 @@ import { copyToClipboard } from '../../../utils/dom';
 import { stopPropagation } from '../../../utils/keyboard';
 import { FadeIn, RiseIn } from '../../../styles/Motion.css';
 import { forwardMessageAtom } from '../forward/forwardMessageAtom';
+import { taskEditorAtom } from '../../tasks/taskEditorAtom';
 import { useSaveMessage } from '../saved/useSaveMessage';
 import {
   getEventFacts,
@@ -145,6 +146,7 @@ export function MessageActionsBar({
   const { download, error: downloadError } = useDownloadMessage(mEvent);
   const error = saveError ?? downloadError;
   const forward = useSetAtom(forwardMessageAtom);
+  const makeTask = useSetAtom(taskEditorAtom);
   const [copied, setCopied] = useState(false);
   const labels = getMessageActionLabels(t, { saved, pinned });
   const actions = getMessageActions({
@@ -183,6 +185,7 @@ export function MessageActionsBar({
     download: () => download(),
     forward: () => forward({ room, mEvent }),
     save: () => toggleSaved(),
+    task: () => makeTask({ room, source: mEvent }),
     edit: () => onEditId?.(mEvent.getId()),
   };
 

@@ -2576,5 +2576,58 @@
       "no_match": "このルームに一致するメンバーはほかにいません。",
       "count_other": "{{count}} 個のアカウント"
     }
+  },
+  "Tasks": {
+    "tab": "タスク",
+    "task": "タスク",
+    "mine": "自分のタスク",
+    "mine_summary": "すべてのルームで、まだ終わっていないこと",
+    "create": "タスクを作成",
+    "change": "タスクを変更",
+    "save": "保存",
+    "saving": "保存中…",
+    "failed": "タスクを保存できませんでした。もう一度お試しください。",
+    "back": "戻る",
+    "title_label": "やること",
+    "title_placeholder": "何をしますか？",
+    "owner": "担当者",
+    "you": "自分",
+    "find_person": "人を検索",
+    "no_person": "その名前の人はここにいません。",
+    "due_date": "期限",
+    "no_date": "期限なし",
+    "today": "今日",
+    "tomorrow": "明日",
+    "next_week": "来週",
+    "other_date": "日付を選ぶ",
+    "use_date": "この日付にする",
+    "done": "完了",
+    "open": "未完了",
+    "done_name": "完了: {{title}}",
+    "task_name": "タスク: {{title}}",
+    "owner_left": "{{name}}（ルームにいません）",
+    "overdue_since": "期限切れ: {{date}}",
+    "group": {
+      "overdue": "期限切れ",
+      "week": "今後7日間",
+      "later": "それ以降"
+    },
+    "empty_title": "やることはありません",
+    "empty_text": "どのルームでも、自分に割り当てられたタスクはここに表示されます。",
+    "gaps": "{{rooms}} の古いメッセージには、まだタスクを確認していないものがあります。",
+    "look_further": "さらに前を確認",
+    "looking": "確認中…",
+    "retry": "再試行",
+    "unread_other": "{{count}} 件のタスクは、現在この端末では読めません。",
+    "full": "リストがいっぱいです。いくつか完了するまで、新しいタスクはここに表示されません。",
+    "body": {
+      "task": "タスク: {{title}}",
+      "owner": "担当者: {{name}}",
+      "due": "期限: {{date}}",
+      "no_due": "期限なし",
+      "done": "完了: {{title}}",
+      "reopened": "再開: {{title}}",
+      "changed": "タスクを変更: {{title}}"
+    }
   }
 }
