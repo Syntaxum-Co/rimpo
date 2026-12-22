@@ -5988,14 +5988,9 @@ def personal_notes(browser):
         page.wait_for_url(re.compile("/home/"), timeout=30000)
         expect(composer(page)).to_have_count(0)
         expect(page.get_by_text(f"Buy coffee {stamp}").last).to_be_visible(timeout=30000)
-    # With a key backup there is nothing to warn about in the new ones.
-    set_up_secure_messaging(desktop, users[0][1])
-    desktop.evaluate("localStorage.removeItem('rimpo.notesKeyNoticeSeen')")
     desktop.goto(web + "/direct/")
     nav.click()  # a button again: opening it starts new notes
     expect(composer(desktop)).to_be_visible(timeout=30000)
-    desktop.wait_for_timeout(5000)
-    expect(desktop.get_by_role("region", name="Your notes may not open")).to_have_count(0)
     # Commands that would bring someone in, or lose the notes, are not offered.
     composer(desktop).click()
     desktop.keyboard.type("/")
@@ -6010,6 +6005,20 @@ def personal_notes(browser):
     forget_notes(alice)
     phone.context.close()
     desktop.context.close()
+
+    # With a key backup there is nothing to warn about. Bob's account, as in verify_prompt: Alice's
+    # stays without one, since the tests that run after this sign in to it on a phone.
+    forget_notes(bob)
+    backed_up = new_page(browser, DESKTOP)
+    login(backed_up, *users[1])
+    set_up_secure_messaging(backed_up, users[1][1])
+    backed_up.goto(web + "/direct/")
+    backed_up.get_by_role("button", name="Notes", exact=True).click()
+    expect(composer(backed_up)).to_be_visible(timeout=30000)
+    backed_up.wait_for_timeout(5000)
+    expect(backed_up.get_by_role("region", name="Your notes may not open")).to_have_count(0)
+    backed_up.context.close()
+    forget_notes(bob)
 
 
 SCENARIOS = [
