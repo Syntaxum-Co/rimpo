@@ -1,5 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { Room } from 'matrix-js-sdk';
+import React, { useCallback, useMemo, useRef, useState } from 'react';
 import classNames from 'classnames';
 import { Icon } from 'folds';
 import { useParams } from 'react-router-dom';
@@ -9,23 +8,34 @@ import { useMatrixClient } from '../../../../../hooks/useMatrixClient';
 import { AgentManagerConfig, useClientConfig } from '../../../../../hooks/useClientConfig';
 import {
   agentManagerAvailable,
+  DeviceTrust,
   ManagedAgent,
 } from '../../../../../features/agents/agentManagerApi';
 import {
   AGENT_LIMITS,
   MAX_AGENT_ROOMS,
   AgentField,
-  AgentFieldError,
-  agentChanged,
+  deviceTrust,
   GatewayFailure,
   gatewayFailure,
   NEW_AGENT,
   needsProviderConfirmation,
   temperatureMax,
   validateAgent,
+  withEncryption,
   withProvider,
   withRoom,
+  worksInEncryptedRooms,
 } from '../../../../../features/agents/managedAgent';
+import { AgentEncryptionStatus } from '../../../../../features/agents/encryption/AgentEncryptionStatus';
+import { roomNotes } from '../../../../../features/agents/encryption/encryptionData';
+import {
+  fieldErrorText,
+  roomNoteText,
+  SAVE_FAILURE_KEYS,
+} from '../../../../../features/agents/manager/copy';
+import { useAgentDraft } from '../../../../../features/agents/useAgentDraft';
+import { useRoomCandidates } from '../../../../../features/agents/useRoomCandidates';
 import { ManagedAgents, useManagedAgents } from '../../../../../features/agents/useManagedAgents';
 import { PROVIDER_NAMES, ProviderId } from '../../../../../features/agents/providers';
 import { getAgentsManagePath } from '../../../../pathUtils';
@@ -53,6 +63,7 @@ import * as css from '../../chrome/forms.css';
 
 type Sheet =
   | 'provider'
+  | 'devices'
   | 'model'
   | 'max_tokens'
   | 'daily_request_limit'
@@ -61,72 +72,8 @@ type Sheet =
 
 type EditSheet = Extract<Sheet, 'model' | 'max_tokens' | 'daily_request_limit'>;
 
-/** Rooms an agent can be given: joined, unencrypted, not spaces. */
-const eligible = (room: Room): boolean =>
-  room.getMyMembership() === 'join' && !room.isSpaceRoom() && !room.hasEncryptionStateEvent();
-
-/**
- * Rooms the agent could answer in: eligible rooms its account is in too, plus those it already
- * has, the saved ones first (toggling a room does not move it). Members load lazily, so the
- * eligible rooms' members are fetched once first.
- */
-const useRoomCandidates = (agent: ManagedAgent, saved: ManagedAgent): string[] => {
-  const mx = useMatrixClient();
-  const label = useRoomLabel();
-  const [loaded, setLoaded] = useState(0);
-  const account = agent.matrix_user_id;
-  const enabled = Object.keys(agent.rooms);
-  const first = Object.keys(saved.rooms);
-
-  useEffect(() => {
-    let alive = true;
-    Promise.allSettled(
-      mx
-        .getRooms()
-        .filter(eligible)
-        .map((room) => room.loadMembersIfNeeded())
-    ).then(() => {
-      if (alive) setLoaded((n) => n + 1);
-    });
-    return () => {
-      alive = false;
-    };
-  }, [mx]);
-
-  return useMemo(() => {
-    const ids = new Set(enabled);
-    if (account) {
-      mx.getRooms()
-        .filter((room) => eligible(room) && room.getMember(account)?.membership === 'join')
-        .forEach((room) => ids.add(room.roomId));
-    }
-    // The saved rooms first, then the others, each by name.
-    const on = new Set(first);
-    return [...ids].sort(
-      (a, b) => Number(on.has(b)) - Number(on.has(a)) || label(a).localeCompare(label(b))
-    );
-    // `enabled` is a fresh array each render; its contents are what matter. `loaded` re-reads
-    // the rooms once their members are in.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mx, account, enabled.join(','), first.join(','), label, loaded]);
-};
-
-const FIELD_ERROR_KEYS: Record<Exclude<AgentFieldError, 'range'>, string> = {
-  required: 'Phone.manage.error_required',
-  id_format: 'Phone.manage.error_id_format',
-  id_reserved: 'Phone.manage.error_id_reserved',
-  id_taken: 'Phone.manage.error_id_taken',
-  matrix_id: 'Phone.manage.error_matrix_id',
-};
-
-const SAVE_FAILURE_KEYS: Record<GatewayFailure | 'check', string> = {
-  check: 'Phone.manage.save_check',
-  conflict: 'Phone.manage.save_conflict',
-  invalid: 'Phone.manage.save_invalid',
-  forbidden: 'Phone.manage.save_forbidden',
-  not_found: 'Phone.manage.save_not_found',
-  unavailable: 'Phone.manage.save_unavailable',
-};
+// Save is pressed from anywhere in the form, and its problem shows at the top.
+const showAlert = (alert: HTMLElement | null) => alert?.scrollIntoView({ block: 'center' });
 
 // Long enough for back's popstate and the screen under it to render.
 const LEAVE_SETTLE_MS = 250;
@@ -135,17 +82,18 @@ const numberText = (value: number): string => (Number.isFinite(value) ? String(v
 const parseNumber = (text: string): number => (text.trim() ? Number(text.trim()) : NaN);
 
 type FormProps = {
+  gateway: AgentManagerConfig;
   saved: ManagedAgent;
   isNew: boolean;
   managed: ManagedAgents;
   back: () => void;
 };
 
-function AgentForm({ saved, isNew, managed, back }: FormProps) {
+function AgentForm({ gateway, saved, isNew, managed, back }: FormProps) {
   const { t } = useTranslation();
   const mx = useMatrixClient();
   const roomLabel = useRoomLabel();
-  const [draft, setDraft] = useState(saved);
+  const { base, draft, setDraft, dirty } = useAgentDraft(saved);
   const [touched, setTouched] = useState<ReadonlySet<AgentField>>(new Set());
   const [attempted, setAttempted] = useState(false);
   const [sheet, setSheet] = useState<Sheet>();
@@ -157,12 +105,12 @@ function AgentForm({ saved, isNew, managed, back }: FormProps) {
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<GatewayFailure | 'check'>();
   const [deleteFailure, setDeleteFailure] = useState<GatewayFailure>();
-  const candidates = useRoomCandidates(draft, saved);
+  const candidates = useRoomCandidates(draft, base);
 
   const takenIds = useMemo(() => (managed.agents ?? []).map(({ id }) => id), [managed.agents]);
   const errors = validateAgent(draft, { isNew, takenIds });
-  const dirty = agentChanged(saved, draft);
   const provider = PROVIDER_NAMES[draft.provider];
+  const encrypted = worksInEncryptedRooms(draft);
 
   const set = <K extends keyof ManagedAgent>(key: K, value: ManagedAgent[K]) => {
     setDraft((previous) => ({ ...previous, [key]: value }));
@@ -171,16 +119,12 @@ function AgentForm({ saved, isNew, managed, back }: FormProps) {
   const touch = (field: AgentField) => setTouched((previous) => new Set(previous).add(field));
   const closeSheet = useCallback(() => setSheet(undefined), []);
 
-  const errorText = (field: AgentField, code?: AgentFieldError): string | undefined => {
-    if (!code || !(attempted || touched.has(field))) return undefined;
-    if (code !== 'range') return t(FIELD_ERROR_KEYS[code]);
-    if (field === 'temperature') {
-      return t('Phone.manage.error_range', { min: 0, max: temperatureMax(draft.provider) });
-    }
-    const limits = field === 'max_tokens' ? AGENT_LIMITS.maxTokens : AGENT_LIMITS.dailyRequests;
-    return t('Phone.manage.error_range', { min: limits.min, max: limits.max });
+  const fieldError = (field: AgentField): string | undefined => {
+    const code = errors[field];
+    return code && (attempted || touched.has(field))
+      ? fieldErrorText(t, field, code, draft.provider)
+      : undefined;
   };
-  const fieldError = (field: AgentField) => errorText(field, errors[field]);
 
   // Leaves the editor once every open layer (sheets, the guard) has gone back over its entry.
   const leave = (then?: () => void) => {
@@ -214,11 +158,13 @@ function AgentForm({ saved, isNew, managed, back }: FormProps) {
     setBusy(true);
     setFailure(undefined);
     try {
-      await managed.save(draft);
+      await managed.save(draft, isNew ? undefined : base);
       leave();
     } catch (error) {
+      const kind = gatewayFailure(error);
       setSheet(undefined);
-      setFailure(gatewayFailure(error));
+      setFailure(kind);
+      if (kind === 'changed') managed.reload();
     } finally {
       setBusy(false);
     }
@@ -231,7 +177,7 @@ function AgentForm({ saved, isNew, managed, back }: FormProps) {
       setFailure('check');
       return;
     }
-    if (needsProviderConfirmation(saved, draft, isNew)) {
+    if (needsProviderConfirmation(base, draft, isNew)) {
       setSheet('confirm_provider');
       return;
     }
@@ -342,7 +288,7 @@ function AgentForm({ saved, isNew, managed, back }: FormProps) {
         onClose={() => setDiscardOpen(true)}
       />
       {failure && (
-        <p role="alert" className={css.alert}>
+        <p ref={showAlert} role="alert" className={css.alert}>
           {t(SAVE_FAILURE_KEYS[failure])}
         </p>
       )}
@@ -448,11 +394,41 @@ function AgentForm({ saved, isNew, managed, back }: FormProps) {
         />
       </Section>
 
+      <Section title={t('Pages.agentEncryption.section')}>
+        <SwitchRow
+          title={t('Pages.agentEncryption.enabled')}
+          subtitle={t('Pages.agentEncryption.enabled_text', { provider })}
+          checked={encrypted}
+          onChange={(on) => {
+            setDraft((previous) => withEncryption(previous, { enabled: on }));
+            setFailure(undefined);
+          }}
+        />
+        {encrypted && (
+          <ValueRow
+            title={t('Pages.agentEncryption.devices')}
+            value={t(
+              deviceTrust(draft) === 'any'
+                ? 'Pages.agentEncryption.devices_any'
+                : 'Pages.agentEncryption.devices_verified'
+            )}
+            onClick={() => setSheet('devices')}
+          />
+        )}
+        {encrypted &&
+          (!isNew && worksInEncryptedRooms(saved) ? (
+            <AgentEncryptionStatus phone gateway={gateway} agent={saved} />
+          ) : (
+            <p className={css.sectionNote}>{t('Pages.agentEncryption.save_first')}</p>
+          ))}
+      </Section>
+
       <Section title={t('Phone.manage.rooms')}>
         <p className={css.sectionNote}>
           {enabledRooms > 0
             ? t('Phone.manage.rooms_shared', { provider })
             : t('Phone.manage.rooms_none')}
+          {!encrypted && ` ${t('Pages.agentEncryption.rooms_hint')}`}
         </p>
         {!draft.matrix_user_id && candidates.length === 0 && (
           <EmptyState
@@ -467,7 +443,9 @@ function AgentForm({ saved, isNew, managed, back }: FormProps) {
             compact
             icon={Icons.Hash}
             title={t('Phone.manage.rooms_empty_title')}
-            text={t('Phone.manage.rooms_empty', { account: draft.matrix_user_id })}
+            text={t(encrypted ? 'Phone.manage.rooms_empty_encrypted' : 'Phone.manage.rooms_empty', {
+              account: draft.matrix_user_id,
+            })}
           />
         )}
         {roomLimit && (
@@ -482,11 +460,11 @@ function AgentForm({ saved, isNew, managed, back }: FormProps) {
               key={roomId}
               leading={<RoomRowAvatar roomId={roomId} size={32} />}
               title={roomLabel(roomId)}
-              subtitle={
-                policy
-                  ? t('Phone.manage.room_senders', { count: policy.allowed_senders.length })
-                  : undefined
-              }
+              subtitle={roomNoteText(
+                t,
+                roomNotes(draft, roomId, !!mx.getRoom(roomId)?.hasEncryptionStateEvent()),
+                policy?.allowed_senders.length ?? 0
+              )}
               checked={!!policy || pendingRooms.has(roomId)}
               onChange={(on) => toggleRoom(roomId, on)}
             />
@@ -526,6 +504,30 @@ function AgentForm({ saved, isNew, managed, back }: FormProps) {
             setDraft((previous) => withProvider(previous, id));
             setFailure(undefined);
           }
+          setSheet(undefined);
+        }}
+      />
+
+      <PickerSheet<DeviceTrust>
+        open={sheet === 'devices'}
+        onClose={closeSheet}
+        title={t('Pages.agentEncryption.devices')}
+        options={[
+          {
+            value: 'cross_signed',
+            label: t('Pages.agentEncryption.devices_verified'),
+            description: t('Pages.agentEncryption.devices_verified_text'),
+          },
+          {
+            value: 'any',
+            label: t('Pages.agentEncryption.devices_any'),
+            description: t('Pages.agentEncryption.devices_any_text'),
+          },
+        ]}
+        selected={deviceTrust(draft)}
+        onSelect={(devices) => {
+          setDraft((previous) => withEncryption(previous, { devices }));
+          setFailure(undefined);
           setSheet(undefined);
         }}
       />
@@ -605,11 +607,20 @@ function EditorLoader({
   const { agents, error, reload } = managed;
 
   if (agentId === undefined) {
-    return <AgentForm saved={NEW_AGENT} isNew managed={managed} back={back} />;
+    return <AgentForm gateway={gateway} saved={NEW_AGENT} isNew managed={managed} back={back} />;
   }
   const saved = agents?.find(({ id }) => id === agentId);
   if (saved) {
-    return <AgentForm key={agentId} saved={saved} isNew={false} managed={managed} back={back} />;
+    return (
+      <AgentForm
+        key={agentId}
+        gateway={gateway}
+        saved={saved}
+        isNew={false}
+        managed={managed}
+        back={back}
+      />
+    );
   }
 
   let content;

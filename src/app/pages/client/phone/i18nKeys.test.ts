@@ -8,6 +8,8 @@ const PHONE_DIRS = [
   'src/app/pages/auth',
   'src/app/features/activity',
   'src/app/features/agents/approvals',
+  'src/app/features/agents/encryption',
+  'src/app/features/agents/manager',
   'src/app/features/room',
   'src/app/features/call',
   'src/app/features/call-status',
@@ -27,6 +29,9 @@ const PHONE_DIRS = [
  * reload prompt of a screen that failed to load. */
 const PHONE_FILES = [
   'src/app/utils/lazyNamed.tsx',
+  'src/app/features/agents/AgentManager.tsx',
+  'src/app/features/agents/ConfirmDialog.tsx',
+  'src/app/features/agents/RoomAgentControl.tsx',
   // What shows before the app does, and addresses that are no page.
   'src/app/components/splash-screen/SplashScreen.tsx',
   'src/app/pages/NotFound.tsx',

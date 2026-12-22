@@ -2,7 +2,13 @@ import { useCallback, useEffect, useState } from 'react';
 import type { MatrixClient } from 'matrix-js-sdk';
 import type { AgentManagerConfig } from '../../hooks/useClientConfig';
 import { useMatrixClient } from '../../hooks/useMatrixClient';
-import { AGENT_DIRECTORY_CHANGED, ManagedAgent, requestAgentManager } from './agentManagerApi';
+import {
+  AGENT_DIRECTORY_CHANGED,
+  GatewayRequestError,
+  ManagedAgent,
+  requestAgentManager,
+} from './agentManagerApi';
+import { applyEdits } from './managedAgent';
 
 const byId = (a: ManagedAgent, b: ManagedAgent) => a.id.localeCompare(b.id);
 
@@ -19,8 +25,12 @@ export type ManagedAgents = {
   /** The last load failure, if any. */
   error?: unknown;
   reload: () => void;
-  /** Saves (creates or replaces) an agent; the directories are told to refresh. */
-  save: (agent: ManagedAgent) => Promise<ManagedAgent>;
+  /**
+   * Saves a draft; the directories are told to refresh. `base` is the agent the draft was
+   * started from, left out for a new one: only what changed since then is written over what
+   * the Gateway has at that moment.
+   */
+  save: (draft: ManagedAgent, base?: ManagedAgent) => Promise<ManagedAgent>;
   /**
    * Deletes an agent; the directories are told to refresh. With `defer`, the agent stays in
    * the list until `defer` calls the function it gets (e.g. once the screen has left).
@@ -68,7 +78,12 @@ export const useManagedAgents = (gateway: AgentManagerConfig): ManagedAgents => 
   const reload = useCallback(() => setReloads((n) => n + 1), []);
 
   const save = useCallback(
-    async (agent: ManagedAgent) => {
+    async (draft: ManagedAgent, base?: ManagedAgent) => {
+      const list = await requestAgentManager<ManagedAgent[]>(mx, gateway, '');
+      const latest = list.find(({ id }) => id === draft.id);
+      if (base && !latest) throw new GatewayRequestError('This agent is gone.', 404);
+      if (!base && latest) throw new GatewayRequestError('This agent ID is taken.', 409);
+      const agent = base && latest ? applyEdits(latest, base, draft) : draft;
       const result = await requestAgentManager<ManagedAgent>(
         mx,
         gateway,

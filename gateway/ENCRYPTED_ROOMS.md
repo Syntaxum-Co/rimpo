@@ -2,7 +2,8 @@
 
 An agent can read and answer in rooms with end-to-end encryption. It then has a Matrix
 device of its own, with keys that survive restarts and need no open client. This is off for
-every agent until an administrator adds this to its configuration:
+every agent until an administrator turns on "Works in encrypted rooms" in the agent's settings
+in rimpo, or adds this to its configuration:
 
 ```json
 "encryption": { "enabled": true, "devices": "cross_signed" }
@@ -29,11 +30,32 @@ to the provider authorized for that room. Tell the people in the room before tur
 3. Give the agent a Matrix account that has never set up cross-signing, with a session no
    other client uses. The Gateway creates the account's cross-signing identity. If the account
    already has one, see [Replacing the identity](#replacing-the-identity).
-4. Turn `encryption` on for the agent and check `GET /v1/agents/{id}/encryption`. `ready`
-   means it works. The response has the device ID and fingerprint, which people can compare
+4. Turn `encryption` on for the agent and check its status there, or
+   `GET /v1/agents/{id}/encryption`. `ready` means it works. The response has the device ID and fingerprint, which people can compare
    with what their client shows for the agent.
 
 Each agent with encryption runs one extra Node.js process of about 80 MB.
+
+## Managing it from rimpo
+
+Workspace administrators find this under Manage agents, on desktop and phone. Encrypted rooms can be
+chosen once "Works in encrypted rooms" is on. After saving, the agent's settings show the state
+below in plain words, its fingerprint and people whose identity changed. The client offers only
+what the Gateway accepts at that moment:
+
+| Shown in                 | Action                                                             |
+| ------------------------ | ------------------------------------------------------------------ |
+| `device_changed`         | Reset, after a confirmation                                        |
+| `cross_signing_refused`  | Replace the identity with the agent account's password, sent once  |
+| One new identity seen    | Accept it, after a warning to check with the person                |
+| Several, or other states | Nothing: the client says what the operator has to do on the server |
+
+Token files, the key file and the store are only on the server, so those steps stay there.
+
+A save reads the agent again first and writes only what was edited, so settings the client has no
+form for (`mcp`, `room_memory`, `delegates`, `autonomous_tools`) and other administrators' changes
+stay. If both changed the same setting, the client refuses to save. The Gateway has no version
+check, so a change in the moment between that read and the write can still be lost.
 
 ## What it does and does not do
 
@@ -106,7 +128,7 @@ in the clear until it is consumed, as before. Room keys are not backed up to the
 
 ## When it doesn't work
 
-`GET /agents/{id}/encryption` has a `state`, and the log records each change. While the state isn't
+`GET /agents/{id}/encryption` has a `state`, which rimpo shows in the agent's settings, and the log records each change. While the state isn't
 `ready`, the agent doesn't sync at all, in any room: moving its position would make the
 homeserver delete room keys that nobody has read. Turn `encryption` off to keep serving the
 other rooms.

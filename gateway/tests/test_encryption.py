@@ -777,6 +777,16 @@ async def test_a_lost_store_is_replaced_only_by_an_administrator(
         assert (await world.work(worker))["status"] == "completed"
         await alice.see_answer(room, "Answer")
 
+        # Bridges put slashes in the addresses of the people they stand for.
+        bridged = "@bridge/ana:example.org"
+        for key in ("first", "second"):
+            await worker.store.encryption.see_identity("helper", bridged, key)
+        assert (await status())["changed_identities"] == {bridged: ["second"]}
+        accept = f"{path}/identities/{quote(bridged, safe='')}/accept"
+        assert (await admin.post(accept, json={"key": "first"})).status_code == 409
+        assert (await admin.post(accept, json={"key": "second"})).status_code == 204
+        assert (await status())["changed_identities"] == {}
+
         assert (await admin.delete("/v1/agents/helper")).status_code == 204
         assert not (world.path / "crypto" / "helper").exists()
         assert await worker.store.encryption.device("helper") is None

@@ -1,257 +1,119 @@
-import React, { FormEvent, ReactNode, useEffect, useState } from 'react';
-import { Box, Button, Icon, IconButton, Input, Scroll, Text, TextArea, config } from 'folds';
+import React, { useState } from 'react';
+import { Box, Button, Icon, Spinner, Text } from 'folds';
+import { useTranslation } from 'react-i18next';
 import { Icons } from '../../icons';
-import { Page, PageContent, PageHeader } from '../../components/page';
 import type { AgentManagerConfig } from '../../hooks/useClientConfig';
-import { useMatrixClient } from '../../hooks/useMatrixClient';
-import {
-  AgentExecution,
-  ManagedAgent,
-  agentManagerError,
-  requestAgentManager,
-} from './agentManagerApi';
-import { AGENT_ID_PATTERN, MATRIX_ID_PATTERN, NEW_AGENT } from './managedAgent';
-import { useManagedAgents } from './useManagedAgents';
+import { SequenceCard } from '../../components/sequence-card';
+import { SettingTile } from '../../components/setting-tile';
+import { FadeIn } from '../../styles/Motion.css';
+import { SettingsPage } from '../settings/SettingsPage';
+import { SequenceCardStyle } from '../settings/styles.css';
+import type { ManagedAgent } from './agentManagerApi';
+import { ConfirmDialog } from './ConfirmDialog';
+import { gatewayFailure, NEW_AGENT } from './managedAgent';
+import { ManagedAgents, useManagedAgents } from './useManagedAgents';
+import { AgentForm } from './manager/AgentForm';
+import * as css from './manager/agentForm.css';
 
-import { isProviderId, PROVIDER_NAMES } from './providers';
+type AgentListProps = { managed: ManagedAgents; onOpen: (agentId?: string) => void };
 
-function Field({ label, children }: { label: string; children: ReactNode }) {
+function AgentList({ managed, onOpen }: AgentListProps) {
+  const { t } = useTranslation();
+  const { agents, error, reload } = managed;
+
+  if (!agents && error) {
+    const forbidden = gatewayFailure(error) === 'forbidden';
+    return (
+      <Box direction="Column" gap="300" alignItems="Start">
+        <Text role="alert" size="T300">
+          {t(forbidden ? 'Phone.manage.load_forbidden' : 'Phone.manage.load_failed')}
+        </Text>
+        {!forbidden && (
+          <Button variant="Secondary" fill="Soft" size="300" radii="300" onClick={reload}>
+            <Text size="B300">{t('Phone.common.try_again')}</Text>
+          </Button>
+        )}
+      </Box>
+    );
+  }
+  if (!agents) {
+    return (
+      <Box role="status" alignItems="Center" gap="200">
+        <Spinner variant="Secondary" size="200" />
+        <Text size="T300">{t('Phone.manage.loading')}</Text>
+      </Box>
+    );
+  }
   return (
-    <Box as="label" direction="Column" gap="100">
-      <Text size="L400">{label}</Text>
-      {children}
-    </Box>
-  );
-}
-
-function AgentForm({
-  agent,
-  busy,
-  save,
-}: {
-  agent: ManagedAgent;
-  busy: boolean;
-  save: (agent: ManagedAgent) => void;
-}) {
-  const [error, setError] = useState('');
-  const [provider, setProvider] = useState(agent.provider);
-  const providerChanged = !!agent.id && provider !== agent.provider;
-  const submit = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    if (busy) return;
-    const values = new FormData(event.currentTarget);
-    const value = (name: string) => String(values.get(name) ?? '').trim();
-    const id = value('id');
-    if (!AGENT_ID_PATTERN.test(id)) {
-      setError('Use lowercase letters, numbers, hyphens or underscores for the agent ID.');
-      return;
-    }
-    const rooms: ManagedAgent['rooms'] = Object.create(null);
-    const validRooms = value('rooms')
-      .split('\n')
-      .every((line) => {
-        if (!line.trim()) return true;
-        const [roomId, ...senders] = line.trim().split(/\s+/);
-        if (
-          !/^!\S+$/.test(roomId) ||
-          !senders.length ||
-          rooms[roomId] ||
-          senders.some((sender) => !MATRIX_ID_PATTERN.test(sender))
-        ) {
-          return false;
-        }
-        rooms[roomId] = { share_with_provider: provider, allowed_senders: senders };
-        return true;
-      });
-    if (!validRooms) {
-      setError('Use one unique Matrix room ID per line followed by allowed Matrix user IDs.');
-      return;
-    }
-    if (providerChanged && Object.keys(rooms).length && !values.has('confirm_provider')) {
-      setError('Confirm the new provider for the listed rooms before saving.');
-      return;
-    }
-    setError('');
-    save({
-      ...agent,
-      id,
-      matrix_user_id: value('matrix_user_id'),
-      name: value('name'),
-      description: value('description'),
-      system_prompt: value('system_prompt'),
-      model: value('model'),
-      provider,
-      temperature: Number(value('temperature')),
-      max_tokens: Number(value('max_tokens')),
-      daily_request_limit: Number(value('daily_request_limit')),
-      enabled: values.has('enabled'),
-      rooms,
-    });
-  };
-
-  return (
-    <Box as="form" direction="Column" gap="300" onSubmit={submit}>
-      <Field label="Agent ID">
-        <Input name="id" defaultValue={agent.id} readOnly={!!agent.id} required outlined />
-      </Field>
-      <Field label="Matrix account">
-        <Input
-          name="matrix_user_id"
-          defaultValue={agent.matrix_user_id}
-          readOnly={!!agent.id}
-          placeholder="@agent:example.org"
-          required
-          outlined
-        />
-      </Field>
-      <Field label="Name">
-        <Input name="name" defaultValue={agent.name} maxLength={80} required outlined />
-      </Field>
-      <Field label="Description">
-        <TextArea
-          name="description"
-          defaultValue={agent.description}
-          rows={2}
-          maxLength={2000}
-          outlined
-        />
-      </Field>
-      <Field label="System prompt">
-        <TextArea
-          name="system_prompt"
-          defaultValue={agent.system_prompt}
-          rows={5}
-          maxLength={8000}
-          required
-          outlined
-        />
-      </Field>
-      <Field label="AI provider">
-        <select
-          value={provider}
-          onChange={(event) => {
-            const selected = event.currentTarget.value;
-            if (isProviderId(selected)) setProvider(selected);
-          }}
-        >
-          {Object.entries(PROVIDER_NAMES).map(([id, name]) => (
-            <option key={id} value={id}>
-              {name}
-            </option>
-          ))}
-        </select>
-      </Field>
-      <Field label="Model ID">
-        <Input name="model" defaultValue={agent.model} maxLength={128} required outlined />
-      </Field>
-      <Field label="Temperature">
-        <Input
-          type="number"
-          name="temperature"
-          min={0}
-          max={provider === 'anthropic' ? 1 : 2}
-          step="any"
-          defaultValue={agent.temperature}
-          required
-          outlined
-        />
-      </Field>
-      <Field label="Output token limit">
-        <Input
-          type="number"
-          name="max_tokens"
-          min={16}
-          max={4096}
-          defaultValue={agent.max_tokens}
-          required
-          outlined
-        />
-      </Field>
-      <Field label="Daily request limit">
-        <Input
-          type="number"
-          name="daily_request_limit"
-          min={1}
-          max={1000}
-          defaultValue={agent.daily_request_limit}
-          required
-          outlined
-        />
-      </Field>
-      <Field label="Authorized rooms and senders">
-        <TextArea
-          name="rooms"
-          rows={4}
-          placeholder="!room:example.org @alice:example.org"
-          outlined
-          defaultValue={Object.entries(agent.rooms)
-            .map(([roomId, policy]) => [roomId, ...policy.allowed_senders].join(' '))
-            .join('\n')}
-        />
-      </Field>
-      <Text size="T300">
-        Add one room per line followed by its allowed senders, separated by spaces. An explicit
-        request from these users may share its text with {PROVIDER_NAMES[provider]}.
-      </Text>
-      {providerChanged && (
-        <Box as="label" gap="200" alignItems="Center">
-          <input key={provider} type="checkbox" name="confirm_provider" />
-          <Text>Authorize {PROVIDER_NAMES[provider]} for the listed rooms.</Text>
+    <Box className={FadeIn} direction="Column" gap="400">
+      {agents.length === 0 && (
+        <Box direction="Column" gap="100">
+          <Text as="h2" size="H5">
+            {t('Phone.manage.empty_title')}
+          </Text>
+          <Text size="T300" priority="400">
+            {t('Phone.manage.empty_text')}
+          </Text>
         </Box>
       )}
-      <Box as="label" gap="200" alignItems="Center">
-        <input type="checkbox" name="enabled" defaultChecked={agent.enabled} />
-        <Text>Enable agent</Text>
-      </Box>
-      {error && <Text role="alert">{error}</Text>}
-      <Box justifyContent="Start">
-        <Button type="submit" variant="Primary" disabled={busy}>
-          {busy ? 'Saving…' : 'Save agent'}
+      {agents.length > 0 && (
+        <Box direction="Column" gap="100">
+          {agents.map((agent) => (
+            <SequenceCard
+              key={agent.id}
+              className={SequenceCardStyle}
+              variant="SurfaceVariant"
+              direction="Column"
+            >
+              <SettingTile
+                title={
+                  <span className={css.nameLine}>
+                    {agent.name || agent.id}
+                    {!agent.enabled && <span className={css.offTag}>{t('Phone.manage.off')}</span>}
+                  </span>
+                }
+                description={`${agent.model} · ${t('Phone.agents.rooms', {
+                  count: Object.keys(agent.rooms).length,
+                })}`}
+                after={
+                  <Button
+                    size="300"
+                    radii="300"
+                    variant="Secondary"
+                    fill="Soft"
+                    aria-label={`${t('Pages.settings.open')}: ${agent.name || agent.id}`}
+                    onClick={() => onOpen(agent.id)}
+                  >
+                    <Text size="B300">{t('Pages.settings.open')}</Text>
+                  </Button>
+                }
+              />
+            </SequenceCard>
+          ))}
+        </Box>
+      )}
+      <Box>
+        <Button
+          size="400"
+          radii="300"
+          variant="Primary"
+          before={<Icon size="100" src={Icons.Plus} />}
+          onClick={() => onOpen()}
+        >
+          <Text size="B400">{t('Phone.manage.new')}</Text>
         </Button>
       </Box>
     </Box>
   );
 }
 
-function ExecutionHistory({ agentId, gateway }: { agentId: string; gateway: AgentManagerConfig }) {
-  const mx = useMatrixClient();
-  const [history, setHistory] = useState<AgentExecution[]>();
-  const [error, setError] = useState('');
-  useEffect(() => {
-    const abort = new AbortController();
-    requestAgentManager<AgentExecution[]>(
-      mx,
-      gateway,
-      `/${encodeURIComponent(agentId)}/executions`,
-      {
-        signal: abort.signal,
-      }
-    )
-      .then(setHistory)
-      .catch((failure) => {
-        if (!abort.signal.aborted) setError(agentManagerError(failure));
-      });
-    return () => abort.abort();
-  }, [agentId, gateway, mx]);
-  return (
-    <Box direction="Column" gap="200">
-      <Text size="H5">Recent executions</Text>
-      {error && <Text role="alert">{error}</Text>}
-      {!history && !error && <Text role="status">Loading executions…</Text>}
-      {history?.length === 0 && <Text>No executions yet.</Text>}
-      {history?.map((entry) => (
-        <Box key={entry.execution_id} gap="300" wrap="Wrap">
-          <Text size="T300">{new Date(entry.created_at).toLocaleString()}</Text>
-          <Text size="T300">{entry.status.replace(/_/g, ' ')}</Text>
-          {typeof entry.usage?.cost_usd === 'number' && (
-            <Text size="T300">${entry.usage.cost_usd.toFixed(6)} USD</Text>
-          )}
-        </Box>
-      ))}
-    </Box>
-  );
-}
+/** Which agent is open; `id` is undefined for a new one, until it is saved. */
+type Open = { id?: string; form: number };
 
+/**
+ * The workspace's agents on desktop, in Settings: the list, then one agent's settings. The
+ * phone has its own screens over the same data (`phone/agents/manage`).
+ */
 export function AgentManager({
   gateway,
   requestClose,
@@ -259,94 +121,72 @@ export function AgentManager({
   gateway: AgentManagerConfig;
   requestClose: () => void;
 }) {
+  const { t } = useTranslation();
   const managed = useManagedAgents(gateway);
-  const { agents } = managed;
-  const [selected, setSelected] = useState<string>();
-  const [busy, setBusy] = useState(false);
-  const [saveError, setSaveError] = useState('');
-  const [saved, setSaved] = useState(false);
-  const agent = agents?.find(({ id }) => id === selected);
-  const error = saveError || (managed.error ? agentManagerError(managed.error) : '');
+  const [open, setOpen] = useState<Open>();
+  const [dirty, setDirty] = useState(false);
+  // What to do once the person agrees to lose their changes.
+  const [leaving, setLeaving] = useState<() => void>();
+  const agent: ManagedAgent | undefined = open?.id
+    ? managed.agents?.find(({ id }) => id === open.id)
+    : NEW_AGENT;
 
-  const save = async (updated: ManagedAgent) => {
-    setBusy(true);
-    setSaved(false);
-    setSaveError('');
-    try {
-      const result = await managed.save(updated);
-      setSelected(result.id);
-      setSaved(true);
-    } catch (failure) {
-      setSaveError(agentManagerError(failure));
-    } finally {
-      setBusy(false);
-    }
+  const leave = (then: () => void) => {
+    if (dirty) setLeaving(() => then);
+    else then();
+  };
+  const showList = () => {
+    setDirty(false);
+    setOpen(undefined);
   };
 
   return (
-    <Page>
-      <PageHeader outlined={false}>
-        <Box grow="Yes">
-          <Text size="H3">Agents</Text>
+    <SettingsPage title={t('Phone.settings.agents')} requestClose={() => leave(requestClose)}>
+      {!open && (
+        <AgentList
+          managed={managed}
+          onOpen={(id) => {
+            // Someone else may have changed it since the list was read.
+            managed.reload();
+            setOpen({ id, form: Date.now() });
+          }}
+        />
+      )}
+      {open && agent && (
+        <AgentForm
+          key={open.form}
+          gateway={gateway}
+          saved={agent}
+          isNew={!open.id}
+          managed={managed}
+          onDirty={setDirty}
+          onBack={() => leave(showList)}
+          onSaved={(id) => setOpen({ ...open, id })}
+          onGone={showList}
+        />
+      )}
+      {open && !agent && (
+        <Box direction="Column" gap="300" alignItems="Start">
+          <Text size="T300">{t('Phone.manage.not_found')}</Text>
+          <Button size="300" radii="300" variant="Secondary" fill="Soft" onClick={showList}>
+            <Text size="B300">{t('Pages.agentManager.all')}</Text>
+          </Button>
         </Box>
-        <IconButton aria-label="Close agents" onClick={requestClose} variant="Surface">
-          <Icon src={Icons.Cross} />
-        </IconButton>
-      </PageHeader>
-      <Box grow="Yes">
-        <Scroll hideTrack>
-          <PageContent>
-            <Box direction="Column" gap="500" style={{ maxWidth: '42rem', width: '100%' }}>
-              {error && <Text role="alert">{error}</Text>}
-              {!agents && !error && <Text role="status">Loading agents…</Text>}
-              {!agents && error && (
-                <Button
-                  variant="Secondary"
-                  onClick={() => {
-                    setSaveError('');
-                    managed.reload();
-                  }}
-                >
-                  Retry
-                </Button>
-              )}
-              {agents && (
-                <>
-                  <Field label="Agent">
-                    <select
-                      value={selected ?? ''}
-                      disabled={busy}
-                      onChange={(event) => {
-                        setSelected(event.target.value || undefined);
-                        setSaved(false);
-                        setSaveError('');
-                      }}
-                      style={{ font: 'inherit', padding: config.space.S200 }}
-                    >
-                      <option value="">New agent</option>
-                      {agents.map(({ id, name, enabled }) => (
-                        <option key={id} value={id}>
-                          {name} · {enabled ? 'Enabled' : 'Disabled'}
-                        </option>
-                      ))}
-                    </select>
-                  </Field>
-                  <AgentForm
-                    key={agent?.id ?? 'new'}
-                    agent={agent ?? NEW_AGENT}
-                    busy={busy}
-                    save={save}
-                  />
-                  {saved && <Text role="status">Agent saved.</Text>}
-                  {agent && (
-                    <ExecutionHistory key={agent.id} agentId={agent.id} gateway={gateway} />
-                  )}
-                </>
-              )}
-            </Box>
-          </PageContent>
-        </Scroll>
-      </Box>
-    </Page>
+      )}
+      {leaving && (
+        <ConfirmDialog
+          title={t('Phone.manage.discard_title')}
+          text={t('Phone.manage.discard_text')}
+          cancelLabel={t('Phone.manage.keep_editing')}
+          action={t('Phone.manage.discard')}
+          critical
+          onConfirm={() => {
+            setLeaving(undefined);
+            leaving();
+          }}
+          onClose={() => setLeaving(undefined)}
+        />
+      )}
+    </SettingsPage>
   );
 }

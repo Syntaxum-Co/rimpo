@@ -35,7 +35,7 @@ export function ContactInformation() {
           <Box gap="200" wrap="Wrap">
             {emailIds?.length === 0 && (
               <Text size="T200" priority="300">
-                {t('Pages.settings.contact_no_email')}
+                {t('Pages.settings.email_none')}
               </Text>
             )}
             {emailIds?.map((email) => (

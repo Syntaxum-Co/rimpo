@@ -4,7 +4,9 @@ import { useTranslation } from 'react-i18next';
 import { Icons } from '../../../icons';
 import { StateEvent } from '../../../../types/matrix/room';
 import { useStateEvent } from '../../../hooks/useStateEvent';
+import { useAgentIds } from '../../../pages/client/phone/hooks/useAgentIds';
 import { readInviteFacts } from '../../../utils/roomFacts';
+import { useRoomAgentDirectory } from '../../agents/RoomAgentDirectory';
 import { getMemberServers, getRoomReaders, RoomReaders } from '../roomAccess';
 
 const READER_ICONS: Record<RoomReaders, typeof Icons[keyof typeof Icons]> = {
@@ -43,6 +45,14 @@ export const useRoomAccessFacts = (room: Room, members: RoomMember[], personName
   );
   const readers = getRoomReaders({ encrypted, joinRule, history });
 
+  // An agent answers through its AI provider, so "only people" would not be the whole truth.
+  const listedIds = useAgentIds();
+  const directory = useRoomAgentDirectory();
+  const agentIds = [...listedIds, ...directory.map(({ matrixUserId }) => matrixUserId)];
+  const agents = members.filter(
+    ({ membership, userId }) => membership === 'join' && agentIds.includes(userId)
+  );
+
   const readersText: Record<RoomReaders, string> = {
     anyone: t('Room.access.anyone'),
     anyone_joins: t('Room.access.anyone_joins'),
@@ -54,6 +64,11 @@ export const useRoomAccessFacts = (room: Room, members: RoomMember[], personName
       ? t('Room.access.people_direct', { name: personName })
       : t('Room.access.people'),
   };
+
+  if (agents.length > 0) {
+    readersText.servers = t('Room.access.servers_agents');
+    readersText.people = t('Room.access.people_agents');
+  }
 
   let joining = t('Room.access.join_invite');
   if (joinRule === JoinRule.Public) joining = t('Room.access.join_public');
@@ -79,6 +94,16 @@ export const useRoomAccessFacts = (room: Room, members: RoomMember[], personName
         label: t('Room.access.encryption'),
         text: encrypted ? t('Room.access.encrypted') : t('Room.access.not_encrypted'),
       },
+      ...(agents.length > 0
+        ? [
+            {
+              label: t('Room.access.agents'),
+              text: t('Room.access.agents_text', {
+                names: agents.map(({ name }) => name).join(', '),
+              }),
+            },
+          ]
+        : []),
       ...(stored ? [{ label: t('Room.access.stored'), text: stored }] : []),
     ],
   };

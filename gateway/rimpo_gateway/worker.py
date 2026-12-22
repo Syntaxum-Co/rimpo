@@ -698,7 +698,7 @@ class Worker:
                 execution_id,
                 {
                     "msgtype": "m.notice",
-                    "body": f"{completion.text}\n\nGerado com {PROVIDER_NAMES[agent.provider]} ({agent.model}).",
+                    "body": f"{completion.text}\n\nAI · {PROVIDER_NAMES[agent.provider]} ({agent.model}).",
                     "m.mentions": {},
                     "m.relates_to": answer_relation(job),
                 },
