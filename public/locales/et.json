@@ -277,7 +277,7 @@
       "private": "Privaatne",
       "public": "Avalik",
       "restricted": "Piiratud",
-      "manage": "Kogukonna seaded"
+      "manage": "Kogukonna seaded: {{name}}"
     },
     "new": {
       "title": "Uus vestlus",

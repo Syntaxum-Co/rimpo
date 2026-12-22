@@ -270,7 +270,7 @@
       "private": "非公開",
       "public": "公開",
       "restricted": "限定公開",
-      "manage": "スペースの設定"
+      "manage": "スペースの設定：{{name}}"
     },
     "new": {
       "title": "新しい会話",

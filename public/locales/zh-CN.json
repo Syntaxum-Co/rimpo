@@ -270,7 +270,7 @@
       "private": "私密",
       "public": "公开",
       "restricted": "受限",
-      "manage": "空间设置"
+      "manage": "空间设置：{{name}}"
     },
     "new": {
       "title": "新对话",

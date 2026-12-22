@@ -341,6 +341,31 @@ export const sheetSection = style({
   color: phoneMuted,
 });
 
+/* Space switcher: rows are told apart by their spacing, and one line parts the two groups. */
+
+export const entryItem = style({
+  position: 'relative',
+  isolation: 'isolate',
+  display: 'flex',
+  alignItems: 'center',
+});
+
+export const entryItemSelected = style({
+  '::before': {
+    content: '""',
+    position: 'absolute',
+    inset: `0 ${toRem(8)}`,
+    zIndex: -1,
+    borderRadius: toRem(16),
+    // Lighter than the tile of a space without a picture, which has the full tint.
+    backgroundColor: `color-mix(in srgb, ${phoneSelectedBg} 45%, transparent)`,
+  },
+});
+
+export const entryItemRow = style({ flexGrow: 1, minWidth: 0 });
+
+export const entryManage = style({ marginRight: toRem(8), color: phoneMuted });
+
 export const sheetDivider = style({
   height: toRem(1),
   margin: `${toRem(8)} 0`,

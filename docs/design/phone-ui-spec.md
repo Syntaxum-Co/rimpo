@@ -105,7 +105,7 @@ As built:
 
 ### 4. Space switcher (bottom sheet)
 
-"Your spaces" list: each space with avatar, name, unread count, check on the current one. Then "Direct messages", "Other rooms" (only if there are any), and "Join or create a space". Selection is remembered across restarts.
+"Your spaces" list: each space with avatar, name, unread count, check on the current one. The current one is tinted and has a settings button at the end of its row, so it is clear which space it opens. Rows have no lines between them; a single full-width line parts the spaces from the other entries. Then "Direct messages", "Other rooms" (only if there are any), and "Join or create a space". Selection is remembered across restarts.
 
 ### 5. Room
 

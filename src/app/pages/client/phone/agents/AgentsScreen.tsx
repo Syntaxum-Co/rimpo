@@ -6,13 +6,18 @@ import { Icons } from '../../../../icons';
 import { useMatrixClient } from '../../../../hooks/useMatrixClient';
 import { useMediaAuthentication } from '../../../../hooks/useMediaAuthentication';
 import { useRoomNavigate } from '../../../../hooks/useRoomNavigate';
-import { mxcUrlToHttp } from '../../../../utils/matrix';
+import { getCanonicalAliasOrRoomId, mxcUrlToHttp } from '../../../../utils/matrix';
 import { nameInitials } from '../../../../utils/common';
 import { UserAvatar } from '../../../../components/user-avatar';
 import { PROVIDER_NAMES } from '../../../../features/agents/providers';
 import { AgentLog, ToolApprovals } from '../../../../features/agents/approvals/ToolApprovals';
 import { useCanManageAgents } from '../../welcome/useCanManageAgents';
-import { getAgentPath, getAgentsManagePath, getSpacesPath } from '../../../pathUtils';
+import {
+  getAgentPath,
+  getAgentsManagePath,
+  getSpaceLobbyPath,
+  getSpacesPath,
+} from '../../../pathUtils';
 import { EmptyState, ListRow, TopAppBar } from '../chrome';
 import { usePhoneEntry } from '../state';
 import { AgentActivity, formatAgentTime, PhoneAgent } from '../data/agents';
@@ -127,6 +132,7 @@ function ActivityRow({ activity, now, roomLabel, onOpen }: ActivityRowProps) {
  * replies in their rooms. Workspace administrators also get "Manage agents".
  */
 export function AgentsScreen() {
+  const mx = useMatrixClient();
   const { t } = useTranslation();
   const connection = useConnectionLabel();
   const navigate = useNavigate();
@@ -232,6 +238,10 @@ export function AgentsScreen() {
           // Screens opened from a sheet replace the sheet's back entry, so back skips it.
           setSwitcher(false);
           navigate(getSpacesPath(), { replace: true });
+        }}
+        onManage={(spaceId) => {
+          setSwitcher(false);
+          navigate(getSpaceLobbyPath(getCanonicalAliasOrRoomId(mx, spaceId)), { replace: true });
         }}
       />
     </div>

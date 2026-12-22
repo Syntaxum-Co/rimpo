@@ -15,6 +15,7 @@ import { entryKey, SpaceEntry } from '../data/spaces';
 import { countUnreadRooms, isRoomUnread } from '../data/conversations';
 import { useSpaceEntries } from '../hooks/useSpaceGraph';
 import { PhoneAvatar } from '../chrome/PhoneAvatar';
+import { actionList, iconButton, rippleHost } from '../chrome/chrome.css';
 import * as css from './conversations.css';
 
 export const useEntryName = (entry: SpaceEntry): string => {
@@ -52,15 +53,18 @@ function EntryRow({
   selected,
   unreadCount,
   onSelect,
+  onManage,
 }: {
   entry: SpaceEntry;
   selected: boolean;
   unreadCount: number;
   onSelect: (entry: SpaceEntry) => void;
+  /** Opens this entry's settings, from a button of its own in the row. */
+  onManage?: () => void;
 }) {
   const { t } = useTranslation();
   const name = useEntryName(entry);
-  return (
+  const row = (
     <ListRow
       height={56}
       leading={<EntryAvatar entry={entry} />}
@@ -85,6 +89,21 @@ function EntryRow({
       onClick={() => onSelect(entry)}
     />
   );
+  return (
+    <li className={classNames(css.entryItem, selected && css.entryItemSelected)}>
+      <div className={css.entryItemRow}>{row}</div>
+      {onManage && (
+        <button
+          type="button"
+          className={classNames(iconButton, rippleHost, css.entryManage)}
+          aria-label={t('Phone.spaces.manage', { name })}
+          onClick={onManage}
+        >
+          <Icon src={Icons.Setting} size="200" />
+        </button>
+      )}
+    </li>
+  );
 }
 
 type SpaceSwitcherSheetProps = {
@@ -94,7 +113,7 @@ type SpaceSwitcherSheetProps = {
   onSelect: (entry: SpaceEntry) => void;
   onJoinOrCreate: () => void;
   /** Opens the selected space's page (name, topic, invites, its rooms). */
-  onManage?: (spaceId: string) => void;
+  onManage: (spaceId: string) => void;
 };
 
 /**
@@ -119,6 +138,11 @@ function SwitcherEntries({
       selected={entryKey(entry) === currentKey}
       unreadCount={countUnreadRooms(roomsFor(entry), (id) => isRoomUnread(unread, id))}
       onSelect={onSelect}
+      onManage={
+        entry.kind === 'space' && entryKey(entry) === currentKey
+          ? () => onManage(entry.spaceId)
+          : undefined
+      }
     />
   );
   const spaces = entries.filter((entry) => entry.kind === 'space');
@@ -126,31 +150,27 @@ function SwitcherEntries({
 
   return (
     <>
-      {spaces.map(row)}
-      {onManage && current.kind === 'space' && (
-        <ListRow
-          height={56}
-          leading={
-            <span className={classNames(css.sheetIcon, css.sheetAction)}>
-              <Icon src={Icons.Setting} size="200" />
-            </span>
-          }
-          title={<span className={css.sheetAction}>{t('Phone.spaces.manage')}</span>}
-          onClick={() => onManage(current.spaceId)}
-        />
+      {spaces.length > 0 && (
+        <>
+          <ul className={actionList}>{spaces.map(row)}</ul>
+          <div className={css.sheetDivider} />
+        </>
       )}
-      {spaces.length > 0 && <div className={css.sheetDivider} />}
-      {others.map(row)}
-      <ListRow
-        height={56}
-        leading={
-          <span className={classNames(css.sheetIcon, css.sheetAction)}>
-            <Icon src={Icons.Plus} size="200" />
-          </span>
-        }
-        title={<span className={css.sheetAction}>{t('Phone.spaces.join_or_create')}</span>}
-        onClick={onJoinOrCreate}
-      />
+      <ul className={actionList}>
+        {others.map(row)}
+        <li className={css.entryItem}>
+          <ListRow
+            height={56}
+            leading={
+              <span className={classNames(css.sheetIcon, css.sheetAction)}>
+                <Icon src={Icons.Plus} size="200" />
+              </span>
+            }
+            title={<span className={css.sheetAction}>{t('Phone.spaces.join_or_create')}</span>}
+            onClick={onJoinOrCreate}
+          />
+        </li>
+      </ul>
     </>
   );
 }

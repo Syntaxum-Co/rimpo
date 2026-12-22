@@ -298,6 +298,17 @@ def conversations_and_switcher(browser):
         expect(sheet.get_by_role("button", name=re.compile("^" + re.escape(entry)))).to_be_visible()
     # Direct messages live in the Direct tab, never in the Rooms switcher.
     expect(sheet.get_by_role("button", name=re.compile("^Direct messages"))).to_have_count(0)
+    # Only the open space carries its settings, named after it, and back returns to its rooms.
+    settings = sheet.get_by_role("button", name=re.compile("^Space settings"))
+    expect(settings).to_have_count(1)
+    expect(settings).to_have_accessible_name("Space settings: " + space_name)
+    settings.click()
+    page.wait_for_url(re.compile(r"/lobby/?$"))
+    expect(page.get_by_role("heading", name=space_name, level=1)).to_be_visible()
+    page.go_back()
+    expect(bar.get_by_role("button", name=space_name + ", switch space", exact=True)).to_be_visible()
+    switcher.click()
+    expect(sheet).to_be_visible()
     page.keyboard.press("Escape")
     expect(sheet).to_have_count(0)
 

@@ -277,7 +277,7 @@
       "private": "Privat",
       "public": "Öffentlich",
       "restricted": "Eingeschränkt",
-      "manage": "Space-Einstellungen"
+      "manage": "Space-Einstellungen: {{name}}"
     },
     "new": {
       "title": "Neue Unterhaltung",

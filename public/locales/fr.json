@@ -277,7 +277,7 @@
       "private": "Privé",
       "public": "Public",
       "restricted": "Restreint",
-      "manage": "Paramètres de l’espace"
+      "manage": "Paramètres de l’espace: {{name}}"
     },
     "new": {
       "title": "Nouvelle conversation",
