@@ -61,13 +61,15 @@ printf 'header = "Authorization: Bearer %s"\n' "$(cat "$RIMPO_GATEWAY_ADMIN_FILE
     --request PUT --json @agent.json http://127.0.0.1:8010/v1/agents/notes
 ```
 
-`GET /v1/agents` lists configurations, `GET /v1/agents/notes/executions` returns the last 50 runs, and `DELETE /v1/agents/notes` removes the configuration and its sync position. Requests still queued for it are then denied, and its execution history stays. New saves can't use the IDs `manage` and `new`, because the app uses them in links. An agent already stored under one of them still lists and can be deleted. Once the agent has done its first sync, send `!agent notes --openrouter Organize these notes` in the room. You can also start the message with `--openrouter` and mention the agent account with the client's mention picker. The flag is what marks the message as leaving for an external provider, so it's required either way.
+`GET /v1/agents` lists configurations, `GET /v1/agents/notes/executions` returns the last 50 runs, and `DELETE /v1/agents/notes` removes the configuration, its sync position and its room notes. Requests still queued for it are then denied, and its execution history stays. New saves can't use the IDs `manage` and `new`, because the app uses them in links. An agent already stored under one of them still lists and can be deleted. Once the agent has done its first sync, send `!agent notes --openrouter Organize these notes` in the room. You can also start the message with `--openrouter` and mention the agent account with the client's mention picker. The flag is what marks the message as leaving for an external provider, so it's required either way.
 
 ## Autonomous tools
 
 Agents can build and reuse sandboxed Python tools. Set `"autonomous_tools": false`
 to use the single-turn provider path. See the [autonomous tools guide](AUTONOMOUS_TOOLS.md)
-for the standalone SDK example, sharing scopes and approval API.
+for the standalone SDK example, sharing scopes and approval API, and for
+[calling approved tools from MCP clients](AUTONOMOUS_TOOLS.md#approved-tools-over-mcp),
+[delegation](AUTONOMOUS_TOOLS.md#delegation) and [room memory](AUTONOMOUS_TOOLS.md#room-memory).
 
 ## Optional static directory
 
@@ -130,8 +132,8 @@ New reports use `com.rimpo.agent.report`; fallback messages from older reports r
 
 The Gateway ignores the first sync's backlog, edited messages, replies from registered agents and encrypted rooms. Before calling a provider it confirms the agent account, both room memberships and the send policy. An operator can disable an agent with the same PUT. A provider call that's already in flight may finish after the agent is disabled, so the check runs again before anything is posted.
 
-Replies go out as plain-text `m.notice` with a note naming the provider, and a version 1 `com.rimpo.agent.report` event references that fallback. The user's text sits in the MongoDB queue until it's consumed or the worker expires it, and never appears in the admin history. Jobs that were running when the process stopped stay in `processing` for manual reconciliation, since the provider may already have charged for them. Deduplication survives a redelivered sync. The daily limit counts calls, and history records cost in USD when the provider reports it.
+Replies go out as plain-text `m.notice` with a note naming the provider, and a version 1 `com.rimpo.agent.report` event references that fallback. The user's text sits in the MongoDB queue until it's consumed or the worker expires it, and never appears in the admin history. Jobs that were running when the process stopped stay in `processing` for manual reconciliation, since the provider may already have charged for them. If the homeserver fails briefly while the answer is being posted, the Gateway tries up to three times with the same transaction ID and checks access again each time; it never calls the provider again. Deduplication survives a redelivered sync. The daily limit counts calls, and history records cost in USD when the provider reports it.
 
 ## Tests
 
-In `gateway/`, install `requirements-dev.txt` into a virtualenv and run `python -m pytest`. For the test against real infrastructure, set `GATEWAY_TEST_MATRIX`, `GATEWAY_TEST_MONGODB_URI`, `GATEWAY_TEST_REDIS_URL` and `GATEWAY_TEST_PASSWORD`. Use a MongoDB URI without a database name, throwaway services, and Matrix accounts `alice` and `bob` with that password. The test creates its own rooms and a dedicated MongoDB database. Only in that test, the HTTP call to OpenRouter goes through a fake transport.
+In `gateway/`, install `requirements-dev.txt` into a virtualenv and run `python -m pytest`. For the test against real infrastructure, set `GATEWAY_TEST_MATRIX`, `GATEWAY_TEST_MONGODB_URI`, `GATEWAY_TEST_REDIS_URL` and `GATEWAY_TEST_PASSWORD`. Use a MongoDB URI without a database name, throwaway services, and Matrix accounts `alice` and `bob` with that password. The test creates its own rooms and a dedicated MongoDB database. Only in that test, the HTTP call to OpenRouter goes through a fake transport. The MCP integration test starts the Gateway on a local port and connects with the official MCP client. The remaining orchestration tests need only MongoDB and Redis and use a fake homeserver.
