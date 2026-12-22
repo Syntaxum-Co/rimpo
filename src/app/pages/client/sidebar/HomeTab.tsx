@@ -9,6 +9,7 @@ import { useMatrixClient } from '../../../hooks/useMatrixClient';
 import { roomToUnreadAtom } from '../../../state/room/roomToUnread';
 import { getHomePath, joinPathComponent } from '../../pathUtils';
 import { useRoomsUnread } from '../../../state/hooks/unread';
+import { unreadConversations } from '../../../utils/unreadConversations';
 import { SidebarItem, SidebarItemTooltip, SidebarNavButton } from '../../../components/sidebar';
 import { useHomeSelected } from '../../../hooks/router/useHomeSelected';
 import { ScreenSize, useScreenSizeContext } from '../../../hooks/useScreenSize';
@@ -93,7 +94,7 @@ export function HomeTab() {
             icon={Icons.MessageCircle}
             label={t('Desktop.nav.home')}
             active={homeSelected}
-            unread={homeUnread}
+            unread={homeUnread && unreadConversations(homeUnread)}
             onClick={handleHomeClick}
             onContextMenu={handleContextMenu}
           />

@@ -32,6 +32,12 @@ export const getMxIdServer = (userId: string): string | undefined => matchMxId(u
 
 export const getMxIdLocalPart = (userId: string): string | undefined => matchMxId(userId)?.[2];
 
+/**
+ * A direct message's name to show. The SDK names one after the person's full Matrix ID until
+ * they join, or when they have no display name; the local part reads as a name.
+ */
+export const directName = (name: string): string => getMxIdLocalPart(name) ?? name;
+
 export const isUserId = (id: string): boolean => validMxId(id) && id.startsWith('@');
 
 export const isRoomId = (id: string): boolean => id.startsWith('!');

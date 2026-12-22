@@ -40,6 +40,8 @@
   },
   "Desktop": {
     "shell": {
+      "saved": "Gemerkt",
+      "saved_messages": "Gemerkte Nachrichten",
       "spaces_page": {
         "text": "Ein Space bringt ein Team, ein Projekt oder eine Gruppe mit ihren Räumen zusammen.",
         "yours": "Deine Spaces",

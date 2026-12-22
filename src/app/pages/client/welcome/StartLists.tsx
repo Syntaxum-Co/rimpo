@@ -1,7 +1,7 @@
 import React, { useId } from 'react';
 import classNames from 'classnames';
 import { useAtomValue } from 'jotai';
-import { Avatar, Icon, Text } from 'folds';
+import { Avatar, Icon } from 'folds';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { Room } from 'matrix-js-sdk';
@@ -9,14 +9,14 @@ import { Icons } from '../../../icons';
 import { useMatrixClient } from '../../../hooks/useMatrixClient';
 import { useMediaAuthentication } from '../../../hooks/useMediaAuthentication';
 import { RoomAvatar, RoomIcon } from '../../../components/room-avatar';
+import { DirectAvatar } from '../../../components/user-avatar';
 import { UnreadBadge, useUnreadLabel } from '../../../components/unread-badge';
 import { mDirectAtom } from '../../../state/mDirectList';
 import { allInvitesAtom } from '../../../state/room-list/inviteList';
 import { roomToParentsAtom } from '../../../state/room/roomToParents';
 import { roomToUnreadAtom } from '../../../state/room/roomToUnread';
-import { nameInitials } from '../../../utils/common';
-import { getCanonicalAliasOrRoomId } from '../../../utils/matrix';
-import { getDirectRoomAvatarUrl, getOrphanParents, getRoomAvatarUrl } from '../../../utils/room';
+import { directName, getCanonicalAliasOrRoomId } from '../../../utils/matrix';
+import { getOrphanParents, getRoomAvatarUrl } from '../../../utils/room';
 import { factoryRoomIdByActivity } from '../../../utils/sort';
 import {
   getDirectRoomPath,
@@ -43,6 +43,7 @@ function StartRow({ room, now }: { room: Room; now: number }) {
   const roomToParents = useAtomValue(roomToParentsAtom);
   const unread = useAtomValue(roomToUnreadAtom).get(room.roomId);
 
+  const name = direct ? directName(room.name) : room.name;
   const roomIdOrAlias = getCanonicalAliasOrRoomId(mx, room.roomId);
   const [parent] = direct ? [] : getOrphanParents(roomToParents, room.roomId);
   const spaceName = parent && mx.getRoom(parent)?.name;
@@ -56,27 +57,21 @@ function StartRow({ room, now }: { room: Room; now: number }) {
         to={direct ? getDirectRoomPath(roomIdOrAlias) : getHomeRoomPath(roomIdOrAlias)}
       >
         <Avatar size="300" radii={direct ? 'Pill' : '400'}>
-          <RoomAvatar
-            roomId={room.roomId}
-            src={
-              direct
-                ? getDirectRoomAvatarUrl(mx, room, 96, authenticated)
-                : getRoomAvatarUrl(mx, room, 96, authenticated)
-            }
-            renderFallback={() =>
-              direct ? (
-                <Text as="span" size="H5">
-                  {nameInitials(room.name)}
-                </Text>
-              ) : (
+          {direct ? (
+            <DirectAvatar room={room} name={name} />
+          ) : (
+            <RoomAvatar
+              roomId={room.roomId}
+              src={getRoomAvatarUrl(mx, room, 96, authenticated)}
+              renderFallback={() => (
                 <RoomIcon size="200" joinRule={room.getJoinRule()} roomType={room.getType()} />
-              )
-            }
-          />
+              )}
+            />
+          )}
         </Avatar>
         <span>
           <span className={css.StartLine}>
-            <span className={css.StartName}>{room.name}</span>
+            <span className={css.StartName}>{name}</span>
             <span className={classNames(css.StartMeta, css.StartGrow)}>{spaceName}</span>
             {timestamp !== undefined && (
               <time

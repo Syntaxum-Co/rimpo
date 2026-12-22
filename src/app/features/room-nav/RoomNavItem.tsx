@@ -25,8 +25,9 @@ import { useAtom, useAtomValue } from 'jotai';
 import { Icons } from '../../icons';
 import { NavItem, NavItemContent, NavItemOptions, NavLink } from '../../components/nav';
 import { UnreadBadge, UnreadBadgeCenter } from '../../components/unread-badge';
+import { DirectAvatar } from '../../components/user-avatar';
 import { RoomAvatar, RoomIcon } from '../../components/room-avatar';
-import { getDirectRoomAvatarUrl, getRoomAvatarUrl, getStateEvent } from '../../utils/room';
+import { getRoomAvatarUrl, getStateEvent } from '../../utils/room';
 import { nameInitials } from '../../utils/common';
 import { useMatrixClient } from '../../hooks/useMatrixClient';
 import { useRoomUnread } from '../../state/hooks/unread';
@@ -40,7 +41,7 @@ import { useRoomTypingMember } from '../../hooks/useRoomTypingMembers';
 import { TypingIndicator } from '../../components/typing-indicator';
 import { stopPropagation } from '../../utils/keyboard';
 import { getMatrixToRoom } from '../../plugins/matrix-to';
-import { getCanonicalAliasOrRoomId, isRoomAlias } from '../../utils/matrix';
+import { directName, getCanonicalAliasOrRoomId, isRoomAlias } from '../../utils/matrix';
 import { getViaServers } from '../../plugins/via-servers';
 import { useMediaAuthentication } from '../../hooks/useMediaAuthentication';
 import { useSetting } from '../../state/hooks/settings';
@@ -310,7 +311,8 @@ export function RoomNavItem({
     (receipt) => receipt.userId !== mx.getUserId()
   );
 
-  const roomName = useRoomName(room);
+  const fullName = useRoomName(room);
+  const roomName = direct ? directName(fullName) : fullName;
 
   const handleContextMenu: MouseEventHandler<HTMLElement> = (evt) => {
     evt.preventDefault();
@@ -384,14 +386,11 @@ export function RoomNavItem({
               size="200"
               radii={direct ? 'Pill' : '400'}
             >
-              {showAvatar ? (
+              {showAvatar && direct && <DirectAvatar room={room} name={roomName} />}
+              {showAvatar && !direct && (
                 <RoomAvatar
                   roomId={room.roomId}
-                  src={
-                    direct
-                      ? getDirectRoomAvatarUrl(mx, room, 96, useAuthentication)
-                      : getRoomAvatarUrl(mx, room, 96, useAuthentication)
-                  }
+                  src={getRoomAvatarUrl(mx, room, 96, useAuthentication)}
                   alt={roomName}
                   renderFallback={() => (
                     <Text as="span" size="H6">
@@ -399,7 +398,8 @@ export function RoomNavItem({
                     </Text>
                   )}
                 />
-              ) : (
+              )}
+              {!showAvatar && (
                 <RoomIcon
                   style={{
                     opacity: unread ? config.opacity.P500 : config.opacity.P300,

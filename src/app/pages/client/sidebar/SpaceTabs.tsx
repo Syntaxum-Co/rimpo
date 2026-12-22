@@ -60,6 +60,7 @@ import {
 import { RoomUnreadProvider, RoomsUnreadProvider } from '../../../components/RoomUnreadProvider';
 import { useSelectedSpace } from '../../../hooks/router/useSelectedSpace';
 import { UnreadBadge, useUnreadLabel } from '../../../components/unread-badge';
+import { unreadConversations } from '../../../utils/unreadConversations';
 import { getCanonicalAliasOrRoomId, isRoomAlias } from '../../../utils/matrix';
 import { RoomAvatar } from '../../../components/room-avatar';
 import { nameInitials, randomStr } from '../../../utils/common';
@@ -453,7 +454,7 @@ function SpaceTab({
                   unread
                     ? t('Desktop.shell.with_unread', {
                         label: space.name,
-                        unread: unreadLabel(unread),
+                        unread: unreadLabel(unreadConversations(unread)),
                       })
                     : space.name
                 }
@@ -475,8 +476,11 @@ function SpaceTab({
             )}
           </SidebarItemTooltip>
           {unread && (
-            <SidebarItemBadge hasCount={unread.total > 0}>
-              <UnreadBadge highlight={unread.highlight > 0} count={unread.total} />
+            <SidebarItemBadge hasCount>
+              <UnreadBadge
+                highlight={unread.highlight > 0}
+                count={unreadConversations(unread).total}
+              />
             </SidebarItemBadge>
           )}
           {menuAnchor && (
@@ -606,8 +610,11 @@ function ClosedSpaceFolder({
             )}
           </SidebarItemTooltip>
           {unread && (
-            <SidebarItemBadge hasCount={unread.total > 0}>
-              <UnreadBadge highlight={unread.highlight > 0} count={unread.total} />
+            <SidebarItemBadge hasCount>
+              <UnreadBadge
+                highlight={unread.highlight > 0}
+                count={unreadConversations(unread).total}
+              />
             </SidebarItemBadge>
           )}
         </SidebarItem>

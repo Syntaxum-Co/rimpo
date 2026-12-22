@@ -27,6 +27,7 @@ import {
   AGENTS_PATH,
   AGENTS_MANAGE_PATH,
   AGENTS_MANAGE_NEW_PATH,
+  SAVED_PATH,
   SETTINGS_PATH,
   VERIFY_DEVICE_PATH,
 } from './paths';
@@ -166,6 +167,8 @@ export const getCreatePath = (): string => CREATE_PATH;
 export const getInboxPath = (): string => INBOX_PATH;
 export const getInboxNotificationsPath = (): string => INBOX_NOTIFICATIONS_PATH;
 export const getInboxInvitesPath = (): string => INBOX_INVITES_PATH;
+
+export const getSavedPath = (): string => SAVED_PATH;
 
 export const getAgentsPath = (): string => AGENTS_PATH;
 export const getAgentsManagePath = (): string => AGENTS_MANAGE_PATH;

@@ -12,6 +12,7 @@ import { allRoomsAtom } from '../../../state/room-list/roomList';
 import { roomToUnreadAtom } from '../../../state/room/roomToUnread';
 import { getDirectPath, joinPathComponent } from '../../pathUtils';
 import { useRoomsUnread } from '../../../state/hooks/unread';
+import { unreadConversations } from '../../../utils/unreadConversations';
 import { SidebarItem, SidebarItemTooltip, SidebarNavButton } from '../../../components/sidebar';
 import { useDirectSelected } from '../../../hooks/router/useDirectSelected';
 import { ScreenSize, useScreenSizeContext } from '../../../hooks/useScreenSize';
@@ -98,7 +99,7 @@ export function DirectTab() {
             icon={Icons.User}
             label={t('Desktop.nav.direct')}
             active={directSelected}
-            unread={directUnread}
+            unread={directUnread && unreadConversations(directUnread)}
             onClick={handleDirectClick}
             onContextMenu={handleContextMenu}
           />

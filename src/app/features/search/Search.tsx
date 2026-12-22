@@ -38,13 +38,9 @@ import {
   UseAsyncSearchOptions,
 } from '../../hooks/useAsyncSearch';
 import { useAllJoinedRoomsSet, useGetRoom } from '../../hooks/useGetRoom';
+import { DirectAvatar } from '../../components/user-avatar';
 import { RoomAvatar, RoomIcon } from '../../components/room-avatar';
-import {
-  getAllParents,
-  getDirectRoomAvatarUrl,
-  getRoomAvatarUrl,
-  guessPerfectParent,
-} from '../../utils/room';
+import { getAllParents, getRoomAvatarUrl, guessPerfectParent } from '../../utils/room';
 import { highlightText, makeHighlightRegex } from '../../plugins/react-custom-html-parser';
 import { factoryRoomIdByActivity } from '../../utils/sort';
 import { nameInitials } from '../../utils/common';
@@ -354,15 +350,12 @@ export function Search({ requestClose }: SearchProps) {
                             </Box>
                           }
                           before={
-                            <Avatar size="200" radii={dm ? '400' : '300'}>
-                              {dm || room.isSpaceRoom() ? (
+                            <Avatar size="200" radii={dm ? 'Pill' : '300'}>
+                              {dm && <DirectAvatar room={room} />}
+                              {!dm && room.isSpaceRoom() && (
                                 <RoomAvatar
                                   roomId={room.roomId}
-                                  src={
-                                    dm
-                                      ? getDirectRoomAvatarUrl(mx, room, 32, useAuthentication)
-                                      : getRoomAvatarUrl(mx, room, 32, useAuthentication)
-                                  }
+                                  src={getRoomAvatarUrl(mx, room, 32, useAuthentication)}
                                   alt={room.name}
                                   renderFallback={() => (
                                     <Text as="span" size="H6">
@@ -370,7 +363,8 @@ export function Search({ requestClose }: SearchProps) {
                                     </Text>
                                   )}
                                 />
-                              ) : (
+                              )}
+                              {!dm && !room.isSpaceRoom() && (
                                 <RoomIcon
                                   size="100"
                                   joinRule={room.getJoinRule()}

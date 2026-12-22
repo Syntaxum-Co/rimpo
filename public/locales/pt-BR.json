@@ -941,6 +941,8 @@
   },
   "Desktop": {
     "shell": {
+      "saved": "Salvas",
+      "saved_messages": "Mensagens salvas",
       "spaces_page": {
         "text": "Um espaço reúne um time, projeto ou grupo de pessoas e as salas dele.",
         "yours": "Seus espaços",
