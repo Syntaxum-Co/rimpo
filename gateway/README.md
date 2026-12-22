@@ -72,6 +72,27 @@ for the standalone SDK example, sharing scopes and approval API, and for
 [calling approved tools from MCP clients](AUTONOMOUS_TOOLS.md#approved-tools-over-mcp),
 [delegation](AUTONOMOUS_TOOLS.md#delegation) and [room memory](AUTONOMOUS_TOOLS.md#room-memory).
 
+## Answers with data
+
+An agent with autonomous tools on can finish with a `present` action instead of plain text: a text
+of up to 1000 characters, up to 4 tables, groups of figures or charts, and where the data comes
+from. The Gateway checks it against the limits of
+[rimpo's own catalog](../docs/agents-outside-gateway.md#tables-figures-and-charts-rimpos-own-catalog)
+and posts it in `com.rimpo.agent.ui`, next to a `body` with the same data for other clients. rimpo
+still shows the provider and model from the report event, and the `body` still names them.
+
+- The model is offered the action only when the request came from a client that says it draws
+  surfaces. If it answers that way regardless, or as a delegate of another agent, only the text is
+  used. Agents with `"autonomous_tools": false` always answer in text.
+- An invalid answer goes back to the model with the field and the reason, at most twice. Then it is
+  asked for plain text. Each attempt is a model turn and counts toward the daily limit. The reasons
+  are never logged.
+- A call that was cut off or isn't valid JSON goes back the same way and is never posted. That is
+  usually `max_tokens`: the default of 512 fits a short table. Raise it for agents that answer with
+  longer ones.
+- The surface is at most 32 KB, and 40 KB with its text, so the event fits Matrix's limit of
+  65,536 bytes once encrypted.
+
 ## Encrypted rooms
 
 With `"encryption": {"enabled": true}` an agent keeps its own Matrix device and also serves
@@ -139,7 +160,7 @@ New reports use `com.rimpo.agent.report`; fallback messages from older reports r
 
 The Gateway ignores the first sync's backlog, edited messages, replies from registered agents and, unless the agent has [encryption enabled](ENCRYPTED_ROOMS.md), encrypted rooms. Before calling a provider it confirms the agent account, both room memberships and the send policy. An operator can disable an agent with the same PUT. A provider call that's already in flight may finish after the agent is disabled, so the check runs again before anything is posted.
 
-Replies go out as plain-text `m.notice` with a note naming the provider, and a version 1 `com.rimpo.agent.report` event references that fallback. The user's text sits in the MongoDB queue until it's consumed or the worker expires it, and never appears in the admin history. A request from an encrypted room is queued encrypted. Jobs that were running when the process stopped stay in `processing` for manual reconciliation, since the provider may already have charged for them. If the homeserver fails briefly while the answer is being posted, the Gateway tries up to three times with the same transaction ID and checks access again each time; it never calls the provider again. Deduplication survives a redelivered sync. The daily limit counts calls, and history records cost in USD when the provider reports it.
+Replies go out as `m.notice`, always with a text `body`, with a note naming the provider, and a version 1 `com.rimpo.agent.report` event references that fallback. The user's text sits in the MongoDB queue until it's consumed or the worker expires it, and never appears in the admin history. A request from an encrypted room is queued encrypted. Jobs that were running when the process stopped stay in `processing` for manual reconciliation, since the provider may already have charged for them. If the homeserver fails briefly while the answer is being posted, the Gateway tries up to three times with the same transaction ID and checks access again each time; it never calls the provider again. Deduplication survives a redelivered sync. The daily limit counts calls, and history records cost in USD when the provider reports it.
 
 ## Tests
 

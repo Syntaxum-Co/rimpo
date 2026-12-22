@@ -57,6 +57,8 @@ MongoDB stores configuration, sync cursors, the durable queue and execution hist
 
 The Gateway has adapters for OpenRouter and for the direct OpenAI, Anthropic, Qwen and DeepSeek APIs, behind a typed interface. Secrets are read from external files by the service only. The operator grants send permission per room, sender and provider. A request confirms its destination with a flag such as `--openrouter` or `--anthropic`. The job keeps the confirmed provider, and the run re-checks the current configuration before sending anything out. Before the external request, the worker confirms the agent identity, both room memberships and the room's encryption state. It posts an `m.notice` as a fallback and a version 1 `com.rimpo.agent.report` that references it.
 
+An answer can also hold tables, figures and charts. The model returns them as one `present` action, `rimpo_gateway/present.py` validates it against the limits of rimpo's catalog, and the notice carries the surface in `com.rimpo.agent.ui` next to a text body with the same data.
+
 On the client side, a public directory in `config.json` drives the send dialog and the rendering of reports from known accounts in a room. Authorization still happens in the Gateway. The Web Agent Manager goes through an optional same-origin proxy and uses the current Matrix session: the Gateway calls `whoami` on the configured homeserver and checks an operator-controlled admin list. Agent and provider credentials stay in the Gateway. The same proxy serves a per-room directory to authorized members, so the client can list the active agents the session is allowed to call. Deployments without the proxy can keep declaring the static directory.
 
 ### Agents outside the Gateway

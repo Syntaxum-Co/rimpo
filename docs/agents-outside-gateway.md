@@ -190,7 +190,7 @@ carries colors, sizes, HTML or formulas.
     {"id": "intro", "component": "Text", "text": "September was the best month."},
     {"id": "stats", "component": "Stats", "items": [
       {"label": "Orders", "value": 158, "change": "+12% on Q2", "trend": "up"},
-      {"label": "Revenue", "value": 48210.5, "currency": "BRL"}]},
+      {"label": "Revenue", "value": "48210.5", "currency": "BRL"}]},
     {"id": "chart", "component": "Chart", "kind": "bar", "title": "Orders per month",
      "summary": "Orders grew every month, from 42 to 61.",
      "labels": ["Jul", "Aug", "Sep"],
@@ -213,12 +213,16 @@ carries colors, sizes, HTML or formulas.
 
 - `type` is `text` (default) or `number`. A cell is text, a number, a boolean or `null` (empty).
   A number column keeps numbers as numbers, within ±10^15, so rimpo writes them the reader's way.
+- Matrix refuses events that hold fractional numbers (`M_BAD_JSON`), so a fraction is written as a
+  plain decimal string matching `^-?\d+\.\d+$`, such as `"48210.5"`, never with an exponent. rimpo
+  reads it as a number in number columns, the `value` of `Stats` and the `values` of a `Chart`; any
+  other string there is malformed. In a text column it stays text.
 - `unit` is a short suffix (up to 12 characters, such as `%` or `ms`), `currency` an ISO 4217
   code; not both. `trend` is `up`, `down` or `flat`: a direction, not a judgment.
 - Every row has as many cells as there are columns, and every series as many values as there are
   labels; a missing value is `null`. `rows`, `items`, `labels`, `values` and `series` may be a
   `{"@path": ...}` binding.
-- Titles, summaries and labels are text up to 120, 300 and 60 characters. `summary` says what the
+- Titles, summaries and labels are text up to 120, 300 and 60 characters, and `change` up to 60. `summary` says what the
   chart shows, for people who don't see it.
 - At most 2 charts and 4 of these components in a surface, and 32 KB for the whole surface.
 - In this catalog a component that is unknown, malformed or over a limit makes rimpo show the
@@ -230,12 +234,19 @@ request, carry A2UI renderer capabilities:
 
 ```json
 "com.rimpo.agent.ui.capabilities": {
-  "1.0": {"supportedCatalogIds": ["https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"]}
+  "1.0": {"supportedCatalogIds": [
+    "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json",
+    "urn:rimpo:a2ui:work:1"
+  ]}
 }
 ```
 
 An agent should send a surface only in answer to a message that carries them, and always with
 the text `body`, since others in the room may use another client.
+
+The Gateway's agents answer this way too: a text, then tables, figures or charts, then the source.
+They do so when the request carries capabilities for `1.0`, whichever catalogs it lists, because
+the `body` has the same data. See [Answers with data](../gateway/README.md#answers-with-data).
 
 ## Direct conversations
 

@@ -28,6 +28,7 @@ from .encryption import (
 from .encryption_storage import UNREADABLE_AFTER
 from .integrations import REPORT_EVENT, STEPS_KEY, Matrix, Provider, read_secret
 from .models import MAX_QUEUE_AGE, PROVIDER_NAMES, Agent, Completion, Invocation, Report
+from .present import UI_KEY, draws_surfaces
 from .storage import Store
 from .tool_calls import ToolCalls
 
@@ -149,6 +150,7 @@ def invocation_from_event(
             prompt=body.removeprefix(acknowledgment).strip(),
             provider=agent.provider,
             thread_root_id=thread_root_id,
+            surfaces=draws_surfaces(content),
         )
     except ValidationError:
         return None
@@ -511,7 +513,7 @@ class Worker:
                 run.id,
                 agent.provider,
                 agent.model,
-                result.model_dump(exclude={"text"}),
+                result.model_dump(exclude={"text", "present"}),
             )
 
         async def audit(action: str, identifier: str | None, success: bool):
@@ -576,7 +578,8 @@ class Worker:
         self, agent: Agent, run: Run, authorized: Callable[[], Awaitable[bool]]
     ) -> Host:
         room_id = run.job["room_id"]
-        options = {}
+        # Another agent only gets text, so a delegated run is not offered the choice.
+        options = {"present": bool(run.job.get("surfaces")) and len(run.chain) == 1}
         if agent.delegates and len(run.chain) < MAX_CHAIN:
             candidates = {
                 other.id: other.description
@@ -804,6 +807,9 @@ class Worker:
             except Exception as error:
                 # The answer matters more, and it checks access again.
                 log.warning("Steps not posted (%s)", type(error).__name__)
+        surface = {}
+        if completion.present and job.get("surfaces"):
+            surface[UI_KEY] = completion.present.surface(f"answer-{execution_id[:32]}")
         try:
             fallback_id = await self.deliver(
                 post,
@@ -816,6 +822,7 @@ class Worker:
                     "body": f"{completion.text}\n\nAI · {PROVIDER_NAMES[agent.provider]} ({agent.model}).",
                     "m.mentions": {},
                     "m.relates_to": answer_relation(job),
+                    **surface,
                 },
             )
         except DeliveryDenied:

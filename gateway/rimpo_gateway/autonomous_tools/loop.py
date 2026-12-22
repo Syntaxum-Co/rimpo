@@ -6,6 +6,8 @@ from typing import Annotated, Literal, Protocol
 
 from pydantic import Field, JsonValue, TypeAdapter, ValidationError
 
+from ..present import INSTRUCTIONS as PRESENT_INSTRUCTIONS
+from ..present import Present, problems, read_call
 from .config import AutonomousTools
 from .engine import AutonomousToolEngine, Invoke
 from .registry import Draft, Principal, Record, SharedScope
@@ -17,6 +19,12 @@ MAX_REPAIRS = 2
 MAX_REPORTED_TOKENS = 24000
 MAX_CONTEXT_BYTES = 24000
 MAX_CALL_BYTES = 12288
+# An answer sent back for repair travels with its problems if it is not longer than this.
+MAX_DRAFT_BYTES = 6000
+BROKEN_CALL = (
+    "your JSON is not valid or was cut off by your output limit: return one shorter JSON "
+    "object and nothing else"
+)
 
 
 class Search(Record):
@@ -111,6 +119,8 @@ class ModelTurn(Protocol):
 
 class TurnResult(Record):
     text: str
+    # The answer as data, when the model gave it that way. `text` then says the same.
+    present: Present | None = None
     prompt_tokens: int | None = None
     completion_tokens: int | None = None
     cost_usd: float | None = None
@@ -142,6 +152,8 @@ class Host:
     tool_hosts: tuple[str, ...] = ()
     # Calls this person was allowed to make and has not made yet.
     approved_calls: tuple[dict, ...] = ()
+    # Whether to offer answers with tables, figures and charts.
+    present: bool = False
 
 
 def sum_usage[T: (int, float)](previous: T | None, current: T | None) -> T | None:
@@ -194,6 +206,8 @@ def instructions(config: AutonomousTools, host: Host) -> str:
             " approved_calls lists calls an administrator has allowed. If the request is "
             "about one, make it with exactly those arguments."
         )
+    if host.present:
+        extra += PRESENT_INSTRUCTIONS
     return (
         "Answer in plain text when you can. For computation or repeated transformations, "
         "search before creating a tool. To call a tool, return exactly one JSON object "
@@ -302,6 +316,8 @@ async def run_with_tools(
     transcript: list[dict] = []
     usage = TurnResult(text="")
     repairs = 0
+    answer_failures = 0
+    present = None
     creation_failures = 0
     answer = "The tool run reached its execution budget."
     tool_instructions = instructions(config, host)
@@ -330,13 +346,45 @@ async def run_with_tools(
                 )
                 await observe(usage)
                 text = response.text
-                try:
-                    payload = json.loads(text)
-                except (ValueError, RecursionError):
-                    payload = None
-                if not isinstance(payload, dict) or "tool" not in payload:
+                payload, broken = read_call(text)
+                if payload is None and not broken:
                     answer = text
                     break
+                if broken or payload["tool"] == "present":
+                    # The answer itself, or a call nobody could read. Neither is shown
+                    # to people until it is right.
+                    try:
+                        if not broken:
+                            present = Present.model_validate(payload)
+                            answer = present.body()
+                            break
+                        errors = [BROKEN_CALL]
+                    except ValidationError as error:
+                        errors = problems(error)
+                    except RecursionError:
+                        errors = ["the answer is nested too deeply"]
+                    answer_failures += 1
+                    if answer_failures > MAX_REPAIRS + 1:
+                        answer = "The agent could not finish its answer."
+                        break
+                    if budget.tokens <= 0:
+                        break
+                    if answer_failures > MAX_REPAIRS:
+                        errors = ["stop returning JSON and answer in plain text"]
+                    for entry in transcript:
+                        entry.pop("draft", None)
+                    entry = {
+                        "tool": "invalid JSON" if broken else "present",
+                        "result": {"errors": errors},
+                    }
+                    if (
+                        not broken
+                        and answer_failures <= MAX_REPAIRS
+                        and len(json.dumps(payload)) <= MAX_DRAFT_BYTES
+                    ):
+                        entry["draft"] = payload
+                    transcript.append(entry)
+                    continue
                 if budget.tokens <= 0 or len(text.encode()) > MAX_CALL_BYTES:
                     break
                 if not await authorize():
@@ -377,4 +425,4 @@ async def run_with_tools(
                 transcript.append({"tool": str(payload["tool"])[:64], "result": result})
     except TimeoutError:
         answer = "The tool run timed out."
-    return usage.model_copy(update={"text": answer})
+    return usage.model_copy(update={"text": answer, "present": present})
