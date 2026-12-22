@@ -300,6 +300,8 @@ export const mxcUrlToHttp = (
 export const downloadMedia = async (src: string): Promise<Blob> => {
   // The service worker adds the access token; without one, fetchMedia adds it.
   const res = await fetchMedia(src, { method: 'GET' });
+  // Otherwise the server's JSON error would be saved or shown as if it were the file.
+  if (!res.ok) throw new Error(`Media request failed (${res.status})`);
   const blob = await res.blob();
   return blob;
 };
