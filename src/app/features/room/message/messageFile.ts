@@ -1,4 +1,3 @@
-import FileSaver from 'file-saver';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { IContent, MatrixClient, MatrixEvent, MsgType } from 'matrix-js-sdk';
@@ -12,6 +11,7 @@ import {
   downloadMedia,
   mxcUrlToHttp,
 } from '../../../utils/matrix';
+import { saveFile } from '../../../utils/saveFile';
 import { FALLBACK_MIMETYPE } from '../../../utils/mimeTypes';
 
 const FILE_TYPES: string[] = [MsgType.File, MsgType.Image, MsgType.Video, MsgType.Audio];
@@ -47,7 +47,7 @@ const saveMessageFile = async (
   const blob = encInfo
     ? await downloadEncryptedMedia(mediaUrl, (buffer) => decryptFile(buffer, mimeType, encInfo))
     : await downloadMedia(mediaUrl);
-  FileSaver.saveAs(blob, name);
+  await saveFile(blob, name);
 };
 
 /** Saves a message's file to the device. `download` tells whether it worked. */

@@ -1,12 +1,13 @@
 /* eslint-disable jsx-a11y/no-noninteractive-element-interactions */
-import React from 'react';
-import FileSaver from 'file-saver';
+import React, { useCallback } from 'react';
+import { useTranslation } from 'react-i18next';
 import classNames from 'classnames';
 import { Box, Chip, Header, Icon, IconButton, Text, as } from 'folds';
 import { Icons } from '../../icons';
 import * as css from './ImageViewer.css';
 import { useZoom } from '../../hooks/useZoom';
 import { usePan } from '../../hooks/usePan';
+import { useSaveFile } from '../../hooks/useSaveFile';
 import { downloadMedia } from '../../utils/matrix';
 import { MediaImg } from '../media/MediaImg';
 
@@ -21,10 +22,11 @@ export const ImageViewer = as<'div', ImageViewerProps>(
     const { zoom, zoomIn, zoomOut, setZoom } = useZoom(0.2);
     const { pan, cursor, onMouseDown } = usePan(zoom !== 1);
 
-    const handleDownload = async () => {
-      const fileContent = await downloadMedia(src);
-      FileSaver.saveAs(fileContent, alt);
-    };
+    const { t } = useTranslation();
+    const { save, saving, failed } = useSaveFile(
+      useCallback(() => downloadMedia(src), [src]),
+      alt
+    );
 
     return (
       <Box
@@ -67,12 +69,15 @@ export const ImageViewer = as<'div', ImageViewerProps>(
               <Icon size="50" src={Icons.Plus} />
             </IconButton>
             <Chip
-              variant="Primary"
-              onClick={handleDownload}
+              variant={failed ? 'Critical' : 'Primary'}
+              onClick={save}
+              disabled={saving}
               radii="300"
               before={<Icon size="50" src={Icons.Download} />}
             >
-              <Text size="B300">Download</Text>
+              <Text size="B300" aria-live="polite">
+                {t(failed ? 'Room.media.save_failed' : 'Room.media.download')}
+              </Text>
             </Chip>
           </Box>
         </Header>

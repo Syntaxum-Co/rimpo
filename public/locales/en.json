@@ -1345,6 +1345,7 @@
       "download": "Download",
       "download_size": "Download ({{size}})",
       "file_failed": "Couldn’t load the file.",
+      "save_failed": "Couldn’t save the file.",
       "image_failed": "Couldn’t load the image.",
       "video_failed": "Couldn’t load the video."
     },

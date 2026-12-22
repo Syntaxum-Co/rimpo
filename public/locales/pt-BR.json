@@ -1345,6 +1345,7 @@
       "download": "Baixar",
       "download_size": "Baixar ({{size}})",
       "file_failed": "Não foi possível carregar o arquivo.",
+      "save_failed": "Não foi possível salvar o arquivo.",
       "image_failed": "Não foi possível carregar a imagem.",
       "video_failed": "Não foi possível carregar o vídeo."
     },

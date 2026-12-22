@@ -1,7 +1,6 @@
 import React, { KeyboardEvent, PointerEvent, useCallback, useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Icon, Spinner } from 'folds';
-import FileSaver from 'file-saver';
 import classNames from 'classnames';
 import { Icons } from '../../icons';
 import { useMatrixClient } from '../../hooks/useMatrixClient';
@@ -13,6 +12,7 @@ import {
   mxcUrlToHttp,
 } from '../../utils/matrix';
 import { getBlobSafeMimeType, mimeTypeToExt } from '../../utils/mimeTypes';
+import { saveFile } from '../../utils/saveFile';
 import { IAudioContent } from '../../../types/matrix/common';
 import { useVoicePlayback, VoicePlayback } from './playback';
 import { voiceDetails } from './voiceContent';
@@ -158,7 +158,7 @@ export function VoiceMessage({ content }: VoiceMessageProps) {
 
   const download = () =>
     load()
-      .then((blob) => FileSaver.saveAs(blob, `voice-message.${mimeTypeToExt(mimeType)}`))
+      .then((blob) => saveFile(blob, `voice-message.${mimeTypeToExt(mimeType)}`))
       .catch(() => undefined);
 
   return (

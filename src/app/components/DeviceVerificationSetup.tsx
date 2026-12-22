@@ -12,7 +12,7 @@ import {
   color,
   Spinner,
 } from 'folds';
-import FileSaver from 'file-saver';
+import { useTranslation } from 'react-i18next';
 import to from 'await-to-js';
 import { AuthDict, IAuthData, MatrixError, UIAuthCallback } from 'matrix-js-sdk';
 import { Icons } from '../icons';
@@ -24,6 +24,7 @@ import { clearSecretStorageKeys } from '../../client/secretStorageKeys';
 import { ActionUIA, ActionUIAFlowsLoader } from './ActionUIA';
 import { useMatrixClient } from '../hooks/useMatrixClient';
 import { useAlive } from '../hooks/useAlive';
+import { useSaveFile } from '../hooks/useSaveFile';
 import { UseStateProvider } from './UseStateProvider';
 
 type UIACallback<T> = (
@@ -230,18 +231,20 @@ type RecoveryKeyDisplayProps = {
   recoveryKey: string;
 };
 export function RecoveryKeyDisplay({ recoveryKey }: RecoveryKeyDisplayProps) {
+  const { t } = useTranslation();
   const [show, setShow] = useState(false);
 
   const handleCopy = () => {
     copyToClipboard(recoveryKey);
   };
 
-  const handleDownload = () => {
-    const blob = new Blob([recoveryKey], {
-      type: 'text/plain;charset=us-ascii',
-    });
-    FileSaver.saveAs(blob, 'recovery-key.txt');
-  };
+  const { save, saving, failed } = useSaveFile(
+    useCallback(
+      () => new Blob([recoveryKey], { type: 'text/plain;charset=us-ascii' }),
+      [recoveryKey]
+    ),
+    'recovery-key.txt'
+  );
 
   const safeToDisplayKey = show ? recoveryKey : recoveryKey.replace(/[^\s]/g, '*');
 
@@ -275,9 +278,14 @@ export function RecoveryKeyDisplay({ recoveryKey }: RecoveryKeyDisplayProps) {
         <Button onClick={handleCopy}>
           <Text size="B400">Copy</Text>
         </Button>
-        <Button onClick={handleDownload} fill="Soft">
+        <Button onClick={save} disabled={saving} fill="Soft">
           <Text size="B400">Download</Text>
         </Button>
+        {failed && (
+          <Text size="T200" align="Center" role="alert" style={{ color: color.Critical.Main }}>
+            {t('Room.media.save_failed')}
+          </Text>
+        )}
       </Box>
     </Box>
   );
