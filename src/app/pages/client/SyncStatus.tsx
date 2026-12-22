@@ -1,89 +1,61 @@
 import { MatrixClient, SyncState } from 'matrix-js-sdk';
 import { useTranslation } from 'react-i18next';
-import React, { useCallback, useState } from 'react';
-import { Box, config, Line, Text } from 'folds';
+import React, { useCallback, useEffect, useState } from 'react';
+import { Icon, Spinner } from 'folds';
+import classNames from 'classnames';
+import { RiseIn } from '../../styles/Motion.css';
 import { useSyncState } from '../../hooks/useSyncState';
-import { ContainerColor } from '../../styles/ContainerColor.css';
+import { Icons } from '../../icons';
+import { noticeDelay, SyncNotice, syncNotice } from './syncNotice';
+import * as css from './SyncStatus.css';
 
-type StateData = {
-  current: SyncState | null;
-  previous: SyncState | null | undefined;
+const NOTICE_TEXT: Record<SyncNotice, string> = {
+  connecting: 'Desktop.connection.connecting',
+  reconnecting: 'Desktop.connection.reconnecting',
+  lost: 'Desktop.connection.lost',
 };
 
 type SyncStatusProps = {
   mx: MatrixClient;
 };
+
+/**
+ * The connection to the server, while there is something to say: a slow connect after a delay,
+ * a lost connection at once. It floats over the page, so nothing moves when it comes and goes.
+ */
 export function SyncStatus({ mx }: SyncStatusProps) {
   const { t } = useTranslation();
-  const [stateData, setStateData] = useState<StateData>({
-    current: null,
-    previous: undefined,
-  });
-
+  const [state, setState] = useState<SyncState | null>(() => mx.getSyncState());
   useSyncState(
     mx,
-    useCallback((current, previous) => {
-      setStateData((s) => {
-        if (s.current === current && s.previous === previous) {
-          return s;
-        }
-        return { current, previous };
-      });
-    }, [])
+    useCallback((current: SyncState) => setState(current), [])
   );
 
-  if (
-    (stateData.current === SyncState.Prepared ||
-      stateData.current === SyncState.Syncing ||
-      stateData.current === SyncState.Catchup) &&
-    stateData.previous !== SyncState.Syncing
-  ) {
-    return (
-      <Box direction="Column" shrink="No" data-sync-status="">
-        <Box
-          className={ContainerColor({ variant: 'Success' })}
-          style={{ padding: `${config.space.S100} 0` }}
-          alignItems="Center"
-          justifyContent="Center"
-        >
-          <Text size="L400">{t('Desktop.connection.connecting')}</Text>
-        </Box>
-        <Line variant="Success" size="300" />
-      </Box>
-    );
-  }
+  const notice = syncNotice(state);
+  const [shown, setShown] = useState<SyncNotice>();
+  useEffect(() => {
+    if (!notice) {
+      setShown(undefined);
+      return undefined;
+    }
+    // Coming back from a lost connection, the status stays up until the catch-up is through.
+    const timer = window.setTimeout(() => setShown(notice), noticeDelay(notice));
+    return () => window.clearTimeout(timer);
+  }, [notice]);
 
-  if (stateData.current === SyncState.Reconnecting) {
-    return (
-      <Box direction="Column" shrink="No" data-sync-status="">
-        <Box
-          className={ContainerColor({ variant: 'Warning' })}
-          style={{ padding: `${config.space.S100} 0` }}
-          alignItems="Center"
-          justifyContent="Center"
-        >
-          <Text size="L400">{t('Desktop.connection.reconnecting')}</Text>
-        </Box>
-        <Line variant="Warning" size="300" />
-      </Box>
-    );
-  }
-
-  if (stateData.current === SyncState.Error) {
-    return (
-      <Box direction="Column" shrink="No" data-sync-status="">
-        <Box
-          className={ContainerColor({ variant: 'Critical' })}
-          style={{ padding: `${config.space.S100} 0` }}
-          alignItems="Center"
-          justifyContent="Center"
-        >
-          <Text size="L400">{t('Desktop.connection.lost')}</Text>
-        </Box>
-        <Line variant="Critical" size="300" />
-      </Box>
-    );
-  }
-
-  return null;
+  if (!notice || !shown) return null;
+  return (
+    <div
+      role="status"
+      data-sync-status=""
+      className={classNames(css.SyncStatus({ notice: shown }), RiseIn)}
+    >
+      {shown === 'connecting' ? (
+        <Spinner variant="Secondary" size="100" />
+      ) : (
+        <Icon size="100" src={Icons.Warning} />
+      )}
+      <span>{t(NOTICE_TEXT[shown])}</span>
+    </div>
+  );
 }

@@ -1,15 +1,13 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
-import { Icon } from 'folds';
 import { useAtomValue } from 'jotai';
 import { Icons } from '../../../icons';
-import {
-  SidebarAvatar,
-  SidebarItem,
-  SidebarItemBadge,
-  SidebarItemTooltip,
-} from '../../../components/sidebar';
+import { SidebarItem, SidebarItemTooltip, SidebarNavButton } from '../../../components/sidebar';
+import { allRoomsAtom } from '../../../state/room-list/roomList';
+import { roomToUnreadAtom } from '../../../state/room/roomToUnread';
+import { IconRing } from '../../../styles/Motion.css';
+import { mentionedRooms } from '../phone/data/activity';
 import { allInvitesAtom } from '../../../state/room-list/inviteList';
 import {
   getInboxInvitesPath,
@@ -18,7 +16,6 @@ import {
   joinPathComponent,
 } from '../../pathUtils';
 import { useInboxSelected } from '../../../hooks/router/useInbox';
-import { UnreadBadge } from '../../../components/unread-badge';
 import { ScreenSize, useScreenSizeContext } from '../../../hooks/useScreenSize';
 import { useNavToActivePathAtom } from '../../../state/hooks/navToActivePath';
 
@@ -30,6 +27,12 @@ export function InboxTab() {
   const inboxSelected = useInboxSelected();
   const allInvites = useAtomValue(allInvitesAtom);
   const inviteCount = allInvites.length;
+  // What waits for you: invites, and the rooms where someone mentioned you.
+  const mentions = mentionedRooms(
+    useAtomValue(allRoomsAtom),
+    useAtomValue(roomToUnreadAtom)
+  ).length;
+  const needsYou = inviteCount + mentions;
 
   const handleInboxClick = () => {
     if (screenSize === ScreenSize.Mobile) {
@@ -47,19 +50,21 @@ export function InboxTab() {
   };
 
   return (
-    <SidebarItem active={inboxSelected}>
+    <SidebarItem>
       <SidebarItemTooltip tooltip={t('Desktop.nav.inbox')}>
         {(triggerRef) => (
-          <SidebarAvatar as="button" ref={triggerRef} outlined onClick={handleInboxClick}>
-            <Icon size="400" src={Icons.Inbox} />
-          </SidebarAvatar>
+          <SidebarNavButton
+            ref={triggerRef}
+            icon={Icons.Bell}
+            label={t('Desktop.nav.inbox')}
+            active={inboxSelected}
+            unread={needsYou > 0 ? { total: needsYou, highlight: needsYou } : undefined}
+            gesture={IconRing}
+            rings
+            onClick={handleInboxClick}
+          />
         )}
       </SidebarItemTooltip>
-      {inviteCount > 0 && (
-        <SidebarItemBadge hasCount>
-          <UnreadBadge highlight count={inviteCount} />
-        </SidebarItemBadge>
-      )}
     </SidebarItem>
   );
 }

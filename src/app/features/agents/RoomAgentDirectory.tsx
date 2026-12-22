@@ -25,9 +25,8 @@ export function RoomAgentDirectory({ room, children }: { room: Room; children: R
   const member = useStateEvent(room, StateEvent.RoomMember, room.client.getUserId() ?? '');
   const membership = member?.getContent().membership ?? room.getMyMembership();
   const joined = membership === Membership.Join;
-  const active = !encrypted && joined;
   const declared = useDeclaredAgents(room);
-  const canQuery = active && !!agentManager && agentManagerAvailable(room.client, agentManager);
+  const canQuery = joined && !!agentManager && agentManagerAvailable(room.client, agentManager);
   const [directory, setDirectory] = useState<RoomAgent[]>(EMPTY_AGENTS);
   const staticAgents = useMemo(() => getRoomAgents(agents, room.roomId), [agents, room.roomId]);
 
@@ -72,9 +71,9 @@ export function RoomAgentDirectory({ room, children }: { room: Room; children: R
   }, [agentManager, canQuery, room]);
 
   const roomAgents = managed ? directory : staticAgents;
-  const listed = active && (!managed || canQuery) ? roomAgents : EMPTY_AGENTS;
-  // Bots that declare themselves in the room count too, in an encrypted room only those that
-  // handle encryption themselves.
+  const listed = joined && (!managed || canQuery) ? roomAgents : EMPTY_AGENTS;
+  // Bots that declare themselves in the room count too. In an encrypted room, only agents that
+  // handle encryption themselves are left, wherever they come from.
   const value = useMemo(
     () => (joined ? mergeRoomAgents(listed, declared, !!encrypted) : EMPTY_AGENTS),
     [joined, listed, declared, encrypted]

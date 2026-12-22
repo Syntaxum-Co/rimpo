@@ -8,19 +8,21 @@ export const RoomNavCategoryButton = as<'button', { closed?: boolean }>(
   ({ className, closed, children, ...props }, ref) => (
     <Chip
       className={classNames(css.CategoryButton, className)}
+      aria-expanded={!closed}
       variant="Background"
       radii="Pill"
       before={
         <Icon
           className={css.CategoryButtonIcon}
           size="50"
-          src={closed ? Icons.ChevronRight : Icons.ChevronBottom}
+          data-closed={closed}
+          src={Icons.ChevronBottom}
         />
       }
       {...props}
       ref={ref}
     >
-      <Text size="O400" priority="300" truncate>
+      <Text size="L400" priority="400" truncate>
         {children}
       </Text>
     </Chip>

@@ -1,10 +1,9 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { Icon } from 'folds';
 import { useNavigate } from 'react-router-dom';
 import { useAtomValue } from 'jotai';
 import { Icons } from '../../../icons';
-import { SidebarAvatar, SidebarItem, SidebarItemTooltip } from '../../../components/sidebar';
+import { SidebarItem, SidebarItemTooltip, SidebarNavButton } from '../../../components/sidebar';
 import { useExploreSelected } from '../../../hooks/router/useExploreSelected';
 import {
   getExploreFeaturedPath,
@@ -54,12 +53,16 @@ export function ExploreTab() {
   };
 
   return (
-    <SidebarItem active={exploreSelected}>
+    <SidebarItem>
       <SidebarItemTooltip tooltip={t('Desktop.nav.explore')}>
         {(triggerRef) => (
-          <SidebarAvatar as="button" ref={triggerRef} outlined onClick={handleExploreClick}>
-            <Icon size="400" src={Icons.Explore} />
-          </SidebarAvatar>
+          <SidebarNavButton
+            ref={triggerRef}
+            icon={Icons.Explore}
+            label={t('Desktop.nav.explore')}
+            active={exploreSelected}
+            onClick={handleExploreClick}
+          />
         )}
       </SidebarItemTooltip>
     </SidebarItem>

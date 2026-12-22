@@ -95,7 +95,7 @@ export const INBOX_INVITES_PATH = `/inbox/${_INVITES_PATH}`;
 /** Messages the account saved for later, on desktop and phones. */
 export const SAVED_PATH = '/saved/';
 
-/** Phone only: the Agents tab. */
+/** The agents you can call, on the phone and on desktop. */
 export const AGENTS_PATH = '/agents/';
 /**
  * Phone only: the Agent Manager's list, then a new agent and an agent's settings. Outside

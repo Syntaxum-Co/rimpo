@@ -12,6 +12,8 @@ import { FeatureCheck } from './FeatureCheck';
 import { createRouter } from './Router';
 import { ScreenSizeProvider, useScreenSize } from '../hooks/useScreenSize';
 import { useCompositionEndTracking } from '../hooks/useComposingCheck';
+import { softExit } from '../utils/softExit';
+import '../styles/Floating.css';
 import { appReady } from '../plugins/android/ui';
 
 const queryClient = new QueryClient();
@@ -31,6 +33,7 @@ function App() {
   }, []);
 
   const portalContainer = document.getElementById('portalContainer') ?? undefined;
+  useEffect(() => (portalContainer ? softExit(portalContainer) : undefined), [portalContainer]);
 
   return (
     <TooltipContainerProvider value={portalContainer}>

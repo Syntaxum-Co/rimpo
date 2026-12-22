@@ -1,9 +1,8 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { Icon } from 'folds';
 import { useAtom } from 'jotai';
 import { Icons } from '../../../icons';
-import { SidebarAvatar, SidebarItem, SidebarItemTooltip } from '../../../components/sidebar';
+import { SidebarItem, SidebarItemTooltip, SidebarNavButton } from '../../../components/sidebar';
 import { searchModalAtom } from '../../../state/searchModal';
 
 export function SearchTab() {
@@ -13,12 +12,18 @@ export function SearchTab() {
   const open = () => setOpen(true);
 
   return (
-    <SidebarItem active={opened}>
+    <SidebarItem>
       <SidebarItemTooltip tooltip={t('Desktop.nav.search')}>
         {(triggerRef) => (
-          <SidebarAvatar as="button" ref={triggerRef} outlined onClick={open}>
-            <Icon size="400" src={Icons.Search} />
-          </SidebarAvatar>
+          <SidebarNavButton
+            ref={triggerRef}
+            icon={Icons.Search}
+            label={t('Desktop.nav.search')}
+            active={opened}
+            aria-current={undefined}
+            aria-haspopup="dialog"
+            onClick={open}
+          />
         )}
       </SidebarItemTooltip>
     </SidebarItem>

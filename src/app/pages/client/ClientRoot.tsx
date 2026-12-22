@@ -13,6 +13,7 @@ import {
   Text,
 } from 'folds';
 import { HttpApiEvent, HttpApiEventHandlerMap, MatrixClient } from 'matrix-js-sdk';
+import { useTranslation } from 'react-i18next';
 import FocusTrap from 'focus-trap-react';
 import React, { MouseEventHandler, ReactNode, useCallback, useEffect, useState } from 'react';
 import { Icons } from '../../icons';
@@ -40,11 +41,12 @@ import { AutoDiscovery } from './AutoDiscovery';
 import { ScreenSize, useScreenSizeContext } from '../../hooks/useScreenSize';
 
 function ClientRootLoading() {
+  const { t } = useTranslation();
   return (
     <SplashScreen>
       <Box direction="Column" grow="Yes" alignItems="Center" justifyContent="Center" gap="400">
         <Spinner variant="Secondary" size="600" />
-        <Text>Heating up</Text>
+        <Text>{t('Desktop.connection.connecting')}</Text>
       </Box>
     </SplashScreen>
   );

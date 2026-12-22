@@ -263,6 +263,30 @@ with sync_playwright() as p:
     )
     for page, _ in clients:
         if page.viewport_size["width"] > 750:
+            # Rooms lists the space's rooms under its name, each section folding on its own.
+            # (The rail has a button of the same name; only the section folds.)
+            open_section = page.get_by_role("button", name=space_name, exact=True, expanded=True)
+            closed_section = page.get_by_role("button", name=space_name, exact=True, expanded=False)
+            # The start page beside the list links to the room too, so look in the list's rows.
+            row = page.locator("[data-index]").get_by_role("link", name=channel_name, exact=False)
+            # The list renders only what is in view: scroll to it on a server with many spaces.
+            expect(page.get_by_role("button", name=space_name, exact=True).first).to_be_attached(
+                timeout=30000)
+            page.mouse.move(200, 400)
+            for _ in range(40):
+                if open_section.count():
+                    break
+                page.mouse.wheel(0, 300)
+                page.wait_for_timeout(250)
+            open_section.scroll_into_view_if_needed()
+            expect(open_section).to_be_visible()
+            expect(row).to_be_visible()
+            open_section.click()
+            expect(row).to_have_count(0)
+            closed_section.click()
+            expect(row).to_be_visible()
+            expect(page.get_by_role("link", name="Saved", exact=True)).to_have_attribute(
+                "href", re.compile("/saved/$"))
             page.get_by_role("link", name="Spaces", exact=True).click()
         else:
             # The phone reaches spaces through the space switcher in the top app bar.
@@ -271,7 +295,17 @@ with sync_playwright() as p:
             page.get_by_role("banner").get_by_role("button", name=re.compile("switch space")).click()
             page.get_by_role("dialog", name="Your spaces").get_by_role(
                 "button", name="Join or create a space", exact=True).click()
-        expect(page.get_by_role("heading", name="Spaces", exact=True)).to_be_visible()
+        heading = page.get_by_role("heading", name="Spaces", exact=True)
+        expect(heading).to_be_visible()
+        if page.viewport_size["width"] > 750:
+            # The page has its own light surface: without one, petrol shows behind dark text.
+            surface = heading.evaluate("""(el) => {
+              let node = el;
+              const clear = (n) => getComputedStyle(n).backgroundColor === 'rgba(0, 0, 0, 0)';
+              while (node.parentElement && clear(node)) node = node.parentElement;
+              return getComputedStyle(node).backgroundColor;
+            }""")
+            assert surface == "rgb(255, 255, 255)", surface
         # Desktop lists spaces as links; the phone's native Spaces screen as rows (buttons)
         # that open the space's lobby.
         row_role = "link" if page.viewport_size["width"] > 750 else "button"

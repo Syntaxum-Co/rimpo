@@ -1,10 +1,13 @@
 import React, { useEffect, useReducer, useState } from 'react';
+import classNames from 'classnames';
 import { useAtomValue } from 'jotai';
+import { useTranslation } from 'react-i18next';
 import { Avatar, Box, Button, Icon, Scroll, Text } from 'folds';
 import { JoinRule, Room, RoomEvent, RoomState, RoomStateEvent } from 'matrix-js-sdk';
 import { Link, useNavigate } from 'react-router-dom';
 import { Icons } from '../../../icons';
 import { JoinAddressPrompt } from '../../../components/join-address-prompt';
+import { Page } from '../../../components/page';
 import { RoomAvatar } from '../../../components/room-avatar';
 import { useMatrixClient } from '../../../hooks/useMatrixClient';
 import { useMediaAuthentication } from '../../../hooks/useMediaAuthentication';
@@ -15,7 +18,6 @@ import { getCanonicalAliasOrRoomId, mxcUrlToHttp } from '../../../utils/matrix';
 import {
   encodeSearchParamValueArray,
   getCreatePath,
-  getExplorePath,
   getSpacePath,
   withSearchParam,
 } from '../../pathUtils';
@@ -23,16 +25,17 @@ import { _RoomSearchParams } from '../../paths';
 import * as css from './spaces.css';
 
 function SpaceRow({ room, authenticated }: { room: Room; authenticated: boolean }) {
+  const { t } = useTranslation();
   const mx = useMatrixClient();
   const { avatarUrl, name, topic, joinRule, memberCount = 0 } = useLocalRoomSummary(room);
   const src = avatarUrl
     ? mxcUrlToHttp(mx, avatarUrl, authenticated, 96, 96, 'crop') ?? undefined
     : undefined;
   const labels: Partial<Record<JoinRule, string>> = {
-    [JoinRule.Public]: 'Public',
-    [JoinRule.Invite]: 'Private',
+    [JoinRule.Public]: t('Desktop.shell.spaces_page.public'),
+    [JoinRule.Invite]: t('Desktop.shell.spaces_page.private'),
   };
-  const privacy = (joinRule && labels[joinRule]) ?? 'Restricted access';
+  const privacy = (joinRule && labels[joinRule]) ?? t('Desktop.shell.spaces_page.restricted');
 
   return (
     <li>
@@ -43,9 +46,9 @@ function SpaceRow({ room, authenticated }: { room: Room; authenticated: boolean 
         <span className={css.Summary}>
           <strong className={css.Truncate}>{name}</strong>
           <span className={css.Meta}>
-            {privacy} · {memberCount} {memberCount === 1 ? 'member' : 'members'}
+            {privacy} · {t('Desktop.shell.spaces_page.members', { count: memberCount })}
           </span>
-          {topic && <span className={css.Truncate}>{topic}</span>}
+          {topic && <span className={classNames(css.Truncate, css.Meta)}>{topic}</span>}
         </span>
         <Icon src={Icons.ChevronRight} size="200" />
       </Link>
@@ -54,6 +57,7 @@ function SpaceRow({ room, authenticated }: { room: Room; authenticated: boolean 
 }
 
 export function Spaces() {
+  const { t } = useTranslation();
   const mx = useMatrixClient();
   const navigate = useNavigate();
   const authenticated = useMediaAuthentication();
@@ -80,53 +84,66 @@ export function Spaces() {
     .sort((a, b) => a.name.localeCompare(b.name));
 
   return (
-    <Scroll size="300" hideTrack direction="Vertical" variant="Background">
-      <main className={css.Directory}>
-        <header className={css.Header}>
-          <Icon src={Icons.Space} size="500" />
-          <h1>Spaces</h1>
-          <Text size="T400">Organize your teams and their channels in Matrix spaces.</Text>
-          <Box gap="200" wrap="Wrap">
-            <Button as={Link} to={getCreatePath()} variant="Primary">
-              <Icon src={Icons.Plus} size="100" />
-              <Text size="B300">Create space</Text>
-            </Button>
-            <Button onClick={() => setJoinOpen(true)}>
-              <Text size="B300">Join by address</Text>
-            </Button>
-            <Button as={Link} to={getExplorePath()} fill="None">
-              <Text size="B300">Explore</Text>
-            </Button>
-          </Box>
-        </header>
-        <section aria-label="Your spaces">
-          <h2 className={css.Count}>
-            {spaces.length} {spaces.length === 1 ? 'space' : 'spaces'}
-          </h2>
-          {spaces.length === 0 && <p>You haven’t joined any spaces yet.</p>}
-          <ul className={css.List}>
-            {spaces.map((room) => (
-              <SpaceRow key={room.roomId} room={room} authenticated={authenticated} />
-            ))}
-          </ul>
-        </section>
-      </main>
-      {joinOpen && (
-        <JoinAddressPrompt
-          onCancel={() => setJoinOpen(false)}
-          onOpen={(address, via) => {
-            setJoinOpen(false);
-            const path = getSpacePath(address);
-            navigate(
-              via
-                ? withSearchParam<_RoomSearchParams>(path, {
-                    viaServers: encodeSearchParamValueArray(via),
-                  })
-                : path
-            );
-          }}
-        />
-      )}
-    </Scroll>
+    <Page>
+      <Scroll size="300" hideTrack visibility="Hover">
+        <main className={css.Directory}>
+          <header className={css.Header}>
+            <Box grow="Yes" direction="Column" gap="100">
+              <Text as="h1" size="H2">
+                {t('Desktop.shell.spaces')}
+              </Text>
+              <Text size="T300" priority="400">
+                {t('Desktop.shell.spaces_page.text')}
+              </Text>
+            </Box>
+            <Box shrink="No" gap="200" wrap="Wrap">
+              <Button
+                size="400"
+                radii="300"
+                variant="Secondary"
+                fill="Soft"
+                onClick={() => setJoinOpen(true)}
+              >
+                <Text as="span" size="B400">
+                  {t('Desktop.home.join_address')}
+                </Text>
+              </Button>
+              <Button as={Link} to={getCreatePath()} size="400" radii="300" variant="Primary">
+                <Text as="span" size="B400">
+                  {t('Desktop.shell.menu.create_space')}
+                </Text>
+              </Button>
+            </Box>
+          </header>
+          <section aria-label={t('Desktop.shell.spaces_page.yours')}>
+            <h2 className={css.Count}>
+              {t('Desktop.shell.spaces_page.count', { count: spaces.length })}
+            </h2>
+            {spaces.length === 0 && <p>{t('Desktop.shell.spaces_page.empty')}</p>}
+            <ul className={css.List}>
+              {spaces.map((room) => (
+                <SpaceRow key={room.roomId} room={room} authenticated={authenticated} />
+              ))}
+            </ul>
+          </section>
+        </main>
+        {joinOpen && (
+          <JoinAddressPrompt
+            onCancel={() => setJoinOpen(false)}
+            onOpen={(address, via) => {
+              setJoinOpen(false);
+              const path = getSpacePath(address);
+              navigate(
+                via
+                  ? withSearchParam<_RoomSearchParams>(path, {
+                      viaServers: encodeSearchParamValueArray(via),
+                    })
+                  : path
+              );
+            }}
+          />
+        )}
+      </Scroll>
+    </Page>
   );
 }
