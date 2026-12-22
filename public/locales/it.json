@@ -1672,6 +1672,20 @@
       "swipe_hint": "Scorri un messaggio verso destra per rispondere"
     }
   },
+  "Notes": {
+    "title": "Note",
+    "only_you": "Solo tu",
+    "readers": "Solo tu puoi leggere queste note",
+    "row_text": "Per te, su tutti i tuoi dispositivi",
+    "intro": "Conserva qui idee, link, foto e file, o inoltrati dei messaggi. Solo tu puoi leggerli, su ogni dispositivo in cui hai effettuato l’accesso.",
+    "placeholder": "Scrivi una nota",
+    "opening": "Apertura delle Note…",
+    "failed": "Impossibile aprire le Note. Controlla la connessione e riprova.",
+    "keys_title": "Le tue note potrebbero non aprirsi su un altro dispositivo",
+    "keys_text": "Sono crittografate e questo dispositivo non esegue il backup delle chiavi. Se lo perdi o esci dall’account, potresti non riuscire più a leggerle.",
+    "keys_action": "Configura il backup",
+    "keys_dismiss": "Ho capito"
+  },
   "Voice": {
     "message": "Messaggio vocale",
     "message_length": "Messaggio vocale, {{length}}",

@@ -33,6 +33,7 @@ import {
 } from 'folds';
 import { Icons } from '../../icons';
 
+import { useIsNotes } from '../notes/useNotes';
 import { useMatrixClient } from '../../hooks/useMatrixClient';
 import {
   CustomEditor,
@@ -189,6 +190,9 @@ export const RoomInput = forwardRef<HTMLDivElement, RoomInputProps>(
     const [hideActivity] = useSetting(settingsAtom, 'hideActivity');
     const [roleNameColors] = useSetting(settingsAtom, 'roleNameColors');
     const direct = useIsDirectRoom();
+    const notes = useIsNotes(roomId);
+    let placeholderKey = direct ? 'Desktop.room.placeholder_direct' : 'Desktop.room.placeholder';
+    if (notes) placeholderKey = 'Notes.placeholder';
     const commands = useCommands(mx, room);
     const emojiBtnRef = useRef<HTMLButtonElement>(null);
     const roomToParents = useAtomValue(roomToParentsAtom);
@@ -717,7 +721,7 @@ export const RoomInput = forwardRef<HTMLDivElement, RoomInputProps>(
               phone?.placeholder ??
               (threadRootId
                 ? t('Desktop.thread.placeholder')
-                : t(direct ? 'Desktop.room.placeholder_direct' : 'Desktop.room.placeholder', {
+                : t(placeholderKey, {
                     name: roomName,
                   }))
             }

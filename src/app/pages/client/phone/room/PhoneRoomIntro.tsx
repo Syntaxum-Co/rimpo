@@ -15,6 +15,7 @@ import { mDirectAtom } from '../../../../state/mDirectList';
 import { usePowerLevels } from '../../../../hooks/usePowerLevels';
 import { useRoomCreators } from '../../../../hooks/useRoomCreators';
 import { useRoomPermissions } from '../../../../hooks/useRoomPermissions';
+import { useIsNotes } from '../../../../features/notes/useNotes';
 import { ConversationFace, PhoneAvatar } from '../chrome/PhoneAvatar';
 import * as css from './room.css';
 
@@ -34,6 +35,7 @@ export function PhoneRoomIntro({ room, onInvite }: { room: Room; onInvite?: () =
   const permissions = useRoomPermissions(creators, powerLevels);
   // A direct chat is between two people; Room info still invites others.
   const canInvite = !direct && !!onInvite && permissions.action('invite', mx.getSafeUserId());
+  const notes = useIsNotes(room.roomId);
   const name = useRoomName(room);
   const topic = useRoomTopic(room);
   const avatarMxc = useRoomAvatar(room, direct);
@@ -53,6 +55,18 @@ export function PhoneRoomIntro({ room, onInvite }: { room: Room; onInvite?: () =
   const prevRoomId = createEvent?.getContent<IRoomCreateContent>()?.predecessor?.room_id;
   const prevJoined =
     typeof prevRoomId === 'string' && mx.getRoom(prevRoomId)?.getMyMembership() === Membership.Join;
+
+  if (notes) {
+    return (
+      <section className={css.intro} aria-label={t('Notes.title')} data-phone-intro>
+        <PhoneAvatar size={64} shape="circle">
+          <ConversationFace roomId={room.roomId} name={name} />
+        </PhoneAvatar>
+        <h2 className={css.introName}>{t('Notes.title')}</h2>
+        <p className={css.introText}>{t('Notes.intro')}</p>
+      </section>
+    );
+  }
 
   return (
     <section className={css.intro} aria-label={t('Phone.intro.label')} data-phone-intro>

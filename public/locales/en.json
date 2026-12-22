@@ -1672,6 +1672,20 @@
       "swipe_hint": "Swipe a message to the right to answer it"
     }
   },
+  "Notes": {
+    "title": "Notes",
+    "only_you": "Only you",
+    "readers": "Only you can read these notes",
+    "row_text": "For yourself, on all your devices",
+    "intro": "Keep ideas, links, photos and files here, or forward messages to yourself. Only you can read them, on every device where you are signed in.",
+    "placeholder": "Write a note",
+    "opening": "Opening Notes…",
+    "failed": "Couldn’t open Notes. Check your connection and try again.",
+    "keys_title": "Your notes may not open on another device",
+    "keys_text": "They are encrypted, and this device isn’t backing up its keys. If you lose it or sign out, you may not be able to read them again.",
+    "keys_action": "Set up backup",
+    "keys_dismiss": "Got it"
+  },
   "Voice": {
     "message": "Voice message",
     "message_length": "Voice message, {{length}}",

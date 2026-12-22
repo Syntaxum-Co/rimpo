@@ -19,6 +19,7 @@ import { useIgnoredUsers } from '../../hooks/useIgnoredUsers';
 import { useMembership } from '../../hooks/useMembership';
 import { Membership } from '../../../types/matrix/room';
 import { useRoomCreators } from '../../hooks/useRoomCreators';
+import { useIsNotes } from '../../features/notes/useNotes';
 import { useRoomPermissions } from '../../hooks/useRoomPermissions';
 import { useMemberPowerCompare } from '../../hooks/useMemberPowerCompare';
 import { CreatorChip } from './CreatorChip';
@@ -42,6 +43,7 @@ export function UserRoomProfile({ userId }: UserRoomProfileProps) {
   const powerLevels = usePowerLevels(room);
   const creators = useRoomCreators(room);
 
+  const notes = useIsNotes(room.roomId);
   const permissions = useRoomPermissions(creators, powerLevels);
   const { hasMorePower } = useMemberPowerCompare(creators, powerLevels);
 
@@ -51,7 +53,7 @@ export function UserRoomProfile({ userId }: UserRoomProfileProps) {
   const canKickUser = permissions.action('kick', myUserId) && hasMorePower(myUserId, userId);
   const canBanUser = permissions.action('ban', myUserId) && hasMorePower(myUserId, userId);
   const canUnban = permissions.action('ban', myUserId);
-  const canInvite = permissions.action('invite', myUserId);
+  const canInvite = !notes && permissions.action('invite', myUserId);
 
   const member = room.getMember(userId);
   const membership = useMembership(room, userId);

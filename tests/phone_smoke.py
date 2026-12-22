@@ -5837,6 +5837,179 @@ def server_tool_approval(browser):
     print("Agents: a call to an outside server shown in full.", flush=True)
 
 
+def forget_notes(user):
+    """Starts over: leaves the person's notes rooms and clears which one the account names."""
+    token, user_id = user["access_token"], user["user_id"]
+    for room_id in api("/joined_rooms", token)["joined_rooms"]:
+        if any(event["type"] == "com.rimpo.notes"
+               for event in api(f"/rooms/{quote(room_id)}/state", token)):
+            leave_and_forget(user, room_id)
+    api(f"/user/{quote(user_id)}/account_data/com.rimpo.notes_room", token, {}, "PUT")
+
+
+def notes_rooms(user):
+    """The rooms marked as notes the person is in, and the one their account names."""
+    token = user["access_token"]
+    marked = [room_id for room_id in api("/joined_rooms", token)["joined_rooms"]
+              if any(event["type"] == "com.rimpo.notes"
+                     for event in api(f"/rooms/{quote(room_id)}/state", token))]
+    named = api(f"/user/{quote(user['user_id'])}/account_data/com.rimpo.notes_room", token)
+    return marked, named.get("room_id")
+
+
+def personal_notes(browser):
+    """Notes, the conversation with oneself: started on a phone and a desktop at once, written
+    on one and read on the other, forwarded to, and an ordinary room once someone else is in."""
+    alice, bob = (api_login(*user) for user in users[:2])
+    forget_notes(alice)
+    phone = new_page(browser, PHONE, touch=True)
+    desktop = new_page(browser, DESKTOP)
+    login(phone, *users[0])
+    login(desktop, *users[0])
+    # Never made by signing in.
+    assert notes_rooms(alice) == ([], None), notes_rooms(alice)
+
+    def composer(page):
+        return page.locator("[contenteditable=true]").filter(has_text="Write a note")
+
+    def write(page, text):
+        composer(page).click()
+        page.keyboard.type(text)
+        if page is phone:
+            page.get_by_role("button", name="Send", exact=True).click()
+        else:
+            page.keyboard.press("Enter")
+
+    # Both devices create it at the same moment: neither request goes on before the other is made.
+    held = []
+
+    def hold(route):
+        held.append(route)
+        if len(held) == 2:
+            for waiting in held:
+                waiting.continue_()
+
+    for page in (phone, desktop):
+        page.route("**/_matrix/client/v3/createRoom", hold)
+        page.goto(web + "/direct/")
+    row = phone.get_by_role("button", name=re.compile("^Notes"))
+    nav = desktop.get_by_role("button", name="Notes", exact=True)
+    expect(row).to_be_visible(timeout=30000)
+    expect(nav).to_be_visible(timeout=30000)
+    shot(phone, "notes-phone-direct-new.png")
+    shot(desktop, "notes-desktop-direct-new.png")
+    row.click()
+    nav.click()
+    expect(composer(phone)).to_be_visible(timeout=30000)
+    expect(composer(desktop)).to_be_visible(timeout=30000)
+    assert len(held) == 2, held
+    for page in (phone, desktop):
+        page.unroute("**/_matrix/client/v3/createRoom")
+    poll_api(lambda: len(notes_rooms(alice)[0]) == 1, "the spare notes room is left")
+    marked, room_id = notes_rooms(alice)
+    assert marked == [room_id], (marked, room_id)
+    for page in (phone, desktop):
+        page.wait_for_url(re.compile("/direct/" + re.escape(quote(room_id, safe="!:")) + "|"
+                                     + re.escape(quote(room_id, safe=""))), timeout=30000)
+        expect(page.get_by_text("Keep ideas, links, photos and files here")).to_be_visible()
+
+    state = {event["type"]: event["content"]
+             for event in api(f"/rooms/{quote(room_id)}/state", alice["access_token"])}
+    assert state["m.room.encryption"]["algorithm"] == "m.megolm.v1.aes-sha2"
+    assert state["m.room.join_rules"]["join_rule"] == "invite"
+    assert state["m.room.history_visibility"]["history_visibility"] == "joined"
+
+    # This account has no key backup: said here once, on each device.
+    for page in (phone, desktop):
+        notice = page.get_by_role("region", name="Your notes may not open on another device")
+        expect(notice).to_be_visible(timeout=30000)
+        shot(page, f"notes-{'phone' if page is phone else 'desktop'}-empty.png")
+        notice.get_by_role("button", name="Got it").click()
+        expect(notice).to_have_count(0)
+    phone.reload()
+    expect(composer(phone)).to_be_visible(timeout=30000)
+    phone.wait_for_timeout(1500)
+    expect(phone.get_by_role("region", name="Your notes may not open")).to_have_count(0)
+
+    # Nothing meant for company.
+    for page in (phone, desktop):
+        for label in ("Call", "Video call", "Voice call", "Start call", "Invite", "People"):
+            expect(page.get_by_role("button", name=label, exact=True)).to_have_count(0)
+
+    # Written on one device, read on the other, both ways.
+    write(phone, f"Buy coffee {stamp}")
+    expect(desktop.get_by_text(f"Buy coffee {stamp}").last).to_be_visible(timeout=30000)
+    write(desktop, f"Call the plumber {stamp}")
+    expect(phone.get_by_text(f"Call the plumber {stamp}").last).to_be_visible(timeout=30000)
+    sent = api(f"/rooms/{quote(room_id)}/messages?dir=b&limit=20", alice["access_token"])["chunk"]
+    assert not [event for event in sent if event["type"] == "m.room.message"], sent
+    assert stamp not in json.dumps(sent), "a note reached the server unencrypted"
+
+    # The list shows the last note, with no unread mark.
+    phone.goto(web + "/direct/")
+    row = phone.get_by_role("button", name=re.compile("^Notes"))
+    expect(row).to_contain_text(f"Call the plumber {stamp}", timeout=30000)
+    expect(row).not_to_contain_text("You:")
+    expect(row).to_have_count(1)
+    shot(phone, "notes-phone-direct.png")
+
+    # A message forwarded there: Notes come first in the list.
+    source = shared_room(alice, bob, f"notes-source-{stamp}", f"Trip {stamp}")
+    api(f"/rooms/{quote(source)}/send/m.room.message/{uuid.uuid4().hex}", bob["access_token"],
+        {"msgtype": "m.text", "body": f"Train at nine {stamp}"}, "PUT")
+    desktop.goto(web + "/home/" + quote(source))
+    message = desktop.get_by_text(f"Train at nine {stamp}").last
+    message.hover(timeout=30000)
+    message.click(button="right")
+    desktop.get_by_role("menuitem", name="Forward").or_(
+        desktop.get_by_role("button", name="Forward", exact=True)).first.click()
+    dialog = desktop.get_by_role("dialog", name="Forward message")
+    first = dialog.get_by_role("radio").first
+    expect(first).to_contain_text("Notes")
+    expect(dialog.get_by_role("radio", name=re.compile("^Notes"))).to_have_count(1)
+    first.click()
+    shot(desktop, "notes-desktop-forward.png")
+    dialog.get_by_role("button", name="Forward", exact=True).click()
+    expect(dialog).to_have_count(0)
+    desktop.goto(web + "/direct/")
+    desktop.get_by_role("link", name="Notes", exact=True).click()
+    expect(desktop.get_by_text(f"Train at nine {stamp}").last).to_be_visible(timeout=30000)
+    shot(desktop, "notes-desktop.png")
+    row.click()
+    expect(phone.get_by_text(f"Train at nine {stamp}").last).to_be_visible(timeout=30000)
+    shot(phone, "notes-phone.png")
+
+    # Someone else in it, by another app: no longer notes on either device, and nothing is lost.
+    api(f"/rooms/{quote(room_id)}/invite", alice["access_token"], {"user_id": bob["user_id"]})
+    api(f"/rooms/{quote(room_id)}/join", bob["access_token"], {})
+    for page in (phone, desktop):
+        page.wait_for_url(re.compile("/home/"), timeout=30000)
+        expect(composer(page)).to_have_count(0)
+        expect(page.get_by_text(f"Buy coffee {stamp}").last).to_be_visible(timeout=30000)
+    # With a key backup there is nothing to warn about in the new ones.
+    set_up_secure_messaging(desktop, users[0][1])
+    desktop.evaluate("localStorage.removeItem('rimpo.notesKeyNoticeSeen')")
+    desktop.goto(web + "/direct/")
+    nav.click()  # a button again: opening it starts new notes
+    expect(composer(desktop)).to_be_visible(timeout=30000)
+    desktop.wait_for_timeout(5000)
+    expect(desktop.get_by_role("region", name="Your notes may not open")).to_have_count(0)
+    # Commands that would bring someone in, or lose the notes, are not offered.
+    composer(desktop).click()
+    desktop.keyboard.type("/")
+    expect(desktop.get_by_text("/me", exact=True)).to_be_visible()
+    for command in ("/invite", "/leave"):
+        expect(desktop.get_by_text(command, exact=True)).to_have_count(0)
+    marked, named = notes_rooms(alice)
+    assert named != room_id and set(marked) == {named, room_id}, (marked, named)
+    for user in (bob, alice):
+        leave_and_forget(user, room_id)
+        leave_and_forget(user, source)
+    forget_notes(alice)
+    phone.context.close()
+    desktop.context.close()
+
+
 SCENARIOS = [
     shell_tabs, conversations_and_switcher, sign_in_screen, verify_prompt, room_flow,
     thread_flow, visual_v2, agents_tab, agents_manage, agent_approvals, approval_in_room,
@@ -5849,6 +6022,7 @@ SCENARIOS = [
     csv_preview,
     agent_files,
     issue_approval, server_tool_approval,
+    personal_notes,
 ]
 
 if __name__ == "__main__":

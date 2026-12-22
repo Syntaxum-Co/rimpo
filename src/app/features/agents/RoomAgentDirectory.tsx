@@ -2,6 +2,7 @@ import React, { ReactNode, createContext, useContext, useEffect, useMemo, useSta
 import type { Room } from 'matrix-js-sdk';
 import { Membership, StateEvent } from '../../../types/matrix/room';
 import { useClientConfig } from '../../hooks/useClientConfig';
+import { useIsNotes } from '../notes/useNotes';
 import { useStateEvent } from '../../hooks/useStateEvent';
 import { getRoomAgents, RoomAgent } from './agentEvents';
 import { mergeRoomAgents } from './agentActions';
@@ -26,7 +27,10 @@ export function RoomAgentDirectory({ room, children }: { room: Room; children: R
   const membership = member?.getContent().membership ?? room.getMyMembership();
   const joined = membership === Membership.Join;
   const declared = useDeclaredAgents(room);
-  const canQuery = joined && !!agentManager && agentManagerAvailable(room.client, agentManager);
+  // There are no agents to ask for in one's own notes.
+  const notes = useIsNotes(room.roomId);
+  const canQuery =
+    !notes && joined && !!agentManager && agentManagerAvailable(room.client, agentManager);
   const [directory, setDirectory] = useState<RoomAgent[]>(EMPTY_AGENTS);
   const staticAgents = useMemo(() => getRoomAgents(agents, room.roomId), [agents, room.roomId]);
 

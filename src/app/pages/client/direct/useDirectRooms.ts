@@ -1,6 +1,8 @@
+import { useMemo } from 'react';
 import { useAtomValue } from 'jotai';
 import { useMatrixClient } from '../../../hooks/useMatrixClient';
 import { mDirectAtom } from '../../../state/mDirectList';
+import { notesRoomIdAtom } from '../../../state/notesRoom';
 import { allRoomsAtom } from '../../../state/room-list/roomList';
 import { useDirects } from '../../../state/hooks/roomList';
 
@@ -9,4 +11,11 @@ export const useDirectRooms = () => {
   const mDirects = useAtomValue(mDirectAtom);
   const directs = useDirects(mx, allRoomsAtom, mDirects);
   return directs;
+};
+
+/** The same without Notes, which have a place of their own. */
+export const usePeopleRooms = () => {
+  const directs = useDirectRooms();
+  const notesRoomId = useAtomValue(notesRoomIdAtom);
+  return useMemo(() => directs.filter((id) => id !== notesRoomId), [directs, notesRoomId]);
 };

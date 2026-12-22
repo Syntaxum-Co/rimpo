@@ -1672,6 +1672,20 @@
       "swipe_hint": "Sõnumile vastamiseks libista seda paremale"
     }
   },
+  "Notes": {
+    "title": "Märkmed",
+    "only_you": "Ainult sina",
+    "readers": "Neid märkmeid saad lugeda ainult sina",
+    "row_text": "Sulle endale, kõigis sinu seadmetes",
+    "intro": "Hoia siin mõtteid, linke, fotosid ja faile või edasta sõnumeid iseendale. Neid saad lugeda ainult sina, igas seadmes, kuhu oled sisse loginud.",
+    "placeholder": "Kirjuta märge",
+    "opening": "Märkmete avamine…",
+    "failed": "Märkmeid ei õnnestunud avada. Kontrolli ühendust ja proovi uuesti.",
+    "keys_title": "Sinu märkmed ei pruugi teises seadmes avaneda",
+    "keys_text": "Need on krüptitud ja see seade ei varunda oma võtmeid. Kui kaotad seadme või logid välja, ei pruugi sa neid enam lugeda saada.",
+    "keys_action": "Seadista varundus",
+    "keys_dismiss": "Selge"
+  },
   "Voice": {
     "message": "Häälsõnum",
     "message_length": "Häälsõnum, {{length}}",

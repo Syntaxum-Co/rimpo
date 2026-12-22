@@ -27,6 +27,7 @@ import { useRoomNavigate } from './useRoomNavigate';
 import { Membership, StateEvent } from '../../types/matrix/room';
 import { getStateEvent } from '../utils/room';
 import { splitWithSpace } from '../utils/common';
+import { useIsNotes } from '../features/notes/useNotes';
 import { createRoomEncryptionState } from '../components/create-room';
 
 export const SHRUG = '¯\\_(ツ)_/¯';
@@ -174,12 +175,14 @@ export const useCommands = (mx: MatrixClient, room: Room): CommandRecord => {
   const { t } = useTranslation();
   const { navigateRoom } = useRoomNavigate();
 
+  const notes = useIsNotes(room.roomId);
+
   const commands: CommandRecord = useMemo(() => {
     // What is typed stays as it is in every language.
     const withExample = (description: string, example: string) =>
       t('Commands.with_example', { description, example });
 
-    return {
+    const all: CommandRecord = {
       [Command.Me]: {
         name: Command.Me,
         description: t('Commands.me'),
@@ -548,7 +551,13 @@ export const useCommands = (mx: MatrixClient, room: Room): CommandRecord => {
         },
       },
     };
-  }, [mx, room, navigateRoom, t]);
+    if (!notes) return all;
+    // One's own notes stay for one person, and leaving would lose them for good.
+    const own: Partial<CommandRecord> = { ...all };
+    delete own[Command.Invite];
+    delete own[Command.Leave];
+    return own as CommandRecord;
+  }, [mx, room, navigateRoom, t, notes]);
 
   return commands;
 };

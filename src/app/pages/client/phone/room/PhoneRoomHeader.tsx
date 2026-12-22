@@ -6,6 +6,7 @@ import { Icons } from '../../../../icons';
 import { useMatrixClient } from '../../../../hooks/useMatrixClient';
 import { useMediaAuthentication } from '../../../../hooks/useMediaAuthentication';
 import { useIsDirectRoom, useRoom } from '../../../../hooks/useRoom';
+import { useIsNotes } from '../../../../features/notes/useNotes';
 import { useRoomName } from '../../../../hooks/useRoomMeta';
 import { useRoomMembers } from '../../../../hooks/useRoomMembers';
 import { useRoomNavigate } from '../../../../hooks/useRoomNavigate';
@@ -47,7 +48,9 @@ const useSubtitle = (): string | undefined => {
   const members = useRoomMembers(mx, room.roomId);
   const space = useSpaceOptionally();
   const roomToParents = useAtomValue(roomToParentsAtom);
-  const presence = useUserPresence(direct ? room.guessDMUserId() : '');
+  const notes = useIsNotes(room.roomId);
+  const presence = useUserPresence(direct && !notes ? room.guessDMUserId() : '');
+  if (notes) return t('Notes.only_you');
   if (direct) return presence?.presence === Presence.Online ? t('Phone.room.online') : undefined;
   const joined = members.filter((member) => member.membership === 'join').length;
   const count = t('Phone.room.members', { count: joined });
@@ -73,7 +76,9 @@ export function PhoneRoomHeader({
   const room = useRoom();
   const direct = useIsDirectRoom();
   const dmUserId = direct ? room.guessDMUserId() : undefined;
-  const name = useRoomName(room);
+  const notes = useIsNotes(room.roomId);
+  const roomName = useRoomName(room);
+  const name = notes ? t('Notes.title') : roomName;
   const space = useSpaceOptionally();
   const subtitle = useSubtitle();
   const connection = useConnectionLabel();
@@ -176,7 +181,7 @@ export function PhoneRoomHeader({
                 onClick={() => setSheet('agents')}
               />
             )}
-            {call.canCall && (
+            {call.canCall && !notes && (
               <TopAppBarAction
                 icon={Icons.Phone}
                 label={call.here ? t('Phone.call.go_to_call') : t('Phone.call.start_voice')}
@@ -193,7 +198,7 @@ export function PhoneRoomHeader({
       />
       <CallBanner room={room} call={call} />
       <BottomSheet open={sheet === 'menu'} onClose={closeSheet} title={name}>
-        {call.canCall && !call.here && (
+        {call.canCall && !call.here && !notes && (
           <ActionRow
             icon={Icons.VideoCamera}
             label={t('Phone.call.start_video')}
@@ -215,11 +220,13 @@ export function PhoneRoomHeader({
             navigate(getSavedPath(), { replace: true });
           }}
         />
-        <ActionRow
-          icon={Icons.Bell}
-          label={t('Phone.notifications.title')}
-          onClick={() => setSheet('notifications')}
-        />
+        {!notes && (
+          <ActionRow
+            icon={Icons.Bell}
+            label={t('Phone.notifications.title')}
+            onClick={() => setSheet('notifications')}
+          />
+        )}
         <ActionRow icon={Icons.Info} label={t('Phone.room.info')} onClick={handleRoomInfo} />
       </BottomSheet>
       <BottomSheet open={sheet === 'busy'} onClose={closeSheet} title={t('Phone.call.busy_title')}>

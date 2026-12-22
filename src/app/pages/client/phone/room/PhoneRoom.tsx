@@ -11,6 +11,7 @@ import type {
 } from '../../../../features/room/RoomTimeline';
 import { PowerLevelsContextProvider, usePowerLevels } from '../../../../hooks/usePowerLevels';
 import { useIsDirectRoom, useRoom } from '../../../../hooks/useRoom';
+import { useIsNotes } from '../../../../features/notes/useNotes';
 import { useRoomName } from '../../../../hooks/useRoomMeta';
 import { roomInfoPath, roomThreadPath } from '../data/roomInfo';
 import { PhoneRoomHeader } from './PhoneRoomHeader';
@@ -97,11 +98,13 @@ export function PhoneRoom() {
   const room = useRoom();
   const direct = useIsDirectRoom();
   const name = useRoomName(room);
+  const notes = useIsNotes(room.roomId);
   const powerLevels = usePowerLevels(room);
   const back = usePhoneBack();
-  const { composer, attachSheet } = usePhoneComposer(
-    direct ? t('Phone.room.placeholder_direct', { name }) : t('Phone.room.placeholder', { name })
-  );
+  let placeholder = t('Phone.room.placeholder', { name });
+  if (direct) placeholder = t('Phone.room.placeholder_direct', { name });
+  if (notes) placeholder = t('Notes.placeholder');
+  const { composer, attachSheet } = usePhoneComposer(placeholder);
   const [inviteOpen, setInviteOpen] = useState(false);
   const openInvite = useCallback(() => setInviteOpen(true), []);
   const closeInvite = useCallback(() => setInviteOpen(false), []);

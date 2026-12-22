@@ -56,6 +56,7 @@ import { ShortcutsDialog } from './ShortcutsDialog';
 import * as css from './search.css';
 import { useDirects, useOrphanSpaces, useRooms, useSpaces } from '../../state/hooks/roomList';
 import { useMatrixClient } from '../../hooks/useMatrixClient';
+import { notesRoomIdAtom } from '../../state/notesRoom';
 import { mDirectAtom } from '../../state/mDirectList';
 import { allRoomsAtom } from '../../state/room-list/roomList';
 import {
@@ -205,6 +206,7 @@ export function Search({ requestClose, onDialog }: SearchProps) {
   const roomToParents = useAtomValue(roomToParentsAtom);
   const orphanSpaces = useOrphanSpaces(mx, allRoomsAtom, roomToParents);
   const mDirects = useAtomValue(mDirectAtom);
+  const notesRoomId = useAtomValue(notesRoomIdAtom);
   const rooms = useRooms(mx, allRoomsAtom, mDirects);
   const spaces = useSpaces(mx, allRoomsAtom);
   const directs = useDirects(mx, allRoomsAtom, mDirects);
@@ -215,14 +217,14 @@ export function Search({ requestClose, onDialog }: SearchProps) {
   const getTargetStr: SearchItemStrGetter<string> = useCallback(
     (roomId: string) => {
       const roomName = getRoom(roomId)?.name ?? roomId;
-      if (mDirects.has(roomId)) {
+      if (mDirects.has(roomId) && roomId !== notesRoomId) {
         const targetUserId = getDmUserId(roomId, getRoom, mx.getSafeUserId());
         const targetUsername = targetUserId && getMxIdLocalPart(targetUserId);
         if (targetUsername) return [roomName, targetUsername];
       }
       return roomName;
     },
-    [getRoom, mDirects, mx]
+    [getRoom, mDirects, notesRoomId, mx]
   );
 
   const [result, search, resetSearch] = useAsyncSearch(targetRooms, getTargetStr, SEARCH_OPTIONS);
@@ -355,7 +357,8 @@ export function Search({ requestClose, onDialog }: SearchProps) {
     if (!room) return null;
 
     const dm = mDirects.has(roomId);
-    const dmUserId = dm && getDmUserId(roomId, getRoom, mx.getSafeUserId());
+    const dmUserId =
+      dm && roomId !== notesRoomId && getDmUserId(roomId, getRoom, mx.getSafeUserId());
     const dmUsername = dmUserId && getMxIdLocalPart(dmUserId);
     const dmUserServer = dmUserId && getMxIdServer(dmUserId);
 

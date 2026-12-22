@@ -8,6 +8,8 @@ import { useAlive } from '../../../hooks/useAlive';
 import { haptic } from '../../../plugins/android/ui';
 import { messagePreviewText } from '../../../utils/previewText';
 import { getForwardContent, getLatestContent } from './forwardContent';
+import { NOTES_CHOICE } from '../../notes/notesChoice';
+import { useNotesRoom } from '../../notes/useNotes';
 import { RoomChoice } from './RoomChoice';
 import * as css from './ForwardPicker.css';
 
@@ -31,6 +33,8 @@ export function ForwardPicker({ room, mEvent, onDone }: ForwardPickerProps) {
 
   const content = useMemo(() => getLatestContent(room, mEvent), [room, mEvent]);
   const preview = messagePreviewText(content);
+  const notesRoom = useNotesRoom();
+  const notes = selectedId === NOTES_CHOICE;
   const target = selectedId ? mx.getRoom(selectedId) ?? undefined : undefined;
   const leavesEncryption =
     !!target && room.hasEncryptionStateEvent() && !target.hasEncryptionStateEvent();
@@ -42,11 +46,12 @@ export function ForwardPicker({ room, mEvent, onDone }: ForwardPickerProps) {
 
   const send = async (evt: FormEvent) => {
     evt.preventDefault();
-    if (!target || sending) return;
+    if (!selectedId || sending) return;
     setSending(true);
     setFailed(false);
     try {
-      await mx.sendEvent(target.roomId, mEvent.getType() as any, getForwardContent(content) as any);
+      const roomId = notes ? await notesRoom() : selectedId;
+      await mx.sendEvent(roomId, mEvent.getType() as any, getForwardContent(content) as any);
       haptic('confirm');
       if (alive()) onDone();
     } catch {
@@ -79,7 +84,7 @@ export function ForwardPicker({ room, mEvent, onDone }: ForwardPickerProps) {
             {t('Room.forward.failed')}
           </p>
         )}
-        <button type="submit" className={css.Send} disabled={!target || sending}>
+        <button type="submit" className={css.Send} disabled={!(target || notes) || sending}>
           {sendLabel}
         </button>
       </div>

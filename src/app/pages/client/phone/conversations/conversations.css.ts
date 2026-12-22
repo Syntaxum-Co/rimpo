@@ -186,6 +186,15 @@ export const sectionLabel = style({
   color: phoneMuted,
 });
 
+/** Under the row it is about, on the edge of its text. */
+export const rowError = style({
+  margin: 0,
+  padding: `0 ${toRem(16)} ${toRem(8)} ${toRem(78)}`,
+  color: color.Critical.Main,
+  fontSize: toRem(14),
+  lineHeight: toRem(20),
+});
+
 /* Conversation row: name and time, then preview and count */
 
 export const rowAvatar = style({

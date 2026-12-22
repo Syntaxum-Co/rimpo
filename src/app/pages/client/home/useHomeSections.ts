@@ -9,7 +9,7 @@ import { factoryRoomIdByActivity, factoryRoomIdByAtoZ } from '../../../utils/sor
 import { roomToUnreadAtom } from '../../../state/room/roomToUnread';
 import { childrenBySpace, NavSection, spaceTree } from '../../../features/room-nav';
 import { Membership } from '../../../../types/matrix/room';
-import { useDirectRooms } from '../direct/useDirectRooms';
+import { usePeopleRooms } from '../direct/useDirectRooms';
 import { useRoomListRevision } from '../phone/hooks/usePreview';
 import { useSpaceEntries } from '../phone/hooks/useSpaceGraph';
 
@@ -31,7 +31,7 @@ export const useHomeSections = (): NavSection[] => {
   const roomToParents = useAtomValue(roomToParentsAtom);
   const orphanSpaces = useOrphanSpaces(mx, allRoomsAtom, roomToParents);
   const [sidebarItems] = useSidebarItems(orphanSpaces);
-  const directs = useDirectRooms();
+  const directs = usePeopleRooms();
   const roomToUnread = useAtomValue(roomToUnreadAtom);
   const revision = useRoomListRevision();
 

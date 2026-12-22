@@ -7,6 +7,7 @@ import { Icons } from '../../../../icons';
 import { useMatrixClient } from '../../../../hooks/useMatrixClient';
 import { useMediaAuthentication } from '../../../../hooks/useMediaAuthentication';
 import { useIsDirectRoom, useRoom } from '../../../../hooks/useRoom';
+import { useIsNotes } from '../../../../features/notes/useNotes';
 import { useRoomName, useRoomTopic } from '../../../../hooks/useRoomMeta';
 import { useRoomMembers } from '../../../../hooks/useRoomMembers';
 import { useSpaceOptionally } from '../../../../hooks/useSpace';
@@ -176,7 +177,9 @@ export function RoomInfo() {
   const authenticated = useMediaAuthentication();
   const room = useRoom();
   const direct = useIsDirectRoom();
-  const name = useRoomName(room);
+  const notes = useIsNotes(room.roomId);
+  const roomName = useRoomName(room);
+  const name = notes ? t('Notes.title') : roomName;
   const topic = useRoomTopic(room);
   const back = usePhoneBack();
   const members = useRoomMembers(mx, room.roomId);
@@ -193,7 +196,7 @@ export function RoomInfo() {
   const powerLevels = usePowerLevels(room);
   const creators = useRoomCreators(room);
   const permissions = useRoomPermissions(creators, powerLevels);
-  const canInvite = permissions.action('invite', mx.getSafeUserId());
+  const canInvite = !notes && permissions.action('invite', mx.getSafeUserId());
   const [sheet, setSheet] = useState<'notifications' | 'leave' | 'invite' | 'pinned'>();
   const [leaving, setLeaving] = useState(false);
   const [error, setError] = useState<string>();
@@ -262,31 +265,33 @@ export function RoomInfo() {
           {origin && <span className={css.infoOrigin}>{origin}</span>}
         </div>
 
-        <div className={css.quickActions}>
-          <QuickAction
-            icon={Icons.Star}
-            label={t('Room.info.favorite')}
-            pressed={favorite}
-            onClick={() => {
-              haptic('tick');
-              setFavoriteFailed(false);
-              toggleFavorite().catch(() => setFavoriteFailed(true));
-            }}
-          />
-          <QuickAction
-            icon={mode === RoomNotificationMode.Mute ? Icons.BellOff : Icons.Bell}
-            label={t('Phone.notifications.title')}
-            onClick={() => setSheet('notifications')}
-          />
-          {canInvite && (
+        {!notes && (
+          <div className={css.quickActions}>
             <QuickAction
-              icon={Icons.UserPlus}
-              label={t('Room.info.invite')}
-              onClick={() => setSheet('invite')}
+              icon={Icons.Star}
+              label={t('Room.info.favorite')}
+              pressed={favorite}
+              onClick={() => {
+                haptic('tick');
+                setFavoriteFailed(false);
+                toggleFavorite().catch(() => setFavoriteFailed(true));
+              }}
             />
-          )}
-          <QuickAction icon={Icons.Search} label={t('Room.info.search')} onClick={handleSearch} />
-        </div>
+            <QuickAction
+              icon={mode === RoomNotificationMode.Mute ? Icons.BellOff : Icons.Bell}
+              label={t('Phone.notifications.title')}
+              onClick={() => setSheet('notifications')}
+            />
+            {canInvite && (
+              <QuickAction
+                icon={Icons.UserPlus}
+                label={t('Room.info.invite')}
+                onClick={() => setSheet('invite')}
+              />
+            )}
+            <QuickAction icon={Icons.Search} label={t('Room.info.search')} onClick={handleSearch} />
+          </div>
+        )}
         {favoriteFailed && <Notice>{t('Phone.roomActions.error_favorite')}</Notice>}
 
         <Group title={t('Room.info.access')}>
@@ -319,70 +324,74 @@ export function RoomInfo() {
           <RoomFiles room={room} onOpen={handleOpen} />
         </Group>
 
-        <Group title={t('Room.info.tab_people')}>
-          {shownMembers.map((member) => {
-            const mxc = getMemberAvatarMxc(room, member.userId);
-            const displayName =
-              getMemberDisplayName(room, member.userId) ??
-              getMxIdLocalPart(member.userId) ??
-              member.userId;
-            return (
-              <ListRow
-                key={member.userId}
-                height={56}
-                leading={
-                  <PhoneAvatar size={32} shape="circle">
-                    <UserAvatar
-                      userId={member.userId}
-                      src={
-                        mxc
-                          ? mxcUrlToHttp(mx, mxc, authenticated, 96, 96, 'crop') ?? undefined
-                          : undefined
-                      }
-                      renderFallback={() => nameInitials(displayName)}
-                    />
-                  </PhoneAvatar>
-                }
-                title={displayName}
-                subtitle={member.userId}
-                onClick={() =>
-                  openProfile(room.roomId, space?.roomId, member.userId, new DOMRect())
-                }
-              />
-            );
-          })}
-          {joined.length > MEMBERS_SHOWN && (
-            <button
-              type="button"
-              className={css.moreButton}
-              onClick={() => setShowAll((all) => !all)}
-            >
-              {showAll
-                ? t('Phone.roomInfo.show_fewer')
-                : t('Phone.roomInfo.show_all', { count: joined.length })}
-            </button>
-          )}
-        </Group>
+        {!notes && (
+          <>
+            <Group title={t('Room.info.tab_people')}>
+              {shownMembers.map((member) => {
+                const mxc = getMemberAvatarMxc(room, member.userId);
+                const displayName =
+                  getMemberDisplayName(room, member.userId) ??
+                  getMxIdLocalPart(member.userId) ??
+                  member.userId;
+                return (
+                  <ListRow
+                    key={member.userId}
+                    height={56}
+                    leading={
+                      <PhoneAvatar size={32} shape="circle">
+                        <UserAvatar
+                          userId={member.userId}
+                          src={
+                            mxc
+                              ? mxcUrlToHttp(mx, mxc, authenticated, 96, 96, 'crop') ?? undefined
+                              : undefined
+                          }
+                          renderFallback={() => nameInitials(displayName)}
+                        />
+                      </PhoneAvatar>
+                    }
+                    title={displayName}
+                    subtitle={member.userId}
+                    onClick={() =>
+                      openProfile(room.roomId, space?.roomId, member.userId, new DOMRect())
+                    }
+                  />
+                );
+              })}
+              {joined.length > MEMBERS_SHOWN && (
+                <button
+                  type="button"
+                  className={css.moreButton}
+                  onClick={() => setShowAll((all) => !all)}
+                >
+                  {showAll
+                    ? t('Phone.roomInfo.show_fewer')
+                    : t('Phone.roomInfo.show_all', { count: joined.length })}
+                </button>
+              )}
+            </Group>
 
-        <section className={css.group}>
-          <ListRow
-            height={56}
-            leading={<RowIcon src={Icons.Setting} />}
-            title={t('Phone.roomSettings.title')}
-            subtitle={t('Phone.roomInfo.settings_text')}
-            onClick={() => navigate(roomSettingsPath(pathname))}
-          />
-          <ListRow
-            height={56}
-            critical
-            leading={<RowIcon src={Icons.LogOut} />}
-            title={t('Phone.roomInfo.leave')}
-            onClick={() => {
-              setError(undefined);
-              setSheet('leave');
-            }}
-          />
-        </section>
+            <section className={css.group}>
+              <ListRow
+                height={56}
+                leading={<RowIcon src={Icons.Setting} />}
+                title={t('Phone.roomSettings.title')}
+                subtitle={t('Phone.roomInfo.settings_text')}
+                onClick={() => navigate(roomSettingsPath(pathname))}
+              />
+              <ListRow
+                height={56}
+                critical
+                leading={<RowIcon src={Icons.LogOut} />}
+                title={t('Phone.roomInfo.leave')}
+                onClick={() => {
+                  setError(undefined);
+                  setSheet('leave');
+                }}
+              />
+            </section>
+          </>
+        )}
       </div>
 
       {canInvite && <InviteSheet room={room} open={sheet === 'invite'} onClose={closeSheet} />}

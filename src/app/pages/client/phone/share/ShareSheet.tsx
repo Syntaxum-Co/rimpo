@@ -9,6 +9,9 @@ import { useMatrixClient } from '../../../../hooks/useMatrixClient';
 import { useMediaConfig } from '../../../../hooks/useMediaConfig';
 import { useRoomNavigate } from '../../../../hooks/useRoomNavigate';
 import { useSelectedRoom } from '../../../../hooks/router/useSelectedRoom';
+import { NotesFace } from '../../../../features/notes/NotesFace';
+import { NOTES_CHOICE, useNotesChoice } from '../../../../features/notes/notesChoice';
+import { useNotesRoom } from '../../../../features/notes/useNotes';
 import { useRoomChoices } from '../../../../features/room/forward/RoomChoice';
 import {
   dropShare,
@@ -22,6 +25,7 @@ import { incomingDraftAtom } from '../../../../state/room/incomingDraft';
 import { bytesToSize } from '../../../../utils/common';
 import { afterLayersClose } from '../chrome/useBackLayer';
 import { BottomSheet, ListRow } from '../chrome';
+import { PhoneAvatar } from '../chrome/PhoneAvatar';
 import { RoomRowAvatar } from '../chrome/RoomRowAvatar';
 import { searchForm, searchInput } from '../create/create.css';
 import { useRoomLabel } from '../hooks/useRoomLabel';
@@ -99,6 +103,8 @@ function SharePicker({ share, onPlace }: SharePickerProps) {
   const maxBytes = useMediaConfig()['m.upload.size'] || DEFAULT_MAX_BYTES;
   const [query, setQuery] = useState('');
   const rooms = useRoomChoices(query).filter((room) => room.maySendMessage());
+  const notes = useNotesChoice(query);
+  const notesRoom = useNotesRoom();
   const [preparing, setPreparing] = useState<string>();
   const [failed, setFailed] = useState(false);
   const [tooLarge, setTooLarge] = useState<ReadonlySet<number>>(
@@ -129,7 +135,8 @@ function SharePicker({ share, onPlace }: SharePickerProps) {
           if (!alive()) return;
         }
       }
-      onPlace(roomId, files);
+      const placeId = roomId === NOTES_CHOICE ? await notesRoom() : roomId;
+      if (alive()) onPlace(placeId, files);
     } catch {
       if (alive()) setFailed(true);
     } finally {
@@ -167,6 +174,26 @@ function SharePicker({ share, onPlace }: SharePickerProps) {
             />
           </form>
           <div className={css.rooms} aria-busy={!!preparing}>
+            {notes && (
+              <ListRow
+                height={56}
+                leading={
+                  <PhoneAvatar size={32} shape="circle">
+                    <NotesFace />
+                  </PhoneAvatar>
+                }
+                title={t('Notes.title')}
+                subtitle={
+                  preparing === NOTES_CHOICE ? t('Phone.share.preparing') : t('Notes.only_you')
+                }
+                trailing={
+                  preparing === NOTES_CHOICE ? (
+                    <Spinner variant="Secondary" size="100" />
+                  ) : undefined
+                }
+                onClick={() => choose(NOTES_CHOICE)}
+              />
+            )}
             {rooms.map((room) => (
               <ListRow
                 key={room.roomId}
@@ -180,7 +207,7 @@ function SharePicker({ share, onPlace }: SharePickerProps) {
                 onClick={() => choose(room.roomId)}
               />
             ))}
-            {rooms.length === 0 && <p className={css.none}>{t('Room.forward.none')}</p>}
+            {rooms.length === 0 && !notes && <p className={css.none}>{t('Room.forward.none')}</p>}
           </div>
         </section>
       )}

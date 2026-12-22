@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { Icons } from '../../../../icons';
 import { useMatrixClient } from '../../../../hooks/useMatrixClient';
 import { mDirectAtom } from '../../../../state/mDirectList';
+import { notesRoomIdAtom } from '../../../../state/notesRoom';
 import { allRoomsAtom } from '../../../../state/room-list/roomList';
 import { getCanonicalAliasOrRoomId } from '../../../../utils/matrix';
 import { getDirectCreatePath, getDirectRoomPath, getHomeSearchPath } from '../../../pathUtils';
@@ -18,13 +19,15 @@ import { useConnectionLabel } from '../hooks/useConnectionStatus';
 import { ConversationList } from '../conversations/ConversationList';
 import { RoomActionsSheet } from '../conversations/RoomActionsSheet';
 import { TabHeaderActions } from '../conversations/TabHeaderMarks';
+import { NotesRow } from './NotesRow';
 import * as css from '../conversations/conversations.css';
 
 const FAVORITE_TAG = 'm.favourite';
 
 /**
  * The Direct tab: every direct message, whatever space Rooms shows, newest activity first, with
- * the same rows and long-press sheet as Rooms. The FAB starts a new message.
+ * the same rows and long-press sheet as Rooms. Notes, the conversation with oneself,
+ * is first. The FAB starts a new message.
  */
 export function PhoneDirect() {
   const mx = useMatrixClient();
@@ -33,6 +36,7 @@ export function PhoneDirect() {
   const connection = useConnectionLabel();
   const rooms = useAtomValue(allRoomsAtom);
   const directs = useAtomValue(mDirectAtom);
+  const notesRoomId = useAtomValue(notesRoomIdAtom);
   useRoomListRevision();
   const ready = useRoomListReady();
   const [actionsRoom, setActionsRoom] = useState<string>();
@@ -43,7 +47,7 @@ export function PhoneDirect() {
 
   // Sorted on every render: the list revision re-renders it when activity changes.
   const roomIds = directRoomIds(
-    rooms,
+    rooms.filter((id) => id !== notesRoomId),
     directs,
     (id) => mx.getRoom(id)?.getLastActiveTimestamp() ?? 0
   );
@@ -71,6 +75,7 @@ export function PhoneDirect() {
       <ConversationList
         items={items}
         ready={ready}
+        lead={<NotesRow />}
         empty={
           <EmptyState
             icon={Icons.MessageCircle}

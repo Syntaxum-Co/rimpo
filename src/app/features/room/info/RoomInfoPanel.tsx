@@ -43,6 +43,7 @@ import { getCanonicalAliasOrRoomId } from '../../../utils/matrix';
 import { getMemberDisplayName } from '../../../utils/room';
 import { bytesToSize } from '../../../utils/common';
 import { FadeIn } from '../../../styles/Motion.css';
+import { useIsNotes } from '../../notes/useNotes';
 import { MembersDrawer } from '../MembersDrawer';
 import { unpinEvent } from '../room-pin-menu';
 import { useMessageRow } from '../useMessageRow';
@@ -78,6 +79,7 @@ function InfoTab({ room, members }: { room: Room; members: RoomMember[] }) {
   const navigate = useNavigate();
   const space = useSpaceOptionally();
   const direct = useIsDirectRoom();
+  const notes = useIsNotes(room.roomId);
   const name = useRoomName(room);
   const topic = useRoomTopic(room);
   const origin = useRoomOrigin(room);
@@ -108,33 +110,35 @@ function InfoTab({ room, members }: { room: Room; members: RoomMember[] }) {
 
   return (
     <div className={css.Body}>
-      <div className={css.QuickActions}>
-        <QuickAction
-          icon={Icons.Star}
-          label={t('Room.info.favorite')}
-          pressed={favorite}
-          onClick={handleFavorite}
-        />
-        <RoomNotificationModeSwitcher roomId={room.roomId} value={mode}>
-          {(handleOpen) => (
+      {!notes && (
+        <div className={css.QuickActions}>
+          <QuickAction
+            icon={Icons.Star}
+            label={t('Room.info.favorite')}
+            pressed={favorite}
+            onClick={handleFavorite}
+          />
+          <RoomNotificationModeSwitcher roomId={room.roomId} value={mode}>
+            {(handleOpen) => (
+              <QuickAction
+                icon={getRoomNotificationModeIcon(mode)}
+                label={t('Room.menu.notifications')}
+                onClick={handleOpen}
+              />
+            )}
+          </RoomNotificationModeSwitcher>
+          {canInvite && (
             <QuickAction
-              icon={getRoomNotificationModeIcon(mode)}
-              label={t('Room.menu.notifications')}
-              onClick={handleOpen}
+              icon={Icons.UserPlus}
+              label={t('Room.info.invite')}
+              onClick={() => setInvite(true)}
             />
           )}
-        </RoomNotificationModeSwitcher>
-        {canInvite && (
-          <QuickAction
-            icon={Icons.UserPlus}
-            label={t('Room.info.invite')}
-            onClick={() => setInvite(true)}
-          />
-        )}
-        {!room.hasEncryptionStateEvent() && (
-          <QuickAction icon={Icons.Search} label={t('Room.info.search')} onClick={handleSearch} />
-        )}
-      </div>
+          {!room.hasEncryptionStateEvent() && (
+            <QuickAction icon={Icons.Search} label={t('Room.info.search')} onClick={handleSearch} />
+          )}
+        </div>
+      )}
       {invite && <InviteUserPrompt room={room} requestClose={() => setInvite(false)} />}
       {failed && (
         <p role="alert" className={css.Failed}>
@@ -352,6 +356,9 @@ type RoomInfoPanelProps = {
 /** Everything about a room in one place beside the conversation. */
 export function RoomInfoPanel({ room, members, tab, onTabChange, onClose }: RoomInfoPanelProps) {
   const { t } = useTranslation();
+  const notes = useIsNotes(room.roomId);
+  // Nobody else is in the notes.
+  const tabs = ROOM_INFO_TABS.filter((item) => !notes || item !== 'people');
   const labels: Record<RoomInfoTab, string> = {
     info: t('Room.info.tab_info'),
     pinned: t('Room.info.tab_pinned'),
@@ -364,8 +371,8 @@ export function RoomInfoPanel({ room, members, tab, onTabChange, onClose }: Room
     const step = { ArrowRight: 1, ArrowLeft: -1 }[evt.key];
     if (!step) return;
     evt.preventDefault();
-    const count = ROOM_INFO_TABS.length;
-    const next = ROOM_INFO_TABS[(ROOM_INFO_TABS.indexOf(tab) + step + count) % count];
+    const count = tabs.length;
+    const next = tabs[(tabs.indexOf(tab) + step + count) % count];
     onTabChange(next);
     evt.currentTarget.parentElement?.querySelector<HTMLElement>(`[data-tab=${next}]`)?.focus();
   };
@@ -374,7 +381,7 @@ export function RoomInfoPanel({ room, members, tab, onTabChange, onClose }: Room
     <aside className={css.Panel} aria-label={t('Room.info.title')}>
       <header className={css.Header}>
         <div className={css.Tabs} role="tablist" aria-label={t('Room.info.title')}>
-          {ROOM_INFO_TABS.map((item) => (
+          {tabs.map((item) => (
             <button
               key={item}
               type="button"

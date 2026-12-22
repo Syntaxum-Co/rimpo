@@ -42,6 +42,7 @@ import { Opts as LinkifyOpts } from 'linkifyjs';
 import { useTranslation } from 'react-i18next';
 import { Icons } from '../../icons';
 import { eventWithShortcode, factoryEventSentBy, getMxIdLocalPart } from '../../utils/matrix';
+import { useIsNotes } from '../notes/useNotes';
 import { useMatrixClient } from '../../hooks/useMatrixClient';
 import { useVirtualPaginator, ItemRange } from '../../hooks/useVirtualPaginator';
 import { useAlive } from '../../hooks/useAlive';
@@ -566,7 +567,10 @@ export function RoomTimeline({
   const [messageSpacing] = useSetting(settingsAtom, 'messageSpacing');
   const [roleNameColors] = useSetting(settingsAtom, 'roleNameColors');
   const direct = useIsDirectRoom();
-  const [hideMembershipEvents] = useSetting(settingsAtom, 'hideMembershipEvents');
+  const notes = useIsNotes(room.roomId);
+  const [membershipHidden] = useSetting(settingsAtom, 'hideMembershipEvents');
+  // Who joined and what it is called say nothing in one's own notes.
+  const hideMembershipEvents = membershipHidden || notes;
   const [hideNickAvatarEvents] = useSetting(settingsAtom, 'hideNickAvatarEvents');
   const [mediaAutoLoad] = useSetting(settingsAtom, 'mediaAutoLoad');
   const [urlPreview] = useSetting(settingsAtom, 'urlPreview');
@@ -1826,6 +1830,7 @@ export function RoomTimeline({
         );
       },
       [StateEvent.RoomName]: (mEventId, mEvent, item) => {
+        if (notes) return null;
         const highlighted = focusItem?.index === item && focusItem.highlight;
         const senderId = mEvent.getSender() ?? '';
         const senderName = getMemberDisplayName(room, senderId) || getMxIdLocalPart(senderId);

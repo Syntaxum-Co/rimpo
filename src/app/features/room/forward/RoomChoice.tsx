@@ -10,6 +10,9 @@ import { useMediaAuthentication } from '../../../hooks/useMediaAuthentication';
 import { allRoomsAtom } from '../../../state/room-list/roomList';
 import { mDirectAtom } from '../../../state/mDirectList';
 import { useDirects, useRooms } from '../../../state/hooks/roomList';
+import { NotesFace } from '../../notes/NotesFace';
+import { NOTES_CHOICE, useNotesChoice } from '../../notes/notesChoice';
+import { notesRoomIdAtom } from '../../../state/notesRoom';
 import { RoomAvatar } from '../../../components/room-avatar';
 import { UserAvatar } from '../../../components/user-avatar';
 import { factoryRoomIdByActivity } from '../../../utils/sort';
@@ -74,31 +77,60 @@ function RoomOption({ room, direct, selected, onSelect }: RoomOptionProps) {
   );
 }
 
-/** The rooms and people a message can go to, most recent first, found by name. */
+/** Notes, first in the list. Their room is created when something is sent there. */
+function NotesOption({ selected, onSelect }: Pick<RoomOptionProps, 'selected' | 'onSelect'>) {
+  const { t } = useTranslation();
+  return (
+    <button
+      type="button"
+      role="radio"
+      aria-checked={selected}
+      className={css.Option}
+      onClick={() => onSelect(NOTES_CHOICE)}
+    >
+      <Avatar size="300" radii="Pill">
+        <NotesFace />
+      </Avatar>
+      <span className={css.OptionName}>{t('Notes.title')}</span>
+      <span className={css.OptionNote}>{t('Notes.only_you')}</span>
+      <span className={classNames(css.OptionMark, selected && css.OptionMarkOn)} aria-hidden>
+        {selected && <Icon size="50" src={Icons.Check} />}
+      </span>
+    </button>
+  );
+}
+
+/**
+ * The rooms and people a message can go to, most recent first, found by name. Notes are not
+ * among them: the lists show them first.
+ */
 export const useRoomChoices = (query: string): Room[] => {
   const mx = useMatrixClient();
   const mDirects = useAtomValue(mDirectAtom);
   const rooms = useRooms(mx, allRoomsAtom, mDirects);
   const directs = useDirects(mx, allRoomsAtom, mDirects);
+  const notesRoomId = useAtomValue(notesRoomIdAtom);
 
   // Sorted once: rows must not move under the finger when a message arrives.
   const [sorted] = useState(() => [...rooms, ...directs].sort(factoryRoomIdByActivity(mx)));
   return useMemo(() => {
     const term = query.trim().toLocaleLowerCase();
     return sorted
+      .filter((id) => id !== notesRoomId)
       .map((id) => mx.getRoom(id))
       .filter(
         (option): option is Room =>
           !!option && (!term || option.name.toLocaleLowerCase().includes(term))
       )
       .slice(0, MAX_SHOWN);
-  }, [mx, sorted, query]);
+  }, [mx, sorted, query, notesRoomId]);
 };
 
 type RoomChoiceProps = {
   /** Accessible name of the list. */
   label: string;
   selectedId: string | undefined;
+  /** Called with a room's ID, or `NOTES_CHOICE`. */
   onSelect: (roomId: string) => void;
 };
 
@@ -108,6 +140,7 @@ export function RoomChoice({ label, selectedId, onSelect }: RoomChoiceProps) {
   const mDirects = useAtomValue(mDirectAtom);
   const [query, setQuery] = useState('');
   const shown = useRoomChoices(query);
+  const notes = useNotesChoice(query);
 
   return (
     <>
@@ -124,6 +157,7 @@ export function RoomChoice({ label, selectedId, onSelect }: RoomChoiceProps) {
         before={<Icon size="50" src={Icons.Search} />}
       />
       <div className={css.Options} role="radiogroup" aria-label={label}>
+        {notes && <NotesOption selected={selectedId === NOTES_CHOICE} onSelect={onSelect} />}
         {shown.map((option) => (
           <RoomOption
             key={option.roomId}
@@ -133,7 +167,7 @@ export function RoomChoice({ label, selectedId, onSelect }: RoomChoiceProps) {
             onSelect={onSelect}
           />
         ))}
-        {shown.length === 0 && <p className={css.Empty}>{t('Room.forward.none')}</p>}
+        {shown.length === 0 && !notes && <p className={css.Empty}>{t('Room.forward.none')}</p>}
       </div>
     </>
   );

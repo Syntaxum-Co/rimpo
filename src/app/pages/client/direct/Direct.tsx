@@ -16,7 +16,8 @@ import { getCanonicalAliasOrRoomId } from '../../../utils/matrix';
 import { NavFilterChips, RoomNavList } from '../../../features/room-nav';
 import { roomToUnreadAtom } from '../../../state/room/roomToUnread';
 import { useNavToActivePathMapper } from '../../../hooks/useNavToActivePathMapper';
-import { useDirectRooms } from './useDirectRooms';
+import { NotesNavItem } from '../../../features/notes/NotesNavItem';
+import { useDirectRooms, usePeopleRooms } from './useDirectRooms';
 import { PageNav, PageNavContent, PageNavFilter, PageNavHeader } from '../../../components/page';
 import { useRoomsUnread } from '../../../state/hooks/unread';
 import { markAsRead } from '../../../utils/notifications';
@@ -121,13 +122,13 @@ function DirectEmpty() {
   );
 }
 
-/** Direct: every direct message, newest activity first. */
+/** Direct: Notes, then every direct message, newest activity first. */
 export function Direct() {
   const { t } = useTranslation();
   const mx = useMatrixClient();
   useNavToActivePathMapper(NAV_ID);
   const scrollRef = useRef<HTMLDivElement>(null);
-  const directs = useDirectRooms();
+  const directs = usePeopleRooms();
   const ready = useRoomListReady();
   // Changes with a message in any room, so a conversation moves up as it is written to.
   const revision = useRoomListRevision();
@@ -140,13 +141,21 @@ export function Direct() {
   return (
     <PageNav workspace>
       <DirectHeader />
-      {ready && directs.length === 0 && <DirectEmpty />}
+      {directs.length === 0 && (
+        <>
+          <Box direction="Column" style={{ padding: config.space.S200 }}>
+            <NotesNavItem />
+          </Box>
+          {ready && <DirectEmpty />}
+        </>
+      )}
       {directs.length > 0 && (
         <>
           <PageNavFilter>
             <NavFilterChips navId={NAV_ID} roomIds={directs} />
           </PageNavFilter>
           <PageNavContent scrollRef={scrollRef}>
+            <NotesNavItem />
             <RoomNavList
               navId={NAV_ID}
               sections={sections}
