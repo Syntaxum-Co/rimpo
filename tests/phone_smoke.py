@@ -4296,11 +4296,10 @@ def join_requests(browser):
     expect(desk.locator("[data-join-request]").filter(has_text=stamp)).to_have_count(
         0, timeout=15000)
     assert membership(asked) == "invite" and membership(declined) == "leave"
-    # The phone's screen now lets Bob in.
+    # Bob was let in while his screen was open, or opens it again: the button now joins.
     phone.goto(f"{web}/home/{quote(asked, safe='')}/")
-    phone.get_by_role("button", name="Ask to join", exact=True).click(timeout=60000)
-    expect(phone.get_by_role("banner").get_by_role("heading", name=f"ask-{stamp}")).to_be_visible(
-        timeout=30000)
+    phone.get_by_role("button", name="Join room", exact=True).click(timeout=60000)
+    expect(phone.locator("[data-phone-intro]")).to_be_visible(timeout=30000)
     assert membership(asked) == "join"
     phone.context.close()
     desk.context.close()

@@ -1,7 +1,7 @@
 import React, { useCallback, useState } from 'react';
 import { useAtomValue } from 'jotai';
 import { useTranslation } from 'react-i18next';
-import { useAskedToJoin } from '../../../../hooks/useAskedToJoin';
+import { useJoinMode } from '../../../../hooks/useJoinMode';
 import { joinOrAsk } from '../../../../utils/joinOrAsk';
 import { useMatrixClient } from '../../../../hooks/useMatrixClient';
 import { useMediaAuthentication } from '../../../../hooks/useMediaAuthentication';
@@ -22,6 +22,7 @@ import * as css from './create.css';
 
 type JoinActionProps = {
   roomId?: string;
+  joinRule?: string;
   asked: boolean;
   busy: boolean;
   label: string;
@@ -29,9 +30,10 @@ type JoinActionProps = {
 };
 
 /** The preview's one action, or word that the request to join was sent. */
-function JoinAction({ roomId, asked, busy, label, onClick }: JoinActionProps) {
+function JoinAction({ roomId, joinRule, asked, busy, label, onClick }: JoinActionProps) {
   const { t } = useTranslation();
-  const waiting = useAskedToJoin(roomId);
+  const mode = useJoinMode(roomId, joinRule);
+  const waiting = mode === 'asked';
   if (asked || waiting) {
     return (
       <p role="status" className={css.previewMeta}>
@@ -46,7 +48,7 @@ function JoinAction({ roomId, asked, busy, label, onClick }: JoinActionProps) {
       aria-disabled={busy || undefined}
       onClick={onClick}
     >
-      {label}
+      {mode === 'ask' ? t('Pages.lobby.ask') : label}
     </button>
   );
 }
@@ -108,7 +110,6 @@ export function JoinPreview({ roomIdOrAlias, eventId, viaServers }: JoinBeforeNa
           : undefined;
         const members = summary?.num_joined_members;
         let action = space ? t('Phone.join.join_space') : t('Phone.join.join_room');
-        if (summary?.join_rule === 'knock') action = t('Pages.lobby.ask');
         if (busy) action = t('Phone.join.joining');
         if (joinedId) action = t('Phone.join.open');
         return (
@@ -144,6 +145,7 @@ export function JoinPreview({ roomIdOrAlias, eventId, viaServers }: JoinBeforeNa
               )}
               <JoinAction
                 roomId={summary?.room_id}
+                joinRule={joinedId || busy ? undefined : summary?.join_rule}
                 asked={asked && !joinedId}
                 busy={busy}
                 label={action}

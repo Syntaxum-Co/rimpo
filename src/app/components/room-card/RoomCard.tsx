@@ -28,7 +28,7 @@ import { useJoinedRoomId } from '../../hooks/useJoinedRoomId';
 import { useElementSizeObserver } from '../../hooks/useElementSizeObserver';
 import { getRoomAvatarUrl, getStateEvent } from '../../utils/room';
 import { useStateEventCallback } from '../../hooks/useStateEventCallback';
-import { useAskedToJoin } from '../../hooks/useAskedToJoin';
+import { useJoinMode } from '../../hooks/useJoinMode';
 import { joinOrAsk } from '../../utils/joinOrAsk';
 import { useMediaAuthentication } from '../../hooks/useMediaAuthentication';
 
@@ -161,7 +161,8 @@ export const RoomCard = as<'div', RoomCardProps>(
         [mx, roomIdOrAlias, viaServers, joinRule]
       )
     );
-    const waiting = useAskedToJoin(roomId);
+    const mode = useJoinMode(roomId, joinRule);
+    const waiting = mode === 'asked';
     const asked =
       waiting || (joinState.status === AsyncStatus.Success && joinState.data === 'asked');
     const joining =
@@ -252,7 +253,7 @@ export const RoomCard = as<'div', RoomCardProps>(
             <Text size="B300" truncate>
               {joining
                 ? t('Pages.explore.joining')
-                : t(joinRule === 'knock' ? 'Pages.lobby.ask' : 'Pages.lobby.join')}
+                : t(mode === 'ask' ? 'Pages.lobby.ask' : 'Pages.lobby.join')}
             </Text>
           </Button>
         )}

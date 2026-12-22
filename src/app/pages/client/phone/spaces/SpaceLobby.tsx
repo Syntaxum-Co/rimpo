@@ -4,7 +4,7 @@ import { useAtomValue } from 'jotai';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Icons } from '../../../../icons';
-import { useAskedToJoin } from '../../../../hooks/useAskedToJoin';
+import { useJoinMode } from '../../../../hooks/useJoinMode';
 import { joinOrAsk } from '../../../../utils/joinOrAsk';
 import { useMatrixClient } from '../../../../hooks/useMatrixClient';
 import { useMediaAuthentication } from '../../../../hooks/useMediaAuthentication';
@@ -58,7 +58,8 @@ function LobbyChild({ row, avatarUrl, via, onOpen, onError }: ChildProps) {
   const authenticated = useMediaAuthentication();
   const [joining, setJoining] = useState(false);
   const [asked, setAsked] = useState(false);
-  const waiting = useAskedToJoin(row.roomId);
+  const mode = useJoinMode(row.roomId, row.joinRule);
+  const waiting = mode === 'asked';
   const src = avatarUrl
     ? mxcUrlToHttp(mx, avatarUrl, authenticated, 96, 96, 'crop') ?? undefined
     : undefined;
@@ -115,16 +116,15 @@ function LobbyChild({ row, avatarUrl, via, onOpen, onError }: ChildProps) {
           <button
             type="button"
             className={tonalButton}
-            aria-label={t(
-              row.joinRule === 'knock' ? 'Pages.lobby.ask_named' : 'Phone.lobby.join_named',
-              { name: row.name }
-            )}
+            aria-label={t(mode === 'ask' ? 'Pages.lobby.ask_named' : 'Phone.lobby.join_named', {
+              name: row.name,
+            })}
             aria-disabled={joining || undefined}
             onClick={join}
           >
             {joining
               ? t('Phone.join.joining')
-              : t(row.joinRule === 'knock' ? 'Pages.lobby.ask' : 'Phone.join.submit')}
+              : t(mode === 'ask' ? 'Pages.lobby.ask' : 'Phone.join.submit')}
           </button>
         )
       )}

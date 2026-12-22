@@ -58,6 +58,7 @@ import { useOpenUserRoomProfile, useUserRoomProfileState } from '../../state/hoo
 import { useSpaceOptionally } from '../../hooks/useSpace';
 import { ContainerColor } from '../../styles/ContainerColor.css';
 import { useFlattenPowerTagMembers, useGetMemberPowerTag } from '../../hooks/useMemberPowerTag';
+import { usePowerTagName } from '../../hooks/usePowerTagName';
 import { useRoomCreators } from '../../hooks/useRoomCreators';
 
 type MemberDrawerHeaderProps = {
@@ -184,6 +185,7 @@ export function MembersDrawer({ room, members, embedded }: MembersDrawerProps) {
   const searchInputRef = useRef<HTMLInputElement>(null);
   const scrollTopAnchorRef = useRef<HTMLDivElement>(null);
   const powerLevels = usePowerLevelsContext();
+  const tagName = usePowerTagName();
   const creators = useRoomCreators(room);
   const getPowerTag = useGetMemberPowerTag(room, creators, powerLevels);
   const getPowerLevel = useGetMemberPowerLevel(powerLevels);
@@ -403,7 +405,7 @@ export function MembersDrawer({ room, members, embedded }: MembersDrawerProps) {
                         className={classNames(css.MembersGroupLabel, css.DrawerVirtualItem)}
                         size="L400"
                       >
-                        {tagOrMember.name}
+                        {tagName(tagOrMember.name)}
                       </Text>
                     );
                   }

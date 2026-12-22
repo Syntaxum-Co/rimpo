@@ -3,11 +3,12 @@ import { Room, RoomEvent } from 'matrix-js-sdk';
 import { Membership } from '../../types/matrix/room';
 import { useMatrixClient } from './useMatrixClient';
 
-/** Whether this account's request to join the room is waiting for an answer. */
-export const useAskedToJoin = (roomId?: string): boolean => {
+/**
+ * How this account gets into a room it is not in: `join`, `ask` where someone has to let people
+ * in, or `asked` while a request waits. An invite, or a request someone accepted, means `join`.
+ */
+export const useJoinMode = (roomId?: string, joinRule?: string): 'join' | 'ask' | 'asked' => {
   const mx = useMatrixClient();
-  const read = () =>
-    !!roomId && mx.getRoom(roomId)?.getMyMembership() === (Membership.Knock as string);
   const [, refresh] = useState(0);
   useEffect(() => {
     const handle = (room: Room) => {
@@ -18,5 +19,8 @@ export const useAskedToJoin = (roomId?: string): boolean => {
       mx.off(RoomEvent.MyMembership, handle);
     };
   }, [mx, roomId]);
-  return read();
+
+  const membership = roomId ? mx.getRoom(roomId)?.getMyMembership() : undefined;
+  if (membership === Membership.Knock) return 'asked';
+  return joinRule === 'knock' && membership !== Membership.Invite ? 'ask' : 'join';
 };

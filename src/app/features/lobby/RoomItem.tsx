@@ -23,7 +23,7 @@ import { JoinRule, MatrixError, Room } from 'matrix-js-sdk';
 import { IHierarchyRoom } from 'matrix-js-sdk/lib/@types/spaces';
 import { Icons } from '../../icons';
 import { RoomAvatar, RoomIcon, TintedInitials } from '../../components/room-avatar';
-import { useAskedToJoin } from '../../hooks/useAskedToJoin';
+import { useJoinMode } from '../../hooks/useJoinMode';
 import { joinOrAsk } from '../../utils/joinOrAsk';
 import { useMatrixClient } from '../../hooks/useMatrixClient';
 import { HierarchyItem } from '../../hooks/useSpaceHierarchy';
@@ -55,7 +55,8 @@ function RoomJoinButton({ roomId, joinRule, via }: RoomJoinButtonProps) {
       [mx, roomId, via, joinRule]
     )
   );
-  const waiting = useAskedToJoin(roomId);
+  const mode = useJoinMode(roomId, joinRule);
+  const waiting = mode === 'asked';
   if (waiting || (joinState.status === AsyncStatus.Success && joinState.data === 'asked')) {
     return (
       <Text role="status" size="T200" priority="300" style={{ flexShrink: 0 }}>
@@ -105,7 +106,7 @@ function RoomJoinButton({ roomId, joinRule, via }: RoomJoinButtonProps) {
         onClick={join}
         disabled={!canJoin}
       >
-        <Text size="B300">{t(joinRule === 'knock' ? 'Pages.lobby.ask' : 'Pages.lobby.join')}</Text>
+        <Text size="B300">{t(mode === 'ask' ? 'Pages.lobby.ask' : 'Pages.lobby.join')}</Text>
       </Chip>
     </Box>
   );
