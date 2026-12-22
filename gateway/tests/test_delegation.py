@@ -101,7 +101,12 @@ async def test_the_room_sees_the_steps_of_the_whole_chain_before_the_answer(gate
     await add(gateway, "writer")
     play(
         gateway,
-        helper=[{"tool": "list_tools"}, delegate("writer"), delegate("nobody"), "Final"],
+        helper=[
+            {"tool": "list_tools"},
+            delegate("writer"),
+            delegate("nobody"),
+            "Final",
+        ],
         writer=[
             {"tool": "execute_tool", "id": tool, "arguments": {"value": 41}},
             "Title",

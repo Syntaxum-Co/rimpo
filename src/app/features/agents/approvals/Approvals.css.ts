@@ -111,3 +111,16 @@ export const auditText = style({ flexGrow: 1, minWidth: 0 });
 export const auditWhen = style({ flexShrink: 0, fontSize: toRem(12), opacity: 0.75 });
 
 export const failed = style({ color: color.Critical.Main });
+
+export const approved = style({ color: color.Success.Main });
+
+/** In a conversation the card is a message: no wider than the others. */
+export const inRoom = style({ maxWidth: toRem(520), minWidth: 0 });
+
+export const notice = style({
+  flexDirection: 'row',
+  alignItems: 'flex-start',
+  padding: `${toRem(10)} ${toRem(14)}`,
+});
+
+export const noticeIcon = style({ flexShrink: 0, marginTop: toRem(3) });

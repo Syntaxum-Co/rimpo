@@ -95,10 +95,13 @@ The model proposes actions. A deterministic evaluator checks type, schema, agent
 
 Delegation uses run IDs with parent/child links. A chain has a depth limit, repeated-agent detection, an expiry and a shared budget. The Gateway reserves budget before queuing and reconciles it against observed usage.
 
-What exists today: single-use approvals for MCP calls and an audit log, and delegation inside
+What exists today: single-use approvals for MCP calls and for tools that read from the
+network, an audit log, and delegation inside
 the run that asked for it, so a delegated run is never queued. It reserves each model turn
-before it happens and subtracts the tokens the provider reports. The timeline only carries the
-report event so far; approvals and delegation are visible through the admin API. See
+before it happens and subtracts the tokens the provider reports. The timeline carries the
+report event, and two keys in the agent's notices: `com.rimpo.agent.steps` for what was done
+for an answer, and `com.rimpo.agent.approval` for a call that waits for an administrator. The
+latter never has the arguments, which only administrators get, from the Gateway. See
 [the tools guide](gateway/AUTONOMOUS_TOOLS.md).
 
 Timeline events `com.rimpo.agent.{task,status,tool_call,tool_result,approval,report,delegation}` carry a schema version, a run ID and a typed payload. The client renders them after decryption and checks that the sender is the account bound to the agent. The Gateway also posts an `m.room.message` with a related summary for regular clients, and keeps sensitive data out of those fallbacks.

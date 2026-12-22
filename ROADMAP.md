@@ -31,13 +31,14 @@ A box is checked once the behavior has been exercised, not just when the code la
 - [x] Exercise agent-authored Python tools, regression-tested revisions, rollback and approved reuse across SDK sessions.
 - [ ] Exercise autonomous tool approval and reuse across real Matrix sessions and live providers.
 - [x] Expose approved tools through MCP and authorize every invocation. Exercised with the official MCP client against Synapse, MongoDB and Redis.
-- [ ] Give tools external capabilities, such as network access, with per-invocation authorization.
+- [x] Let approved tools read JSON from hosts the operator lists, with every call approved on its own. Exercised with real MongoDB and Redis, a fake homeserver, a scripted provider and a fake service; the HTTPS client was also run once against a public host.
+- [ ] Give tools capabilities that change something outside, such as sending data to a service.
 - [x] Server-checked, single-use approvals for tool calls over MCP, and an audit log. Exercised through the API with MongoDB, Redis and Synapse.
 - [x] Review approvals and the audit log from the client. Exercised on phone and desktop layouts in Chromium with a simulated Gateway.
 - [x] Delegation with linked runs, a depth limit, repeated-agent detection, expiry and a shared budget. Exercised with real MongoDB and Redis, a fake homeserver and a scripted provider.
 - [x] Bounded agent memory per room, off by default. Exercised the same way.
 - [x] Show delegation and tool calls of Gateway agents in the room timeline, before the answer. Exercised with real MongoDB and Redis, a fake homeserver and a scripted provider.
-- [ ] Show requests to approve MCP tool calls in the room timeline. They are reviewed from Agents today.
+- [x] Show requests to approve tool calls in the room timeline and answer them there. The Gateway side was exercised with real MongoDB and Redis and a fake homeserver, the client on phone and desktop layouts in Chromium with Synapse and a simulated Gateway.
 - [x] Test retries, concurrency, expiry, budget limits and approval attempts without permission, with real MongoDB and Redis and a fake homeserver.
 
 ## 4. Distribution

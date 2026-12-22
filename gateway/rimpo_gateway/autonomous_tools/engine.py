@@ -7,6 +7,7 @@ from jsonschema import Draft202012Validator
 from pydantic import JsonValue
 
 from .config import AutonomousTools
+from .network import Fetch, Network, recorded
 from .registry import (
     ApprovedPublication,
     Case,
@@ -21,6 +22,8 @@ from .registry import (
     now,
 )
 from .sandbox import MontySandbox, Sandbox, SandboxError
+
+Invoke = Callable[[Tool, int, dict[str, JsonValue]], Awaitable[JsonValue]]
 
 
 class Conflict(ValueError):
@@ -65,9 +68,24 @@ def matches(schema: dict, value: JsonValue) -> bool:
 
 
 class AutonomousToolEngine:
-    def __init__(self, registry: Registry, sandbox: Sandbox | None = None):
+    def __init__(
+        self,
+        registry: Registry,
+        sandbox: Sandbox | None = None,
+        network: Network | None = None,
+    ):
         self.registry = registry
+        self.network = network
         self.sandbox = sandbox if sandbox is not None else MontySandbox()
+
+    @property
+    def permissions(self) -> frozenset[str]:
+        """What the operator lets tools reach. Nothing, by default."""
+        return self.network.permissions if self.network else frozenset()
+
+    def allows(self, draft: Draft) -> bool:
+        """Whether the operator lists every host the tool reads from."""
+        return self.permissions.issuperset(draft.permissions)
 
     async def lookup(
         self, principal: Principal, identifier: str, *, owner=False
@@ -89,6 +107,7 @@ class AutonomousToolEngine:
             "description": version.description,
             "input_schema": version.input_schema,
             "output_schema": version.output_schema,
+            **({"permissions": version.permissions} if version.permissions else {}),
         }
 
     async def discover(
@@ -123,6 +142,8 @@ class AutonomousToolEngine:
     ) -> tuple[dict, dict]:
         if len(draft.model_dump_json().encode()) > 16384:
             raise ValueError("tool definition too large")
+        if not self.allows(draft):
+            raise ValueError("the operator does not allow that host")
         fixtures: dict[str, Case] = {}
         for case in (
             *draft.cases,
@@ -148,7 +169,11 @@ class AutonomousToolEngine:
                 output_schema, case.expected
             ):
                 raise ValueError("test case is incompatible with the tool contract")
-            result = await self.sandbox.run(draft.source, case.arguments)
+            result = await self.execute_source(
+                draft,
+                case.arguments,
+                recorded(case.responses, draft.permissions),
+            )
             if not matches(output_schema, result) or json.dumps(
                 result, sort_keys=True
             ) != json.dumps(case.expected, sort_keys=True):
@@ -227,15 +252,39 @@ class AutonomousToolEngine:
         await self.validate(tool.version(number), tool.versions[:number])
         return {"passed": True, "version": number}
 
-    async def execute(
-        self, principal: Principal, identifier: str, arguments: dict[str, JsonValue]
+    async def execute_source(
+        self, draft: Draft, arguments: dict[str, JsonValue], fetch: Fetch | None
     ) -> JsonValue:
+        if draft.permissions:
+            return await self.sandbox.run(draft.source, arguments, fetch)
+        return await self.sandbox.run(draft.source, arguments)
+
+    async def execute(
+        self,
+        principal: Principal,
+        identifier: str,
+        arguments: dict[str, JsonValue],
+        *,
+        invoke: Invoke | None = None,
+    ) -> JsonValue:
+        """Run a tool. One that reaches outside the sandbox goes through `invoke`, which
+        authorizes that single call, and only in a version an administrator reviewed."""
         tool, number = await self.lookup(principal, identifier)
-        return await self.run(tool, number, arguments)
+        if not tool.version(number).permissions:
+            return await self.run(tool, number, arguments)
+        if invoke is None:
+            raise ToolUnavailable("tool requires unsupported capabilities")
+        if tool.published_version(principal) != number:
+            raise ToolUnavailable(
+                "a tool that reads from the network runs only in a version an "
+                "administrator approved; publish it first"
+            )
+        self.check_arguments(tool, number, arguments)
+        return await invoke(tool, number, arguments)
 
     def check_arguments(self, tool: Tool, number: int, arguments: dict[str, JsonValue]):
         version = tool.version(number)
-        if version.permissions or version.dependencies:
+        if version.dependencies or not self.allows(version):
             raise ToolUnavailable("tool requires unsupported capabilities")
         if json_size(arguments) > 8192 or not matches(version.input_schema, arguments):
             raise ValueError("arguments do not match tool schema or size limit")
@@ -247,7 +296,8 @@ class AutonomousToolEngine:
         self.check_arguments(tool, number, arguments)
         version = tool.version(number)
         try:
-            result = await self.sandbox.run(version.source, arguments)
+            fetch = self.network.reader(version.permissions) if self.network else None
+            result = await self.execute_source(version, arguments, fetch)
             if not matches(version.output_schema, result):
                 raise SandboxError("result does not match tool schema")
         except SandboxError:

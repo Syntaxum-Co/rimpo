@@ -4252,6 +4252,153 @@ def agent_approvals(browser):
     print("Agents: tool approvals and the activity log verified on phone and desktop.", flush=True)
 
 
+def approval_in_room(browser):
+    """A tool call that waits for an administrator, in the conversation where it was asked for:
+    an administrator answers it there with everything it would do, everyone else sees only who
+    asked for which tool and what became of it. Bob plays the agent; the Gateway is simulated."""
+    (user, password), (other, other_password) = users
+    alice, bob = api_login(user, password), api_login(other, other_password)
+    token, bot = alice["access_token"], bob["access_token"]
+    room_id = api("/createRoom", token, {
+        "name": f"field-{stamp}", "preset": "private_chat", "invite": [bob["user_id"]],
+        "power_level_content_override": {"users": {bob["user_id"]: 50}},
+    })["room_id"]
+    room = quote(room_id, safe="")
+    api(f"/join/{room}", bot, {})
+    api(f"/rooms/{room}/state/com.rimpo.agent/{quote(bob['user_id'], safe='')}", bot, {
+        "version": 1, "name": "Triage", "e2ee": True, "provider": "openrouter",
+    }, method="PUT")
+    erin = "@erin:" + alice["user_id"].split(":", 1)[1]
+    config = {"agentManager": {"homeserverUrl": hs, "gatewayUrl": "https://gateway.invalid"}}
+    later = datetime.fromtimestamp(time.time() + 600, timezone.utc).isoformat()
+    past = datetime.fromtimestamp(time.time() - 60, timezone.utc).isoformat()
+
+    def content(identifier, requester, status="pending", expires=later):
+        return {"msgtype": "m.notice", "body": f"{requester} wants to run weather.",
+                "com.rimpo.agent.approval": {
+                    "version": 1, "id": identifier, "status": status, "requester": requester,
+                    "tool": "weather", "expires_at": expires}}
+
+    def send(key, body):
+        return api(f"/rooms/{room}/send/m.room.message/{stamp}-{key}", bot, body,
+                   method="PUT")["event_id"]
+
+    for number, (viewport, scheme) in enumerate(((PHONE, "light"), (DESKTOP, "dark"))):
+        theirs, mine, old = (f"{number}{letter}" * 16 for letter in "abc")
+        send(f"old{number}", content(old, erin, expires=past))
+        event_id = send(f"theirs{number}", content(theirs, erin))
+        pending, decided = [], []
+
+        def gateway(route):
+            path = route.request.url.split("/rimpo-gateway/v1/workspace", 1)[-1].split("?")[0]
+            if path == f"/approvals/{theirs}/decision":
+                decided.append(route.request.post_data_json)
+                pending.clear()
+                route.fulfill(json={})
+            elif path == "/approvals":
+                route.fulfill(json=pending)
+            elif path in ("/agents", "/directory/agents"):
+                route.fulfill(json=[])
+            else:
+                route.fulfill(status=404, body="")
+
+        page = new_page(browser, viewport, client_config=config, color_scheme=scheme)
+        page.context.route("**/rimpo-gateway/**", gateway)
+        login(page, user, password)
+        page.goto(f"{web}/home/{room}/")
+        # Without the Gateway's list there is nothing to answer, only the state of things.
+        notices = page.locator("[data-approval-notice]")
+        waiting = page.locator("[data-approval-notice='pending']")
+        expect(waiting).to_contain_text("An administrator can answer until", timeout=60000)
+        expect(page.locator("[data-approval-notice='expired']").last).to_contain_text(
+            "Nobody answered in time")
+        expect(notices.get_by_role("button")).to_have_count(0)
+
+        # A request that arrives is looked up at once, not at the next interval.
+        pending.append({
+            "version": 1, "id": theirs, "status": "pending", "agent_id": "triage",
+            "room_id": room_id, "requester": erin, "tool_id": "t" * 32, "tool_version": 1,
+            "tool_name": "weather", "risk": "high", "permissions": ["https://api.example.org"],
+            "parameters": {"city": "Olinda"}, "created_at": later, "expires_at": later})
+        page.reload()
+        card = page.locator(f"[data-approval='{theirs}']")
+        expect(card).to_be_visible(timeout=60000)
+        for text in ("erin", "weather", "Olinda", "Reads from api.example.org", "high risk"):
+            expect(card).to_contain_text(text)
+        shot(page, f"approval-room-{scheme}.png")
+        card.get_by_role("button", name="Approve", exact=True).click()
+        expect(card).to_have_count(0)
+        approved = page.locator("[data-approval-notice='approved']")
+        expect(approved).to_have_count(number + 1)
+        assert decided == [{"decision": "approve"}], decided
+        # The agent's edit says the same to everyone, also after a reload.
+        done = content(theirs, erin, "approved")
+        send(f"done{number}", {**done, "body": f"* {done['body']}", "m.new_content": done,
+                               "m.relates_to": {"rel_type": "m.replace", "event_id": event_id}})
+        send(f"mine{number}", content(mine, alice["user_id"], "denied"))
+        denied = page.locator("[data-approval-notice='denied']").last
+        expect(denied).to_contain_text("You asked to run weather")
+        expect(denied).to_contain_text("Denied")
+        page.reload()
+        expect(approved).to_have_count(number + 1, timeout=60000)
+        shot(page, f"approval-room-done-{scheme}.png")
+        page.context.close()
+    print("Agents: an approval asked for and answered in the room verified.", flush=True)
+
+
+def unsaved_agent(browser):
+    """On the desktop nothing closes over an agent's unsaved changes without asking: a click
+    outside the window, Escape and the other sections of Settings."""
+    user, password = users[0]
+    agent = {"id": "sentinel", "matrix_user_id": users[1][0] if users[1][0].startswith("@")
+             else "@sentinel:example.org", "name": "Sentinel", "description": "",
+             "system_prompt": "Help.", "model": "test/model", "provider": "openrouter",
+             "temperature": 0.4, "max_tokens": 512, "daily_request_limit": 20, "enabled": False,
+             "rooms": {}}
+
+    def gateway(route):
+        path = route.request.url.split("/rimpo-gateway/v1/workspace", 1)[-1].split("?")[0]
+        if path == "/agents":
+            route.fulfill(json=[agent])
+        elif path in ("/approvals", "/directory/agents") or path.endswith("/executions"):
+            route.fulfill(json=[])
+        else:
+            route.fulfill(status=404, body="")
+
+    config = {"agentManager": {"homeserverUrl": hs, "gatewayUrl": "https://gateway.invalid"}}
+    page = new_page(browser, DESKTOP, client_config=config)
+    page.context.route("**/rimpo-gateway/**", gateway)
+    login(page, user, password)
+    page.get_by_role("button", name="Settings", exact=True).click(timeout=60000)
+    agents = page.get_by_role("button", name="Agents", exact=True)
+    agents.click()
+    page.get_by_role("button", name="Open: Sentinel").click()
+    name = page.get_by_role("textbox", name="Name", exact=True)
+    name.fill("Sentinel two")
+    question = page.get_by_role("dialog", name="Discard changes?")
+    account = page.get_by_role("button", name="Account", exact=True)
+
+    def leave_by_escape():
+        agents.focus()
+        page.keyboard.press("Escape")
+
+    for leave in (lambda: page.mouse.click(5, 5), leave_by_escape, account.click):
+        leave()
+        expect(question).to_be_visible()
+        question.get_by_role("button", name="Keep editing", exact=True).click()
+        expect(question).to_have_count(0)
+        expect(name).to_have_value("Sentinel two")
+    account.click()
+    question.get_by_role("button", name="Discard", exact=True).click()
+    expect(name).to_have_count(0)
+    expect(account).to_have_attribute("aria-pressed", "true")
+    # With nothing to lose, the window closes as before.
+    page.mouse.click(5, 5)
+    expect(account).to_have_count(0)
+    page.context.close()
+    print("Settings: unsaved changes to an agent are kept unless discarded.", flush=True)
+
+
 def join_requests(browser):
     """Asking to join on the phone, and answering from Activity on the desktop."""
     (user, password), (other, other_password) = users
@@ -4566,7 +4713,8 @@ def agent_encryption(browser):
 
 SCENARIOS = [
     shell_tabs, conversations_and_switcher, sign_in_screen, verify_prompt, room_flow,
-    thread_flow, visual_v2, agents_tab, agents_manage, agent_approvals,
+    thread_flow, visual_v2, agents_tab, agents_manage, agent_approvals, approval_in_room,
+    unsaved_agent,
     agent_encryption, activity_tab, settings_flow,
     search_flow, explore_flow, native_screens, app_feel, device_feedback, direct_and_people, back_navigation,
     system_bar_insets, agent_actions, thread_wide_content, send_status,

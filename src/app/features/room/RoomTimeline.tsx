@@ -90,6 +90,8 @@ import { AgentActionButtons } from '../agents/AgentActionButtons';
 import { readAgentSurface } from '../agents/agentUi';
 import { AgentSurfaceView } from '../agents/AgentSurface';
 import { readAgentSteps } from '../agents/agentSteps';
+import { readApprovalNotice } from '../agents/approvals/approvalNotice';
+import { RoomApproval } from '../agents/approvals/RoomApproval';
 import { AgentStepList } from '../agents/AgentStepList';
 import {
   isHiddenAgentEvent,
@@ -1297,7 +1299,7 @@ export function RoomTimeline({
 
   /**
    * What an agent draws in place of its message's text: the tools it is calling for an answer,
-   * or an interface it built.
+   * a call that waits for an administrator, or an interface it built.
    */
   const renderAgentContent = (mEvent: MatrixEvent, getContent: GetContentCallback) => {
     if (mEvent.isRedacted()) return null;
@@ -1306,6 +1308,10 @@ export function RoomTimeline({
     const content = getContent() as Record<string, unknown>;
     const steps = readAgentSteps(content);
     if (steps) return <AgentStepList agentName={agent.name} steps={steps} />;
+    const approval = readApprovalNotice(content);
+    if (approval) {
+      return <RoomApproval room={room} notice={approval} agentName={agent.name} phone={!!phone} />;
+    }
     // An interface the agent built (A2UI), drawn in place of the text.
     const surface = readAgentSurface(content);
     return surface ? (

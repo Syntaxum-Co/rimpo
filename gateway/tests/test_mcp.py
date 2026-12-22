@@ -133,7 +133,9 @@ async def test_tools_that_declare_capabilities_are_refused(gateway):
     await gateway.configure()
     tool_id = await gateway.publish()
     tool = await gateway.engine.registry.get(tool_id)
-    version = tool.version(1).model_copy(update={"permissions": ("network",)})
+    version = tool.version(1).model_copy(
+        update={"permissions": ("https://other.example",)}
+    )
     await gateway.engine.change(tool, versions=(version,))
     result = await gateway.call(f"double-v1-{tool_id[:16]}", {"value": 1})
     assert result["result"]["isError"] is True

@@ -1,4 +1,4 @@
-import { useCallback, useEffect } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import { atom, useAtomValue, useSetAtom } from 'jotai';
 import type { MatrixClient } from 'matrix-js-sdk';
 import { useClientConfig } from '../../../hooks/useClientConfig';
@@ -17,6 +17,11 @@ const pendingAtom = atom<{ client: MatrixClient; approvals: ToolApproval[] } | u
   undefined
 );
 
+/** What this person answered in this session, until the Gateway's own word arrives. */
+const answeredAtom = atom<Record<string, 'approved' | 'denied' | undefined>>({});
+
+export const useAnsweredApproval = (id: string) => useAtomValue(answeredAtom)[id];
+
 /** The tool calls waiting for this administrator; undefined for everyone else. */
 export const usePendingApprovals = (): ToolApproval[] | undefined => {
   const mx = useMatrixClient();
@@ -24,16 +29,36 @@ export const usePendingApprovals = (): ToolApproval[] | undefined => {
   return pending?.client === mx ? pending.approvals : undefined;
 };
 
+/** Raised to read the waiting requests again before the next interval. */
+const refreshAtom = atom(0);
+
+/** Reads the list again when a request this administrator could answer is not in it yet. */
+export const useApprovalLookup = (id: string, waiting: boolean): ToolApproval | undefined => {
+  const pending = usePendingApprovals();
+  const refresh = useSetAtom(refreshAtom);
+  const found = pending?.find((approval) => approval.id === id);
+  const missing = waiting && !!pending && !found;
+  useEffect(() => {
+    if (missing) refresh((count) => count + 1);
+    // Once per request: an answered one is not coming back.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id, missing]);
+  return waiting ? found : undefined;
+};
+
 /** Drops a request from the list, once decided. */
 export const useSettleApproval = () => {
   const setPending = useSetAtom(pendingAtom);
+  const setAnswered = useSetAtom(answeredAtom);
   return useCallback(
-    (id: string) =>
+    (id: string, answer: 'approved' | 'denied') => {
+      setAnswered((answered) => ({ ...answered, [id]: answer }));
       setPending(
         (pending) =>
           pending && { ...pending, approvals: pending.approvals.filter((item) => item.id !== id) }
-      ),
-    [setPending]
+      );
+    },
+    [setPending, setAnswered]
   );
 };
 
@@ -46,6 +71,8 @@ export function ApprovalWatcher() {
   const mx = useMatrixClient();
   const { agentManager } = useClientConfig();
   const setPending = useSetAtom(pendingAtom);
+  const asked = useAtomValue(refreshAtom);
+  const refreshNow = useRef<() => void>();
   const available = !!agentManager && agentManagerAvailable(mx, agentManager);
 
   useEffect(() => {
@@ -73,16 +100,22 @@ export function ApprovalWatcher() {
           asking = false;
         });
     };
+    refreshNow.current = refresh;
     refresh();
     const timer = window.setInterval(refresh, REFRESH_INTERVAL_MS);
     document.addEventListener('visibilitychange', refresh);
     return () => {
       abort.abort();
+      refreshNow.current = undefined;
       window.clearInterval(timer);
       document.removeEventListener('visibilitychange', refresh);
       setPending(undefined);
     };
   }, [mx, agentManager, available, setPending]);
+
+  useEffect(() => {
+    if (asked) refreshNow.current?.();
+  }, [asked]);
 
   return null;
 }

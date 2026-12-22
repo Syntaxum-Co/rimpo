@@ -7,7 +7,7 @@ from typing import Annotated, Literal, Protocol
 from pydantic import Field, JsonValue, TypeAdapter, ValidationError
 
 from .config import AutonomousTools
-from .engine import AutonomousToolEngine
+from .engine import AutonomousToolEngine, Invoke
 from .registry import Draft, Principal, Record, SharedScope
 
 ToolId = Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]
@@ -137,6 +137,11 @@ class Host:
     notes: tuple[dict, ...] = ()
     remember: Callable[[str], Awaitable[dict]] | None = None
     forget: Callable[[str], Awaitable[dict]] | None = None
+    # Authorizes and runs one call of a tool that reads from the network.
+    invoke: Invoke | None = None
+    tool_hosts: tuple[str, ...] = ()
+    # Calls this person was allowed to make and has not made yet.
+    approved_calls: tuple[dict, ...] = ()
 
 
 def sum_usage[T: (int, float)](previous: T | None, current: T | None) -> T | None:
@@ -174,6 +179,21 @@ def instructions(config: AutonomousTools, host: Host) -> str:
             "Remember only short facts that help everyone you serve here, never "
             "credentials or private details."
         )
+    if host.tool_hosts:
+        extra += (
+            " A tool can read JSON over HTTPS from these hosts only: "
+            f"{json.dumps(host.tool_hosts)}. Its draft lists the ones it needs in "
+            'permissions, such as "https://api.example.org", its source calls '
+            "fetch_json(url), and each case has responses, an object from address to the "
+            "JSON it answers. It runs only after an administrator approves its publication, "
+            "and each call then needs an approval of its own. When a call waits for "
+            "approval, tell the person and stop."
+        )
+    if host.approved_calls:
+        extra += (
+            " approved_calls lists calls an administrator has allowed. If the request is "
+            "about one, make it with exactly those arguments."
+        )
     return (
         "Answer in plain text when you can. For computation or repeated transformations, "
         "search before creating a tool. To call a tool, return exactly one JSON object "
@@ -193,10 +213,17 @@ def instructions(config: AutonomousTools, host: Host) -> str:
     )
 
 
-def build_context(prompt: str, notes: tuple[dict, ...], transcript: list) -> str:
+def build_context(
+    prompt: str,
+    notes: tuple[dict, ...],
+    transcript: list,
+    approved_calls: tuple[dict, ...] = (),
+) -> str:
     """The oldest notes give way first when everything does not fit."""
-    while notes or transcript:
+    while notes or transcript or approved_calls:
         parts = {"request": prompt}
+        if approved_calls:
+            parts["approved_calls"] = approved_calls
         if notes:
             parts["room_memory"] = notes
         if transcript:
@@ -239,7 +266,10 @@ async def dispatch(
     if isinstance(call, Test):
         return await engine.test(principal, call.id)
     if isinstance(call, Execute) and config.auto_reuse:
-        return {"output": await engine.execute(principal, call.id, call.arguments)}
+        output = await engine.execute(
+            principal, call.id, call.arguments, invoke=host.invoke
+        )
+        return {"output": output}
     if isinstance(call, Update) and config.auto_improve:
         return await engine.update(
             principal,
@@ -280,7 +310,9 @@ async def run_with_tools(
             while budget.turns > 0:
                 if not await authorize() or not await reserve():
                     break
-                context = build_context(prompt, host.notes, transcript)
+                context = build_context(
+                    prompt, host.notes, transcript, host.approved_calls
+                )
                 if len(context.encode()) > MAX_CONTEXT_BYTES:
                     break
                 budget.turns -= 1

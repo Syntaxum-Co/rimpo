@@ -3,16 +3,19 @@ import json
 import logging
 import secrets
 from collections.abc import Awaitable, Callable
+from collections.abc import Set as AbstractSet
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from functools import partial
 from pathlib import Path
 
 import httpx
-from pydantic import ValidationError
+from pydantic import JsonValue, ValidationError
 
 from .autonomous_tools import AutonomousToolEngine, Principal
 from .autonomous_tools.loop import Budget, Host, TurnResult, run_with_tools
+from .autonomous_tools.network import Network
+from .autonomous_tools.registry import Tool
 from .encryption import (
     Device,
     Encryption,
@@ -26,6 +29,7 @@ from .encryption_storage import UNREADABLE_AFTER
 from .integrations import REPORT_EVENT, STEPS_KEY, Matrix, Provider, read_secret
 from .models import MAX_QUEUE_AGE, PROVIDER_NAMES, Agent, Completion, Invocation, Report
 from .storage import Store
+from .tool_calls import ToolCalls
 
 log = logging.getLogger(__name__)
 
@@ -56,6 +60,7 @@ STEP_LABELS = {
     "forget": "Delete a note",
 }
 MAX_ROOM_STEPS = 30
+MAX_APPROVED_BYTES = 4000
 
 
 class DeliveryDenied(Exception):
@@ -175,8 +180,12 @@ class Worker:
         redis_prefix: str = "rimpo",
         tool_workspace: str = "default",
         encryption: Encryption | None = None,
+        admins: Callable[[], AbstractSet[str]] = frozenset,
+        network: Network | None = None,
     ):
         self.store = store
+        self.engine = AutonomousToolEngine(store.tool_registry, network=network)
+        self.tool_calls = ToolCalls(self, admins)
         self.redis = redis
         self.matrix_http = matrix_http
         self.homeserver = homeserver
@@ -536,7 +545,7 @@ class Worker:
             return await self.reserve(agent)
 
         return await run_with_tools(
-            AutonomousToolEngine(self.store.tool_registry),
+            self.engine,
             principal,
             options,
             prompt,
@@ -558,9 +567,7 @@ class Worker:
         if action == "delegate":
             return await self.store.delegated_agent_name(identifier)
         try:
-            tool, number = await AutonomousToolEngine(self.store.tool_registry).lookup(
-                principal, identifier
-            )
+            tool, number = await self.engine.lookup(principal, identifier)
         except ValueError:
             return None
         return tool.version(number).name
@@ -608,6 +615,39 @@ class Worker:
                 "notes": tuple({"id": note.id, "text": note.text} for note in notes),
                 "remember": remember,
                 "forget": forget,
+            }
+        if self.engine.permissions and not run.job.get("encrypted"):
+            matrix = self.matrix(agent.id)
+
+            async def invoke(
+                tool: Tool, number: int, arguments: dict[str, JsonValue]
+            ) -> JsonValue:
+                # Approvals and the audit log store arguments in the clear.
+                if not await authorized() or not await self.authorized(
+                    agent, matrix, run.job, plaintext_only=True
+                ):
+                    raise ValueError("this tool is not available here")
+                return await self.tool_calls.run(
+                    agent,
+                    room_id,
+                    run.job["sender"],
+                    tool,
+                    number,
+                    arguments,
+                    relation=answer_relation(run.job),
+                )
+
+            approved = await self.tool_calls.approved(agent, room_id, run.job["sender"])
+            fits = len(json.dumps(approved).encode()) <= MAX_APPROVED_BYTES
+            options |= {
+                "invoke": invoke,
+                "tool_hosts": tuple(
+                    sorted(
+                        item.removeprefix("https://")
+                        for item in self.engine.permissions
+                    )
+                ),
+                "approved_calls": tuple(approved) if fits else (),
             }
         return Host(**options)
 

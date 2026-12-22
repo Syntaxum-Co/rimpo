@@ -4,11 +4,8 @@ import asyncio
 import json
 import logging
 import re
-from collections.abc import Callable
-from collections.abc import Set as AbstractSet
 from dataclasses import dataclass
 from functools import wraps
-from uuid import uuid4
 
 import httpx
 from mcp.server.lowlevel import Server
@@ -25,10 +22,10 @@ from mcp_types import (
 )
 from mcp_types import Tool as McpTool
 
-from .approvals import OPERATOR, AuditEntry, ToolCall
-from .autonomous_tools import AutonomousToolEngine, Principal
-from .autonomous_tools.registry import Tool, Version
+from .autonomous_tools import Principal
+from .autonomous_tools.registry import Tool
 from .models import Agent
+from .tool_calls import CallRefused
 from .worker import Worker
 
 log = logging.getLogger("uvicorn.error")
@@ -70,15 +67,11 @@ def definition(tool: Tool, number: int) -> McpTool:
             "required": ["result"],
         },
         annotations=ToolAnnotations(
-            read_only_hint=True, idempotent_hint=True, open_world_hint=False
+            read_only_hint=True,
+            idempotent_hint=True,
+            open_world_hint=bool(version.permissions),
         ),
     )
-
-
-def risk_of(version: Version) -> str:
-    """Code with no way out of the sandbox is low risk. Anything else is high, and
-    the engine refuses to run it."""
-    return "high" if version.permissions or version.dependencies else "low"
 
 
 def contained(handler):
@@ -104,10 +97,9 @@ def failure(message: str) -> CallToolResult:
 
 
 class McpTools:
-    def __init__(self, worker: Worker, admins: Callable[[], AbstractSet[str]]):
+    def __init__(self, worker: Worker):
         self.worker = worker
-        self.admins = admins
-        self.engine = AutonomousToolEngine(worker.store.tool_registry)
+        self.engine = worker.engine
         self.runs = asyncio.Semaphore(MAX_CONCURRENT_RUNS)
         self.sessions = StreamableHTTPSessionManager(
             Server(
@@ -178,42 +170,6 @@ class McpTools:
                     return tool, number
         raise MCPError(INVALID_PARAMS, "tool unavailable")
 
-    async def claim_approval(
-        self, agent: Agent, call: ToolCall, run_id: str
-    ) -> CallToolResult | None:
-        """Use up an approval of this exact call, or say why it cannot run yet."""
-        approvals = self.worker.store.approvals
-        approvers = {*self.admins(), OPERATOR}
-        approval = await approvals.current(call, approvers)
-        if approval is None:
-            # Requests count too, so a client cannot flood the administrators.
-            if not await self.worker.reserve(agent):
-                return failure("daily request limit reached")
-            approval = await approvals.request(call)
-            if approval is None:
-                return failure("this call is already being processed; try again")
-            await self.worker.store.audit.add(
-                AuditEntry(
-                    actor=call.requester,
-                    action="approval.request",
-                    target=approval.id,
-                    details=call.model_dump(),
-                )
-            )
-        if approval.status == "denied":
-            return failure("an administrator denied this call")
-        if approval.status == "pending":
-            return failure(
-                f"approval required: request {approval.id} waits for an administrator "
-                f"until {approval.expires_at:%Y-%m-%d %H:%M} UTC. "
-                "Repeat the same call once it is approved."
-            )
-        if not await self.worker.reserve(agent):
-            return failure("daily request limit reached")
-        if not await approvals.consume(call, approvers, run_id):
-            return failure("approval already used or no longer valid")
-        return None
-
     @contained
     async def call_tool(self, context, params) -> CallToolResult:
         caller = context.request.state.mcp_caller
@@ -228,43 +184,18 @@ class McpTools:
                 self.engine.check_arguments(tool, number, arguments)
             except (ValueError, RecursionError):
                 return failure("arguments do not match tool schema or size limit")
-            version = tool.version(number)
-            call = ToolCall(
-                agent_id=agent.id,
-                room_id=caller.room_id,
-                requester=caller.user_id,
-                tool_id=tool.id,
-                tool_version=number,
-                tool_name=version.name,
-                risk=risk_of(version),
-                parameters=arguments,
-            )
-            run_id = uuid4().hex
-            if agent.mcp.approval == "each_call":
-                if refusal := await self.claim_approval(agent, call, run_id):
-                    return refusal
-            elif not await self.worker.reserve(agent):
-                return failure("daily request limit reached")
-
-            async def audit(outcome: str, **details):
-                await self.worker.store.audit.add(
-                    AuditEntry(
-                        actor=caller.user_id,
-                        action="tool.run",
-                        outcome=outcome,
-                        target=run_id,
-                        details=details,
-                    )
-                )
-
-            # Recorded first: a run that cannot be audited does not happen.
-            await audit("started", **call.model_dump(), approval=agent.mcp.approval)
             try:
-                result = await self.engine.run(tool, number, arguments)
-            except ValueError as error:
-                await audit("failed", error=str(error))
+                result = await self.worker.tool_calls.run(
+                    agent,
+                    caller.room_id,
+                    caller.user_id,
+                    tool,
+                    number,
+                    arguments,
+                    policy=agent.mcp.approval,
+                )
+            except CallRefused as error:
                 return failure(str(error))
-            await audit("ok")
         return CallToolResult(
             content=[TextContent(type="text", text=json.dumps(result))],
             structured_content={"result": result},

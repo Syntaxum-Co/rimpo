@@ -9,6 +9,7 @@ from typing import Annotated, Literal, Protocol
 from pydantic import BaseModel, ConfigDict, Field, JsonValue
 
 SharedScope = Literal["team", "workspace"]
+HostPermission = Annotated[str, Field(pattern=r"^https://[a-z0-9.-]{4,253}$")]
 
 
 def now() -> datetime:
@@ -29,6 +30,8 @@ class Principal(Record):
 class Case(Record):
     arguments: dict[str, JsonValue]
     expected: JsonValue
+    # What the addresses the tool reads answer in this case. Tests use no network.
+    responses: Annotated[dict[str, JsonValue], Field(max_length=4)] = {}
 
 
 class Draft(Record):
@@ -36,6 +39,8 @@ class Draft(Record):
     description: Annotated[str, Field(min_length=1, max_length=512)]
     source: Annotated[str, Field(min_length=1, max_length=8192)]
     cases: Annotated[tuple[Case, ...], Field(min_length=1, max_length=8)]
+    # Hosts it reads from, as "https://api.example.org".
+    permissions: Annotated[tuple[HostPermission, ...], Field(max_length=4)] = ()
 
 
 class Version(Draft):
@@ -45,7 +50,6 @@ class Version(Draft):
     created_at: datetime = Field(default_factory=now)
     change: str = Field(max_length=512)
     dependencies: tuple[str, ...] = ()
-    permissions: tuple[str, ...] = ()
     validated: Literal[True] = True
 
 

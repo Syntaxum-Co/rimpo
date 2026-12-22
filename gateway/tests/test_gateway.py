@@ -571,7 +571,9 @@ async def test_provider_change_requires_room_and_message_consent(agent):
     assert invocation_from_event(changed, ROOM, marker, {AGENT}).provider == "anthropic"
 
     worker = Worker(
-        SimpleNamespace(is_agent_account=AsyncMock(return_value=False)),
+        SimpleNamespace(
+            is_agent_account=AsyncMock(return_value=False), tool_registry=None
+        ),
         None,
         None,
         "",

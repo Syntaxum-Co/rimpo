@@ -177,9 +177,60 @@ clear. Approved tools can't be called over MCP there either.
   [Agent Skills](https://github.com/datalayer/agent-skills), [package metadata](https://pypi.org/project/agent-skills/1.6.0/)
 
 Tool runs execute pure transformations. The sandbox has no connection to
-credentials, the filesystem or remote services. External actions require a
-separately authorized integration. A version that declares permissions or
-dependencies is refused everywhere, because nothing here can grant them yet.
+credentials, the filesystem or remote services, except for the reads below. A
+version that declares dependencies is refused everywhere.
+
+## Reading from the network
+
+A tool can read JSON over HTTPS from hosts the operator lists. The list is empty by
+default, and with it empty no tool reaches the network:
+
+```sh
+RIMPO_TOOL_HOSTS=api.example.org,data.example.org
+```
+
+Names are exact: no wildcards, addresses or ports. Listing a host trusts what it
+answers and where its name resolves, so don't list one that points into your own
+network. The Gateway does not check the resolved address.
+
+A tool that needs this declares its hosts in `permissions` and calls `fetch_json`:
+
+```json
+{
+  "name": "weather",
+  "description": "Temperature in a city",
+  "source": "fetch_json(\"https://api.example.org/v1?city=\" + arguments[\"city\"])[\"celsius\"]",
+  "permissions": ["https://api.example.org"],
+  "cases": [
+    {
+      "arguments": { "city": "Recife" },
+      "expected": 28,
+      "responses": { "https://api.example.org/v1?city=Recife": { "celsius": 28 } }
+    }
+  ]
+}
+```
+
+Creating, testing and revising it use the recorded `responses` and never the network.
+A real run needs all of this:
+
+- The operator still lists the host.
+- An administrator approved that version for sharing. A private revision doesn't run,
+  even for its author. Review the source: it decides what is sent to the host.
+- An administrator approved that exact call, by the rules in
+  [approving calls](#approving-calls). This holds for calls from the room and over MCP,
+  and `"approval": "none"` doesn't waive it.
+- The room is unencrypted.
+
+The Gateway process makes the request, and checks the address each time: a `GET` to a
+listed and declared host on the default port, with no credentials or cookies. It doesn't
+follow redirects. A run reads up to four addresses of up to 64 KiB each, with 5 seconds
+per network operation and 15 seconds in total. Anything else than a JSON answer with
+status 200 ends the run.
+
+In a room, the agent says that the call waits for an administrator. Once it is approved,
+the person asks again within the 15 minutes. The agent is then told which of that
+person's calls are approved, so it can repeat the same one.
 
 ## Approved tools over MCP
 
@@ -219,6 +270,11 @@ request and returns an error with its ID. After approval the client repeats the
 same call and it runs once. Set `"approval": "none"` next to `"enabled"` to let
 the policy checks alone decide.
 
+The agent also posts the request in the room, as an `m.notice` with
+`com.rimpo.agent.approval`, and edits it when it is answered. It names the tool and who
+asked, not the arguments. In Rimpo, administrators can answer it there. The request
+stands even if the notice could not be sent.
+
 - `GET /approvals` lists the requests waiting for a decision.
 - `POST /approvals/{id}/decision` with `{"decision": "approve"}` or `"deny"`.
 
@@ -249,7 +305,7 @@ rely on it for data that must never be stored.
 `GET /audit` returns the newest entries; pass the last `id` as `before` for the
 next page and `limit` for up to 200 entries. It records agent changes, tool
 publication and rollback, approval requests and decisions, and the start and
-outcome of each MCP run with who asked for it. A run whose start cannot be
+outcome of each run over MCP or with network access, with who asked for it. A run whose start cannot be
 recorded does not happen. The Gateway never edits or removes entries, and never
 expires them; retention is up to the operator. Refused access goes to the service
 log only, so that people without permission can't fill the database. Costs of

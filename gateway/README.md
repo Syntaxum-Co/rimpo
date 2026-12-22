@@ -68,6 +68,7 @@ printf 'header = "Authorization: Bearer %s"\n' "$(cat "$RIMPO_GATEWAY_ADMIN_FILE
 Agents can build and reuse sandboxed Python tools. Set `"autonomous_tools": false`
 to use the single-turn provider path. See the [autonomous tools guide](AUTONOMOUS_TOOLS.md)
 for the standalone SDK example, sharing scopes and approval API, and for
+[reading from the network](AUTONOMOUS_TOOLS.md#reading-from-the-network),
 [calling approved tools from MCP clients](AUTONOMOUS_TOOLS.md#approved-tools-over-mcp),
 [delegation](AUTONOMOUS_TOOLS.md#delegation) and [room memory](AUTONOMOUS_TOOLS.md#room-memory).
 

@@ -10,6 +10,8 @@ export type ToolApproval = {
   tool_name: string;
   tool_version: number;
   risk: 'low' | 'high';
+  /** Hosts the tool reads from, as `https://api.example.org`; absent on an older Gateway. */
+  permissions?: string[];
   parameters: Record<string, unknown>;
   expires_at: string;
 };

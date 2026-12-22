@@ -30,10 +30,24 @@ type SectionProps = {
   agents: { id: string; name: string }[];
 };
 
-type RequestCardProps = { approval: ToolApproval; agentName: string; phone?: boolean };
+type RequestCardProps = {
+  approval: ToolApproval;
+  agentName: string;
+  phone?: boolean;
+  /** In a list by default; on its own in a room. */
+  as?: 'li' | 'div';
+  /** In the room itself its name goes without saying. */
+  hideRoom?: boolean;
+};
 
 /** One tool call, with everything it would do, and the decision. */
-function RequestCard({ approval, agentName, phone }: RequestCardProps) {
+export function RequestCard({
+  approval,
+  agentName,
+  phone,
+  as: Tag = 'li',
+  hideRoom,
+}: RequestCardProps) {
   const { t } = useTranslation();
   const mx = useMatrixClient();
   const { agentManager } = useClientConfig();
@@ -44,6 +58,7 @@ function RequestCard({ approval, agentName, phone }: RequestCardProps) {
   const [problem, setProblem] = useState<string>();
   const own = approval.requester === mx.getUserId();
   const parameters = parameterLines(approval.parameters);
+  const reads = (approval.permissions ?? []).map((item) => item.replace(/^https:\/\//, ''));
   const left = minutesLeft(approval.expires_at, now);
 
   const decide = async (decision: 'approve' | 'deny') => {
@@ -55,7 +70,7 @@ function RequestCard({ approval, agentName, phone }: RequestCardProps) {
         method: 'POST',
         body: JSON.stringify({ decision }),
       });
-      settle(approval.id);
+      settle(approval.id, decision === 'approve' ? 'approved' : 'denied');
     } catch (error) {
       const status = error instanceof GatewayRequestError ? error.status : 0;
       setProblem(
@@ -85,7 +100,7 @@ function RequestCard({ approval, agentName, phone }: RequestCardProps) {
   );
 
   return (
-    <li className={classNames(css.card, RiseIn)} data-approval={approval.id}>
+    <Tag className={classNames(css.card, RiseIn)} data-approval={approval.id}>
       <p className={css.ask}>
         <Trans
           i18nKey={own ? 'Pages.approvals.ask_own' : 'Pages.approvals.ask'}
@@ -97,12 +112,15 @@ function RequestCard({ approval, agentName, phone }: RequestCardProps) {
       <p className={css.facts}>
         {[
           agentName,
-          roomLabel(approval.room_id),
+          ...(hideRoom ? [] : [roomLabel(approval.room_id)]),
           t('Pages.approvals.version', { version: approval.tool_version }),
           ...(approval.risk === 'high' ? [t('Pages.approvals.high_risk')] : []),
           t('Pages.approvals.expires', { count: left }),
         ].join(' · ')}
       </p>
+      {reads.length > 0 && (
+        <p className={css.facts}>{t('Pages.approvals.reads', { hosts: reads.join(', ') })}</p>
+      )}
       {parameters.length > 0 && (
         <dl
           className={css.parameters}
@@ -129,7 +147,7 @@ function RequestCard({ approval, agentName, phone }: RequestCardProps) {
         {!own && action('approve')}
         {action('deny')}
       </div>
-    </li>
+    </Tag>
   );
 }
 

@@ -14,7 +14,8 @@ from redis.asyncio import Redis
 
 from rimpo_gateway.app import app
 from rimpo_gateway.autonomous_tools import AutonomousTools, Draft, Principal
-from rimpo_gateway.integrations import STEPS_KEY
+from rimpo_gateway.autonomous_tools.network import Network, parse_hosts
+from rimpo_gateway.integrations import APPROVAL_KEY, STEPS_KEY
 from rimpo_gateway.mcp_server import McpTools
 from rimpo_gateway.models import Agent
 from rimpo_gateway.storage import Store
@@ -59,12 +60,21 @@ class FakeMatrix:
         return [
             body
             for _, _, body in self.sent
-            if "body" in body and STEPS_KEY not in body
+            if "body" in body and STEPS_KEY not in body and APPROVAL_KEY not in body
         ]
 
     @property
     def steps(self):
         return [body[STEPS_KEY] for _, _, body in self.sent if STEPS_KEY in body]
+
+    @property
+    def requests(self):
+        """The requests for approval, in order; an edit counts as its new content."""
+        return [
+            body.get("m.new_content", body)[APPROVAL_KEY]
+            for _, _, body in self.sent
+            if APPROVAL_KEY in body
+        ]
 
     def __call__(self, request):
         user = f"@{request.headers['Authorization'].removeprefix('Bearer ')}:test"
@@ -107,14 +117,27 @@ class ScriptedProvider:
         return await self.answer(agent, prompt)
 
 
+class FakeService:
+    """The outside service a tool reads from."""
+
+    def __init__(self):
+        self.requests = []
+        self.answer = lambda request: httpx.Response(200, json={"celsius": 31})
+
+    def __call__(self, request):
+        self.requests.append(request)
+        return self.answer(request)
+
+
 class Gateway:
-    def __init__(self, store, redis, worker, matrix, http, provider):
+    def __init__(self, store, redis, worker, matrix, http, provider, service):
         self.store = store
         self.redis = redis
         self.worker = worker
         self.matrix = matrix
         self.http = http
         self.provider = provider
+        self.service = service
 
     @property
     def mcp(self):
@@ -199,6 +222,7 @@ async def gateway(tmp_path, monkeypatch):
     prefix = f"rimpo_test_{uuid4().hex}"
     matrix = FakeMatrix()
     provider = ScriptedProvider()
+    service = FakeService()
     async with (
         AsyncMongoClient(
             os.environ["GATEWAY_TEST_MONGODB_URI"], tz_aware=True
@@ -208,6 +232,7 @@ async def gateway(tmp_path, monkeypatch):
         httpx.AsyncClient(
             transport=httpx.ASGITransport(app=app), base_url="http://test"
         ) as http,
+        httpx.AsyncClient(transport=httpx.MockTransport(service)) as tool_http,
     ):
         store = Store(mongo[prefix])
         await store.initialize()
@@ -220,11 +245,13 @@ async def gateway(tmp_path, monkeypatch):
             {"openrouter": provider},
             redis_prefix=prefix,
             tool_workspace="acme",
+            admins=lambda: app.state.workspace_admins,
+            network=Network(tool_http, parse_hosts("api.example.org")),
         )
         for name, value in {
             "store": store,
             "worker": worker,
-            "mcp": McpTools(worker, lambda: app.state.workspace_admins),
+            "mcp": McpTools(worker),
             "admin_token": OPERATOR_TOKEN,
             "workspace_admins": {ADMIN},
         }.items():
@@ -240,7 +267,7 @@ async def gateway(tmp_path, monkeypatch):
 
             task = asyncio.create_task(serve())
             await ready.wait()
-            yield Gateway(store, redis, worker, matrix, http, provider)
+            yield Gateway(store, redis, worker, matrix, http, provider, service)
             done.set()
             await task
         finally:

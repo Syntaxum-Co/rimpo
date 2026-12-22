@@ -69,6 +69,8 @@ class ToolCall(BaseModel):
     tool_version: int
     tool_name: str
     risk: Literal["low", "high"]
+    # Hosts the version reads from.
+    permissions: tuple[str, ...] = ()
     parameters: dict[str, JsonValue]
 
 
@@ -81,6 +83,8 @@ class Approval(ToolCall):
     decided_by: str | None = None
     decided_at: datetime | None = None
     run_id: str | None = None
+    # The notice in the room.
+    event_id: str | None = None
 
 
 class Decision(BaseModel):
@@ -210,6 +214,35 @@ class Approvals:
             .sort("created_at", 1)
             .limit(100)
         ]
+
+    async def approved(
+        self, agent_id: str, room_id: str, requester: str, approvers: AbstractSet[str]
+    ) -> list[Approval]:
+        """Calls this person may make right now."""
+        return [
+            self.decode(data)
+            async for data in self.records.find(
+                {
+                    "status": "approved",
+                    "expires_at": {"$gt": datetime.now(UTC)},
+                    "agent_id": agent_id,
+                    "room_id": room_id,
+                    "requester": requester,
+                    "decided_by": {"$in": list(approvers)},
+                }
+            )
+            .sort("decided_at", -1)
+            .limit(3)
+        ]
+
+    async def set_event(self, identifier: str, event_id: str) -> Approval | None:
+        return self.decode(
+            await self.records.find_one_and_update(
+                {"_id": identifier},
+                {"$set": {"event_id": event_id}},
+                return_document=ReturnDocument.AFTER,
+            )
+        )
 
     async def get(self, identifier: str) -> Approval | None:
         return self.decode(await self.records.find_one({"_id": identifier}))

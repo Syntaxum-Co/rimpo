@@ -34,6 +34,7 @@ from .approvals import (
 from .autonomous_tools import AutonomousToolEngine, AutonomousTools
 from .autonomous_tools.engine import Conflict, ToolUnavailable
 from .autonomous_tools.loop import ToolId
+from .autonomous_tools.network import Network, network_client, parse_hosts
 from .autonomous_tools.registry import Publication, Record
 from .cors import WorkspaceCors, allowed_origins_from_env
 from .encryption import Encryption, EncryptionUnavailable
@@ -81,6 +82,7 @@ async def lifespan(app: FastAPI):
     app.state.allowed_origins = allowed_origins_from_env()
     secret_dir = Path(os.environ["MATRIX_TOKEN_DIR"])
     url = homeserver_url()
+    tool_hosts = parse_hosts(os.environ.get("RIMPO_TOOL_HOSTS", ""))
     app.state.workspace_admins = {
         item.strip()
         for item in os.environ.get("RIMPO_MATRIX_ADMINS", "").split(",")
@@ -93,6 +95,7 @@ async def lifespan(app: FastAPI):
         Redis.from_url(os.environ["REDIS_URL"], socket_timeout=5) as redis,
         httpx.AsyncClient(timeout=10, follow_redirects=False) as matrix_http,
         httpx.AsyncClient(timeout=35, follow_redirects=False) as provider_http,
+        network_client() as tool_http,
     ):
         store = Store(mongo.get_default_database())
         await store.initialize()
@@ -107,10 +110,12 @@ async def lifespan(app: FastAPI):
             redis_prefix=os.environ.get("RIMPO_REDIS_PREFIX", "rimpo"),
             tool_workspace=os.environ.get("RIMPO_TOOL_WORKSPACE", "default"),
             encryption=Encryption.from_env(store.encryption),
+            admins=lambda: app.state.workspace_admins,
+            network=Network(tool_http, tool_hosts),
         )
         app.state.store = store
         app.state.worker = worker
-        app.state.mcp = McpTools(worker, lambda: app.state.workspace_admins)
+        app.state.mcp = McpTools(worker)
         task = asyncio.create_task(worker.run())
         try:
             async with app.state.mcp.run():
@@ -602,6 +607,7 @@ async def decide_approval(approval_id: ApprovalId, body: Decision, request: Requ
             raise HTTPException(403, "another administrator must approve this call")
         raise HTTPException(409, "approval request is no longer pending")
     await audit(request, "approval.decide", approval_id, outcome=decided.status)
+    await request.app.state.worker.tool_calls.show_decision(decided)
     return decided
 
 
