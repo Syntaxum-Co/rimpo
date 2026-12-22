@@ -160,6 +160,11 @@ import {
 } from '../agents/agentEvents';
 
 import { PROVIDER_NAMES } from '../agents/providers';
+import { messagePreviewText } from '../../utils/previewText';
+import { isPollStartType, POLL_END_TYPES } from '../polls/pollContent';
+import { PollCard } from '../polls/PollCard';
+import { PollEnd } from '../polls/PollEnd';
+import { endLine } from '../polls/Poll.css';
 
 const TimelineFloat = as<'div', css.TimelineFloatVariants>(
   ({ position, className, ...props }, ref) => (
@@ -761,7 +766,7 @@ export function RoomTimeline({
         const justSent =
           mEvt.getSender() === mx.getUserId() &&
           mEvt.status !== null &&
-          mEvt.getType() === MessageEvent.RoomMessage &&
+          getRowEventType(mEvt) === MessageEvent.RoomMessage &&
           !mEvt.isRelation(RelationType.Replace);
         if (justSent && !atBottomRef.current) {
           if (eventId) navigateRoom(room.roomId, undefined, { replace: true });
@@ -1196,7 +1201,8 @@ export function RoomTimeline({
         getEditedEvent(replyId, replyEvt, activeTimelineSet) ??
         getEditedEvent(replyId, replyEvt, room.getUnfilteredTimelineSet());
       const content: IContent = editedReply?.getContent()['m.new_content'] ?? replyEvt.getContent();
-      const { body, formatted_body: formattedBody } = content;
+      const { formatted_body: formattedBody } = content;
+      const body = isPollStartType(replyEvt.getType()) ? messagePreviewText(content) : content.body;
       const { 'm.relates_to': relation } = startThread
         ? { 'm.relates_to': { rel_type: 'm.thread', event_id: replyId } }
         : replyEvt.getWireContent();
@@ -1316,10 +1322,22 @@ export function RoomTimeline({
   /**
    * What an agent draws in place of its message's text: the tools it is calling for an answer,
    * a call that waits for an administrator, or an interface it built. A work notice that says
-   * it all takes the text's place too.
+   * it all takes the text's place too, and so does a poll.
    */
   const renderAgentContent = (mEvent: MatrixEvent, getContent: GetContentCallback) => {
     if (mEvent.isRedacted()) return null;
+    if (isPollStartType(mEvent.getType())) {
+      const content = getContent() as Record<string, unknown>;
+      return (
+        <PollCard
+          room={room}
+          mEvent={mEvent}
+          content={content}
+          edited={content !== mEvent.getOriginalContent()}
+          phone={!!phone}
+        />
+      );
+    }
     const notice = getWorkNotice(mEvent, getContent);
     if (notice?.complete) return <WorkNoticeCard notice={notice} />;
     const agent = roomAgents.find(({ matrixUserId }) => matrixUserId === mEvent.getSender());
@@ -1371,6 +1389,45 @@ export function RoomTimeline({
       />
     );
   };
+
+  /** One line that says who ended which poll, and opens it. */
+  const renderPollEnd = (mEventId: string, mEvent: MatrixEvent, item: number) => (
+    <PollEnd key={rowKey(mEvent)} room={room} mEvent={mEvent}>
+      {(line, pollId) => (
+        <Event
+          data-message-item={item}
+          data-message-id={mEventId}
+          room={room}
+          mEvent={mEvent}
+          highlight={focusItem?.index === item && focusItem.highlight}
+          messageSpacing={messageSpacing}
+          canDelete={canRedact || (canDeleteOwn && mEvent.getSender() === mx.getUserId())}
+          hideReadReceipts={hideActivity}
+          showDeveloperTools={showDeveloperTools}
+        >
+          <EventContent
+            messageLayout={messageLayout}
+            time={
+              <Time
+                ts={mEvent.getTs()}
+                compact={messageLayout === MessageLayout.Compact}
+                hour24Clock={hour24Clock}
+                dateFormatString={dateFormatString}
+              />
+            }
+            iconSrc={Icons.Chart}
+            content={
+              <Text size="T300" priority="300" style={{ minWidth: 0 }}>
+                <button type="button" className={endLine} onClick={() => handleOpenEvent(pollId)}>
+                  {line}
+                </button>
+              </Text>
+            }
+          />
+        </Event>
+      )}
+    </PollEnd>
+  );
 
   const renderMatrixEvent = useMatrixEventRenderer<
     [string, MatrixEvent, number, EventTimelineSet, boolean]
@@ -1650,7 +1707,7 @@ export function RoomTimeline({
                       )}
                     />
                   );
-                if (mEvent.getType() === MessageEvent.RoomMessage) {
+                if (getRowEventType(mEvent) === MessageEvent.RoomMessage) {
                   const editedEvent = getEditedEvent(mEventId, mEvent, timelineSet);
                   const getContent = (() =>
                     editedEvent?.getContent()['m.new_content'] ??
@@ -1700,7 +1757,11 @@ export function RoomTimeline({
         if (!isRoomAgent(mEvent.getSender())) {
           return (
             <UnlessHiddenAgentEvent key={rowKey(mEvent)} event={mEvent}>
-              {() => renderRow(undefined)}
+              {() =>
+                POLL_END_TYPES.includes(mEvent.getType())
+                  ? renderPollEnd(mEventId, mEvent, item)
+                  : renderRow(undefined)
+              }
             </UnlessHiddenAgentEvent>
           );
         }
@@ -1716,6 +1777,8 @@ export function RoomTimeline({
           </WithAgentReport>
         );
       },
+      [POLL_END_TYPES[0]]: renderPollEnd,
+      [POLL_END_TYPES[1]]: renderPollEnd,
       [MessageEvent.Sticker]: (mEventId, mEvent, item, timelineSet, collapse) => {
         const reactionRelations = getEventReactions(timelineSet, mEventId);
         const reactions = reactionRelations && reactionRelations.getSortedAnnotationsByKey();

@@ -69,8 +69,8 @@ export const usePhoneComposer = (
   alsoSendToRoom?: string
 ): { composer: PhoneComposerOptions; attachSheet: ReactNode } => {
   const { t } = useTranslation();
-  const [pick, setPick] = useState<PickFiles>();
-  const closeAttach = useCallback(() => setPick(undefined), []);
+  const [attach, setAttach] = useState<{ pick: PickFiles; onPoll?: () => void }>();
+  const closeAttach = useCallback(() => setAttach(undefined), []);
   const composer = useMemo(
     () => ({
       placeholder,
@@ -80,13 +80,12 @@ export const usePhoneComposer = (
         send: t('Phone.composer.send'),
         alsoSendToRoom,
       },
-      // A function in state must be wrapped, or React would call it as an updater.
-      onAttach: (picker: PickFiles) => setPick(() => picker),
+      onAttach: (pick: PickFiles, onPoll?: () => void) => setAttach({ pick, onPoll }),
       EmojiSheet,
     }),
     [placeholder, alsoSendToRoom, t]
   );
-  return { composer, attachSheet: <AttachSheet pick={pick} onClose={closeAttach} /> };
+  return { composer, attachSheet: <AttachSheet {...attach} onClose={closeAttach} /> };
 };
 
 /** The phone room screen: app bar, Slack-style timeline, and the composer above the keyboard. */

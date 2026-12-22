@@ -4,6 +4,7 @@ import { useMatrixClient } from '../../hooks/useMatrixClient';
 import { AGENT_REPORT_EVENT, findAgentReportForAnswer, RoomAgent } from './agentEvents';
 import { AGENT_ACTION_EVENT } from './agentActions';
 import { PROVIDER_NAMES } from './providers';
+import { POLL_RESPONSE_TYPES } from '../polls/pollContent';
 
 type WithAgentReportProps = {
   answer: MatrixEvent;
@@ -51,8 +52,11 @@ export function WithAgentReport({ answer, timelineSet, agents, children }: WithA
   return children(report && `${PROVIDER_NAMES[report.provider]} · ${report.model}`);
 }
 
-/** Agent events that are never a timeline row: reports label answers, taps are for the bot. */
-const HIDDEN_AGENT_EVENTS = [AGENT_REPORT_EVENT, AGENT_ACTION_EVENT];
+/**
+ * Events that are never a timeline row: reports label answers, taps are for the bot, and votes
+ * are counted on their poll.
+ */
+const HIDDEN_AGENT_EVENTS = [AGENT_REPORT_EVENT, AGENT_ACTION_EVENT, ...POLL_RESPONSE_TYPES];
 
 /** Whether an event, once decrypted, is one rimpo does not draw as a row. */
 export const isHiddenAgentEvent = (event: MatrixEvent) =>
