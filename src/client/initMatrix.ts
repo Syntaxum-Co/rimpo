@@ -2,6 +2,7 @@ import { createClient, MatrixClient, IndexedDBStore, IndexedDBCryptoStore } from
 
 import { cryptoCallbacks } from './secretStorageKeys';
 import { clearNavToActivePathStore } from '../app/state/navToActivePath';
+import { clearStoredSession } from '../app/state/sessions';
 import { pushSessionToSW } from '../sw-session';
 
 type Session = {
@@ -73,7 +74,7 @@ export const logoutClient = async (mx: MatrixClient) => {
     // ignore if failed to logout
   }
   await mx.clearStores();
-  window.localStorage.clear();
+  await clearStoredSession();
   window.location.reload();
 };
 
@@ -87,6 +88,6 @@ export const clearLoginData = async () => {
     }
   });
 
-  window.localStorage.clear();
+  await clearStoredSession();
   window.location.reload();
 };

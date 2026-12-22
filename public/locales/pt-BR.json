@@ -8,6 +8,36 @@
       "reload": "Recarregar"
     }
   },
+  "RoomFacts": {
+    "invite": {
+      "title": "Convidar",
+      "close": "Fechar",
+      "user": "ID de usuário",
+      "reason": "Motivo (opcional)",
+      "send": "Convidar",
+      "history_all": "A pessoa vai ver também as mensagens anteriores.",
+      "history_some": "A pessoa pode ver também mensagens anteriores.",
+      "history_invited": "A pessoa vai ver as mensagens a partir deste convite.",
+      "history_joined": "A pessoa vai ver as mensagens a partir de quando entrar.",
+      "history_limited_later": "A pessoa vai ver as mensagens novas e talvez algumas de antes da mudança no histórico.",
+      "history_world": "Qualquer pessoa pode ler esta sala, mesmo sem convite.",
+      "server_room": "{{server}} é outro servidor. Ele vai guardar a própria cópia desta sala.",
+      "server_space": "{{server}} é outro servidor. Ele vai guardar a própria cópia deste espaço.",
+      "server_refused": "Só pessoas de {{server}} podem entrar.",
+      "space_rooms_one": "A pessoa também pode entrar nas salas abertas aos membros deste espaço, incluindo {{count}} em que você está.",
+      "space_rooms_other": "A pessoa também pode entrar nas salas abertas aos membros deste espaço, incluindo {{count}} em que você está."
+    },
+    "leave_space": {
+      "title": "Sair do espaço",
+      "close": "Fechar",
+      "question": "Sair de {{name}}?",
+      "rooms_one": "Você continua em {{count}} sala dele. Saia dela à parte se quiser parar de receber as mensagens.",
+      "rooms_other": "Você continua em {{count}} salas dele. Saia de cada uma se quiser parar de receber as mensagens.",
+      "action": "Sair do espaço",
+      "leaving": "Saindo…",
+      "failed": "Não foi possível sair do espaço. Tente de novo."
+    }
+  },
   "Auth": {
     "footer": {
       "about": "Sobre",
@@ -1037,5 +1067,15 @@
       "expand": "Expandir",
       "collapse": "Recolher"
     }
+  },
+  "SecureSession": {
+    "waiting_title": "Aguardando o cofre de senhas",
+    "waiting_body": "O Rimpo guarda sua sessão no armazenamento seguro deste aparelho. Desbloqueie-o se o sistema pedir.",
+    "failed_title": "Não foi possível ler sua sessão",
+    "failed_body": "O Rimpo a guarda no armazenamento seguro deste aparelho, que não a devolveu. Nada foi apagado: desbloqueie o armazenamento e tente de novo.",
+    "retry": "Tentar de novo",
+    "sign_in": "Entrar novamente",
+    "sign_in_warning": "Isso remove as chaves de criptografia deste aparelho. Mensagens sem backup podem ficar ilegíveis.",
+    "sign_in_confirm": "Remover chaves e entrar"
   }
 }
