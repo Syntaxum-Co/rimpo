@@ -831,7 +831,7 @@ async def test_what_stays_off_and_what_the_directory_says(world, monkeypatch):
     assert "older note" not in "".join(world.prompts)
     assert "walrus" not in await world.everything_stored()
 
-    mcp = McpTools(worker, lambda: set())
+    mcp = McpTools(worker)
     with pytest.raises(MCPError, match="access denied"):
         await mcp.authorize(Caller("helper", room, alice.user_id))
 
