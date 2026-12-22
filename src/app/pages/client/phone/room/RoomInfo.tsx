@@ -55,10 +55,7 @@ import {
 import { PhoneAvatar, TintedInitials } from '../chrome/PhoneAvatar';
 import * as listCss from '../conversations/conversations.css';
 import { RoomNotificationMode } from '../../../../hooks/useRoomsNotificationPreferences';
-import {
-  RoomNotificationsSheet,
-  useRoomNotificationMode,
-} from './RoomNotificationsSheet';
+import { RoomNotificationsSheet, useRoomNotificationMode } from './RoomNotificationsSheet';
 import { usePhoneBack } from '../hooks/usePhoneBack';
 import { roomSettingsPath } from '../data/roomInfo';
 import { InviteSheet } from './InviteSheet';
