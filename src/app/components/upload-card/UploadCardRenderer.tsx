@@ -123,9 +123,11 @@ export function UploadCardRenderer({
   const { file } = upload;
   const fileSizeExceeded = file.size >= allowSize;
 
-  if (upload.status === UploadStatus.Idle && !fileSizeExceeded) {
-    startUpload();
-  }
+  // In an effect: a render can be repeated or dropped, and each one would upload the file again.
+  const shouldStart = upload.status === UploadStatus.Idle && !fileSizeExceeded;
+  useEffect(() => {
+    if (shouldStart) startUpload();
+  }, [shouldStart, startUpload]);
 
   const handleSpoiler = (marked: boolean) => {
     setMetadata(fileItem, { ...metadata, markedAsSpoiler: marked });
