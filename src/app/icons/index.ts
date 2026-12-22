@@ -140,7 +140,6 @@ import {
   Share2,
   Upload,
   FileText,
-  Table2,
   CircleCheck,
   CircleDot,
   CircleSlash,
@@ -366,7 +365,6 @@ export const Icons = {
   Share: lucide(Share2),
   Upload: lucide(Upload),
   PlainText: lucide(FileText),
-  Table: lucide(Table2),
   // Work notices
   CircleCheck: lucide(CircleCheck),
   CircleCross: lucide(CircleX),
