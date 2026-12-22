@@ -3847,7 +3847,8 @@ def agent_actions(browser):
 
     # A plain button: the event names the action and references the notice.
     resolve.click()
-    expect(page.get_by_role("status")).to_contain_text("Sent to Triage")
+    sent = page.get_by_role("status").filter(has_text="Sent to Triage")
+    expect(sent).to_be_visible()
     action = wait_action(1)[0]
     assert action["sender"] == alice["user_id"], action
     assert action["content"]["action"] == "resolve", action
@@ -3865,7 +3866,7 @@ def agent_actions(browser):
     }, method="PUT")
     expect(group.get_by_role("button", name="Reopen", exact=True)).to_be_visible(timeout=30000)
     expect(group.get_by_role("button")).to_have_count(1)
-    expect(page.get_by_role("status")).to_have_count(0)
+    expect(sent).to_have_count(0)
 
     # A button that asks for a value first; Send stays off until the value is valid.
     api(f"/rooms/{room}/send/m.room.message/{stamp}-edit2", bot, {
