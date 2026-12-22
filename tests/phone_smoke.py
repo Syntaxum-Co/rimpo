@@ -5444,13 +5444,161 @@ def csv_preview(browser):
               "and desktop, nothing sent.", flush=True)
 
 
+def work_notice_cards(browser):
+    """Pull requests, builds and pushes from a bridge the room trusts, as cards.
+
+    Bob plays Hookshot: his notices carry the bridge's keys and the webhook bodies it passes on.
+    Nothing is drawn until Alice, the room's administrator, trusts his account in the room's
+    settings, on the phone and then on the desktop. The same content from anyone else stays text,
+    even from her, and so does what is malformed.
+    """
+    (user, password), (other, other_password) = users
+    alice, bob = api_login(user, password), api_login(other, other_password)
+    token = alice["access_token"]
+    room_id = api("/createRoom", token, {
+        "name": f"Website {stamp}", "preset": "private_chat", "invite": [bob["user_id"]],
+    })["room_id"]
+    room = quote(room_id, safe="")
+    api(f"/join/{room}", bob["access_token"], {})
+    api(f"/rooms/{room}/state/m.room.member/{quote(bob['user_id'], safe='')}",
+        bob["access_token"], {"membership": "join", "displayname": "Hookshot"}, method="PUT")
+
+    repo = "acme/website"
+    base = f"https://github.com/{repo}"
+    repository = {"id": 1, "full_name": repo, "html_url": base}
+    keys = "uk.half-shot.matrix-hookshot.github"
+    sent = 0
+
+    def send(who, body, extra):
+        nonlocal sent
+        sent += 1
+        api(f"/rooms/{room}/send/m.room.message/{stamp}-work-{sent}", who["access_token"],
+            {"msgtype": "m.notice", "body": body, **extra}, method="PUT")
+
+    def hook(data):
+        return {"uk.half-shot.hookshot.webhook_data": {"repository": repository,
+                                                       "sender": {"login": "marina-costa"}, **data}}
+
+    def pull(number, title, action="opened", **change):
+        return hook({"action": action, "pull_request": {
+            "html_url": f"{base}/pull/{number}", "number": number, "title": title,
+            "state": "open", "draft": False, "merged": False,
+            "head": {"ref": "fix/checkout-address"},
+            "labels": [{"name": "checkout"}, {"name": "bug"}],
+            "additions": 1248, "deletions": 37, **change}})
+
+    def run(conclusion):
+        return hook({"action": "completed", "workflow": {"name": "Build"}, "workflow_run": {
+            "display_title": "Keep the address when the payment fails", "run_number": 163,
+            "head_branch": "fix/checkout-address", "status": "completed",
+            "conclusion": conclusion, "html_url": f"{base}/actions/runs/163"}})
+
+    title = "Keep the address when the payment fails"
+    send(bob, "opened #41", pull(41, title))
+    send(bob, "Build failed", run("failure"))
+    send(bob, "Build passed", run("success"))
+    send(bob, "merged #41", pull(41, title, "closed", state="closed", merged=True))
+    send(bob, "Rui Alves opened a new issue #42: Postcode is not checked", {
+        "external_url": f"{base}/issues/42",
+        f"{keys}.repo": {"id": 1, "name": repo, "url": base},
+        f"{keys}.issue": {"id": 2, "number": 42, "title": "Postcode is not checked",
+                          "url": f"{base}/issues/42"}})
+    send(alice, "a member's own notice", pull(43, "Not from the bridge"))
+    send(bob, "a link that is not http", pull(44, "Bad link", html_url="javascript:alert(1)"))
+    send(bob, "a body with the wrong shape", hook({"pull_request": ["x"], "action": "opened"}))
+
+    def cards(page):
+        return page.locator("[data-work-notice]")
+
+    def trusted_accounts():
+        return api(f"/rooms/{room}/state/com.rimpo.work_sources/", token)["accounts"]
+
+    page = new_page(browser, PHONE, touch=True)
+    login(page, user, password)
+    page.goto(f"{web}/home/{room}/")
+    expect(page.get_by_text("a body with the wrong shape")).to_be_visible(timeout=60000)
+    expect(page.get_by_text("opened #41")).to_be_visible()
+    expect(cards(page)).to_have_count(0)
+
+    # The administrator trusts the bridge from the room's settings.
+    page.get_by_role("button", name="More options", exact=True).click()
+    page.get_by_role("dialog").get_by_role("button", name="Room info", exact=True).click()
+    page.get_by_role("button", name=re.compile("^Room settings")).click()
+    row = page.get_by_role("button", name=re.compile("^Trusted accounts"))
+    row.scroll_into_view_if_needed()
+    shot(page, "work-sources-row.png")
+    row.click()
+    sheet = page.get_by_role("dialog", name="Trusted accounts")
+    trust = sheet.get_by_role("button", name=re.compile("Hookshot.*Trust"))
+    expect(trust).to_be_visible()
+    shot(page, "work-sources-sheet.png")
+    assert_touch_target(page, trust)
+    trust.click()
+    expect(sheet.get_by_role("button", name=re.compile("Hookshot.*Remove"))).to_be_visible(
+        timeout=30000)
+    assert trusted_accounts() == [bob["user_id"]]
+    shot(page, "work-sources-trusted.png")
+
+    page.goto(f"{web}/home/{room}/")
+    expect(cards(page)).to_have_count(5, timeout=60000)
+    kinds = [card.get_attribute("data-work-notice") for card in cards(page).all()]
+    assert kinds == ["pull_request", "build", "build", "pull_request", "issue"], kinds
+    for index, words in enumerate(("Open", "Failed", "Passed", "Merged")):
+        expect(cards(page).nth(index)).to_contain_text(words)
+        expect(cards(page).nth(index)).to_contain_text("by marina-costa")
+    # A card that says it all takes the text's place; the other stays under it.
+    expect(page.get_by_text("opened #41")).to_have_count(0)
+    expect(page.get_by_text("Rui Alves opened a new issue #42")).to_be_visible()
+    expect(page.get_by_text("Postcode is not checked")).to_have_count(1)
+    for text in ("a member's own notice", "a link that is not http", "a body with the wrong shape"):
+        expect(page.get_by_text(text)).to_be_visible()
+    link = cards(page).first.get_by_role("link", name="Open on github.com")
+    expect(link).to_have_attribute("href", f"{base}/pull/41")
+    assert_touch_target(page, cards(page).nth(3).get_by_role("link"))
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    shots_light_and_dark(page, "work-notices")
+
+    # The bridge can't name itself: the room's levels refuse it.
+    try:
+        api(f"/rooms/{room}/state/com.rimpo.work_sources/", bob["access_token"],
+            {"version": 1, "accounts": [bob["user_id"]]}, method="PUT")
+        raise AssertionError("a member without the power level changed the trusted accounts")
+    except urllib.error.HTTPError as refused:
+        assert refused.code == 403, refused.code
+
+    # Desktop: the same cards, and the trust is taken back from the room's settings.
+    desktop = new_page(browser, DESKTOP)
+    login(desktop, user, password)
+    desktop.goto(f"{web}/home/{room}/")
+    # The timeline draws what is on the screen; the oldest may be above it.
+    expect(cards(desktop).last).to_be_visible(timeout=60000)
+    expect(cards(desktop).filter(has_text="Merged")).to_be_visible()
+    shots_light_and_dark(desktop, "work-notices-desktop")
+    desktop.get_by_role("button", name="More options", exact=True).last.click()
+    desktop.get_by_role("button", name="Room settings", exact=True).click()
+    remove = desktop.get_by_role("button", name="Remove Hookshot", exact=True)
+    remove.scroll_into_view_if_needed()
+    shots_light_and_dark(desktop, "work-sources-desktop")
+    remove.click()
+    expect(desktop.get_by_role("button", name="Trust Hookshot", exact=True)).to_be_visible(
+        timeout=30000)
+    assert trusted_accounts() == []
+    expect(cards(page)).to_have_count(0, timeout=30000)
+    expect(page.get_by_text("opened #41")).to_be_visible()
+    desktop.context.close()
+    page.context.close()
+    print("PASS: work notices are cards only from an account an administrator trusts; phone and "
+          "desktop, malformed content and refusals verified.")
+
+
 SCENARIOS = [
     shell_tabs, conversations_and_switcher, sign_in_screen, verify_prompt, room_flow,
     thread_flow, visual_v2, agents_tab, agents_manage, agent_approvals, approval_in_room,
     unsaved_agent,
     agent_encryption, activity_tab, settings_flow,
     search_flow, explore_flow, native_screens, language_choice, app_feel, device_feedback, direct_and_people, back_navigation,
-    system_bar_insets, agent_actions, agent_visual_answers, thread_wide_content, send_status,
+    system_bar_insets, agent_actions, agent_visual_answers, work_notice_cards,
+    thread_wide_content, send_status,
     join_requests, expired_session, android_share_and_actions,
     csv_preview,
 ]

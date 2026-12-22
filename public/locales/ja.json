@@ -2496,5 +2496,45 @@
     "convert_to_room": "このダイレクトメッセージをルームに変更",
     "delete": "ユーザーのメッセージを削除",
     "acl": "参加できるサーバーを選択"
+  },
+  "WorkNotices": {
+    "title": "作業の通知",
+    "kind": {
+      "pull_request": "プルリクエスト",
+      "merge_request": "マージリクエスト",
+      "issue": "Issue",
+      "build": "ビルド",
+      "release": "リリース",
+      "push": "プッシュ",
+      "comment": "コメント"
+    },
+    "state": {
+      "open": "オープン",
+      "draft": "下書き",
+      "merged": "マージ済み",
+      "closed": "クローズ",
+      "published": "公開済み",
+      "running": "実行中",
+      "passed": "成功",
+      "failed": "失敗",
+      "canceled": "キャンセル"
+    },
+    "by": "{{name}}",
+    "branch": "ブランチ {{name}}",
+    "commits_other": "{{count}} 件のコミット",
+    "lines": "{{added}} 行追加、{{removed}} 行削除",
+    "open": "{{host}} で開く",
+    "sources": {
+      "title": "信頼するアカウント",
+      "text": "これらのアカウントが投稿したプルリクエスト、Issue、ビルド、リリースはカードで表示されます。Hookshot などのブリッジのアカウントだけを追加してください。",
+      "none": "なし",
+      "find": "このルームのメンバーを検索",
+      "trust": "信頼する",
+      "trust_name": "{{name}} を信頼する",
+      "remove": "削除",
+      "remove_name": "{{name}} を削除",
+      "no_match": "このルームに一致するメンバーはほかにいません。",
+      "count_other": "{{count}} 個のアカウント"
+    }
   }
 }

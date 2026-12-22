@@ -2566,5 +2566,47 @@
     "convert_to_room": "Convertir este chat directo en una sala",
     "delete": "Eliminar mensajes de personas",
     "acl": "Elegir qué servidores pueden participar"
+  },
+  "WorkNotices": {
+    "title": "Avisos de trabajo",
+    "kind": {
+      "pull_request": "Pull request",
+      "merge_request": "Merge request",
+      "issue": "Incidencia",
+      "build": "Compilación",
+      "release": "Versión",
+      "push": "Push",
+      "comment": "Comentario"
+    },
+    "state": {
+      "open": "Abierto",
+      "draft": "Borrador",
+      "merged": "Fusionado",
+      "closed": "Cerrado",
+      "published": "Publicado",
+      "running": "En curso",
+      "passed": "Correcto",
+      "failed": "Con errores",
+      "canceled": "Cancelado"
+    },
+    "by": "por {{name}}",
+    "branch": "Rama {{name}}",
+    "commits_one": "{{count}} commit",
+    "commits_other": "{{count}} commits",
+    "lines": "{{added}} líneas añadidas, {{removed}} eliminadas",
+    "open": "Abrir en {{host}}",
+    "sources": {
+      "title": "Cuentas de confianza",
+      "text": "Los pull requests, incidencias, compilaciones y versiones que publican estas cuentas se muestran como tarjetas. Añade solo la cuenta de un puente, como Hookshot.",
+      "none": "Ninguna",
+      "find": "Buscar a alguien en esta sala",
+      "trust": "Confiar",
+      "trust_name": "Confiar en {{name}}",
+      "remove": "Quitar",
+      "remove_name": "Quitar a {{name}}",
+      "no_match": "Nadie más en esta sala coincide.",
+      "count_one": "{{count}} cuenta",
+      "count_other": "{{count}} cuentas"
+    }
   }
 }

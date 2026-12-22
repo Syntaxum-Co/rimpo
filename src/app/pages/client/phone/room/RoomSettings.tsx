@@ -28,6 +28,7 @@ import { usePhoneBack } from '../hooks/usePhoneBack';
 import { roomInfoPathOfSettings } from '../data/roomInfo';
 import { failureKey } from '../data/native';
 import { RowIcon } from '../settings/common';
+import { WorkSourcesSection } from './WorkSourcesSection';
 
 // Matrix room names are short labels; the server enforces its own limit too.
 const MAX_NAME = 255;
@@ -196,6 +197,7 @@ export function RoomSettings() {
           }
         />
       </Section>
+      <WorkSourcesSection />
 
       <TextEditSheet
         open={sheet === 'name'}

@@ -2566,5 +2566,47 @@
     "convert_to_room": "Turn this direct chat into a room",
     "delete": "Delete messages from people",
     "acl": "Choose which servers can take part"
+  },
+  "WorkNotices": {
+    "title": "Work notices",
+    "kind": {
+      "pull_request": "Pull request",
+      "merge_request": "Merge request",
+      "issue": "Issue",
+      "build": "Build",
+      "release": "Release",
+      "push": "Push",
+      "comment": "Comment"
+    },
+    "state": {
+      "open": "Open",
+      "draft": "Draft",
+      "merged": "Merged",
+      "closed": "Closed",
+      "published": "Published",
+      "running": "Running",
+      "passed": "Passed",
+      "failed": "Failed",
+      "canceled": "Canceled"
+    },
+    "by": "by {{name}}",
+    "branch": "Branch {{name}}",
+    "commits_one": "{{count}} commit",
+    "commits_other": "{{count}} commits",
+    "lines": "{{added}} lines added, {{removed}} removed",
+    "open": "Open on {{host}}",
+    "sources": {
+      "title": "Trusted accounts",
+      "text": "Pull requests, issues, builds and releases posted by these accounts are shown as cards. Add only the account of a bridge, such as Hookshot.",
+      "none": "None",
+      "find": "Find someone in this room",
+      "trust": "Trust",
+      "trust_name": "Trust {{name}}",
+      "remove": "Remove",
+      "remove_name": "Remove {{name}}",
+      "no_match": "No one else in this room matches.",
+      "count_one": "{{count}} account",
+      "count_other": "{{count}} accounts"
+    }
   }
 }

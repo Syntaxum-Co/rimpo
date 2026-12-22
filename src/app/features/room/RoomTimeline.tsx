@@ -147,6 +147,9 @@ import { useTheme } from '../../hooks/useTheme';
 import { useRoomCreatorsTag } from '../../hooks/useRoomCreatorsTag';
 import { usePowerLevelTags } from '../../hooks/usePowerLevelTags';
 import { useRoomAgentDirectory } from '../agents/RoomAgentDirectory';
+import { readWorkNotice } from '../work-notices/workNotices';
+import { useWorkSources } from '../work-notices/useWorkSources';
+import { WorkNoticeCard } from '../work-notices/WorkNoticeCard';
 import {
   AGENT_REPORT_EVENT,
   findAgentReportForAnswer,
@@ -1258,6 +1261,7 @@ export function RoomTimeline({
   const { t, i18n } = useTranslation();
 
   const roomAgents = useRoomAgentDirectory();
+  const workSources = useWorkSources(room);
 
   // Thread replies are not in the main timeline: link to the thread instead.
   const getReplyThreadRootId = useCallback(
@@ -1297,12 +1301,21 @@ export function RoomTimeline({
   const isRoomAgent = (userId: string | undefined) =>
     !!userId && roomAgents.some(({ matrixUserId }) => matrixUserId === userId);
 
+  /** A pull request, build or the like from an account the room trusts for them. */
+  const getWorkNotice = (mEvent: MatrixEvent, getContent: GetContentCallback) =>
+    !mEvent.isRedacted() && workSources.includes(mEvent.getSender() ?? '')
+      ? readWorkNotice(getContent())
+      : undefined;
+
   /**
    * What an agent draws in place of its message's text: the tools it is calling for an answer,
-   * a call that waits for an administrator, or an interface it built.
+   * a call that waits for an administrator, or an interface it built. A work notice that says
+   * it all takes the text's place too.
    */
   const renderAgentContent = (mEvent: MatrixEvent, getContent: GetContentCallback) => {
     if (mEvent.isRedacted()) return null;
+    const notice = getWorkNotice(mEvent, getContent);
+    if (notice?.complete) return <WorkNoticeCard notice={notice} />;
     const agent = roomAgents.find(({ matrixUserId }) => matrixUserId === mEvent.getSender());
     if (!agent) return null;
     const content = getContent() as Record<string, unknown>;
@@ -1323,6 +1336,14 @@ export function RoomTimeline({
         phone={!!phone}
       />
     ) : null;
+  };
+
+  /** The card under a work notice whose text says what happened. */
+  const renderWorkNoticeBelow = (mEvent: MatrixEvent, getContent: GetContentCallback) => {
+    const notice = getWorkNotice(mEvent, getContent);
+    if (!notice || notice.complete) return null;
+    const { body } = getContent() as { body?: unknown };
+    return <WorkNoticeCard notice={notice} text={typeof body === 'string' ? body : ''} />;
   };
 
   const renderAgentActions = (mEvent: MatrixEvent, getContent: GetContentCallback) => {
@@ -1501,12 +1522,13 @@ export function RoomTimeline({
                       edited={!!editedEvent}
                       getContent={getContent}
                       mediaAutoLoad={mediaAutoLoad}
-                      urlPreview={showUrlPreview}
+                      urlPreview={showUrlPreview && !getWorkNotice(mEvent, getContent)}
                       htmlReactParserOptions={htmlReactParserOptions}
                       linkifyOpts={linkifyOpts}
                       outlineAttachment={messageLayout === MessageLayout.Bubble}
                     />
                   )}
+                  {renderWorkNoticeBelow(mEvent, getContent)}
                   {renderAgentActions(mEvent, getContent)}
                 </>
               )}
@@ -1639,12 +1661,13 @@ export function RoomTimeline({
                           edited={!!editedEvent}
                           getContent={getContent}
                           mediaAutoLoad={mediaAutoLoad}
-                          urlPreview={showUrlPreview}
+                          urlPreview={showUrlPreview && !getWorkNotice(mEvent, getContent)}
                           htmlReactParserOptions={htmlReactParserOptions}
                           linkifyOpts={linkifyOpts}
                           outlineAttachment={messageLayout === MessageLayout.Bubble}
                         />
                       )}
+                      {renderWorkNoticeBelow(mEvent, getContent)}
                       {renderAgentActions(mEvent, getContent)}
                     </>
                   );

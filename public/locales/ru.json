@@ -2636,5 +2636,49 @@
     "convert_to_room": "Превратить этот личный чат в комнату",
     "delete": "Удалить сообщения людей",
     "acl": "Выбрать, какие серверы могут участвовать"
+  },
+  "WorkNotices": {
+    "title": "Рабочие уведомления",
+    "kind": {
+      "pull_request": "Pull request",
+      "merge_request": "Merge request",
+      "issue": "Задача",
+      "build": "Сборка",
+      "release": "Релиз",
+      "push": "Push",
+      "comment": "Комментарий"
+    },
+    "state": {
+      "open": "Открыто",
+      "draft": "Черновик",
+      "merged": "Влито",
+      "closed": "Закрыто",
+      "published": "Опубликовано",
+      "running": "Выполняется",
+      "passed": "Успешно",
+      "failed": "Ошибка",
+      "canceled": "Отменено"
+    },
+    "by": "от {{name}}",
+    "branch": "Ветка {{name}}",
+    "commits_one": "{{count}} коммит",
+    "commits_few": "{{count}} коммита",
+    "commits_many": "{{count}} коммитов",
+    "lines": "Добавлено строк: {{added}}, удалено: {{removed}}",
+    "open": "Открыть на {{host}}",
+    "sources": {
+      "title": "Доверенные аккаунты",
+      "text": "Pull request’ы, задачи, сборки и релизы, о которых пишут эти аккаунты, показываются карточками. Добавляйте только аккаунт моста, например Hookshot.",
+      "none": "Нет",
+      "find": "Найти участника этой комнаты",
+      "trust": "Доверять",
+      "trust_name": "Доверять {{name}}",
+      "remove": "Убрать",
+      "remove_name": "Убрать {{name}}",
+      "no_match": "Больше никто в этой комнате не подходит.",
+      "count_one": "{{count}} аккаунт",
+      "count_few": "{{count}} аккаунта",
+      "count_many": "{{count}} аккаунтов"
+    }
   }
 }

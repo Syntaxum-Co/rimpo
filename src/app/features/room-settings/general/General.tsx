@@ -16,6 +16,7 @@ import {
 } from '../../common-settings/general';
 import { useRoomCreators } from '../../../hooks/useRoomCreators';
 import { useRoomPermissions } from '../../../hooks/useRoomPermissions';
+import { RoomWorkSources } from '../../work-notices/RoomWorkSources';
 
 type GeneralProps = {
   requestClose: () => void;
@@ -42,6 +43,7 @@ export function General({ requestClose }: GeneralProps) {
         <RoomPublishedAddresses permissions={permissions} />
         <RoomLocalAddresses permissions={permissions} />
       </Box>
+      <RoomWorkSources />
       <Box direction="Column" gap="100">
         <Text size="L400">{t('Pages.create.advanced')}</Text>
         <RoomUpgrade permissions={permissions} requestClose={requestClose} />

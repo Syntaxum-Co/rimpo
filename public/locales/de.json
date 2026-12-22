@@ -2566,5 +2566,47 @@
     "convert_to_room": "Diesen Direktchat in einen Raum umwandeln",
     "delete": "Nachrichten von Personen löschen",
     "acl": "Festlegen, welche Server teilnehmen können"
+  },
+  "WorkNotices": {
+    "title": "Arbeitsmeldungen",
+    "kind": {
+      "pull_request": "Pull Request",
+      "merge_request": "Merge Request",
+      "issue": "Issue",
+      "build": "Build",
+      "release": "Release",
+      "push": "Push",
+      "comment": "Kommentar"
+    },
+    "state": {
+      "open": "Offen",
+      "draft": "Entwurf",
+      "merged": "Gemergt",
+      "closed": "Geschlossen",
+      "published": "Veröffentlicht",
+      "running": "Läuft",
+      "passed": "Erfolgreich",
+      "failed": "Fehlgeschlagen",
+      "canceled": "Abgebrochen"
+    },
+    "by": "von {{name}}",
+    "branch": "Branch {{name}}",
+    "commits_one": "{{count}} Commit",
+    "commits_other": "{{count}} Commits",
+    "lines": "{{added}} Zeilen hinzugefügt, {{removed}} entfernt",
+    "open": "Auf {{host}} öffnen",
+    "sources": {
+      "title": "Vertrauenswürdige Konten",
+      "text": "Pull Requests, Issues, Builds und Releases, die diese Konten posten, erscheinen als Karten. Füge nur das Konto einer Bridge hinzu, etwa von Hookshot.",
+      "none": "Keine",
+      "find": "Jemanden in diesem Raum finden",
+      "trust": "Vertrauen",
+      "trust_name": "{{name}} vertrauen",
+      "remove": "Entfernen",
+      "remove_name": "{{name}} entfernen",
+      "no_match": "Sonst passt niemand in diesem Raum.",
+      "count_one": "{{count}} Konto",
+      "count_other": "{{count}} Konten"
+    }
   }
 }

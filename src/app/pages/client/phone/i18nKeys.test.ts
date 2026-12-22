@@ -16,6 +16,7 @@ const PHONE_DIRS = [
   'src/app/features/common-settings',
   'src/app/features/room-settings',
   'src/app/features/space-settings',
+  'src/app/features/work-notices',
   'src/app/features/settings',
   'src/app/components/csv-viewer',
   'src/app/components/emoji-board',

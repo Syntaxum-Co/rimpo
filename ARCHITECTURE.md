@@ -77,6 +77,11 @@ agents with `e2ee: true` are listed and callable in encrypted rooms. The bot aut
 tap. See
 [the contract](docs/agents-outside-gateway.md).
 
+Notices from GitHub, GitLab and Figma come through Hookshot, a bridge that runs beside the
+homeserver. rimpo draws them as cards (`src/app/features/work-notices`) only from the accounts
+that the room's `com.rimpo.work_sources` state names, and only from the bridge's structured
+keys. Setup and contract: [Hookshot](docs/integrations-hookshot.md).
+
 ## Autonomous tools
 
 The provider-independent [autonomous tools SDK](gateway/AUTONOMOUS_TOOLS.md) lives

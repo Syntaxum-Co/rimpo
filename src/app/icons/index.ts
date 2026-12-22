@@ -141,6 +141,17 @@ import {
   Upload,
   FileText,
   Table2,
+  CircleCheck,
+  CircleDot,
+  CircleSlash,
+  CircleX,
+  GitCommitHorizontal,
+  GitMerge,
+  GitPullRequest,
+  GitPullRequestClosed,
+  GitPullRequestDraft,
+  LoaderCircle,
+  Tag,
 } from 'lucide';
 
 const STROKE = 1.75;
@@ -356,6 +367,18 @@ export const Icons = {
   Upload: lucide(Upload),
   PlainText: lucide(FileText),
   Table: lucide(Table2),
+  // Work notices
+  CircleCheck: lucide(CircleCheck),
+  CircleCross: lucide(CircleX),
+  CircleDot: lucide(CircleDot),
+  CircleSlash: lucide(CircleSlash),
+  Commit: lucide(GitCommitHorizontal),
+  Merge: lucide(GitMerge),
+  Progress: lucide(LoaderCircle),
+  PullRequest: lucide(GitPullRequest),
+  PullRequestClosed: lucide(GitPullRequestClosed),
+  PullRequestDraft: lucide(GitPullRequestDraft),
+  Tag: lucide(Tag),
 } satisfies Record<string, IconSrc>;
 
 export type IconName = keyof typeof Icons;

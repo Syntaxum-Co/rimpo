@@ -2566,5 +2566,47 @@
     "convert_to_room": "Transformer cette conversation directe en salon",
     "delete": "Supprimer les messages de certaines personnes",
     "acl": "Choisir les serveurs autorisés à participer"
+  },
+  "WorkNotices": {
+    "title": "Notifications de travail",
+    "kind": {
+      "pull_request": "Pull request",
+      "merge_request": "Merge request",
+      "issue": "Ticket",
+      "build": "Build",
+      "release": "Version",
+      "push": "Push",
+      "comment": "Commentaire"
+    },
+    "state": {
+      "open": "Ouvert",
+      "draft": "Brouillon",
+      "merged": "Fusionné",
+      "closed": "Fermé",
+      "published": "Publié",
+      "running": "En cours",
+      "passed": "Réussi",
+      "failed": "Échoué",
+      "canceled": "Annulé"
+    },
+    "by": "par {{name}}",
+    "branch": "Branche {{name}}",
+    "commits_one": "{{count}} commit",
+    "commits_other": "{{count}} commits",
+    "lines": "{{added}} lignes ajoutées, {{removed}} supprimées",
+    "open": "Ouvrir sur {{host}}",
+    "sources": {
+      "title": "Comptes de confiance",
+      "text": "Les pull requests, tickets, builds et versions publiés par ces comptes s’affichent sous forme de cartes. N’ajoutez que le compte d’une passerelle, comme Hookshot.",
+      "none": "Aucun",
+      "find": "Trouver quelqu’un dans ce salon",
+      "trust": "Faire confiance",
+      "trust_name": "Faire confiance à {{name}}",
+      "remove": "Retirer",
+      "remove_name": "Retirer {{name}}",
+      "no_match": "Personne d’autre ne correspond dans ce salon.",
+      "count_one": "{{count}} compte",
+      "count_other": "{{count}} comptes"
+    }
   }
 }
