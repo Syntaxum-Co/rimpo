@@ -1,22 +1,22 @@
 import { describe, expect, it } from 'vitest';
-import { startRooms } from './startRooms';
+import { CONTINUE_ROWS, NEEDS_YOU_ROWS, startRooms } from './startRooms';
 
 describe('startRooms', () => {
-  it('splits unread rooms from recent ones, keeping their order', () => {
-    const unread = new Set(['b', 'd']);
-    expect(startRooms(['a', 'b', 'c', 'd'], (id) => unread.has(id))).toEqual({
-      unread: ['b', 'd'],
-      moreUnread: 0,
+  it('puts the rooms that mention you apart, keeping their order', () => {
+    const mentions = new Set(['b', 'd']);
+    expect(startRooms(['a', 'b', 'c', 'd'], (id) => mentions.has(id))).toEqual({
+      needsYou: ['b', 'd'],
+      more: false,
       recent: ['a', 'c'],
     });
   });
 
-  it('cuts both lists and says how many unread rooms it left out', () => {
-    const ids = Array.from({ length: 10 }, (_, index) => `r${index}`);
-    expect(startRooms(ids, (id) => id < 'r5', 3)).toEqual({
-      unread: ['r0', 'r1', 'r2'],
-      moreUnread: 2,
-      recent: ['r5', 'r6', 'r7'],
-    });
+  it('cuts both lists and says when some mentions were left out', () => {
+    const ids = Array.from({ length: 30 }, (_, index) => index);
+    const lists = startRooms(ids.map(String), (id) => Number(id) < NEEDS_YOU_ROWS + 1);
+    expect(lists.needsYou).toHaveLength(NEEDS_YOU_ROWS);
+    expect(lists.more).toBe(true);
+    expect(lists.recent).toHaveLength(CONTINUE_ROWS);
+    expect(lists.recent[0]).toBe(String(NEEDS_YOU_ROWS + 1));
   });
 });

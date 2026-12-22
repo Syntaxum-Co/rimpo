@@ -66,22 +66,6 @@
       "dismiss": "Dismiss",
       "done": "done"
     },
-    "features": {
-      "title": "What you can do",
-      "agents_title": "Agents in the conversation",
-      "agents_text": "Call an agent into the room like you would a colleague. You see which provider and model answered.",
-      "agents_action": "Manage agents",
-      "agents_docs": "See how it works",
-      "data_title": "Your data, your server",
-      "data_text": "Rimpo talks straight to your Matrix homeserver. Nothing goes through us.",
-      "data_action": "Learn more",
-      "e2ee_title": "End-to-end encryption",
-      "e2ee_text": "Protected conversations and direct messages, verified per device.",
-      "e2ee_action": "View security",
-      "apps_title": "Everywhere",
-      "apps_text": "Web, Windows, macOS, Linux and Android, all in sync.",
-      "apps_action": "Get the apps"
-    },
     "actions": {
       "label": "Quick actions",
       "create_room": "Create room",
@@ -995,11 +979,13 @@
         "rate_limited": "Too many attempts. Wait a moment and try again."
       },
       "start": {
-        "unread": "Unread",
-        "recent": "Recent",
-        "hide_checklist": "Hide getting started",
-        "more_unread_one": "{{count}} more unread conversation",
-        "more_unread_other": "{{count}} more unread conversations"
+        "needs_you": "Needs you",
+        "needs_nothing": "Nothing is waiting for you.",
+        "invites_one": "{{count}} invitation to answer",
+        "invites_other": "{{count}} invitations to answer",
+        "see_activity": "See all in Activity",
+        "continue": "Continue",
+        "hide_checklist": "Hide getting started"
       },
       "agents_page": {
         "text": "AI members you can call in your rooms. Mention one in a message, or use Ask an agent.",

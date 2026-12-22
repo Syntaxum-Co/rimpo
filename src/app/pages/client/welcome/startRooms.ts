@@ -1,19 +1,19 @@
-/** Rows in each list of the start page: enough to act on, short enough to fit a window. */
-export const START_ROWS = 6;
+/** Rows in the start page's lists: enough to act on, short enough to fit a window. */
+export const NEEDS_YOU_ROWS = 5;
+export const CONTINUE_ROWS = 8;
 
 /**
- * The start page's two lists from the rooms, newest activity first: the unread ones (and how
- * many more there are), then the latest others. No room is in both.
+ * The start page's lists from the rooms, newest activity first: the ones with a mention of you,
+ * then everything else to continue. No room is in both.
  */
 export const startRooms = (
   roomIds: readonly string[],
-  isUnread: (roomId: string) => boolean,
-  rows = START_ROWS
-): { unread: string[]; moreUnread: number; recent: string[] } => {
-  const unread = roomIds.filter(isUnread);
+  mentionsYou: (roomId: string) => boolean
+): { needsYou: string[]; more: boolean; recent: string[] } => {
+  const needsYou = roomIds.filter(mentionsYou);
   return {
-    unread: unread.slice(0, rows),
-    moreUnread: Math.max(0, unread.length - rows),
-    recent: roomIds.filter((id) => !isUnread(id)).slice(0, rows),
+    needsYou: needsYou.slice(0, NEEDS_YOU_ROWS),
+    more: needsYou.length > NEEDS_YOU_ROWS,
+    recent: roomIds.filter((id) => !mentionsYou(id)).slice(0, CONTINUE_ROWS),
   };
 };

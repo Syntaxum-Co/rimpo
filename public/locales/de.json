@@ -108,11 +108,13 @@
         "rate_limited": "Zu viele Versuche. Warte kurz und versuch es noch einmal."
       },
       "start": {
-        "unread": "Ungelesen",
-        "recent": "Zuletzt",
-        "hide_checklist": "Erste Schritte ausblenden",
-        "more_unread_one": "{{count}} weitere ungelesene Unterhaltung",
-        "more_unread_other": "{{count}} weitere ungelesene Unterhaltungen"
+        "needs_you": "Wartet auf dich",
+        "needs_nothing": "Nichts wartet auf dich.",
+        "invites_one": "{{count}} Einladung zu beantworten",
+        "invites_other": "{{count}} Einladungen zu beantworten",
+        "see_activity": "Alles unter Aktivität ansehen",
+        "continue": "Weitermachen",
+        "hide_checklist": "Erste Schritte ausblenden"
       },
       "agents_page": {
         "text": "KI-Mitglieder, die du in deinen Räumen rufen kannst. Erwähne sie in einer Nachricht oder frag sie direkt.",

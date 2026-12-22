@@ -1,25 +1,32 @@
 import React, { useId } from 'react';
 import classNames from 'classnames';
 import { useAtomValue } from 'jotai';
-import { Avatar, Text } from 'folds';
+import { Avatar, Icon, Text } from 'folds';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { Room } from 'matrix-js-sdk';
+import { Icons } from '../../../icons';
 import { useMatrixClient } from '../../../hooks/useMatrixClient';
 import { useMediaAuthentication } from '../../../hooks/useMediaAuthentication';
 import { RoomAvatar, RoomIcon } from '../../../components/room-avatar';
-import { UserInitial } from '../../../components/user-avatar';
 import { UnreadBadge, useUnreadLabel } from '../../../components/unread-badge';
 import { mDirectAtom } from '../../../state/mDirectList';
+import { allInvitesAtom } from '../../../state/room-list/inviteList';
 import { roomToParentsAtom } from '../../../state/room/roomToParents';
 import { roomToUnreadAtom } from '../../../state/room/roomToUnread';
+import { nameInitials } from '../../../utils/common';
 import { getCanonicalAliasOrRoomId } from '../../../utils/matrix';
 import { getDirectRoomAvatarUrl, getOrphanParents, getRoomAvatarUrl } from '../../../utils/room';
 import { factoryRoomIdByActivity } from '../../../utils/sort';
-import { getDirectRoomPath, getHomeRoomPath } from '../../pathUtils';
+import {
+  getDirectRoomPath,
+  getHomeRoomPath,
+  getInboxInvitesPath,
+  getInboxNotificationsPath,
+} from '../../pathUtils';
 import { useDirectRooms } from '../direct/useDirectRooms';
 import { useHomeRooms } from '../home/useHomeRooms';
-import { formatConversationTime } from '../phone/data/conversations';
+import { formatConversationTime, isRoomMentioned } from '../phone/data/conversations';
 import { useMinuteNow } from '../phone/hooks/useMinuteNow';
 import { roomPreview, useRoomListRevision } from '../phone/hooks/usePreview';
 import { usePreviewLabels } from '../phone/hooks/usePreviewLabels';
@@ -58,7 +65,9 @@ function StartRow({ room, now }: { room: Room; now: number }) {
             }
             renderFallback={() =>
               direct ? (
-                <UserInitial name={room.name} />
+                <Text as="span" size="H5">
+                  {nameInitials(room.name)}
+                </Text>
               ) : (
                 <RoomIcon size="200" joinRule={room.getJoinRule()} roomType={room.getType()} />
               )
@@ -100,52 +109,71 @@ function StartRow({ room, now }: { room: Room; now: number }) {
   );
 }
 
-function StartSection({ title, rooms, more }: { title: string; rooms: Room[]; more?: string }) {
-  const id = useId();
-  const now = useMinuteNow();
-  if (rooms.length === 0) return null;
-  return (
-    <section className={css.Card} aria-labelledby={id}>
-      <div className={css.StartHeader}>
-        <Text as="h2" id={id} size="H6">
-          {title}
-        </Text>
-      </div>
-      <ul className={css.StartList}>
-        {rooms.map((room) => (
-          <StartRow key={room.roomId} room={room} now={now} />
-        ))}
-      </ul>
-      {more && <p className={css.StartMore}>{more}</p>}
-    </section>
-  );
-}
-
-/** Where to pick up: unread conversations, then the latest others, rooms and people alike. */
+/**
+ * Where to pick up: what waits for you (mentions and invites, as Activity has them), then the
+ * latest other conversations, rooms and people alike.
+ */
 export function StartLists() {
   const { t } = useTranslation();
   const mx = useMatrixClient();
+  const needsId = useId();
+  const recentId = useId();
+  const now = useMinuteNow();
   const rooms = useHomeRooms();
   const directs = useDirectRooms();
+  const invites = useAtomValue(allInvitesAtom).length;
   const roomToUnread = useAtomValue(roomToUnreadAtom);
   // Sorted on every render: the revision re-renders it when activity changes.
   useRoomListRevision();
-  const { unread, moreUnread, recent } = startRooms(
+  const { needsYou, more, recent } = startRooms(
     [...rooms, ...directs].sort(factoryRoomIdByActivity(mx)),
-    (id) => roomToUnread.has(id)
+    (id) => isRoomMentioned(roomToUnread, id)
   );
-  const toRooms = (ids: string[]) => ids.flatMap((id) => mx.getRoom(id) ?? []);
+  const rows = (ids: string[]) =>
+    ids.map((id) => {
+      const room = mx.getRoom(id);
+      return room && <StartRow key={id} room={room} now={now} />;
+    });
 
   return (
-    <div className={css.StartGrid}>
-      <StartSection
-        title={t('Desktop.shell.start.unread')}
-        rooms={toRooms(unread)}
-        more={
-          moreUnread > 0 ? t('Desktop.shell.start.more_unread', { count: moreUnread }) : undefined
-        }
-      />
-      <StartSection title={t('Desktop.shell.start.recent')} rooms={toRooms(recent)} />
-    </div>
+    <>
+      <section aria-labelledby={needsId}>
+        <h2 id={needsId} className={css.SectionTitle}>
+          {t('Desktop.shell.start.needs_you')}
+        </h2>
+        {needsYou.length === 0 && invites === 0 ? (
+          <p className={css.Quiet}>{t('Desktop.shell.start.needs_nothing')}</p>
+        ) : (
+          <ul className={css.StartList}>
+            {invites > 0 && (
+              <li>
+                <Link className={css.StartRow} data-unread to={getInboxInvitesPath()}>
+                  <span className={css.InviteIcon}>
+                    <Icon size="200" src={Icons.UserPlus} />
+                  </span>
+                  <span className={css.StartName}>
+                    {t('Desktop.shell.start.invites', { count: invites })}
+                  </span>
+                </Link>
+              </li>
+            )}
+            {rows(needsYou)}
+          </ul>
+        )}
+        {more && (
+          <Link className={css.TextLink} to={getInboxNotificationsPath()}>
+            {t('Desktop.shell.start.see_activity')}
+          </Link>
+        )}
+      </section>
+      {recent.length > 0 && (
+        <section aria-labelledby={recentId}>
+          <h2 id={recentId} className={css.SectionTitle}>
+            {t('Desktop.shell.start.continue')}
+          </h2>
+          <ul className={css.StartList}>{rows(recent)}</ul>
+        </section>
+      )}
+    </>
   );
 }
