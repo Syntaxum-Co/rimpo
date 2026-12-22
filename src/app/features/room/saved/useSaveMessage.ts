@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAlive } from '../../../hooks/useAlive';
-import { isSavedMessage, MAX_SAVED, SavedMessagesFullError } from './savedMessages';
+import { isSavedMessage, MAX_SAVED, SavedMessagesFullError } from './savedMessageList';
 import { useSavedMessages } from './useSavedMessages';
 
 /** Whether one message is saved, and the switch for it. `toggleSaved` tells whether it worked. */

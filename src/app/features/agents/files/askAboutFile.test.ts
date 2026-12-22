@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { RoomAgent } from '../agentEvents';
-import { AGENT_FILE_KEY, askAboutFile, shownFileName, spreadsheetName } from './fileQuestion';
+import { AGENT_FILE_KEY, askAboutFile, shownFileName, spreadsheetName } from './askAboutFile';
 
 const agent = (name: string, provider?: RoomAgent['provider']): RoomAgent => ({
   matrixUserId: `@${name}:test`,

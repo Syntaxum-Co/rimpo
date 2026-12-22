@@ -4,7 +4,7 @@ import {
   parseSavedMessages,
   SavedMessagesFullError,
   updateSavedMessages,
-} from './savedMessages';
+} from './savedMessageList';
 
 const message = (id: string) => ({ room_id: '!r:x', event_id: `$${id}` });
 

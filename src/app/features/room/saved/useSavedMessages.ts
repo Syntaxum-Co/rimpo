@@ -7,7 +7,7 @@ import {
   SAVED_MESSAGES_EVENT,
   SavedMessage,
   updateSavedMessages,
-} from './savedMessages';
+} from './savedMessageList';
 
 // Each write replaces the whole list, so they go one after another on top of the last result.
 let lastWrite: Promise<unknown> = Promise.resolve();

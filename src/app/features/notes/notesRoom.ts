@@ -81,10 +81,16 @@ export const chooseNotesRoom = (mx: MatrixClient): string | undefined => {
   )[0]?.roomId;
 };
 
+const isJoined = (room: Room | null): boolean => room?.getMyMembership() === Membership.Join;
+
 /** Waits for a room to arrive over sync: before that it can't be opened, nor encrypted for. */
-const roomArrived = (mx: MatrixClient, roomId: string): Promise<void> =>
+const roomArrived = (
+  mx: MatrixClient,
+  roomId: string,
+  ready: (room: Room | null) => boolean = isJoined
+): Promise<void> =>
   new Promise((resolve, reject) => {
-    const here = () => mx.getRoom(roomId)?.getMyMembership() === Membership.Join;
+    const here = () => ready(mx.getRoom(roomId));
     if (here()) {
       resolve();
       return;
@@ -178,7 +184,12 @@ const findOrCreate = async (mx: MatrixClient, name: string): Promise<string> => 
   const other = await notesRoomOnServer(mx);
   if (other) return other;
   await pointTo(mx, roomId);
-  await roomArrived(mx, roomId);
+  // The room can arrive before its encryption event, and a note sent then would go in the clear.
+  await roomArrived(
+    mx,
+    roomId,
+    (room) => isJoined(room) && room?.hasEncryptionStateEvent() === true
+  );
   // The other device may have had the last word meanwhile.
   return chooseNotesRoom(mx) ?? roomId;
 };

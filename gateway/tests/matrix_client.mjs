@@ -63,6 +63,8 @@ const operations = {
         ? [{ type: 'm.room.encryption', state_key: '', content: encryption }]
         : [],
     });
+    // The room can arrive before its encryption event, and what is sent then goes in the clear.
+    if (encryption) await until(() => client.getRoom(roomId)?.hasEncryptionStateEvent());
     return roomId;
   },
   async encryptRoom({ room, encryption }) {

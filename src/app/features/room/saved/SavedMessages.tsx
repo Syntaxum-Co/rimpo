@@ -24,7 +24,7 @@ import { Page, PageHeader } from '../../../components/page';
 import { Time } from '../../../components/message';
 import { UserAvatar } from '../../../components/user-avatar';
 import { ContainerColor } from '../../../styles/ContainerColor.css';
-import { SavedMessage } from './savedMessages';
+import { SavedMessage } from './savedMessageList';
 import { useSavedMessages } from './useSavedMessages';
 import { useMessageRow } from '../useMessageRow';
 import * as css from './SavedMessages.css';

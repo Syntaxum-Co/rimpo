@@ -130,7 +130,7 @@ import { RoomAgentControl } from '../agents/RoomAgentControl';
 import { useRoomAgentDirectory } from '../agents/RoomAgentDirectory';
 import { AGENT_UI_CAPABILITIES_KEY, agentUiCapabilities } from '../agents/agentUi';
 import { FileQuestionLine, useFileQuestion } from '../agents/files/FileQuestion';
-import { askAboutFile } from '../agents/files/fileQuestion';
+import { askAboutFile } from '../agents/files/askAboutFile';
 import type { RoomAgent } from '../agents/agentEvents';
 import { haptic } from '../../plugins/android/ui';
 import { useVoiceMessage, VoiceBar, VoiceHost, VoiceMicButton } from '../voice-message';

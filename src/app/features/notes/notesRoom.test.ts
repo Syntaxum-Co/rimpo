@@ -171,6 +171,29 @@ describe('chooseNotesRoom', () => {
 });
 
 describe('openNotesRoom', () => {
+  it('waits for the encryption of a new room, so no note goes in the clear', async () => {
+    const server = makeServer();
+    const { mx, spies, sync } = makeDevice(server);
+    spies.createRoom.mockImplementation(async () => {
+      server.rooms.set('!new', makeRoom('!new', { encrypted: false }));
+      return { room_id: '!new' };
+    });
+    let opened: string | undefined;
+    const opening = openNotesRoom(mx, 'Notes').then((roomId) => {
+      opened = roomId;
+    });
+    await new Promise((resolve) => {
+      setTimeout(resolve, 20);
+    });
+    expect(spies.setAccountData).toHaveBeenCalled();
+    expect(opened).toBeUndefined();
+
+    server.rooms.set('!new', makeRoom('!new'));
+    sync();
+    await opening;
+    expect(opened).toBe('!new');
+  });
+
   it('opens the known room without asking the server', async () => {
     const { mx, spies } = makeDevice(makeServer(pointer('!a'), makeRoom('!a')));
     expect(await openNotesRoom(mx, 'Notes')).toBe('!a');

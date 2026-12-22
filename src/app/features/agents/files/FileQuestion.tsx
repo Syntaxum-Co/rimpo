@@ -9,7 +9,7 @@ import type { RoomAgent } from '../agentEvents';
 import { useCallableRoomAgents } from '../RoomAgentControl';
 import { useRoomAgentDirectory } from '../RoomAgentDirectory';
 import { PROVIDER_NAMES } from '../providers';
-import { shownFileName, spreadsheetName } from './fileQuestion';
+import { shownFileName, spreadsheetName } from './askAboutFile';
 import * as css from './FileQuestion.css';
 
 export type FileQuestion = {
