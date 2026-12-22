@@ -154,6 +154,10 @@ Administrators can read them with `GET /agents/{id}/rooms/{room_id}/memory`,
 including whose request led to each note, and erase them with `DELETE`. Deleting
 the agent erases them too. Tell people in the room before turning this on.
 
+In [encrypted rooms](ENCRYPTED_ROOMS.md) notes are neither read nor written, and agents can
+use existing tools but not create, change or publish them: all of these are stored in the
+clear. Approved tools can't be called over MCP there either.
+
 ## Sandbox and library choices
 
 - **Pydantic Monty 1.7.0** is MIT-licensed and requires Python 3.11 or newer.

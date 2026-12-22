@@ -71,6 +71,12 @@ for the standalone SDK example, sharing scopes and approval API, and for
 [calling approved tools from MCP clients](AUTONOMOUS_TOOLS.md#approved-tools-over-mcp),
 [delegation](AUTONOMOUS_TOOLS.md#delegation) and [room memory](AUTONOMOUS_TOOLS.md#room-memory).
 
+## Encrypted rooms
+
+With `"encryption": {"enabled": true}` an agent keeps its own Matrix device and also serves
+rooms with end-to-end encryption. It is off by default and needs a key file and a volume for
+the keys. See [Encrypted rooms](ENCRYPTED_ROOMS.md).
+
 ## Optional static directory
 
 If `config.json` has no `agentManager`, the public `agents` option can still show **Ask an agent** in a room. Use the same Matrix account and allowed rooms as in the Gateway. The file only exposes the name, account and room IDs; the Gateway still makes the final call on who may send.
@@ -112,7 +118,7 @@ Serve the client over HTTPS. The proxy only forwards the `/rimpo-gateway/v1/work
 
 From the UI you can create, edit, enable and disable agents and look at recent runs. To bring an agent online, provision its account and token file as described above. With `agentManager` set, the room button uses the Gateway's authenticated directory. The client refreshes it when a room opens, when the window regains focus and every 30 seconds, and changes made in the Agent Manager show up right away in the same window. The static `agents` option is still there for deployments without the proxy. The phone UI has the same Agent Manager; in the native apps it needs `gatewayUrl`, as [Native apps](#native-apps) explains.
 
-The dynamic directory checks the Matrix session, the current membership of both the user and the agent account in the room, the sender policy and the encryption state. It only returns the name and Matrix ID. If an account isn't listed, its reports still show up through the regular Matrix fallback messages. Gateway authorization is checked again when the run actually executes.
+The dynamic directory checks the Matrix session, the current membership of both the user and the agent account in the room, the sender policy and the encryption state. It only returns the name and Matrix ID, plus `"e2ee": true` for an agent that is ready to serve encrypted rooms. If an account isn't listed, its reports still show up through the regular Matrix fallback messages. Gateway authorization is checked again when the run actually executes.
 
 ## Native apps
 
@@ -130,10 +136,12 @@ New reports use `com.rimpo.agent.report`; fallback messages from older reports r
 
 ## Behavior and limits
 
-The Gateway ignores the first sync's backlog, edited messages, replies from registered agents and encrypted rooms. Before calling a provider it confirms the agent account, both room memberships and the send policy. An operator can disable an agent with the same PUT. A provider call that's already in flight may finish after the agent is disabled, so the check runs again before anything is posted.
+The Gateway ignores the first sync's backlog, edited messages, replies from registered agents and, unless the agent has [encryption enabled](ENCRYPTED_ROOMS.md), encrypted rooms. Before calling a provider it confirms the agent account, both room memberships and the send policy. An operator can disable an agent with the same PUT. A provider call that's already in flight may finish after the agent is disabled, so the check runs again before anything is posted.
 
-Replies go out as plain-text `m.notice` with a note naming the provider, and a version 1 `com.rimpo.agent.report` event references that fallback. The user's text sits in the MongoDB queue until it's consumed or the worker expires it, and never appears in the admin history. Jobs that were running when the process stopped stay in `processing` for manual reconciliation, since the provider may already have charged for them. If the homeserver fails briefly while the answer is being posted, the Gateway tries up to three times with the same transaction ID and checks access again each time; it never calls the provider again. Deduplication survives a redelivered sync. The daily limit counts calls, and history records cost in USD when the provider reports it.
+Replies go out as plain-text `m.notice` with a note naming the provider, and a version 1 `com.rimpo.agent.report` event references that fallback. The user's text sits in the MongoDB queue until it's consumed or the worker expires it, and never appears in the admin history. A request from an encrypted room is queued encrypted. Jobs that were running when the process stopped stay in `processing` for manual reconciliation, since the provider may already have charged for them. If the homeserver fails briefly while the answer is being posted, the Gateway tries up to three times with the same transaction ID and checks access again each time; it never calls the provider again. Deduplication survives a redelivered sync. The daily limit counts calls, and history records cost in USD when the provider reports it.
 
 ## Tests
 
 In `gateway/`, install `requirements-dev.txt` into a virtualenv and run `python -m pytest`. For the test against real infrastructure, set `GATEWAY_TEST_MATRIX`, `GATEWAY_TEST_MONGODB_URI`, `GATEWAY_TEST_REDIS_URL` and `GATEWAY_TEST_PASSWORD`. Use a MongoDB URI without a database name, throwaway services, and Matrix accounts `alice` and `bob` with that password. The test creates its own rooms and a dedicated MongoDB database. Only in that test, the HTTP call to OpenRouter goes through a fake transport. The MCP integration test starts the Gateway on a local port and connects with the official MCP client. The remaining orchestration tests need only MongoDB and Redis and use a fake homeserver.
+
+The tests for encrypted rooms use a real homeserver and matrix-js-sdk clients. They need Node.js 24, `crypto/install.sh`, and two more variables: `GATEWAY_TEST_MATRIX_SDK`, the path of an installed `matrix-js-sdk` such as `../node_modules/matrix-js-sdk`, and `GATEWAY_TEST_REGISTRATION_SECRET`, Synapse's `registration_shared_secret`. Without them they are skipped.
