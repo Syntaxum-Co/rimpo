@@ -18,7 +18,12 @@ import { RoomAvatar } from '../../../../components/room-avatar';
 import { UserAvatar } from '../../../../components/user-avatar';
 import { useRoomAgentDirectory } from '../../../../features/agents/RoomAgentDirectory';
 import { useCallableRoomAgents } from '../../../../features/agents/RoomAgentControl';
-import { getHomeSearchPath, getSpaceSearchPath, withSearchParam } from '../../../pathUtils';
+import {
+  getHomeSearchPath,
+  getSavedPath,
+  getSpaceSearchPath,
+  withSearchParam,
+} from '../../../pathUtils';
 import { _SearchPathSearchParams } from '../../../paths';
 import { afterLayersClose, BottomSheet, TopAppBar, TopAppBarAction } from '../chrome';
 import { ActionRow } from '../conversations/RoomActionsSheet';
@@ -176,7 +181,7 @@ export function PhoneRoomHeader({
           <>
             {agents.length > 0 && (
               <TopAppBarAction
-                icon={Icons.Sparkles}
+                icon={Icons.Bot}
                 label={t('Phone.room.ask_agent')}
                 onClick={() => setSheet('agents')}
               />
@@ -211,6 +216,14 @@ export function PhoneRoomHeader({
           icon={Icons.Pin}
           label={t('Phone.room.pinned')}
           onClick={() => setSheet('pinned')}
+        />
+        <ActionRow
+          icon={Icons.Bookmark}
+          label={t('Room.header.saved')}
+          onClick={() => {
+            setSheet(undefined);
+            navigate(getSavedPath(), { replace: true });
+          }}
         />
         <ActionRow
           icon={Icons.Bell}

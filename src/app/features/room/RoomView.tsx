@@ -2,6 +2,7 @@ import React, { ReactNode, useCallback, useRef } from 'react';
 import { Box, Text, config } from 'folds';
 import { EventType } from 'matrix-js-sdk';
 import { ReactEditor } from 'slate-react';
+import { useTranslation } from 'react-i18next';
 import { isKeyHotkey } from 'is-hotkey';
 import { RoomAgentDirectory } from '../agents/RoomAgentDirectory';
 import { useStateEvent } from '../../hooks/useStateEvent';
@@ -26,6 +27,7 @@ import { useRoomPermissions } from '../../hooks/useRoomPermissions';
 import { useRoomCreators } from '../../hooks/useRoomCreators';
 import { useRoom } from '../../hooks/useRoom';
 import { useThreadParams } from './thread/useThreadParams';
+import { ForwardDialog } from './forward/ForwardDialog';
 
 const FN_KEYS_REGEX = /^F\d+$/;
 const shouldFocusMessageField = (evt: KeyboardEvent): boolean => {
@@ -83,6 +85,7 @@ export function RoomView({ eventId, phone }: { eventId?: string; phone?: RoomVie
   const editor = useEditor();
 
   const mx = useMatrixClient();
+  const { t } = useTranslation();
 
   const tombstoneEvent = useStateEvent(room, StateEvent.RoomTombstone);
   const powerLevels = usePowerLevelsContext();
@@ -132,7 +135,7 @@ export function RoomView({ eventId, phone }: { eventId?: string; phone?: RoomVie
           alignItems="Center"
           justifyContent="Center"
         >
-          <Text align="Center">You do not have permission to post in this room</Text>
+          <Text align="Center">{t('Room.composer.no_permission')}</Text>
         </RoomInputPlaceholder>
       )}
     </>
@@ -169,6 +172,7 @@ export function RoomView({ eventId, phone }: { eventId?: string; phone?: RoomVie
           </Box>
         )}
       </Page>
+      {!phone && <ForwardDialog />}
     </RoomAgentDirectory>
   );
 }

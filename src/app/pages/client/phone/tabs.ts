@@ -7,6 +7,7 @@ import {
   EXPLORE_PATH,
   HOME_PATH,
   INBOX_PATH,
+  SAVED_PATH,
   SETTINGS_PATH,
   SPACE_PATH,
   SPACES_PATH,
@@ -31,7 +32,14 @@ const is = (path: string, pathname: string, end = true): boolean =>
   matchPath({ path, caseSensitive: true, end }, pathname) !== null;
 
 // Top-level pages that `SPACE_PATH` would otherwise take for a space.
-const NOT_A_SPACE = [SPACES_PATH, EXPLORE_PATH, CREATE_PATH, SETTINGS_PATH, VERIFY_DEVICE_PATH];
+const NOT_A_SPACE = [
+  SPACES_PATH,
+  EXPLORE_PATH,
+  CREATE_PATH,
+  SAVED_PATH,
+  SETTINGS_PATH,
+  VERIFY_DEVICE_PATH,
+];
 
 /** The tab that opened this entry's screen, from its router state. */
 export const openedFrom = (state: unknown): PhoneTab | undefined => {

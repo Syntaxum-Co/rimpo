@@ -58,12 +58,27 @@ export const MessageQuickReaction = style({
   minWidth: toRem(32),
 });
 
+export const MessageMenu = style({
+  minWidth: toRem(208),
+  borderRadius: toRem(12),
+});
+
 export const MessageMenuGroup = style({
+  gap: toRem(2),
   padding: config.space.S100,
 });
 
 export const MessageMenuItemText = style({
   flexGrow: 1,
+});
+
+/** Said to screen readers, not shown. */
+export const SrOnly = style({
+  position: 'absolute',
+  width: 1,
+  height: 1,
+  overflow: 'hidden',
+  clipPath: 'inset(50%)',
 });
 
 export const ReactionsContainer = style({

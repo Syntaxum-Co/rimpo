@@ -321,3 +321,15 @@ export const introButton = style({
 });
 
 export const introLink = style([sheetActionButton, { marginTop: toRem(2) }]);
+
+/* Saved messages */
+
+export const savedList = style({
+  flexGrow: 1,
+  minHeight: 0,
+  overflowY: 'auto',
+  overscrollBehavior: 'contain',
+  paddingBottom: 'var(--phone-bottom, 0px)',
+});
+
+export const savedRoom = style({ fontWeight: 400, color: phoneMuted });
