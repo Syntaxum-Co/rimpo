@@ -995,6 +995,24 @@
       "no_answer": "{{name}}의 답이 아직 없어요.",
       "user_placeholder": "@person:server"
     },
+    "outside": {
+      "ask_issue": "<strong>{{person}}</strong>님이 <strong>{{repository}}</strong>에 이슈를 만들려고 해요",
+      "ask_issue_own": "내가 <strong>{{repository}}</strong>에 이슈 만들기를 요청했어요",
+      "sends": "이 글을 보내는 곳: {{hosts}}",
+      "draft": "게시될 내용",
+      "labels": "라벨",
+      "create": "이슈 만들기",
+      "created": "이슈를 만들었어요",
+      "failed": "이슈를 만들지 못했어요",
+      "unknown": "이슈가 만들어졌는지 알 수 없어요",
+      "unknown_hint": "GitHub에서 확인해 주지 않았어요. 다시 요청하기 전에 GitHub에서 확인하세요.",
+      "step_issue": "이슈를 만들기 위한 승인 요청",
+      "log_issue": "이슈 만들기",
+      "log_unknown": "확인되지 않음",
+      "sends_call": "다음 내용을 {{hosts}}(으)로 보냅니다",
+      "step_use": "연결된 서비스를 사용함",
+      "log_use": "연결된 서비스를 사용함"
+    },
     "connections": {
       "step": "연결된 서비스 읽기",
       "read": "연결된 서비스 읽기",

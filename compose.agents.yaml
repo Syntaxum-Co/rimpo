@@ -15,6 +15,8 @@ services:
       RIMPO_MATRIX_ADMINS: ${RIMPO_MATRIX_ADMINS:-}
       RIMPO_REDIS_PREFIX: ${RIMPO_REDIS_PREFIX:-rimpo}
       RIMPO_TOOL_HOSTS: ${RIMPO_TOOL_HOSTS:-}
+      RIMPO_MCP_SERVERS: ${RIMPO_MCP_SERVERS:-}
+      RIMPO_MCP_PRIVATE_HOSTS: ${RIMPO_MCP_PRIVATE_HOSTS:-}
     volumes:
       - ${RIMPO_MATRIX_TOKEN_DIR:?set RIMPO_MATRIX_TOKEN_DIR}:/run/matrix-tokens:ro
       - ${RIMPO_PROVIDER_KEYS_DIR:-rimpo-provider-keys}:/run/provider-keys:ro

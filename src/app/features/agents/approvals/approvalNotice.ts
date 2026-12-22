@@ -13,6 +13,8 @@ export type ApprovalNotice = {
   requester: string;
   tool: string;
   expiresAt: number;
+  /** The Gateway carries it out once approved; nobody has to ask again. */
+  automatic: boolean;
 };
 
 const STATUSES: ApprovalNotice['status'][] = ['pending', 'approved', 'denied'];
@@ -34,9 +36,11 @@ export const readApprovalNotice = (
     typeof requester !== 'string' ||
     !/^@[^\s:]+:\S+$/.test(requester) ||
     typeof tool !== 'string' ||
-    !/^[a-z][a-z0-9_]{0,63}$/.test(tool)
+    // A tool's name, or a connection's own name and what is asked of it.
+    !/^[^\p{C}\p{Zl}\p{Zp}]{1,240}$/u.test(tool) ||
+    !tool.trim()
   ) {
     return undefined;
   }
-  return { id, status, requester, tool, expiresAt };
+  return { id, status, requester, tool, expiresAt, automatic: block.automatic === true };
 };

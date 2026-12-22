@@ -114,7 +114,7 @@ for an answer, and `com.rimpo.agent.approval` for a call that waits for an admin
 latter never has the arguments, which only administrators get, from the Gateway. See
 [the tools guide](gateway/AUTONOMOUS_TOOLS.md).
 
-[Connected services](gateway/CONNECTIONS.md) are the Gateway's own reads from GitHub, in `connections.py` and `github.py`. An administrator binds a connection to rooms, agents and repositories. It is checked again before each request, and each read goes through the same single-use approvals. After one, the rest of the run can't store, delegate or send anything.
+[Connected services](gateway/CONNECTIONS.md) are the Gateway's own requests to GitHub and to MCP servers the operator listed, in `connections.py`, `github.py` and `mcp_client.py`. An administrator binds a connection to rooms, agents, and repositories or single tools. It is checked again before each request, and each read goes through the same single-use approvals. After one, the rest of the run can't store, delegate or send anything. Issues are created by `issues.py` after the approval: it records the attempt before making it, and never repeats one whose outcome is unknown. A server's tool is pinned to the hash of the definition an administrator reviewed, compared before each call, and stopped when it differs.
 
 [Questions about CSV and Excel files](gateway/FILES.md) are in `rimpo_gateway/files/`. A reply to the file names it in `com.rimpo.agent.file`. The Gateway fetches it, parses it in a separate process without files or network, and answers typed queries, so figures are computed outside the model. What a file says is treated like a read from a connected service.
 

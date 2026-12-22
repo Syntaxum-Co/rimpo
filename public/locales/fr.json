@@ -1018,6 +1018,24 @@
       "no_answer": "{{name}} n’a pas encore répondu.",
       "user_placeholder": "@person:server"
     },
+    "outside": {
+      "ask_issue": "<strong>{{person}}</strong> veut créer un ticket dans <strong>{{repository}}</strong>",
+      "ask_issue_own": "Vous avez demandé à créer un ticket dans <strong>{{repository}}</strong>",
+      "sends": "Envoie ce texte à {{hosts}}",
+      "draft": "Ce qui sera publié",
+      "labels": "Étiquettes",
+      "create": "Créer le ticket",
+      "created": "Ticket créé",
+      "failed": "Le ticket n’a pas été créé",
+      "unknown": "On ne sait pas si le ticket a été créé",
+      "unknown_hint": "GitHub ne l’a pas confirmé. Vérifiez sur place avant de redemander.",
+      "step_issue": "A demandé l’autorisation de créer un ticket",
+      "log_issue": "a créé un ticket",
+      "log_unknown": "non confirmé",
+      "sends_call": "Envoie ceci à {{hosts}}",
+      "step_use": "A utilisé un service connecté",
+      "log_use": "a utilisé un service connecté"
+    },
     "connections": {
       "step": "A lu un service connecté",
       "read": "a lu un service connecté",

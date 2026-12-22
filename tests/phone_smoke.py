@@ -5682,6 +5682,161 @@ def agent_files(browser):
           "sends the request; a plain reply stays plain.", flush=True)
 
 
+def issue_approval(browser):
+    """An agent's request to create an issue, in the room: the administrator reads all of it at
+    full length before the buttons, and the link comes back once it exists. Bob plays the agent;
+    the Gateway is simulated."""
+    (user, password), (other, other_password) = users
+    alice, bob = api_login(user, password), api_login(other, other_password)
+    token, bot = alice["access_token"], bob["access_token"]
+    room_id = api("/createRoom", token, {
+        "name": f"product-{stamp}", "preset": "private_chat", "invite": [bob["user_id"]],
+        "power_level_content_override": {"users": {bob["user_id"]: 50}},
+    })["room_id"]
+    room = quote(room_id, safe="")
+    api(f"/join/{room}", bot, {})
+    api(f"/rooms/{room}/state/com.rimpo.agent/{quote(bob['user_id'], safe='')}", bot, {
+        "version": 1, "name": "Triage", "e2ee": False, "provider": "openrouter",
+    }, method="PUT")
+    server = alice["user_id"].split(":", 1)[1]
+    erin = f"@erin:{server}"
+    config = {"agentManager": {"homeserverUrl": hs, "gatewayUrl": "https://gateway.invalid"}}
+    later = datetime.fromtimestamp(time.time() + 600, timezone.utc).isoformat()
+    body = f"Asked for by erin:{server}, through an agent in rimpo.\n\n" + "\n\n".join((
+        "Since version 4.2, people on Android can't sign in when the password has an accent. "
+        "The screen stays on the last step and says nothing.",
+        "**Steps**\n1. Install 4.2 on Android 14\n2. Sign in with a password such as `maçã`\n"
+        "3. Tap **Sign in**",
+        "**What happens**\nThe button spins for ten seconds, then the form is empty again.",
+        "**What should happen**\nThe person is signed in, or reads what went wrong.",
+        "**Who it affects**\n14 people wrote to support since Monday. On iPhone it works.",
+        "Log line: `<b>auth</b> rejected: invalid utf-8 at 0x3` END OF TEXT"))
+
+    def send(key, content):
+        return api(f"/rooms/{room}/send/m.room.message/{stamp}-{key}", bot,
+                   {"msgtype": "m.notice", "body": "agent", **content}, method="PUT")
+
+    def result(key, **fields):
+        send(key, {"com.rimpo.agent.issue": {"version": 1, "repository": "acme/api", **fields}})
+
+    for number, (viewport, scheme) in enumerate(((PHONE, "light"), (DESKTOP, "dark"))):
+        identifier = f"{number}d" * 16
+        send(f"ask{number}", {"com.rimpo.agent.approval": {
+            "version": 1, "id": identifier, "status": "pending", "requester": erin,
+            "tool": "Product code: create issue", "expires_at": later, "automatic": True}})
+        pending = [{
+            "version": 1, "id": identifier, "status": "pending", "agent_id": "triage",
+            "room_id": room_id, "requester": erin, "tool_id": "connection:product",
+            "tool_version": 3, "tool_name": "Product code: create issue", "risk": "high",
+            "permissions": ["https://api.github.com"], "automatic": True,
+            "parameters": {"connection": "product", "operation": "create_issue",
+                           "repository": "acme/api", "body": body, "labels": ["bug", "android"],
+                           "title": "Sign-in fails on Android when the password has an accent"},
+            "created_at": later, "expires_at": later}]
+        decided = []
+
+        def gateway(route):
+            path = route.request.url.split("/rimpo-gateway/v1/workspace", 1)[-1].split("?")[0]
+            if path == f"/approvals/{identifier}/decision":
+                decided.append(route.request.post_data_json)
+                pending.clear()
+                route.fulfill(json={})
+            elif path == "/approvals":
+                route.fulfill(json=pending)
+            else:
+                route.fulfill(json=[])
+
+        page = new_page(browser, viewport, client_config=config, color_scheme=scheme)
+        page.context.route("**/rimpo-gateway/**", gateway)
+        login(page, user, password)
+        page.goto(f"{web}/home/{room}/")
+        card = page.locator(f"[data-approval='{identifier}']")
+        expect(card).to_be_visible(timeout=60000)
+        for text in ("wants to create an issue in acme/api", "Sends this text to api.github.com",
+                     "Asked for by erin", "<b>auth</b>", "END OF TEXT", "android"):
+            expect(card).to_contain_text(text)
+        # All of it is on the page: nothing scrolls inside the card or is cut.
+        cut = card.evaluate("""card => [...card.querySelectorAll('*')].filter(item =>
+            item.scrollHeight > item.clientHeight + 1 && item.clientHeight > 0 &&
+            getComputedStyle(item).overflowY !== 'visible').length""")
+        assert cut == 0, "part of the issue is hidden"
+        create = card.get_by_role("button", name="Create issue", exact=True)
+        assert create.bounding_box()["y"] > card.get_by_text("END OF TEXT").bounding_box()["y"]
+        shot(page, f"issue-approval-{scheme}.png")
+        card.evaluate("card => card.scrollIntoView({block: 'start'})")
+        shot(page, f"issue-approval-top-{scheme}.png")
+        create.click()
+        expect(card).to_have_count(0)
+        assert decided == [{"decision": "approve"}], decided
+        result(f"failed{number}", status="failed", reason="GitHub did not take the issue (status 422)")
+        result(f"unknown{number}", status="unknown")
+        result(f"created{number}", status="created", number=41 + number)
+        link = page.get_by_role("link", name=f"acme/api#{41 + number}")
+        expect(link).to_have_attribute("href", f"https://github.com/acme/api/issues/{41 + number}")
+        expect(page.locator("[data-issue-result='unknown']").last).to_contain_text(
+            "may or may not exist")
+        shot(page, f"issue-results-{scheme}.png")
+        page.context.close()
+    print("Agents: an issue approved word for word and its link verified.", flush=True)
+
+
+def server_tool_approval(browser):
+    """A call of an outside server's tool, on the Agents screen: every argument at full length and
+    where it goes, before the buttons, also in long languages. The Gateway is simulated."""
+    user, password = users[0]
+    config = {"agentManager": {"homeserverUrl": hs, "gatewayUrl": "https://gateway.invalid"}}
+    later = datetime.fromtimestamp(time.time() + 600, timezone.utc).isoformat()
+    token = api_login(user, password)["access_token"]
+    room_id = api("/createRoom", token, {"name": f"tracker-{stamp}"})["room_id"]
+    description = ("Since version 4.2 the form is empty after ten seconds.\n\n" * 12) + "END OF TEXT"
+    base = {"version": 1, "status": "pending", "agent_id": "triage", "room_id": room_id,
+            "requester": f"@erin:{user.split(':', 1)[1] if ':' in user else 'example.org'}",
+            "risk": "high", "automatic": False, "created_at": later, "expires_at": later}
+    pending = [
+        {**base, "id": "e" * 32, "tool_id": "connection:tracker", "tool_version": 2,
+         "tool_name": "Tracker: create_issue", "permissions": ["https://mcp.tracker.example"],
+         "parameters": {"connection": "tracker", "server": "tracker", "tool": "create_issue",
+                        "arguments": {"title": "Sign-in fails on Android", "team": "ENG",
+                                      "priority": 2, "estimate": "2",
+                                      "labels": ["bug", "android"],
+                                      "description": description}}},
+        {**base, "id": "f" * 32, "tool_id": "connection:product", "tool_version": 3,
+         "tool_name": "Product code: create issue", "permissions": ["https://api.github.com"],
+         "parameters": {"connection": "product", "operation": "create_issue",
+                        "repository": "acme/api", "labels": ["bug"], "title": "Sign-in fails",
+                        "body": "Asked for by erin:example.org, through an agent in rimpo."}},
+    ]
+
+    def gateway(route):
+        path = route.request.url.split("/rimpo-gateway/v1/workspace", 1)[-1].split("?")[0]
+        route.fulfill(json=pending if path == "/approvals" else [])
+
+    for viewport, scheme, locale in ((PHONE, "dark", "de"), (DESKTOP, "light", "pt-BR"),
+                                     (PHONE, "light", "pt-BR"), (DESKTOP, "dark", "de")):
+        page = new_page(browser, viewport, client_config=config, color_scheme=scheme)
+        page.context.route("**/rimpo-gateway/**", gateway)
+        login(page, user, password)
+        page.evaluate("language => localStorage.setItem('rimpo.language', language)", locale)
+        page.goto(f"{web}/agents/")
+        card = page.locator(f"[data-approval='{'e' * 32}']")
+        expect(card).to_be_visible(timeout=60000)
+        expect(card).to_contain_text({"de": "Sendet dies an", "pt-BR": "Envia isto para"}[locale])
+        for text in ("Tracker: create_issue", "mcp.tracker.example", "END OF TEXT", '"2"', "ENG"):
+            expect(card).to_contain_text(text)
+        assert card.evaluate("card => card.scrollWidth <= card.clientWidth"), "a line is cut"
+        buttons = card.get_by_role("button")
+        expect(buttons).to_have_count(2)
+        assert buttons.first.bounding_box()["y"] > (
+            card.get_by_text("END OF TEXT").bounding_box()["y"])
+        card.evaluate("card => card.scrollIntoView({block: 'start'})")
+        shot(page, f"server-tool-{locale}-{viewport['width']}.png")
+        page.locator(f"[data-approval='{'f' * 32}']").evaluate(
+            "card => card.scrollIntoView({block: 'end'})")
+        shot(page, f"server-tool-issue-{locale}-{viewport['width']}.png")
+        page.context.close()
+    print("Agents: a call to an outside server shown in full.", flush=True)
+
+
 SCENARIOS = [
     shell_tabs, conversations_and_switcher, sign_in_screen, verify_prompt, room_flow,
     thread_flow, visual_v2, agents_tab, agents_manage, agent_approvals, approval_in_room,
@@ -5693,6 +5848,7 @@ SCENARIOS = [
     join_requests, expired_session, android_share_and_actions,
     csv_preview,
     agent_files,
+    issue_approval, server_tool_approval,
 ]
 
 if __name__ == "__main__":

@@ -7,6 +7,8 @@ export type ToolApproval = {
   agent_id: string;
   room_id: string;
   requester: string;
+  /** `connection:` and an ID for a connected service, which has settings but no versions. */
+  tool_id?: string;
   tool_name: string;
   tool_version: number;
   risk: 'low' | 'high';
@@ -22,7 +24,7 @@ export type AuditLine = {
   created_at: string;
   actor: string;
   action: string;
-  outcome: 'ok' | 'approved' | 'denied' | 'refused' | 'started' | 'failed';
+  outcome: 'ok' | 'approved' | 'denied' | 'refused' | 'started' | 'failed' | 'unknown';
   target: string;
   details: Record<string, unknown>;
 };
@@ -40,6 +42,8 @@ const ACTIONS: Record<string, string> = {
   'connection.save': 'Agents.connections.save',
   'connection.delete': 'Agents.connections.delete',
   'connection.read': 'Agents.connections.read',
+  'connection.write': 'Agents.outside.log_issue',
+  'connection.use': 'Agents.outside.log_use',
   'approval.request': 'Pages.approvals.action.approval_request',
   'approval.decide': 'Pages.approvals.action.approval_decide',
 };
@@ -51,6 +55,7 @@ export const OUTCOMES: Record<Exclude<AuditLine['outcome'], 'ok'>, string> = {
   refused: 'Pages.approvals.outcome.refused',
   started: 'Pages.approvals.outcome.started',
   failed: 'Pages.approvals.outcome.failed',
+  unknown: 'Agents.outside.log_unknown',
 };
 
 /** The copy for an action; a newer Gateway's unknown actions are shown as they came. */
@@ -65,12 +70,79 @@ export const auditSubject = ({ target, details }: AuditLine): string | undefined
 export const minutesLeft = (expiresAt: string, now: number): number =>
   Math.max(0, Math.ceil((Date.parse(expiresAt) - now) / 60_000));
 
-/** One "name: value" per argument; text without quotes, anything else as JSON. */
+/** Text that would look like a number, a list or nothing at all without its quotes. */
+const needsQuotes = (value: string): boolean => {
+  if (!value.trim()) return true;
+  try {
+    JSON.parse(value);
+    return true;
+  } catch {
+    return false;
+  }
+};
+
+/** One "name: value" per argument; text without quotes where it can't be mistaken for
+ * anything else, the rest as JSON. */
 export const parameterLines = (parameters: Record<string, unknown>): [string, string][] =>
   Object.entries(parameters).map(([name, value]) => [
     name,
-    typeof value === 'string' ? value : JSON.stringify(value, null, 2),
+    typeof value === 'string' && !needsQuotes(value) ? value : JSON.stringify(value, null, 2),
   ]);
+
+export const isConnected = ({ tool_id: id }: Pick<ToolApproval, 'tool_id'>): boolean =>
+  !!id?.startsWith('connection:');
+
+export type IssueDraft = { repository: string; title: string; body: string; labels: string[] };
+
+const ISSUE_FIELDS = ['connection', 'operation', 'repository', 'title', 'body', 'labels'];
+
+/**
+ * The issue a request would create. Undefined for any other call, and for one with something
+ * more in it: the plain list of arguments then shows all there is.
+ */
+export const issueDraft = (
+  approval: Pick<ToolApproval, 'tool_id' | 'parameters'>
+): IssueDraft | undefined => {
+  const { parameters } = approval;
+  const { operation, repository, title, body, labels } = parameters;
+  if (
+    !isConnected(approval) ||
+    operation !== 'create_issue' ||
+    Object.keys(parameters).some((name) => !ISSUE_FIELDS.includes(name)) ||
+    typeof repository !== 'string' ||
+    typeof title !== 'string' ||
+    typeof body !== 'string' ||
+    !Array.isArray(labels) ||
+    !labels.every((label) => typeof label === 'string')
+  ) {
+    return undefined;
+  }
+  return { repository, title, body, labels };
+};
+
+const SERVER_CALL_FIELDS = ['connection', 'server', 'tool', 'arguments'];
+
+/**
+ * What a call sends to an outside server's tool, whose name is already in the request's own.
+ * Undefined for any other call, and for one with something more in it.
+ */
+export const serverArguments = (
+  approval: Pick<ToolApproval, 'tool_id' | 'parameters'>
+): Record<string, unknown> | undefined => {
+  const { parameters } = approval;
+  const sent = parameters.arguments;
+  if (
+    !isConnected(approval) ||
+    SERVER_CALL_FIELDS.some((name) => !(name in parameters)) ||
+    Object.keys(parameters).length !== SERVER_CALL_FIELDS.length ||
+    !sent ||
+    typeof sent !== 'object' ||
+    Array.isArray(sent)
+  ) {
+    return undefined;
+  }
+  return sent as Record<string, unknown>;
+};
 
 /** The person's name as this client knows it, else the local part of their address. */
 export const personName = (mx: MatrixClient, userId: string): string =>

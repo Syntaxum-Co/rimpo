@@ -32,6 +32,8 @@ const GATEWAY_TOOLS: Record<string, string> = {
   read_connection: 'Agents.connections.step',
   query_file: 'Agents.files.step_query',
   send_file: 'Agents.files.step_send',
+  create_issue: 'Agents.outside.step_issue',
+  use_connection_tool: 'Agents.outside.step_use',
 };
 
 type AgentStepListProps = {

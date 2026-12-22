@@ -117,8 +117,9 @@ result as a file. See [Questions about CSV and Excel files](FILES.md).
 ## Connected services
 
 An administrator can connect a service to chosen rooms and agents. Agents can then read from the
-connected GitHub repositories, with the credential kept on the server and an approval for each
-read. See [Connected services](CONNECTIONS.md).
+connected GitHub repositories and, where it is turned on, create issues there. They can also use
+tools of the MCP servers you list, which stop when a tool's definition changes. The credentials stay
+on the server, and each read, issue and call needs an approval of its own. See [Connected services](CONNECTIONS.md).
 
 ## Encrypted rooms
 

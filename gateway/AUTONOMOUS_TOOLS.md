@@ -293,7 +293,8 @@ means the operator token.
 
 Asking for an approval counts against the daily limit, and so does the run. A
 run that fails has still used its approval. Restarting the Gateway invalidates
-approvals that were not used yet.
+approvals that were not used yet, except those to
+[create an issue](CONNECTIONS.md#creating-issues), which the Gateway carries out by itself.
 
 Arguments are stored with likely secrets masked, judging by field name and by
 known token formats. The approver sees the masked version. The approval is tied
@@ -306,7 +307,7 @@ rely on it for data that must never be stored.
 next page and `limit` for up to 200 entries. It records agent changes, tool
 publication and rollback, approval requests and decisions, and the start and
 outcome of each run over MCP or with network access, with who asked for it. Changes to
-[connected services](CONNECTIONS.md) and reads from them are there too. A run whose start cannot be
+[connected services](CONNECTIONS.md) and what is read from or created in them are there too. A run whose start cannot be
 recorded does not happen. The Gateway never edits or removes entries, and never
 expires them; retention is up to the operator. Refused access goes to the service
 log only, so that people without permission can't fill the database. Costs of

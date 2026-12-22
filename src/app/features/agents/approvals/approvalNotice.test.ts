@@ -20,6 +20,14 @@ describe('readApprovalNotice', () => {
       requester: '@bob:example.org',
       tool: 'weather',
       expiresAt: Date.UTC(2026, 11, 22, 14, 30),
+      automatic: false,
+    });
+  });
+
+  it('reads a request to a connected service', () => {
+    expect(read({ tool: 'Código do produto: create issue', automatic: true })).toMatchObject({
+      tool: 'Código do produto: create issue',
+      automatic: true,
     });
   });
 
@@ -28,7 +36,9 @@ describe('readApprovalNotice', () => {
     { id: '../agents' },
     { status: 'consumed' },
     { requester: 'bob' },
-    { tool: '<b>weather</b>' },
+    { tool: 'weather\u202e' },
+    { tool: 'weather\nApproved' },
+    { tool: 'x'.repeat(241) },
     { expires_at: 'soon' },
   ])('refuses %j', (changes) => {
     expect(read(changes)).toBeUndefined();

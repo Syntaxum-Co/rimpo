@@ -1018,6 +1018,24 @@
       "no_answer": "{{name}} non ha ancora risposto.",
       "user_placeholder": "@person:server"
     },
+    "outside": {
+      "ask_issue": "<strong>{{person}}</strong> vuole creare una segnalazione in <strong>{{repository}}</strong>",
+      "ask_issue_own": "Hai chiesto di creare una segnalazione in <strong>{{repository}}</strong>",
+      "sends": "Invia questo testo a {{hosts}}",
+      "draft": "Cosa verrà pubblicato",
+      "labels": "Etichette",
+      "create": "Crea segnalazione",
+      "created": "Segnalazione creata",
+      "failed": "La segnalazione non è stata creata",
+      "unknown": "Non si sa se la segnalazione è stata creata",
+      "unknown_hint": "GitHub non l’ha confermato. Controlla lì prima di chiederlo di nuovo.",
+      "step_issue": "Ha chiesto l’approvazione per creare una segnalazione",
+      "log_issue": "ha creato una segnalazione",
+      "log_unknown": "non confermata",
+      "sends_call": "Invia questo a {{hosts}}",
+      "step_use": "Ha usato un servizio collegato",
+      "log_use": "ha usato un servizio collegato"
+    },
     "connections": {
       "step": "Ha letto un servizio collegato",
       "read": "ha letto un servizio collegato",

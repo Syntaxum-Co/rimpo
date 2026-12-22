@@ -40,6 +40,7 @@ from .cors import WorkspaceCors, allowed_origins_from_env
 from .encryption import Encryption, EncryptionUnavailable
 from .github import GitHub
 from .integrations import Matrix, configured_providers, read_secret
+from .mcp_client import McpClient, parse_servers
 from .mcp_server import Caller, McpTools
 from .memory import Note
 from .models import (
@@ -83,6 +84,10 @@ async def lifespan(app: FastAPI):
     url = homeserver_url()
     connection_keys = os.environ.get("RIMPO_CONNECTION_KEYS_DIR")
     tool_hosts = parse_hosts(os.environ.get("RIMPO_TOOL_HOSTS", ""))
+    mcp_servers = parse_servers(
+        os.environ.get("RIMPO_MCP_SERVERS", ""),
+        os.environ.get("RIMPO_MCP_PRIVATE_HOSTS", ""),
+    )
     app.state.workspace_admins = {
         item.strip()
         for item in os.environ.get("RIMPO_MATRIX_ADMINS", "").split(",")
@@ -114,6 +119,9 @@ async def lifespan(app: FastAPI):
             network=Network(tool_http, tool_hosts),
             github=GitHub(
                 tool_http, Path(connection_keys) if connection_keys else None
+            ),
+            mcp=McpClient(
+                mcp_servers, Path(connection_keys) if connection_keys else None
             ),
         )
         app.state.store = store
@@ -598,6 +606,8 @@ async def decide_approval(approval_id: ApprovalId, body: Decision, request: Requ
         raise HTTPException(409, "approval request is no longer pending")
     await audit(request, "approval.decide", approval_id, outcome=decided.status)
     await request.app.state.worker.tool_calls.show_decision(decided)
+    if decided.automatic:
+        request.app.state.worker.issues.wake.set()
     return decided
 
 

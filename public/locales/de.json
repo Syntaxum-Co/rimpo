@@ -1018,6 +1018,24 @@
       "no_answer": "{{name}} hat noch nicht geantwortet.",
       "user_placeholder": "@person:server"
     },
+    "outside": {
+      "ask_issue": "<strong>{{person}}</strong> möchte ein Issue in <strong>{{repository}}</strong> erstellen",
+      "ask_issue_own": "Du möchtest ein Issue in <strong>{{repository}}</strong> erstellen",
+      "sends": "Sendet diesen Text an {{hosts}}",
+      "draft": "Was veröffentlicht wird",
+      "labels": "Labels",
+      "create": "Issue erstellen",
+      "created": "Issue erstellt",
+      "failed": "Das Issue wurde nicht erstellt",
+      "unknown": "Unklar, ob das Issue erstellt wurde",
+      "unknown_hint": "GitHub hat es nicht bestätigt. Sieh dort nach, bevor du noch einmal fragst.",
+      "step_issue": "Um Freigabe für ein Issue gebeten",
+      "log_issue": "hat ein Issue erstellt",
+      "log_unknown": "nicht bestätigt",
+      "sends_call": "Sendet dies an {{hosts}}",
+      "step_use": "Verbundenen Dienst verwendet",
+      "log_use": "hat einen verbundenen Dienst verwendet"
+    },
     "connections": {
       "step": "Verbundenen Dienst gelesen",
       "read": "hat einen verbundenen Dienst gelesen",

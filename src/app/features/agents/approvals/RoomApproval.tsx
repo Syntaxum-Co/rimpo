@@ -46,11 +46,13 @@ export function RoomApproval({ room, notice, agentName, phone }: RoomApprovalPro
   }
 
   const own = notice.requester === mx.getUserId();
+  // The connection's own name, for a request to create an issue through it.
+  const issueIn = notice.automatic ? /^(.+): create issue$/.exec(notice.tool)?.[1] : undefined;
   const time = timeHourMinute(notice.expiresAt, hour24Clock);
   const outcome = () => {
     if (status === 'denied') return t('Pages.approvals.room_denied');
     if (status === 'approved') {
-      return own && !over
+      return own && !over && !notice.automatic
         ? t('Pages.approvals.room_approved_own', { time })
         : t('Pages.approvals.room_approved');
     }
@@ -76,13 +78,18 @@ export function RoomApproval({ room, notice, agentName, phone }: RoomApprovalPro
       <div>
         <p className={css.ask}>
           <Trans
-            i18nKey={own ? 'Pages.approvals.ask_own' : 'Pages.approvals.ask'}
+            i18nKey={
+              issueIn
+                ? `Agents.outside.${own ? 'ask_issue_own' : 'ask_issue'}`
+                : `Pages.approvals.${own ? 'ask_own' : 'ask'}`
+            }
             values={{
               person:
                 getMemberDisplayName(room, notice.requester) ??
                 getMxIdLocalPart(notice.requester) ??
                 notice.requester,
               tool: notice.tool,
+              repository: issueIn,
             }}
             components={{ strong: <strong /> }}
             tOptions={{ interpolation: { escapeValue: false } }}

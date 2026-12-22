@@ -1,4 +1,4 @@
-"""A few fixed reads from GitHub, for the repositories of one connection."""
+"""A few fixed reads from GitHub, and creating an issue, for one connection."""
 
 import asyncio
 import json
@@ -44,6 +44,10 @@ PERMISSIONS = {
         "statuses",
     )
 }
+# For creating one issue, in one repository. Never mixed with the token for reads.
+WRITE_PERMISSIONS = {"issues": "write", "metadata": "read"}
+MAX_ISSUE_TITLE = 256
+MAX_ISSUE_BODY = 8000
 RENEW_BEFORE = timedelta(minutes=5)
 MAX_RATE_WAIT = timedelta(hours=1)
 # Text that GitHub's own pages do not show: comments, and invisible tag characters.
@@ -53,11 +57,23 @@ Check = Callable[[], Awaitable[None]]
 
 
 class GitHubError(ValueError):
-    """A read that did not work. The text is ours, never GitHub's."""
+    """A request that did not work. The text is ours, never GitHub's."""
 
 
 class Unavailable(GitHubError):
     """Not there, or not readable with this credential: GitHub does not say which."""
+
+
+class NotSent(GitHubError):
+    """GitHub never got the request."""
+
+
+class RateLimited(GitHubError):
+    """GitHub took no request, or turned this one away."""
+
+
+class Unconfirmed(ValueError):
+    """The request left, and nothing says whether it had an effect."""
 
 
 def _not_dots(value: str) -> str:
@@ -76,6 +92,37 @@ Repository = Annotated[
 Number = Annotated[int, Field(ge=1, le=2**31 - 1)]
 # A comma would separate two labels.
 Label = Annotated[str, StringConstraints(pattern=r"^[^,\x00-\x1f]{1,50}$")]
+
+
+# What GitHub would read as a mention once it has drawn the text, also when the sign or
+# the name is written as an HTML entity.
+MENTION = re.compile(
+    r"(?<![A-Za-z0-9])(@|&#0*64;|&#[xX]0*40;|&commat;)(?=[A-Za-z0-9&])"
+)
+
+
+def without_mentions(text: str) -> str:
+    """A visible space keeps GitHub from notifying anyone, also inside code."""
+    return MENTION.sub(r"\1 ", text)
+
+
+def _one_line(value: str) -> str:
+    if not value.strip() or "\n" in value:
+        raise ValueError("invalid title")
+    return value
+
+
+class NewIssue(BaseModel):
+    """An issue exactly as it is approved and posted."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    repository: Repository
+    title: Annotated[
+        str, StringConstraints(max_length=MAX_ISSUE_TITLE), AfterValidator(_one_line)
+    ]
+    body: str = Field(max_length=MAX_ISSUE_BODY)
+    labels: list[Label] = Field(default_factory=list, max_length=5)
 
 
 class GitHubApp(BaseModel):
@@ -181,6 +228,10 @@ class IssueAnswer(Answer):
     body: str | None = None
     # GitHub lists pull requests as issues too.
     pull_request: dict | None = None
+
+
+class CreatedAnswer(Answer):
+    number: Number
 
 
 class RunAnswer(Answer):
@@ -514,7 +565,7 @@ OPERATIONS: dict[str, type[Operation]] = {
 
 @dataclass(frozen=True)
 class Access:
-    """What a read needs to know about its connection."""
+    """What a request needs to know about its connection."""
 
     id: str
     revision: int
@@ -548,11 +599,7 @@ class GitHub:
             if self.keys is None:
                 raise ValueError
             if access.app is None:
-                token = read_secret(self.keys / f"{access.id}.token")
-                # Classic tokens reach everything their owner does, and can write.
-                if not token.startswith("github_pat_"):
-                    raise ValueError
-                return token
+                return self.personal(f"{access.id}.token")
             pem = (self.keys / f"{access.id}.pem").read_text(encoding="utf-8")
             self.assertion(access.app, pem)
             return pem
@@ -565,6 +612,27 @@ class GitHub:
         ):
             raise GitHubError(
                 "the credential of this connection is missing or invalid"
+            ) from None
+
+    def personal(self, name: str) -> str:
+        """A token someone made on GitHub."""
+        if self.keys is None:
+            raise ValueError
+        token = read_secret(self.keys / name)
+        # Classic tokens reach everything their owner does, and can write.
+        if not token.startswith("github_pat_"):
+            raise ValueError
+        return token
+
+    def write_credential(self, access: Access) -> str:
+        """As above, for creating issues. A token for reads is never used for it."""
+        if access.app is not None:
+            return self.credential(access)
+        try:
+            return self.personal(f"{access.id}.write.token")
+        except (OSError, ValueError):
+            raise GitHubError(
+                "the write credential of this connection is missing or invalid"
             ) from None
 
     @staticmethod
@@ -584,7 +652,7 @@ class GitHub:
     def check_limit(self, access: Access):
         until = self.limited.get(access.id)
         if until and until > datetime.now(UTC):
-            raise GitHubError(
+            raise RateLimited(
                 f"GitHub's request limit was reached; try again after {until:%H:%M} UTC"
             )
 
@@ -640,16 +708,30 @@ class GitHub:
             and minted.expires_at - RENEW_BEFORE > datetime.now(UTC)
         ):
             return minted.token
+        answer = await self.mint(
+            access, access.app, credential, access.repositories, PERMISSIONS
+        )
+        self.minted[access.id] = Minted(
+            access.revision, key, answer.expires_at, answer.token
+        )
+        return answer.token
+
+    async def mint(
+        self,
+        access: Access,
+        app: GitHubApp,
+        credential: str,
+        repositories: tuple[str, ...],
+        permissions: dict[str, str],
+    ) -> InstallationAnswer:
         status, data = await self.send(
             access,
             "POST",
-            f"/app/installations/{access.app.installation_id}/access_tokens",
-            self.assertion(access.app, credential),
+            f"/app/installations/{app.installation_id}/access_tokens",
+            self.assertion(app, credential),
             json={
-                "repositories": [
-                    name.partition("/")[2] for name in access.repositories
-                ],
-                "permissions": PERMISSIONS,
+                "repositories": [name.partition("/")[2] for name in repositories],
+                "permissions": permissions,
             },
         )
         if status != 201:
@@ -658,15 +740,65 @@ class GitHub:
                 "repositories and permissions"
             )
         answer = parse(InstallationAnswer, data)
-        connected = {name.casefold() for name in access.repositories}
-        if set(answer.permissions.values()) - {"read"} or any(
-            item.full_name.casefold() not in connected for item in answer.repositories
+        asked = {name.casefold() for name in repositories}
+        if any(
+            level != "read" and permissions.get(name) != level
+            for name, level in answer.permissions.items()
+        ) or any(
+            item.full_name.casefold() not in asked for item in answer.repositories
         ):
             raise GitHubError("GitHub gave more access than this connection allows")
-        self.minted[access.id] = Minted(
-            access.revision, key, answer.expires_at, answer.token
-        )
-        return answer.token
+        return answer
+
+    async def create_issue(self, access: Access, issue: NewIssue, check: Check) -> int:
+        """Post it once, and return its number. Unconfirmed means that it may exist;
+        any other error, that it doesn't."""
+        sent = False
+        try:
+            async with asyncio.timeout(READ_SECONDS):
+                await check()
+                token = self.write_credential(access)
+                if access.app is not None:
+                    # Used once and not kept.
+                    repository = (issue.repository,)
+                    token = (
+                        await self.mint(
+                            access, access.app, token, repository, WRITE_PERMISSIONS
+                        )
+                    ).token
+                await check()
+                sent = True
+                status, data = await self.send(
+                    access,
+                    "POST",
+                    f"/repos/{issue.repository}/issues",
+                    token,
+                    json=issue.model_dump(exclude={"repository"}),
+                )
+                if status == 201:
+                    return parse(CreatedAnswer, data).number
+        except (NotSent, RateLimited):
+            raise
+        except (GitHubError, TimeoutError) as error:
+            if sent:
+                raise Unconfirmed("GitHub did not confirm the issue") from None
+            if isinstance(error, TimeoutError):
+                raise GitHubError("GitHub took too long to answer") from None
+            raise
+        if status == 401:
+            raise GitHubError("GitHub refused the credential of this connection")
+        if status in (403, 404, 410):
+            raise GitHubError(
+                "the repository was not found, has issues turned off, or this "
+                "connection may not write there"
+            )
+        if 300 <= status < 400:
+            raise GitHubError(
+                "the repository moved; an administrator has to update the connection"
+            )
+        if 400 <= status < 500 and status != 408:
+            raise GitHubError(f"GitHub did not take the issue (status {status})")
+        raise Unconfirmed("GitHub did not confirm the issue")
 
     async def send(
         self, access: Access, method: str, path: str, token: str, **options
@@ -688,6 +820,8 @@ class GitHub:
                     body += chunk
                     if len(body) > MAX_RESPONSE_BYTES:
                         raise Unavailable("GitHub's answer is too large")
+        except (httpx.ConnectError, httpx.ConnectTimeout, httpx.PoolTimeout):
+            raise NotSent("GitHub could not be reached") from None
         except httpx.HTTPError:
             raise GitHubError("GitHub could not be reached") from None
         self.note_limit(access, response, body)
