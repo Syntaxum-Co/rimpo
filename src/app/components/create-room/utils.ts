@@ -99,7 +99,8 @@ export const createVoiceRoomPowerLevelsOverride = () => ({
 });
 
 export type CreateRoomData = {
-  version: string;
+  /** The server's default when left out. */
+  version?: string;
   type?: RoomType;
   parent?: Room;
   access: CreateRoomAccess;
@@ -110,6 +111,8 @@ export type CreateRoomData = {
   knock: boolean;
   allowFederation: boolean;
   additionalCreators?: string[];
+  /** More state events to create the room with. */
+  state?: ICreateRoomStateEvent[];
 };
 export const createRoom = async (mx: MatrixClient, data: CreateRoomData): Promise<string> => {
   const initialState: ICreateRoomStateEvent[] = [];
@@ -127,6 +130,7 @@ export const createRoom = async (mx: MatrixClient, data: CreateRoomData): Promis
   }
 
   initialState.push(createRoomJoinRulesState(data.access, data.parent, data.knock));
+  if (data.state) initialState.push(...data.state);
 
   const options: ICreateRoomOpts = {
     room_version: data.version,

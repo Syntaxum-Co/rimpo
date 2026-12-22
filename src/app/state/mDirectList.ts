@@ -3,6 +3,7 @@ import { ClientEvent, MatrixClient, MatrixEvent } from 'matrix-js-sdk';
 import { useEffect } from 'react';
 import { AccountDataEvent } from '../../types/matrix/accountData';
 import { getAccountData, getMDirects } from '../utils/room';
+import { notesRoomIdAtom } from './notesRoom';
 
 export type MDirectAction = {
   type: 'INITIALIZE' | 'UPDATE';
@@ -10,8 +11,13 @@ export type MDirectAction = {
 };
 
 const baseMDirectAtom = atom(new Set<string>());
+/** Direct messages (`m.direct`), and the conversation with oneself, which lives beside them. */
 export const mDirectAtom = atom<Set<string>, [MDirectAction], undefined>(
-  (get) => get(baseMDirectAtom),
+  (get) => {
+    const directs = get(baseMDirectAtom);
+    const notesRoomId = get(notesRoomIdAtom);
+    return notesRoomId ? new Set(directs).add(notesRoomId) : directs;
+  },
   (get, set, action) => {
     set(baseMDirectAtom, action.rooms);
   }
