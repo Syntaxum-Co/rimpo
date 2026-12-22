@@ -1009,7 +1009,7 @@
       "call": "Chamada",
       "search": "Buscar",
       "pinned": "Mensagens fixadas",
-      "threads": "Threads",
+      "threads": "Tópicos",
       "members": "Membros",
       "placeholder": "Mensagem para #{{name}}",
       "placeholder_direct": "Mensagem para {{name}}"
@@ -1020,10 +1020,10 @@
       "last_reply": "Última resposta {{time}}",
       "close": "Fechar",
       "filter_all": "Todas",
-      "filter_mine": "Minhas threads",
-      "empty": "Nenhuma thread ainda",
-      "empty_mine": "Você não está em nenhuma thread",
-      "empty_text": "Use “Responder em thread” em uma mensagem para começar uma."
+      "filter_mine": "Meus tópicos",
+      "empty": "Nenhum tópico ainda",
+      "empty_mine": "Você não está em nenhum tópico",
+      "empty_text": "Use “Responder no tópico” em uma mensagem para começar um."
     },
     "notifications": {
       "message_from": "Nova mensagem de {{name}}",
