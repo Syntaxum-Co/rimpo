@@ -59,11 +59,21 @@ class Matrix:
             "timeout": 0,
             "filter": '{"presence":{"types":[]},"account_data":{"types":[]},'
             '"room":{"ephemeral":{"types":[]},"state":{"types":[]},'
-            '"timeline":{"types":["m.room.message","m.room.encrypted"],"limit":50}}}',
+            '"timeline":{"types":["m.room.message","m.room.encrypted",'
+            '"com.rimpo.agent.action"],"limit":50}}}',
         }
         if since is not None:
             params["since"] = since
         response = await self.request("GET", "/sync", params=params)
+        return response.raise_for_status().json()
+
+    async def event(self, room_id: str, event_id: str) -> dict | None:
+        """An event of a room, or None if this account cannot see one there."""
+        response = await self.request(
+            "GET", f"/rooms/{quote(room_id, safe='')}/event/{quote(event_id, safe='')}"
+        )
+        if response.status_code in (403, 404):
+            return None
         return response.raise_for_status().json()
 
     async def is_joined(self, room_id: str, user_id: str) -> bool:

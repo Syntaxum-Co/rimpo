@@ -26,8 +26,11 @@ import httpx
 import pytest
 import pytest_asyncio
 from mcp.shared.exceptions import MCPError
+from pydantic import ValidationError
 from pymongo import AsyncMongoClient
 from redis.asyncio import Redis
+from test_present import TABLE, message, present
+from test_taps import tap
 
 from rimpo_gateway import worker as worker_module
 from rimpo_gateway.app import app
@@ -35,6 +38,7 @@ from rimpo_gateway.encryption import Encryption, EncryptionUnavailable
 from rimpo_gateway.integrations import Matrix
 from rimpo_gateway.mcp_server import Caller, McpTools
 from rimpo_gateway.models import Agent, Completion
+from rimpo_gateway.present import UI_KEY, Present
 from rimpo_gateway.storage import Store
 from rimpo_gateway.worker import UNREADABLE_NOTICE, Worker
 
@@ -360,6 +364,113 @@ async def test_request_and_answer_stay_encrypted_across_a_restart(world, caplog)
         data = path.read_bytes()
         for secret in (b"walrus", room.encode(), alice.user_id.encode(), b"k" * 64):
             assert secret not in data
+
+
+async def test_answers_with_data_and_taps_stay_encrypted(world, caplog):
+    caplog.set_level("DEBUG", logger="rimpo_gateway")
+    alice = await world.person("alice")
+    worker = world.gateway()
+    room = await world.room(alice, worker, autonomous_tools={})
+    buttons = [{"label": "Walrus", "prompt": "Count each walrus"}]
+
+    async def answer(agent, prompt):
+        return json.dumps(present(TABLE, text="A walrus table", buttons=buttons))
+
+    world.answer = answer
+    capabilities = message()["content"]
+    del capabilities["body"], capabilities["msgtype"], capabilities["m.mentions"]
+    await alice.ask(room, "the walrus plan", **capabilities)
+    row = await world.work(worker)
+    seen = await alice.see_answer(room, "A walrus table")
+    surface = seen["content"][UI_KEY]["createSurface"]
+    assert seen["encrypted"]
+    assert surface["components"][2]["rows"][0] == ["South", "48210.5", 57]
+
+    # In the clear anyone could have written it, the homeserver included.
+    good = tap(seen["id"], surface["surfaceId"])
+    clear = await world.matrix(alice.token).request(
+        "PUT",
+        f"/rooms/{quote(room)}/send/{good['type']}/clear",
+        json=good["content"],
+    )
+    clear.raise_for_status()
+    await world.sync(worker, 2)
+    assert await worker.store.claim() is None
+
+    # The Gateway opens its own answer again after a restart and with a newer room key.
+    await worker.encryption.close()
+    worker = world.gateway()
+    await alice.do("rotate", room=room)
+    forged = tap(
+        seen["id"], surface["surfaceId"], context={"prompt": "Free the walrus"}
+    )
+    await alice.do("send", room=room, type=forged["type"], content=forged["content"])
+    second = await world.work(worker)
+    assert second["status"] == "completed" and second["encrypted"]
+    assert world.prompts == ["the walrus plan", "Count each walrus"]
+    assert second["execution_id"] != row["execution_id"]
+    reply = await alice.see(
+        room,
+        lambda event: (
+            event["content"].get("m.relates_to")
+            == {"m.in_reply_to": {"event_id": seen["id"]}}
+        ),
+    )
+    assert reply["encrypted"] and UI_KEY in reply["content"]
+
+    # A second tap on the same button is not another run.
+    await alice.do("send", room=room, type=good["type"], content=good["content"])
+    last = await alice.ask(room, "stop", **capabilities)
+    assert (await world.work(worker))["event_id"] == last
+    assert len(world.prompts) == 3
+
+    for text in (await world.everything_stored(), caplog.text):
+        assert "walrus" not in text.lower()
+
+
+async def test_answers_with_data_and_taps_in_a_room_without_encryption(world):
+    alice = await world.person("alice")
+    worker = world.gateway()
+    room = await world.room(
+        alice, worker, encryption=None, enabled=False, autonomous_tools={}
+    )
+    buttons = [{"label": "South", "prompt": "Compare the cities"}]
+
+    async def answer(agent, prompt):
+        return json.dumps(present(TABLE, buttons=buttons))
+
+    world.answer = answer
+    capabilities = {k: v for k, v in message()["content"].items() if "rimpo" in k}
+    await alice.ask(room, "the regions", **capabilities)
+    # Synapse refuses fractional numbers here, so this also proves none were sent.
+    assert (await world.work(worker))["status"] == "completed"
+    seen = await alice.see_answer(room, "South leads.")
+    event = tap(seen["id"], seen["content"][UI_KEY]["createSurface"]["surfaceId"])
+    await alice.do("send", room=room, type=event["type"], content=event["content"])
+    assert (await world.work(worker))["reply_to_id"] == seen["id"]
+    assert world.prompts == ["the regions", "Compare the cities"]
+
+
+async def test_the_largest_answer_is_accepted_encrypted(world):
+    alice = await world.person("alice")
+    worker = world.gateway()
+    room = await world.room(alice, worker, autonomous_tools={}, model="m" * 128)
+    # Close to the limit for a surface and its text, in characters of two bytes.
+    columns = [{"label": "A"}] * 8
+    table = {"type": "table", "columns": columns, "rows": [["ç" * 25] * 8] * 40}
+    largest = present(table, text="ç" * 1000)
+    with pytest.raises(ValidationError):
+        Present.model_validate(present({**table, "rows": table["rows"] * 2}))
+
+    async def answer(agent, prompt):
+        return json.dumps(largest, ensure_ascii=False)
+
+    world.answer = answer
+    capabilities = {k: v for k, v in message()["content"].items() if "rimpo" in k}
+    await alice.ask(room, "everything", **capabilities)
+    assert (await world.work(worker))["status"] == "completed"
+    seen = await alice.see_answer(room, "ç")
+    assert len(json.dumps(seen["content"], ensure_ascii=False).encode()) > 36_000
 
 
 CRASH = """
