@@ -112,7 +112,47 @@ workspace administrator API under `/v1/workspace`:
 
 Keep examples synthetic and review the code, description and fixtures before
 publication. The execution history stores action, tool ID and success status.
-Publication and rollback use the Gateway's existing admin audit log.
+Publication and rollback are recorded in the [audit log](#audit-log).
+
+## Delegation
+
+An agent can hand a task to another registered agent and use its answer. List the
+agents it may call in `"delegates": ["writer"]`; the list is empty by default.
+Delegation goes through the tool loop, so the calling agent needs autonomous tools
+enabled.
+
+The other agent runs inside the same request, for the same person, room and
+provider. It must be enabled and allow that person in that room, and use the
+provider the person confirmed. Its account must be in the room. All of this is
+rechecked on every turn at every level, so losing access anywhere stops the
+agents below it.
+
+- A chain has at most three agents, counting the one that was asked, and no agent
+  appears in it twice.
+- The whole chain shares one budget of eight model turns, 24,000 reported tokens
+  and 75 seconds. A caller keeps one turn and 10 seconds to use the answer.
+- Each turn also counts against the daily limit of the agent that takes it.
+
+Every delegated run has its own entry in the execution history of its agent, with
+`parent_id`, `root_id`, `depth` and `expires_at`. Only the agent that was asked
+posts in the room. Tasks and answers are not stored, and an answer reaches the
+calling agent as untrusted data, up to 4,000 characters. The Gateway does not post
+delegation events to the room.
+
+## Room memory
+
+With `"room_memory": true` an agent can keep notes about a room and gets them back
+with every request there. It is off by default and also needs autonomous tools.
+Notes belong to one agent in one room: up to 20 notes of 500 characters, and the
+oldest goes when a new one doesn't fit. If a request is too long to include them
+all, the oldest are left out of that request.
+
+Everyone allowed to call the agent in that room shares its notes, and one person's
+request can influence later answers to others. The notes are sent to the
+provider with each request, and likely secrets are masked before they are stored.
+Administrators can read them with `GET /agents/{id}/rooms/{room_id}/memory`,
+including whose request led to each note, and erase them with `DELETE`. Deleting
+the agent erases them too. Tell people in the room before turning this on.
 
 ## Sandbox and library choices
 
@@ -134,9 +174,94 @@ Publication and rollback use the Gateway's existing admin audit log.
 
 Tool runs execute pure transformations. The sandbox has no connection to
 credentials, the filesystem or remote services. External actions require a
-separately authorized integration such as a future MCP adapter. The same
-authorization and version checks can be used when exposing approved tools
-through MCP.
+separately authorized integration. A version that declares permissions or
+dependencies is refused everywhere, because nothing here can grant them yet.
+
+## Approved tools over MCP
+
+External MCP clients can list and call an agent's approved tools. It is off for
+every agent until an administrator adds `"mcp": {"enabled": true}` to the
+agent's configuration. The endpoint is specific to one agent and one room:
+
+```text
+POST /v1/workspace/agents/{agent_id}/rooms/{room_id}/mcp
+Authorization: Bearer <Matrix access token of the calling user>
+```
+
+It speaks Streamable HTTP without sessions or a GET stream. Percent-encode the
+room ID. Behind the web proxy the path starts with `/rimpo-gateway`. A request
+with an `Origin` header must name one of `RIMPO_GATEWAY_ALLOWED_ORIGINS`.
+
+Every request is authorized from scratch: the homeserver confirms the session,
+then the Gateway applies the checks it makes for a request sent in the room
+(agent enabled, room and sender policy, both room memberships, unencrypted
+room, caller is not an agent account). A refusal doesn't say which check failed.
+
+Only versions an administrator approved are listed or callable, under the scope
+and `allowed_users` of that approval. The author gets the approved version too,
+never a private revision. The tool name carries the version and the start of the
+tool ID, as in `double-v1-3f0c9a5e7b21d480`, so approving another version or
+rolling back retires the old name. Clients should list tools again after a
+`tool unavailable` error.
+
+Each run counts against the agent's `daily_request_limit`, shared with requests
+from the room. Listing and calls with invalid arguments are not counted. At most
+two runs execute at a time per Gateway process.
+
+### Approving calls
+
+By default every call needs an administrator. The first attempt records a
+request and returns an error with its ID. After approval the client repeats the
+same call and it runs once. Set `"approval": "none"` next to `"enabled"` to let
+the policy checks alone decide.
+
+- `GET /approvals` lists the requests waiting for a decision.
+- `POST /approvals/{id}/decision` with `{"decision": "approve"}` or `"deny"`.
+
+Both exist under `/v1` for the operator and `/v1/workspace` for Matrix
+administrators. An approval covers one combination of agent, room, requester,
+tool version and arguments; any difference needs its own request. It expires 15
+minutes after the request, whether or not it was approved, and a denial holds
+for that same time. The Gateway checks the approver's session and administrator
+permission when they decide, and discards the approval if they are no longer an
+administrator when it is used. Room, sender and tool checks are repeated then too.
+
+Administrators can't approve their own calls with a Matrix session, because the
+MCP client making the call holds that session. Another administrator or the
+operator token has to do it. In a deployment with a single administrator, that
+means the operator token.
+
+Asking for an approval counts against the daily limit, and so does the run. A
+run that fails has still used its approval. Restarting the Gateway invalidates
+approvals that were not used yet.
+
+Arguments are stored with likely secrets masked, judging by field name and by
+known token formats. The approver sees the masked version. The approval is tied
+to the original arguments by a keyed digest. Masking is a best effort, so don't
+rely on it for data that must never be stored.
+
+### Audit log
+
+`GET /audit` returns the newest entries; pass the last `id` as `before` for the
+next page and `limit` for up to 200 entries. It records agent changes, tool
+publication and rollback, approval requests and decisions, and the start and
+outcome of each MCP run with who asked for it. A run whose start cannot be
+recorded does not happen. The Gateway never edits or removes entries, and never
+expires them; retention is up to the operator. Refused access goes to the service
+log only, so that people without permission can't fill the database. Costs of
+provider calls stay in each agent's execution history.
+
+### Credentials and dependency
+
+A Matrix access token gives full access to its account, not just to these
+tools. Create a separate Matrix session for an MCP client you trust, and log
+that session out to revoke it.
+
+The Gateway uses the official [MCP Python SDK](https://github.com/modelcontextprotocol/python-sdk)
+2.4.0 (MIT). It tracks the protocol's revisions and handles version negotiation,
+body limits and errors. It brings `httpx2`, `sse-starlette`, PyJWT with
+`cryptography`, `python-multipart` and the OpenTelemetry API, which does nothing
+without a configured exporter. The standalone SDK does not need it.
 
 The Gateway permits up to eight model turns and two repair attempts per run.
 Additional model turns consume the existing Redis daily quota. The loop

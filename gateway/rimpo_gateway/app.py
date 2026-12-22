@@ -8,18 +8,37 @@ from typing import Annotated
 from urllib.parse import urlsplit
 
 import httpx
-from fastapi import APIRouter, Depends, FastAPI, Header, HTTPException, Request
+from fastapi import (
+    APIRouter,
+    Depends,
+    FastAPI,
+    Header,
+    HTTPException,
+    Query,
+    Request,
+    Response,
+)
 from pydantic import Field
 from pymongo import AsyncMongoClient
 from pymongo.errors import DuplicateKeyError
 from redis.asyncio import Redis
 
+from .approvals import (
+    OPERATOR,
+    Approval,
+    ApprovalId,
+    AuditCursor,
+    AuditEntry,
+    Decision,
+)
 from .autonomous_tools import AutonomousToolEngine, AutonomousTools
 from .autonomous_tools.engine import Conflict, ToolUnavailable
 from .autonomous_tools.loop import ToolId
 from .autonomous_tools.registry import Publication, Record
 from .cors import WorkspaceCors, allowed_origins_from_env
 from .integrations import Matrix, configured_providers, read_secret
+from .mcp_server import Caller, McpTools
+from .memory import Note
 from .models import (
     Agent,
     AgentDirectoryEntry,
@@ -89,9 +108,11 @@ async def lifespan(app: FastAPI):
         )
         app.state.store = store
         app.state.worker = worker
+        app.state.mcp = McpTools(worker, lambda: app.state.workspace_admins)
         task = asyncio.create_task(worker.run())
         try:
-            yield
+            async with app.state.mcp.run():
+                yield
         finally:
             task.cancel()
             with suppress(asyncio.CancelledError):
@@ -162,6 +183,20 @@ async def require_workspace_admin(
 agents = APIRouter()
 
 
+async def audit(request: Request, action: str, target: str, **fields):
+    """Record an administrator's action under the identity checked for this request."""
+    entry = AuditEntry(
+        actor=getattr(request.state, "workspace_admin", OPERATOR),
+        action=action,
+        target=target,
+        **fields,
+    )
+    audit_log.info(
+        "%s by %r on %s: %s", entry.action, entry.actor, entry.target, entry.outcome
+    )
+    await request.app.state.store.audit.add(entry)
+
+
 @app.get("/health")
 async def health(request: Request):
     try:
@@ -202,9 +237,18 @@ async def save_agent(agent_id: WritableAgentId, request: Request):
         raise HTTPException(
             409, "agent id and Matrix identity must be unique and stable"
         ) from None
-    actor = getattr(request.state, "workspace_admin", None)
-    if actor:
-        audit_log.info("Workspace administrator %r saved agent %s", actor, agent_id)
+    await audit(
+        request,
+        "agent.save",
+        agent_id,
+        details={
+            "enabled": agent.enabled,
+            "mcp": agent.mcp.model_dump(),
+            "delegates": sorted(agent.delegates),
+            "room_memory": agent.room_memory,
+            "rooms": sorted(agent.rooms),
+        },
+    )
     return agent
 
 
@@ -212,9 +256,7 @@ async def save_agent(agent_id: WritableAgentId, request: Request):
 async def delete_agent(agent_id: AgentId, request: Request):
     if not await request.app.state.store.delete_agent(agent_id):
         raise HTTPException(404, "agent not found")
-    actor = getattr(request.state, "workspace_admin", None)
-    if actor:
-        audit_log.info("Workspace administrator %r deleted agent %s", actor, agent_id)
+    await audit(request, "agent.delete", agent_id)
 
 
 @agents.get("/agents", response_model=list[Agent])
@@ -227,6 +269,18 @@ async def history(agent_id: AgentId, request: Request):
     if not await request.app.state.store.get_agent(agent_id):
         raise HTTPException(404, "agent not found")
     return await request.app.state.store.history(agent_id)
+
+
+@agents.get("/agents/{agent_id}/rooms/{room_id}/memory", response_model=list[Note])
+async def room_memory(agent_id: AgentId, room_id: RoomId, request: Request):
+    return await request.app.state.store.memory.notes(agent_id, room_id)
+
+
+@agents.delete("/agents/{agent_id}/rooms/{room_id}/memory", status_code=204)
+async def clear_room_memory(agent_id: AgentId, room_id: RoomId, request: Request):
+    if not await request.app.state.store.memory.clear(agent_id, room_id):
+        raise HTTPException(404, "no notes for this agent and room")
+    await audit(request, "memory.clear", agent_id, details={"room": room_id})
 
 
 @app.get("/v1/workspace/rooms/{room_id}/agents", response_model=list[RoomAgentSummary])
@@ -266,6 +320,33 @@ async def room_agents(
         for agent in candidates
         if agent.matrix_user_id in members
     ]
+
+
+class McpResponse(Response):
+    """Hands the request to the MCP transport, which writes the response itself."""
+
+    def __init__(self, mcp: McpTools):
+        super().__init__()
+        self.mcp = mcp
+
+    async def __call__(self, scope, receive, send):
+        await self.mcp.handle(scope, receive, send)
+
+
+@app.post("/v1/workspace/agents/{agent_id}/rooms/{room_id}/mcp")
+async def mcp_endpoint(
+    agent_id: AgentId,
+    room_id: RoomId,
+    request: Request,
+    authorization: Annotated[str | None, Header()] = None,
+    origin: Annotated[str | None, Header()] = None,
+):
+    # The MCP transport specification requires servers to validate Origin.
+    if origin is not None and origin not in request.app.state.allowed_origins:
+        raise HTTPException(403, "origin not allowed")
+    _, identity = await matrix_session(request, authorization)
+    request.state.mcp_caller = Caller(agent_id, room_id, identity)
+    return McpResponse(request.app.state.mcp)
 
 
 def tool_admin(request: Request) -> tuple[AutonomousToolEngine, str]:
@@ -333,12 +414,12 @@ async def approve_tool(tool_id: ToolId, approval: ApproveTool, request: Request)
         raise HTTPException(404, "publication request unavailable") from None
     except Conflict:
         raise HTTPException(409, "tool changed during review") from None
-    audit_log.info(
-        "Tool publication approved by %r for %s version %d (%s)",
-        getattr(request.state, "workspace_admin", "operator"),
+    await audit(
+        request,
+        "tool.publish",
         tool_id,
-        approval.version,
-        approval.scope,
+        outcome="approved",
+        details=approval.model_dump(mode="json"),
     )
     return published.published
 
@@ -362,13 +443,48 @@ async def rollback_tool(tool_id: ToolId, rollback: RollbackRequest, request: Req
         await engine.change(tool, active=rollback.version, pending=None, published=None)
     except Conflict:
         raise HTTPException(409, "tool changed during rollback") from None
-    audit_log.info(
-        "Tool rollback by %r for %s to version %d",
-        getattr(request.state, "workspace_admin", "operator"),
-        tool_id,
-        rollback.version,
+    await audit(
+        request, "tool.rollback", tool_id, details={"version": rollback.version}
     )
     return {"id": tool_id, "version": rollback.version}
+
+
+@agents.get("/approvals", response_model=list[Approval])
+async def pending_approvals(request: Request):
+    return await request.app.state.store.approvals.pending()
+
+
+@agents.post("/approvals/{approval_id}/decision", response_model=Approval)
+async def decide_approval(approval_id: ApprovalId, body: Decision, request: Request):
+    approvals = request.app.state.store.approvals
+    approver = getattr(request.state, "workspace_admin", OPERATOR)
+    decided = await approvals.decide(approval_id, approver, body.decision)
+    if decided is None:
+        existing = await approvals.get(approval_id)
+        if existing is None:
+            raise HTTPException(404, "approval request not found")
+        await audit(
+            request,
+            "approval.decide",
+            approval_id,
+            outcome="refused",
+            details={"decision": body.decision},
+        )
+        # An MCP client holds its user's session, and could approve its own calls.
+        if existing.requester == approver and body.decision == "approve":
+            raise HTTPException(403, "another administrator must approve this call")
+        raise HTTPException(409, "approval request is no longer pending")
+    await audit(request, "approval.decide", approval_id, outcome=decided.status)
+    return decided
+
+
+@agents.get("/audit")
+async def audit_entries(
+    request: Request,
+    before: AuditCursor | None = None,
+    limit: Annotated[int, Query(ge=1, le=200)] = 50,
+):
+    return await request.app.state.store.audit.page(before, limit)
 
 
 @app.get("/v1/workspace/directory/agents", response_model=list[AgentDirectoryEntry])

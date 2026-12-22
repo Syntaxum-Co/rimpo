@@ -28,9 +28,14 @@ A box is checked once the behavior has been exercised, not just when the code la
 
 - [x] Exercise agent-authored Python tools, regression-tested revisions, rollback and approved reuse across SDK sessions.
 - [ ] Exercise autonomous tool approval and reuse across real Matrix sessions and live providers.
-- [ ] Expose approved tools through MCP with per-invocation authorization for external capabilities.
-- Permissions, server-checked approvals, audit log, memory and delegation.
-- Test retries, concurrency, expiry, budget limits and approval attempts without permission.
+- [x] Expose approved tools through MCP and authorize every invocation. Exercised with the official MCP client against Synapse, MongoDB and Redis.
+- [ ] Give tools external capabilities, such as network access, with per-invocation authorization.
+- [x] Server-checked, single-use approvals for tool calls over MCP, and an audit log. Exercised through the API with MongoDB, Redis and Synapse.
+- [ ] Review approvals and the audit log from the client.
+- [x] Delegation with linked runs, a depth limit, repeated-agent detection, expiry and a shared budget. Exercised with real MongoDB and Redis, a fake homeserver and a scripted provider.
+- [x] Bounded agent memory per room, off by default. Exercised the same way.
+- [ ] Show delegation, approvals and tool calls of Gateway agents in the room timeline.
+- [x] Test retries, concurrency, expiry, budget limits and approval attempts without permission, with real MongoDB and Redis and a fake homeserver.
 
 ## 4. Distribution
 
