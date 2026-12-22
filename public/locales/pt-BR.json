@@ -1037,5 +1037,47 @@
       "expand": "Expandir",
       "collapse": "Recolher"
     }
+  },
+  "Voice": {
+    "message": "Mensagem de voz",
+    "message_length": "Mensagem de voz, {{length}}",
+    "record": "Gravar mensagem de voz",
+    "play": "Reproduzir",
+    "pause_playback": "Pausar",
+    "position": "Posição",
+    "position_of": "{{position}} de {{length}}",
+    "speed": "Velocidade {{speed}}×",
+    "play_failed": "Não foi possível reproduzir esta gravação.",
+    "download": "Baixar",
+    "waiting": "Aguardando o microfone…",
+    "slide_to_cancel": "Deslize para cancelar",
+    "time_left": "Restam {{time}}",
+    "discard": "Descartar gravação",
+    "pause": "Pausar e ouvir",
+    "resume": "Continuar gravando",
+    "send": "Enviar mensagem de voz",
+    "sending": "Enviando…",
+    "stop_sending": "Parar o envio",
+    "try_again": "Tentar de novo",
+    "close": "Fechar",
+    "replying_to": "Respondendo a {{name}}",
+    "send_failed": "Não foi possível enviar. Sua gravação continua aqui.",
+    "too_large": "Este servidor não aceita arquivos deste tamanho.",
+    "stopped_limit": "Este é o tamanho máximo de uma mensagem de voz.",
+    "stopped_interrupted": "O microfone foi desconectado. O que você já gravou está aqui.",
+    "problem": {
+      "denied": "O microfone está bloqueado. Permita o acesso nas configurações do navegador ou do sistema.",
+      "no_microphone": "Nenhum microfone encontrado. Conecte um e tente de novo.",
+      "busy": "Outro app está usando o microfone.",
+      "unsupported": "Este aparelho não grava mensagens de voz.",
+      "broken": "A gravação falhou."
+    },
+    "said": {
+      "recording": "Gravando",
+      "locked": "Gravando sem segurar",
+      "paused": "Gravação pausada",
+      "sent": "Mensagem de voz enviada",
+      "discarded": "Gravação descartada"
+    }
   }
 }

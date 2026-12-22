@@ -1,3 +1,5 @@
+import { voicePreview } from '../../../../features/voice-message/voiceContent';
+
 export type PreviewInput = {
   kind:
     | 'text'
@@ -11,6 +13,8 @@ export type PreviewInput = {
     | 'undecryptable'
     | 'other';
   body?: string;
+  /** Set for a voice message: its length in milliseconds, or 0 when the sender gave none. */
+  voiceMs?: number;
   senderId: string;
   senderName: string;
   ownUserId: string;
@@ -26,6 +30,7 @@ export type PreviewLabels = {
   image: string;
   video: string;
   audio: string;
+  voice: string;
   file: string;
 };
 
@@ -35,6 +40,7 @@ export const ENGLISH_PREVIEW_LABELS: PreviewLabels = {
   image: 'Photo',
   video: 'Video',
   audio: 'Audio',
+  voice: 'Voice message',
   file: 'File',
 };
 
@@ -68,7 +74,8 @@ export const previewParts = (
 
   const own = input.senderId === input.ownUserId;
   const who = own ? labels.you : firstName(input.senderName, input.senderId);
-  const content = isMedia(input.kind) ? labels[input.kind] : clean(input.body ?? '');
+  let content = isMedia(input.kind) ? labels[input.kind] : clean(input.body ?? '');
+  if (input.voiceMs !== undefined) content = voicePreview(input.voiceMs, labels.voice);
   if (!content) return { text: '' };
 
   if (input.kind === 'emote') return { text: `${who} ${content}` };

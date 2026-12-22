@@ -10,6 +10,7 @@ import {
   RoomEventHandlerMap,
 } from 'matrix-js-sdk';
 import { useMatrixClient } from '../../../../hooks/useMatrixClient';
+import { voiceLength } from '../../../../features/voice-message/voiceContent';
 import { PreviewInput, PreviewLabels, previewParts } from '../data/preview';
 
 /** The parts of a `MatrixEvent` a preview reads. */
@@ -54,7 +55,7 @@ export const previewInputFor = (
   const body = typeof content.body === 'string' ? content.body : undefined;
   if (event.getType() === EventType.Sticker) return { ...base, kind: 'other', body };
   const kind = (typeof content.msgtype === 'string' && MSG_KINDS[content.msgtype]) || 'other';
-  return { ...base, kind, body };
+  return { ...base, kind, body, voiceMs: voiceLength(content) };
 };
 
 /** The newest previewable event of a room's live timeline. */

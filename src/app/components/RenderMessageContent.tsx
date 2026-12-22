@@ -31,6 +31,8 @@ import { PdfViewer } from './Pdf-viewer';
 import { TextViewer } from './text-viewer';
 import { testMatrixTo } from '../plugins/matrix-to';
 import { IImageContent } from '../../types/matrix/common';
+import { VoiceMessage } from '../features/voice-message/VoicePlayer';
+import { isVoiceMessage } from '../features/voice-message/voiceContent';
 
 type RenderMessageContentProps = {
   displayName: string;
@@ -234,6 +236,10 @@ export function RenderMessageContent({
         {renderCaption()}
       </>
     );
+  }
+
+  if (msgType === MsgType.Audio && isVoiceMessage(getContent())) {
+    return <VoiceMessage content={getContent()} />;
   }
 
   if (msgType === MsgType.Audio) {

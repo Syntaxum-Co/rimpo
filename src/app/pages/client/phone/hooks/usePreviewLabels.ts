@@ -12,6 +12,7 @@ export const usePreviewLabels = (): PreviewLabels => {
       image: t('Phone.preview.image'),
       video: t('Phone.preview.video'),
       audio: t('Phone.preview.audio'),
+      voice: t('Voice.message'),
       file: t('Phone.preview.file'),
     }),
     [t]

@@ -106,11 +106,15 @@ describe('previewParts', () => {
       image: 'Foto',
       video: 'Vídeo',
       audio: 'Áudio',
+      voice: 'Mensagem de voz',
       file: 'Arquivo',
     };
     expect(previewText({ ...base, kind: 'encrypted' }, pt)).toBe('Mensagem criptografada');
     expect(previewText({ ...base, senderId: '@me:localhost', kind: 'image' }, pt)).toBe(
       'Você: Foto'
+    );
+    expect(previewText({ ...base, isDirect: true, kind: 'audio', voiceMs: 72_000 }, pt)).toBe(
+      'Mensagem de voz (1:12)'
     );
     expect(previewParts({ ...base, kind: 'file' }, pt)).toEqual({
       sender: 'Marcus',

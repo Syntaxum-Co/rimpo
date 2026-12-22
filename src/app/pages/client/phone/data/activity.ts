@@ -1,5 +1,6 @@
 import type { RoomToUnread } from '../../../../../types/matrix/room';
 import { trimReplyFromBody } from '../../../../utils/room';
+import { voiceLength } from '../../../../features/voice-message/voiceContent';
 import { getThreadRootId } from '../../inbox/notificationTimeline';
 import { isRoomMentioned } from './conversations';
 import type { PreviewInput } from './preview';
@@ -86,7 +87,7 @@ export const rawPreviewInput = (
   const text = typeof body === 'string' ? trimReplyFromBody(body) : undefined;
   if (event.type !== 'm.room.message') return { ...base, kind: 'other', body: text };
   const kind = (typeof msgtype === 'string' && RAW_KINDS[msgtype]) || 'other';
-  return { ...base, kind, body: text };
+  return { ...base, kind, body: text, voiceMs: voiceLength(event.content) };
 };
 
 /** Newest invites first; an invite without a known time goes on top. */

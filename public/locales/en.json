@@ -1037,5 +1037,47 @@
       "expand": "Expand",
       "collapse": "Collapse"
     }
+  },
+  "Voice": {
+    "message": "Voice message",
+    "message_length": "Voice message, {{length}}",
+    "record": "Record a voice message",
+    "play": "Play",
+    "pause_playback": "Pause",
+    "position": "Position",
+    "position_of": "{{position}} of {{length}}",
+    "speed": "Speed {{speed}}×",
+    "play_failed": "This recording couldn’t be played.",
+    "download": "Download",
+    "waiting": "Waiting for the microphone…",
+    "slide_to_cancel": "Slide to cancel",
+    "time_left": "{{time}} left",
+    "discard": "Discard recording",
+    "pause": "Pause and listen",
+    "resume": "Continue recording",
+    "send": "Send voice message",
+    "sending": "Sending…",
+    "stop_sending": "Stop sending",
+    "try_again": "Try again",
+    "close": "Close",
+    "replying_to": "Replying to {{name}}",
+    "send_failed": "Couldn’t send. Your recording is safe here.",
+    "too_large": "This server doesn’t accept files this large.",
+    "stopped_limit": "That’s the longest a voice message can be.",
+    "stopped_interrupted": "The microphone was disconnected. What you said so far is here.",
+    "problem": {
+      "denied": "The microphone is blocked. Allow it in your browser or system settings.",
+      "no_microphone": "No microphone found. Connect one and try again.",
+      "busy": "Another app is using the microphone.",
+      "unsupported": "Voice messages can’t be recorded on this device.",
+      "broken": "The recording failed."
+    },
+    "said": {
+      "recording": "Recording",
+      "locked": "Recording hands-free",
+      "paused": "Recording paused",
+      "sent": "Voice message sent",
+      "discarded": "Recording discarded"
+    }
   }
 }
