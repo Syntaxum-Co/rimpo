@@ -63,6 +63,8 @@ One word for one thing, on every platform and in every language. The full glossa
 
 ## Consistency rules
 
+How screens behave (lines, sheets, confirmations, choices, settings, targets) is in the [UX guide](ux-guide.md), with a checklist to go through before merging a screen.
+
 - **Unread:** the name turns bold. The count is mint. A mention or an invite is coral (`rimpoAccent`), the only use of coral. A muted room is dimmed, with a crossed bell. Badges are never black, white, grey or red.
 - **Avatars:** people are circles, rooms and spaces are rounded squares. A person without a picture has the same color in lists, messages and Activity: it comes from their address, not from the room.
 - **Buttons:** one solid primary button per view. The others are tinted or outlined in the palette, never neutral grey, brown or black.

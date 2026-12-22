@@ -1,6 +1,6 @@
 # Android and phone UI
 
-What rimpo's phone UI (screens up to 750 px wide, including the Android app) is and why. Unit tests use Vitest.
+What rimpo's phone UI (screens up to 750 px wide, including the Android app) is and why. Unit tests use Vitest. The rules every screen follows (lines, sheets, confirmations, choices, targets) are in the [UX guide](ux-guide.md).
 
 ## Why
 
@@ -199,7 +199,7 @@ Handled in `MainActivity.kt` and small JS bridges, following the existing bridge
 ## Visual rules (against the generic look)
 
 - Density of a work tool: 72 dp list rows, 4 dp spacing grid, 8–12 dp radii on controls and cards, 28 dp only on sheets. No pill buttons except the FAB-adjacent extended action if any.
-- Flat surfaces with hairline dividers (`ContainerLine`) instead of shadows; elevation only on the FAB, sheets and the top app bar when content scrolls under it.
+- Flat surfaces with hairlines (`ContainerLine`) instead of shadows, where the [UX guide](ux-guide.md#lines) calls for a line; elevation only on the FAB, sheets and the top app bar when content scrolls under it.
 - Color: petrol for chrome, green/mint only for primary actions, selection and unread markers. Everything else is ink and neutrals. Username and avatar colors use the muted palette from `src/index.css`.
 - Type: system font, sentence case everywhere, no all-caps section labels except tiny group headers in settings.
 - Copy: plain and short. "Continue", not "Let's go!". No emoji in UI copy.
