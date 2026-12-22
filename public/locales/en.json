@@ -46,6 +46,91 @@
       "failed": "Couldn’t leave the space. Try again."
     }
   },
+  "Offboarding": {
+    "list": "{{items, list}}",
+    "open": "Remove from {{space}} and its rooms",
+    "open_short": "Remove from space and its rooms",
+    "open_note": "Removing someone from the space alone leaves them in its rooms.",
+    "title": "Remove {{name}}",
+    "close": "Close",
+    "cancel": "Cancel",
+    "done": "Done",
+    "stop": "Stop",
+    "loading": "Checking where {{name}} is…",
+    "where": "Remove from",
+    "selected": "{{count}} of {{total}} selected",
+    "select_all": "Select all",
+    "clear": "Clear",
+    "nothing_selected": "Nothing selected",
+    "check_again": "Check again",
+    "none": "There’s nowhere in {{space}} you can remove {{name}} from.",
+    "space": "Space",
+    "in_space": "In {{space}}",
+    "invited": "Invited, hasn’t joined yet",
+    "asked": "Asked to join",
+    "open_door": "Anyone can join",
+    "no_block": "You can remove here, but not block",
+    "left": {
+      "title": "You can’t change these",
+      "no_permission": "You don’t have permission to remove people.",
+      "outranked": "{{name}} has the same role as you, or a higher one.",
+      "not_member": "You’re not in it, so you can’t see whether {{name}} is.",
+      "unchecked": "Couldn’t check whether {{name}} is in it.",
+      "direct": "Direct messages aren’t part of this."
+    },
+    "block": "Also block from returning",
+    "block_note": "They can’t rejoin or be invited until someone unbans them.",
+    "reason": "Reason (optional)",
+    "reason_note": "{{name}} and everyone in these rooms can see it.",
+    "spaces_one": "{{count}} space",
+    "spaces_other": "{{count}} spaces",
+    "rooms_one": "{{count}} room",
+    "rooms_other": "{{count}} rooms",
+    "more": "{{count}} more",
+    "hidden_one": "{{count}} room whose name you can’t see",
+    "hidden_other": "{{count}} rooms whose names you can’t see",
+    "remove_from": "Remove from {{places}}",
+    "block_from": "Remove and block from {{places}}",
+    "after": {
+      "title": "Good to know",
+      "blocked": "They can’t come back until someone unbans them.",
+      "blocked_except": "They can’t come back until someone unbans them, except to {{places}}, where you can’t block.",
+      "can_rejoin": "They can rejoin on their own: {{places}}.",
+      "may_rejoin": "They may be able to rejoin through a place you can’t see: {{places}}.",
+      "invite_only": "They can only come back if someone invites them.",
+      "read": "{{name}} keeps what they’ve already read.",
+      "servers": "Other servers in these rooms keep their copies of the messages.",
+      "their_server": "{{server}} keeps its copies of the messages.",
+      "direct": "Direct messages aren’t affected.",
+      "order": "The space goes first, so they can’t use it to get back into its rooms meanwhile."
+    },
+    "running": {
+      "progress": "Removing {{name}}: {{done}} of {{total}} done",
+      "waiting": "The server asked to wait {{seconds}} s. It goes on by itself.",
+      "stopping": "Stopping. Waiting for the last answer…"
+    },
+    "state": {
+      "waiting": "Waiting",
+      "working": "Removing…",
+      "removed": "Removed",
+      "blocked": "Removed and blocked",
+      "not_done": "Not done: they’re still in"
+    },
+    "failed": {
+      "forbidden": "Still in: the server says you don’t have permission.",
+      "busy": "Still in: the server is too busy. Try again in a while.",
+      "network": "Couldn’t reach the server, so they may still be in.",
+      "no_answer": "The server didn’t answer, so they may still be in.",
+      "other": "Still in: the server refused."
+    },
+    "result": {
+      "all": "{{name}} was removed from {{places}}.",
+      "some": "{{name}} was removed from {{done}} of {{total}}. The rest didn’t work.",
+      "stopped": "Stopped. {{name}} was removed from {{done}} of {{total}}."
+    },
+    "retry": "Try again ({{count}})",
+    "continue": "Continue ({{count}})"
+  },
   "Auth": {
     "footer": {
       "about": "About",

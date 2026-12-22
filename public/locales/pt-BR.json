@@ -46,6 +46,91 @@
       "failed": "Não foi possível sair do espaço. Tente de novo."
     }
   },
+  "Offboarding": {
+    "list": "{{items, list}}",
+    "open": "Remover de {{space}} e das salas",
+    "open_short": "Remover do espaço e das salas",
+    "open_note": "Remover só do espaço deixa a pessoa nas salas dele.",
+    "title": "Remover {{name}}",
+    "close": "Fechar",
+    "cancel": "Cancelar",
+    "done": "Concluir",
+    "stop": "Parar",
+    "loading": "Verificando onde {{name}} está…",
+    "where": "Remover de",
+    "selected": "{{count}} de {{total}} selecionados",
+    "select_all": "Selecionar tudo",
+    "clear": "Limpar",
+    "nothing_selected": "Nada selecionado",
+    "check_again": "Verificar de novo",
+    "none": "Não há onde você possa remover {{name}} em {{space}}.",
+    "space": "Espaço",
+    "in_space": "Em {{space}}",
+    "invited": "Convite enviado, ainda não entrou",
+    "asked": "Pediu para entrar",
+    "open_door": "Qualquer pessoa pode entrar",
+    "no_block": "Você pode remover aqui, mas não bloquear",
+    "left": {
+      "title": "Aqui você não pode mudar",
+      "no_permission": "Você não tem permissão para remover pessoas.",
+      "outranked": "{{name}} tem o mesmo papel que você, ou um maior.",
+      "not_member": "Você não está aí, então não dá para ver se {{name}} está.",
+      "unchecked": "Não foi possível verificar se {{name}} está aí.",
+      "direct": "Mensagens diretas ficam de fora."
+    },
+    "block": "Também bloquear a volta",
+    "block_note": "A pessoa não pode entrar nem ser convidada até alguém a desbanir.",
+    "reason": "Motivo (opcional)",
+    "reason_note": "{{name}} e todos nessas salas podem ver.",
+    "spaces_one": "{{count}} espaço",
+    "spaces_other": "{{count}} espaços",
+    "rooms_one": "{{count}} sala",
+    "rooms_other": "{{count}} salas",
+    "more": "mais {{count}}",
+    "hidden_one": "{{count}} sala cujo nome você não pode ver",
+    "hidden_other": "{{count}} salas cujos nomes você não pode ver",
+    "remove_from": "Remover de {{places}}",
+    "block_from": "Remover e bloquear: {{places}}",
+    "after": {
+      "title": "Bom saber",
+      "blocked": "A pessoa não pode voltar até alguém a desbanir.",
+      "blocked_except": "A pessoa não pode voltar até alguém a desbanir, exceto a {{places}}, onde você não pode bloquear.",
+      "can_rejoin": "A pessoa pode voltar por conta própria: {{places}}.",
+      "may_rejoin": "A pessoa talvez possa voltar por um lugar que você não vê: {{places}}.",
+      "invite_only": "A pessoa só pode voltar se alguém a convidar.",
+      "read": "{{name}} continua com o que já leu.",
+      "servers": "Outros servidores nessas salas guardam as próprias cópias das mensagens.",
+      "their_server": "{{server}} guarda as próprias cópias das mensagens.",
+      "direct": "Mensagens diretas não mudam.",
+      "order": "O espaço vai primeiro, para que a pessoa não o use para voltar às salas nesse meio-tempo."
+    },
+    "running": {
+      "progress": "Removendo {{name}}: {{done}} de {{total}}",
+      "waiting": "O servidor pediu para esperar {{seconds}} s. Continua sozinho.",
+      "stopping": "Parando. Aguardando a última resposta…"
+    },
+    "state": {
+      "waiting": "Aguardando",
+      "working": "Removendo…",
+      "removed": "Remoção feita",
+      "blocked": "Remoção e bloqueio feitos",
+      "not_done": "Não feito: a pessoa continua aí"
+    },
+    "failed": {
+      "forbidden": "Continua aí: o servidor diz que você não tem permissão.",
+      "busy": "Continua aí: o servidor está sobrecarregado. Tente daqui a pouco.",
+      "network": "Não foi possível falar com o servidor; a pessoa pode continuar aí.",
+      "no_answer": "O servidor não respondeu; a pessoa pode continuar aí.",
+      "other": "Continua aí: o servidor recusou."
+    },
+    "result": {
+      "all": "Pronto: {{name}} não está mais em {{places}}.",
+      "some": "{{name}} saiu de {{done}} de {{total}}. O resto não deu certo.",
+      "stopped": "Parado. {{name}} saiu de {{done}} de {{total}}."
+    },
+    "retry": "Tentar de novo ({{count}})",
+    "continue": "Continuar ({{count}})"
+  },
   "Auth": {
     "footer": {
       "about": "Sobre",

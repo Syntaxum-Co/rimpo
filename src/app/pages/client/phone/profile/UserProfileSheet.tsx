@@ -23,6 +23,7 @@ import { getMemberAvatarMxc, getMemberDisplayName } from '../../../../utils/room
 import { nameInitials } from '../../../../utils/common';
 import { copyToClipboard } from '../../../../utils/dom';
 import { UserAvatar } from '../../../../components/user-avatar';
+import { OffboardRow } from '../../../../features/offboarding/OffboardRow';
 import { getDirectCreatePath, withSearchParam } from '../../../pathUtils';
 import { DirectCreateSearchParams } from '../../../paths';
 import { afterLayersClose, BottomSheet, TextField } from '../chrome';
@@ -245,6 +246,7 @@ function ProfileBody({
           onClick={() => setConfirm('unban')}
         />
       )}
+      <OffboardRow room={room} userId={userId} />
     </>
   );
 }
