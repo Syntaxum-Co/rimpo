@@ -1001,6 +1001,14 @@
       "save": "연결된 서비스 저장",
       "delete": "연결된 서비스 제거"
     },
+    "files": {
+      "ask": "{{name}}에게 묻기",
+      "shares": "질문이 {{file}}의 이름, 열, 일부 행, 결과와 함께 {{provider}}에 전송돼요.",
+      "shares_openrouter": "질문이 {{file}}의 이름, 열, 일부 행, 결과와 함께 {{provider}} 및 모델 제공업체에 전송돼요.",
+      "step_query": "파일 읽기",
+      "step_send": "파일 만들기",
+      "refused": "파일을 읽지 못함"
+    },
     "steps": {
       "working": "{{name}} 작업 중…",
       "used_other": "{{name}} · 도구 {{count}}개 사용",

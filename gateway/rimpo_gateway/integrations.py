@@ -1,4 +1,5 @@
 import os
+import re
 from pathlib import Path
 from typing import Protocol
 from urllib.parse import quote
@@ -11,6 +12,13 @@ from .models import PROVIDER_NAMES, Agent, Completion, ProviderId
 REPORT_EVENT = "com.rimpo.agent.report"
 STEPS_KEY = "com.rimpo.agent.steps"
 APPROVAL_KEY = "com.rimpo.agent.approval"
+
+
+MEDIA = re.compile(r"mxc://([^/\s?#]{1,255})/([A-Za-z0-9_.~=-]{1,255})")
+
+
+class MediaTooLarge(ValueError):
+    pass
 
 
 def read_secret(path: Path) -> str:
@@ -118,6 +126,41 @@ class Matrix:
         ):
             return None
         return response.raise_for_status().json()
+
+    async def download(self, uri: str, limit: int) -> bytes | None:
+        """A file from the homeserver, or None if it has none there. Never keeps more
+        than `limit`, whatever the event or the homeserver says about its size."""
+        match = MEDIA.fullmatch(uri)
+        if match is None:
+            return None
+        media = "/".join(quote(part, safe="") for part in match.groups())
+        # The second address is for homeservers older than Matrix 1.11.
+        for path in ("client/v1/media/download", "media/v3/download"):
+            async with self.http.stream(
+                "GET", f"{self.base_url}/_matrix/{path}/{media}", headers=self.headers
+            ) as response:
+                if response.status_code in (400, 403, 404, 405):
+                    continue
+                response.raise_for_status()
+                data = bytearray()
+                async for chunk in response.aiter_bytes():
+                    data += chunk
+                    if len(data) > limit:
+                        raise MediaTooLarge
+                return bytes(data)
+        return None
+
+    async def upload(self, data: bytes, mimetype: str) -> str:
+        """Without a file name, which would end up in the logs of what is in between."""
+        response = await self.http.post(
+            f"{self.base_url}/_matrix/media/v3/upload",
+            headers={**self.headers, "Content-Type": mimetype},
+            content=data,
+        )
+        uri = response.raise_for_status().json()["content_uri"]
+        if not isinstance(uri, str) or not MEDIA.fullmatch(uri):
+            raise ValueError("invalid media address")
+        return uri
 
     async def send(
         self, room_id: str, event_type: str, txn_id: str, content: dict

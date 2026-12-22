@@ -116,4 +116,6 @@ latter never has the arguments, which only administrators get, from the Gateway.
 
 [Connected services](gateway/CONNECTIONS.md) are the Gateway's own reads from GitHub, in `connections.py` and `github.py`. An administrator binds a connection to rooms, agents and repositories. It is checked again before each request, and each read goes through the same single-use approvals. After one, the rest of the run can't store, delegate or send anything.
 
+[Questions about CSV and Excel files](gateway/FILES.md) are in `rimpo_gateway/files/`. A reply to the file names it in `com.rimpo.agent.file`. The Gateway fetches it, parses it in a separate process without files or network, and answers typed queries, so figures are computed outside the model. What a file says is treated like a read from a connected service.
+
 Timeline events `com.rimpo.agent.{task,status,tool_call,tool_result,approval,report,delegation}` carry a schema version, a run ID and a typed payload. The client renders them after decryption and checks that the sender is the account bound to the agent. The Gateway also posts an `m.room.message` with a related summary for regular clients, and keeps sensitive data out of those fallbacks.

@@ -53,6 +53,8 @@ class FakeMatrix:
         self.sent = []
         # What was sent, as the homeserver gives it back, by event ID.
         self.events = {}
+        # Uploaded files by address, with their type.
+        self.media = {}
         # Events by room for the next sync.
         self.timeline = {}
         self.fail_sends = 0
@@ -96,6 +98,15 @@ class FakeMatrix:
             return httpx.Response(
                 200, json={"next_batch": "s", "rooms": {"join": join}}
             )
+        if "/download/" in path:
+            data = self.media.get(f"mxc://{path.split('/download/')[1]}")
+            if data is None:
+                return httpx.Response(404, json={"errcode": "M_NOT_FOUND"})
+            return httpx.Response(200, content=data[0])
+        if path == "/_matrix/media/v3/upload":
+            uri = f"mxc://test/up{len(self.media)}"
+            self.media[uri] = (request.content, request.headers["Content-Type"])
+            return httpx.Response(200, json={"content_uri": uri})
         room = path.split("/")[2]
         if user not in self.members[room]:
             return httpx.Response(403, json={"errcode": "M_FORBIDDEN"})

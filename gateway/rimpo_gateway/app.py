@@ -437,6 +437,7 @@ async def room_agents(
             name=agent.name,
             provider=agent.provider,
             e2ee=serves_encrypted_rooms(request, agent),
+            files=bool(agent.autonomous_tools and agent.autonomous_tools.enabled),
         )
         for agent in candidates
         if agent.matrix_user_id in members

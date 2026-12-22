@@ -82,6 +82,8 @@ the decryption. In addition:
   clear, so in an encrypted room notes are neither read nor written and MCP calls are refused.
   Agents can't read [connected services](CONNECTIONS.md) either. They can use existing tools there, but not create, change or publish them, because sources
   and examples are stored in the clear as well.
+- **Files** someone [asks about](FILES.md) are decrypted in memory, and those the agent sends are
+  encrypted before upload.
 - **Delegation** works if the other agent also has `encryption` enabled.
 - **Members who join later** can't read earlier answers, and those who leave get no new keys.
   Invited people get keys only after they join. The key changes as often as the room asks, and
@@ -116,14 +118,14 @@ holds and refuses. The agent then needs a [new device](#a-lost-store).
 
 ## What is stored where
 
-| Place                                             | Content                                                                                                                                                                                                                                           |
-| ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Crypto directory, encrypted with the key file     | The device's private keys, the agent's cross-signing keys, Olm sessions, room keys, other people's public keys. Next to it, a lock and a random marker, in the clear.                                                                             |
-| MongoDB `executions`                              | While queued: the event as the homeserver sent it, encrypted. After that and in the history: room, sender, event IDs, thread, the ID of a tapped button (such as `ask1`), status, model, usage, names and IDs of tools used, `"encrypted": true`. |
-| MongoDB `undecrypted_events`                      | Messages waiting for a key, encrypted, at most 100 per agent and normally for two minutes.                                                                                                                                                        |
-| MongoDB `agent_devices`, `agent_known_identities` | The agent's device ID and public key; the public identity of each person whose keys it fetched.                                                                                                                                                   |
-| MongoDB `encrypted_rooms`, `unreadable_notices`   | IDs and settings of rooms seen encrypted; hashes with a time.                                                                                                                                                                                     |
-| Service log                                       | Agent ID and a fixed status such as `store_lost`. No message, key, room or person.                                                                                                                                                                |
+| Place                                             | Content                                                                                                                                                                                                                                                                                                           |
+| ------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Crypto directory, encrypted with the key file     | The device's private keys, the agent's cross-signing keys, Olm sessions, room keys, other people's public keys. Next to it, a lock and a random marker, in the clear.                                                                                                                                             |
+| MongoDB `executions`                              | While queued: the event as the homeserver sent it, encrypted. After that and in the history: room, sender, event IDs, thread, the ID of a tapped button (such as `ask1`), the event ID of a file asked about and the language of the app, status, model, usage, names and IDs of tools used, `"encrypted": true`. |
+| MongoDB `undecrypted_events`                      | Messages waiting for a key, encrypted, at most 100 per agent and normally for two minutes.                                                                                                                                                                                                                        |
+| MongoDB `agent_devices`, `agent_known_identities` | The agent's device ID and public key; the public identity of each person whose keys it fetched.                                                                                                                                                                                                                   |
+| MongoDB `encrypted_rooms`, `unreadable_notices`   | IDs and settings of rooms seen encrypted; hashes with a time.                                                                                                                                                                                                                                                     |
+| Service log                                       | Agent ID and a fixed status such as `store_lost`. No message, key, room or person.                                                                                                                                                                                                                                |
 
 Requests, answers and prompts to the provider are in the clear only in the memory of the
 Gateway and its Node.js process. In rooms without encryption the queue still holds the prompt

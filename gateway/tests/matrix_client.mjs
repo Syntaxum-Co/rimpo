@@ -80,6 +80,21 @@ const operations = {
     await until(() => client.getRoom(room));
     return (await client.sendEvent(room, type, content)).event_id;
   },
+  /** Uploads what is already encrypted, as the app does. */
+  async upload({ data }) {
+    const { content_uri: uri } = await client.uploadContent(Buffer.from(data, 'base64'), {
+      type: 'application/octet-stream',
+      includeFilename: false,
+    });
+    return uri;
+  },
+  async download({ uri }) {
+    const url = client.mxcUrlToHttp(uri, undefined, undefined, undefined, false, true, true);
+    const response = await fetch(url, {
+      headers: { Authorization: `Bearer ${client.getAccessToken()}` },
+    });
+    return Buffer.from(await response.arrayBuffer()).toString('base64');
+  },
   async rotate({ room }) {
     await client.getCrypto().forceDiscardSession(room);
   },

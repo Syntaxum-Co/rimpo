@@ -1001,6 +1001,14 @@
       "save": "連携サービスを保存",
       "delete": "連携サービスを削除"
     },
+    "files": {
+      "ask": "{{name}}に聞く",
+      "shares": "質問は、{{file}}の名前、列、一部の行、集計結果と一緒に{{provider}}に送信されます。",
+      "shares_openrouter": "質問は、{{file}}の名前、列、一部の行、集計結果と一緒に{{provider}}とモデルのプロバイダーに送信されます。",
+      "step_query": "ファイルを読み取り",
+      "step_send": "ファイルを作成",
+      "refused": "ファイルを読み取れませんでした"
+    },
     "steps": {
       "working": "{{name}}が作業中…",
       "used_other": "{{name}}が{{count}}個のツールを使用",

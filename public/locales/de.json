@@ -1024,6 +1024,14 @@
       "save": "hat einen verbundenen Dienst gespeichert",
       "delete": "hat einen verbundenen Dienst entfernt"
     },
+    "files": {
+      "ask": "{{name}} fragen",
+      "shares": "Deine Frage geht an {{provider}}, mit Name, Spalten, einigen Zeilen und Ergebnissen von {{file}}.",
+      "shares_openrouter": "Deine Frage geht an {{provider}} und den Modellanbieter, mit Name, Spalten, einigen Zeilen und Ergebnissen von {{file}}.",
+      "step_query": "Datei gelesen",
+      "step_send": "Datei erstellt",
+      "refused": "Datei konnte nicht gelesen werden"
+    },
     "steps": {
       "working": "{{name}} arbeitet…",
       "used_one": "{{name}} hat {{count}} Werkzeug genutzt",

@@ -30,6 +30,8 @@ const GATEWAY_TOOLS: Record<string, string> = {
   remember: 'Agents.steps.tool.remember',
   forget: 'Agents.steps.tool.forget',
   read_connection: 'Agents.connections.step',
+  query_file: 'Agents.files.step_query',
+  send_file: 'Agents.files.step_send',
 };
 
 type AgentStepListProps = {

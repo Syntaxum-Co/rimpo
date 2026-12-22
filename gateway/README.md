@@ -108,6 +108,12 @@ An answer can offer up to 3 buttons, each with a label (40 characters) and the p
 - The new answer replies to the tapped one, in its thread if it has one. The model gets the
   button's prompt alone, without the earlier answer.
 
+## Questions about files
+
+Reply to a CSV or XLSX file and mention an agent with autonomous tools to ask about it. The Gateway
+does the arithmetic, sends the provider the columns, a few rows and the results, and can post a
+result as a file. See [Questions about CSV and Excel files](FILES.md).
+
 ## Connected services
 
 An administrator can connect a service to chosen rooms and agents. Agents can then read from the

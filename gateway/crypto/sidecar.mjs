@@ -9,9 +9,11 @@ import { createInterface } from 'node:readline';
 import crypto from '@matrix-org/matrix-sdk-crypto-nodejs';
 
 const {
+  Attachment,
   CollectStrategy,
   DeviceId,
   DeviceLists,
+  EncryptedAttachment,
   EncryptionAlgorithm,
   EncryptionSettings,
   HistoryVisibility,
@@ -90,6 +92,18 @@ const operations = {
     const decrypted = await machine.decryptRoomEvent(JSON.stringify(event), new RoomId(room));
     const code = decrypted.shieldState(false)?.code ?? ShieldStateCode.None;
     return { event: JSON.parse(decrypted.event), shield: nameOf(ShieldStateCode, code) };
+  },
+  /** A file of an encrypted room: `info` is what its event says about its key. */
+  async openAttachment({ data, info }) {
+    const attachment = new EncryptedAttachment(Buffer.from(data, 'base64'), JSON.stringify(info));
+    return Buffer.from(Attachment.decrypt(attachment)).toString('base64');
+  },
+  async sealAttachment({ data }) {
+    const attachment = Attachment.encrypt(Buffer.from(data, 'base64'));
+    return {
+      data: Buffer.from(attachment.encryptedData).toString('base64'),
+      info: JSON.parse(attachment.mediaEncryptionInfo),
+    };
   },
   async bootstrap() {
     const requests = await machine.bootstrapCrossSigning(false);

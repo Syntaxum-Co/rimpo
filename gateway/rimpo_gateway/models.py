@@ -11,6 +11,7 @@ from pydantic import (
 )
 
 from .autonomous_tools.config import AutonomousTools
+from .files.request import FileRequest
 
 MAX_QUEUE_AGE = timedelta(minutes=10)
 # Whose devices an agent reads from and writes to in encrypted rooms: those their owner
@@ -120,6 +121,8 @@ class RoomAgentSummary(BaseModel):
     provider: ProviderId
     # Reads and answers in encrypted rooms. Left out of the response when false.
     e2ee: bool = False
+    # Can be asked about a CSV or XLSX file. Left out as well.
+    files: bool = False
 
 
 class AgentDirectoryEntry(BaseModel):
@@ -146,6 +149,8 @@ class Invocation(BaseModel):
     # For a tap: the answer it was on, which the new one replies to, and the button.
     reply_to_id: EventId | None = None
     button: str | None = None
+    # The file the request is about, which its message replies to.
+    file: FileRequest | None = None
 
 
 class Completion(BaseModel):

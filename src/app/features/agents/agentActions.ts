@@ -62,6 +62,7 @@ export const readAgentDeclaration = (
     roomIds: [room.roomId],
     provider,
     e2ee: content.e2ee === true,
+    files: content.files === true,
     description: shortText(content.description, 300) ?? '',
   };
 };

@@ -1024,6 +1024,14 @@
       "save": "salvestas ühendatud teenuse",
       "delete": "eemaldas ühendatud teenuse"
     },
+    "files": {
+      "ask": "Küsi: {{name}}",
+      "shares": "Sinu küsimus läheb teenusele {{provider}} koos faili {{file}} nime, veergude, mõne rea ja tulemustega.",
+      "shares_openrouter": "Sinu küsimus läheb teenusele {{provider}} ja mudeli pakkujale koos faili {{file}} nime, veergude, mõne rea ja tulemustega.",
+      "step_query": "Luges faili",
+      "step_send": "Lõi faili",
+      "refused": "Faili ei õnnestunud lugeda"
+    },
     "steps": {
       "working": "{{name}} töötab…",
       "used_one": "{{name}} kasutas {{count}} tööriista",

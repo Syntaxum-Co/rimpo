@@ -11,6 +11,7 @@ import logging
 import os
 import secrets
 import shutil
+from base64 import b64decode, b64encode
 from hashlib import sha256
 from pathlib import Path
 from typing import Any
@@ -321,6 +322,26 @@ class Device:
         if encrypted.get("algorithm") != MEGOLM or "ciphertext" not in encrypted:
             raise EncryptionUnavailable("crypto_failed")
         return encrypted
+
+    async def open_attachment(self, data: bytes, info: dict) -> bytes:
+        """A file as it was before its sender encrypted it, or ValueError if it is not
+        the one its event describes."""
+        async with self.lock:
+            try:
+                opened = await self.sidecar.call(
+                    "openAttachment", data=b64encode(data).decode(), info=info
+                )
+            except OperationFailed:
+                raise ValueError("the attachment cannot be opened") from None
+            except FAILURES:
+                raise EncryptionUnavailable("crypto_failed") from None
+        return b64decode(opened)
+
+    async def seal_attachment(self, data: bytes) -> tuple[bytes, dict]:
+        """A file encrypted with a new key, and what its event has to say to open it."""
+        async with self.lock:
+            sealed = await self.call("sealAttachment", data=b64encode(data).decode())
+        return b64decode(sealed["data"]), sealed["info"]
 
     async def publish_identity(self, keys: dict, password: str | None):
         """The homeserver takes a first identity as it is. To replace one, it wants the

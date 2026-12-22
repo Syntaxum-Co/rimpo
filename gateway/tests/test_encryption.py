@@ -14,9 +14,10 @@ import signal
 import stat
 import subprocess
 import sys
+from base64 import b64decode, b64encode
 from contextlib import suppress
 from datetime import timedelta
-from hashlib import sha1
+from hashlib import sha1, sha256
 from pathlib import Path
 from types import SimpleNamespace
 from urllib.parse import quote
@@ -25,6 +26,7 @@ from uuid import uuid4
 import httpx
 import pytest
 import pytest_asyncio
+from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
 from mcp.shared.exceptions import MCPError
 from pydantic import ValidationError
 from pymongo import AsyncMongoClient
@@ -35,6 +37,8 @@ from test_taps import tap
 from rimpo_gateway import worker as worker_module
 from rimpo_gateway.app import app
 from rimpo_gateway.encryption import Encryption, EncryptionUnavailable
+from rimpo_gateway.files.refusals import explain
+from rimpo_gateway.files.request import FILE_KEY
 from rimpo_gateway.integrations import Matrix
 from rimpo_gateway.mcp_server import Caller, McpTools
 from rimpo_gateway.models import Agent, Completion
@@ -962,3 +966,191 @@ async def test_what_stays_off_and_what_the_directory_says(world, monkeypatch):
             await client.get(f"/v1/workspace/rooms/{quote(room)}/agents")
         ).json() == []
         assert (await client.get("/v1/workspace/directory/agents")).json() == []
+
+
+def sealed(data: bytes) -> tuple[bytes, dict]:
+    """A file encrypted the way the rimpo client does it, not by the Gateway's library."""
+    key, iv = os.urandom(32), os.urandom(8) + bytes(8)
+    encryptor = Cipher(algorithms.AES(key), modes.CTR(iv)).encryptor()
+    hidden = encryptor.update(data) + encryptor.finalize()
+
+    def b64(value):
+        return b64encode(value).decode().rstrip("=")
+
+    return hidden, {
+        "v": "v2",
+        "key": {
+            "kty": "oct",
+            "alg": "A256CTR",
+            "ext": True,
+            "key_ops": ["encrypt", "decrypt"],
+            "k": b64(key).translate(str.maketrans("+/", "-_")),
+        },
+        "iv": b64(iv),
+        "hashes": {"sha256": b64(sha256(hidden).digest())},
+    }
+
+
+def unsealed(data: bytes, info: dict) -> bytes:
+    def raw(value):
+        return b64decode(value.translate(str.maketrans("-_", "+/")) + "==")
+
+    assert raw(info["hashes"]["sha256"]) == sha256(data).digest()
+    cipher = Cipher(algorithms.AES(raw(info["key"]["k"])), modes.CTR(raw(info["iv"])))
+    decryptor = cipher.decryptor()
+    return decryptor.update(data) + decryptor.finalize()
+
+
+async def share_file(person, room, data, name="walrus.csv", change=lambda info: None):
+    hidden, info = sealed(data)
+    uri = await person.do("upload", data=b64encode(hidden).decode())
+    change(info)
+    return await person.do(
+        "send",
+        room=room,
+        content={
+            "msgtype": "m.file",
+            "body": name,
+            "filename": name,
+            "info": {"mimetype": "text/csv", "size": len(data)},
+            "file": {**info, "url": uri},
+        },
+    )
+
+
+def about(file_id):
+    return {
+        "m.relates_to": {"m.in_reply_to": {"event_id": file_id}},
+        FILE_KEY: {"version": 1, "event_id": file_id},
+    }
+
+
+WALRUS = b"Animal;Peso\nWalrus Olavo;1.234,56\nWalrus Bia;0,44\n"
+
+
+async def test_a_file_stays_encrypted_from_the_question_to_the_file_sent_back(
+    world, caplog, monkeypatch
+):
+    caplog.set_level("DEBUG", logger="rimpo_gateway")
+    alice = await world.person("alice")
+    worker = world.gateway()
+    room = await world.room(alice, worker, autonomous_tools={})
+    query = {"measures": [{"op": "sum", "column": "Peso"}]}
+    steps = [
+        json.dumps({"tool": "query_file", "query": query}),
+        json.dumps(
+            {"tool": "send_file", "query": {}, "format": "csv", "name": "walrus-out"}
+        ),
+        "They weigh 1235.",
+    ]
+
+    async def answer(agent, prompt):
+        return steps[len(world.prompts) - 1]
+
+    world.answer = answer
+    uploads = []
+    upload = Matrix.upload
+
+    async def spy(self, data, mimetype):
+        uploads.append((data, mimetype))
+        return await upload(self, data, mimetype)
+
+    monkeypatch.setattr(Matrix, "upload", spy)
+
+    file_id = await share_file(alice, room, WALRUS)
+    await alice.ask(room, "how heavy are they?", **about(file_id))
+    row = await world.work(worker)
+    assert row["status"] == "completed", row
+    assert '"name": "walrus.csv"' in world.prompts[0]
+    assert "[[1235]]" in world.prompts[1]
+
+    seen = await alice.see(room, lambda e: e["content"].get("body") == "walrus-out.csv")
+    assert seen["encrypted"] and "url" not in seen["content"]
+    described = seen["content"]["file"]
+    data = b64decode(await alice.do("download", uri=described["url"]))
+    assert unsealed(data, described).decode("utf-8-sig") == (
+        "Animal;Peso\r\nWalrus Olavo;1234,56\r\nWalrus Bia;0,44\r\n"
+    )
+    ((hidden, mimetype),) = uploads
+    assert mimetype == "application/octet-stream" and hidden == data
+
+    # Neither the homeserver, MongoDB, Redis, the disk nor the log has any of it.
+    timeline = json.dumps(await world.timeline(alice, room))
+    stored = await world.everything_stored()
+    for text in ("walrus", "Walrus", "Peso", "1235", "heavy"):
+        assert text not in timeline and text not in stored and text not in caplog.text
+        async for key in world.redis.scan_iter(f"{world.database.name}:*"):
+            assert text.encode() not in key
+        for path in (world.path / "crypto").rglob("*"):
+            assert not path.is_file() or text.encode() not in path.read_bytes()
+
+
+async def refusal(world, worker, alice, room, file_id) -> str:
+    await alice.ask(room, "and this?", **about(file_id))
+    row = await world.work(worker)
+    assert row["status"] == "file_refused" and world.prompts == []
+    text = explain(row["file_refusal"], None)
+    assert (await alice.see_answer(room, text))["encrypted"]
+    return row["file_refusal"]
+
+
+async def test_files_that_cannot_be_trusted_or_opened_are_refused(world):
+    alice = await world.person("alice")
+    worker = world.gateway()
+    room = await world.room(alice, worker, autonomous_tools={})
+
+    # Sent in the clear, as only the homeserver or a careless client would.
+    response = await world.matrix(alice.token).request(
+        "PUT",
+        f"/rooms/{quote(room)}/send/m.room.message/clear",
+        json={"msgtype": "m.file", "body": "x.csv", "url": "mxc://x/y"},
+    )
+    clear = response.raise_for_status().json()["event_id"]
+    assert await refusal(world, worker, alice, room, clear) == "untrusted"
+    # The event is encrypted and its file is not.
+    half = await alice.do(
+        "send",
+        room=room,
+        content={"msgtype": "m.file", "body": "x.csv", "url": "mxc://x/y"},
+    )
+    assert await refusal(world, worker, alice, room, half) == "untrusted"
+
+    def swap(info):
+        info["hashes"]["sha256"] = "A" * 43
+
+    changed = await share_file(alice, room, WALRUS, change=swap)
+    assert await refusal(world, worker, alice, room, changed) == "unreadable"
+
+    # Encrypted in another room, and named from this one.
+    other = await world.room(alice, worker, autonomous_tools={})
+    elsewhere = await share_file(alice, other, WALRUS)
+    await world.configure(worker, [room, other], [alice], autonomous_tools={})
+    assert await refusal(world, worker, alice, room, elsewhere) == "not_found"
+    assert await refusal(world, worker, alice, room, "$missing") == "not_found"
+
+
+async def test_a_file_from_an_unverified_device_or_from_before_is_refused(world):
+    alice = await world.person("alice")
+    worker = world.gateway()
+    room = await alice.do(
+        "createRoom", invite=[world.bot["user_id"]], encryption=MEGOLM
+    )
+    early = await share_file(alice, room, WALRUS)
+    await world.join(room)
+    bob = await world.person("bob", cross_signed=False)
+    await alice.do("invite", room=room, user=bob.user_id)
+    await bob.do("join", room=room)
+    await world.configure(
+        worker, [room], [alice], autonomous_tools={}, encryption={"enabled": True}
+    )
+    await world.sync(worker, 2)
+    for person in (alice, bob):
+        await person.do("waitForMember", room=room, user=world.bot["user_id"])
+    # A new key from here on, which the agent gets.
+    await alice.do("rotate", room=room)
+    assert await refusal(world, worker, alice, room, early) == "no_key"
+    unverified = await share_file(bob, room, WALRUS)
+    assert await refusal(world, worker, alice, room, unverified) in (
+        "untrusted",
+        "no_key",
+    )

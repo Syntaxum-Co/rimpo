@@ -31,7 +31,13 @@ const declaration = (content: Record<string, unknown>, sender = BOT, stateKey = 
 describe('readAgentDeclaration', () => {
   it('reads a joined bot declaring itself', () => {
     const agent = readAgentDeclaration(
-      declaration({ version: 1, name: ' Triage ', e2ee: true, provider: 'openrouter' }),
+      declaration({
+        version: 1,
+        name: ' Triage ',
+        e2ee: true,
+        provider: 'openrouter',
+        files: true,
+      }),
       room([BOT])
     );
     expect(agent).toEqual({
@@ -40,6 +46,7 @@ describe('readAgentDeclaration', () => {
       roomIds: ['!team:example.org'],
       provider: 'openrouter',
       e2ee: true,
+      files: true,
       description: '',
     });
   });
