@@ -175,6 +175,56 @@ inline; its `body` is the same content as text, which other clients show:
 
 As with buttons, the agent re-checks who tapped and what the action may do there.
 
+### Tables, figures and charts: rimpo's own catalog
+
+With `"catalogId": "urn:rimpo:a2ui:work:1"` a surface can also use `Table`, `Stats`, `Chart` and
+`Source`, next to the components above. The agent sends data and rimpo draws it: nothing here
+carries colors, sizes, HTML or formulas.
+
+```json
+"com.rimpo.agent.ui": {"version": "1.0", "createSurface": {
+  "surfaceId": "orders-q3",
+  "catalogId": "urn:rimpo:a2ui:work:1",
+  "components": [
+    {"id": "root", "component": "Column", "children": ["intro", "stats", "chart", "table", "src"]},
+    {"id": "intro", "component": "Text", "text": "September was the best month."},
+    {"id": "stats", "component": "Stats", "items": [
+      {"label": "Orders", "value": 158, "change": "+12% on Q2", "trend": "up"},
+      {"label": "Revenue", "value": 48210.5, "currency": "BRL"}]},
+    {"id": "chart", "component": "Chart", "kind": "bar", "title": "Orders per month",
+     "summary": "Orders grew every month, from 42 to 61.",
+     "labels": ["Jul", "Aug", "Sep"],
+     "series": [{"label": "Orders", "values": [42, 55, 61]}]},
+    {"id": "table", "component": "Table", "title": "By region",
+     "columns": [{"label": "Region"}, {"label": "Orders", "type": "number"},
+                 {"label": "Share", "type": "number", "unit": "%"}],
+     "rows": [["South", 90, 57], ["North", 68, 43]]},
+    {"id": "src", "component": "Source", "label": "orders.csv, 158 rows"}
+  ]
+}}
+```
+
+| Component | Fields                                                                                                    | Limits                                                 |
+| --------- | --------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
+| `Table`   | `title`?, `columns` of `{label, type?, unit?, currency?}`, `rows` as lists of cells                       | 8 columns, 50 rows, cells cut at 200 characters        |
+| `Stats`   | `items` of `{label, value, unit?, currency?, change?, trend?}`                                            | 6 items                                                |
+| `Chart`   | `kind` `bar` or `line`, `title`, `summary`, `labels`, `series` of `{label, values}`, `unit`?, `currency`? | 6 series; 24 labels in a bar chart, 60 in a line chart |
+| `Source`  | `label`: where the data comes from                                                                        | 120 characters                                         |
+
+- `type` is `text` (default) or `number`. A cell is text, a number, a boolean or `null` (empty).
+  A number column keeps numbers as numbers, within ±10^15, so rimpo writes them the reader's way.
+- `unit` is a short suffix (up to 12 characters, such as `%` or `ms`), `currency` an ISO 4217
+  code; not both. `trend` is `up`, `down` or `flat`: a direction, not a judgment.
+- Every row has as many cells as there are columns, and every series as many values as there are
+  labels; a missing value is `null`. `rows`, `items`, `labels`, `values` and `series` may be a
+  `{"@path": ...}` binding.
+- Titles, summaries and labels are text up to 120, 300 and 60 characters. `summary` says what the
+  chart shows, for people who don't see it.
+- At most 2 charts and 4 of these components in a surface, and 32 KB for the whole surface.
+- In this catalog a component that is unknown, malformed or over a limit makes rimpo show the
+  `body` instead of the whole surface, so data is never missing without a word. Clients that
+  don't know the catalog show the `body` too. The `body` carries the same data as text.
+
 **How the agent knows.** rimpo's messages in a room with an agent, and every "Ask an agent"
 request, carry A2UI renderer capabilities:
 
