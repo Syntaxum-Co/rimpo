@@ -33,7 +33,6 @@ The bot sends a state event whose state key is its own Matrix ID:
 - Declared agents join the room's agent directory (the Agents tab, "Ask an agent"). In an
   encrypted room only agents with `"e2ee": true` are listed and callable. The Gateway's
   directory answers with the same `e2ee` flag for its own agents, so they need no declaration.
-  The client does not ask the Gateway for agents in encrypted rooms yet (`RoomAgentDirectory.tsx`).
 - "Ask an agent" sends an ordinary `m.text` with `--<provider> <prompt>` and `m.mentions`
   naming the bot, encrypted like any other message in an encrypted room.
 

@@ -23,7 +23,8 @@ A box is checked once the behavior has been exercised, not just when the code la
 - [x] Serve the per-room agent directory from the Gateway, authorized per user and room.
 - [ ] Agent management in the native apps.
 - [x] A durable agent session for encrypted rooms, off by default. Exercised against Synapse, MongoDB and Redis with matrix-js-sdk clients, across restarts and crashes, with a scripted provider.
-- [ ] List Gateway agents in encrypted rooms in the client, and manage their encryption from it.
+- [x] List Gateway agents in encrypted rooms in the client, and manage their encryption from it. Exercised in desktop Chromium against the Gateway, Synapse, MongoDB and Redis with a scripted provider; the phone layout with a simulated Gateway.
+- [ ] Exercise encryption management in the native apps, and the operator states that need a damaged or lost store from the client.
 
 ## 3. Orchestration
 
