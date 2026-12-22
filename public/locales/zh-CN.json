@@ -1512,6 +1512,28 @@
       "image_failed": "无法加载图片。",
       "video_failed": "无法加载视频。"
     },
+    "csv": {
+      "plain_text": "纯文本",
+      "table": "表格",
+      "rows_other": "{{number}} 行",
+      "columns_other": "{{number}} 列",
+      "search": "在表格中搜索",
+      "match": "{{current}}/{{total}}",
+      "no_match": "无匹配项",
+      "previous_match": "上一个匹配项",
+      "next_match": "下一个匹配项",
+      "partial_rows": "正在显示前 {{shown}} 行，共 {{total}} 行。下载文件即可查看全部。",
+      "partial_columns": "正在显示前 {{shown}} 列，共 {{total}} 列。下载文件即可查看全部。",
+      "partial_text": "正在显示文件开头。复制或下载即可查看全部。",
+      "cell": "第 {{row}} 行 · {{column}}",
+      "column": "第 {{number}} 列",
+      "empty_cell": "空单元格",
+      "close_cell": "关闭单元格",
+      "too_large": "此文件超过 {{limit}}，太大，无法在此打开。请下载后用其他应用打开。",
+      "not_text": "此文件没有可显示为表格的文本。请下载后用其他应用打开。",
+      "empty": "此文件为空。",
+      "failed": "无法读取文件。"
+    },
     "fallback": {
       "deleted": "这条消息已被删除。",
       "unsupported": "不支持的消息",

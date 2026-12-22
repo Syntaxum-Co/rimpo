@@ -3,6 +3,7 @@ import React, { ReactNode, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { EncryptedAttachmentInfo } from 'browser-encrypt-attachment';
 import { Icons } from '../../icons';
+import { csvLabel, isCsvFile } from '../csv-viewer/csv';
 import { mimeTypeToExt } from '../../utils/mimeTypes';
 import { useMatrixClient } from '../../hooks/useMatrixClient';
 import { useMediaAuthentication } from '../../hooks/useMediaAuthentication';
@@ -71,7 +72,7 @@ export const FileHeader = as<'div', FileHeaderProps>(({ body, mimeType, after, .
     <Box shrink="No">
       <Badge style={badgeStyles} variant="Primary" fill="Soft" radii="300">
         <Text size="O400" truncate>
-          {mimeTypeToExt(mimeType)}
+          {isCsvFile(body, mimeType) ? csvLabel(body) : mimeTypeToExt(mimeType)}
         </Text>
       </Badge>
     </Box>

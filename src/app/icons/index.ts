@@ -136,6 +136,8 @@ import {
   LockOpen,
   Share2,
   Upload,
+  FileText,
+  Table2,
 } from 'lucide';
 
 const STROKE = 1.75;
@@ -346,6 +348,8 @@ export const Icons = {
   LockOpen: lucide(LockOpen),
   Share: lucide(Share2),
   Upload: lucide(Upload),
+  PlainText: lucide(FileText),
+  Table: lucide(Table2),
 } satisfies Record<string, IconSrc>;
 
 export type IconName = keyof typeof Icons;
