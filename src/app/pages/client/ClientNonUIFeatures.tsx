@@ -19,12 +19,13 @@ import rimpoHighlightLogo from '../../../../public/rimpo-icon-highlight.svg';
 import NotificationSound from '../../../../public/sound/notification.ogg';
 import InviteSound from '../../../../public/sound/invite.ogg';
 import {
+  androidMessageLabels,
   androidNotification,
   androidNotificationBridge,
   askAndroidNotificationsOnce,
   OPEN_ROOM_EVENT,
 } from '../../utils/androidNotifications';
-import { notificationPermission, setFavicon } from '../../utils/dom';
+import { appInForeground, notificationPermission, setFavicon } from '../../utils/dom';
 import { useSetting } from '../../state/hooks/settings';
 import { mDirectAtom } from '../../state/mDirectList';
 import { settingsAtom } from '../../state/settings';
@@ -45,6 +46,7 @@ import {
 } from './AndroidRoomFeatures';
 import { ShareSheet } from './phone/share/ShareSheet';
 import { NotesRoomFeature } from '../../features/notes/useNotes';
+import { RemindersFeature } from '../../features/reminders/RemindersFeature';
 import { ApprovalWatcher } from '../../features/agents/approvals/usePendingApprovals';
 
 function SystemEmojiFeature() {
@@ -165,15 +167,6 @@ function InviteNotifications() {
   );
 }
 
-/**
- * Whether the person is looking at the app: the page is visible and focused, and on Android the
- * activity is in front (it sets `rimpoAppForeground`, as its WebView keeps focus in the background).
- */
-const appInForeground = (): boolean =>
-  (window as Window & { rimpoAppForeground?: boolean }).rimpoAppForeground !== false &&
-  document.visibilityState === 'visible' &&
-  document.hasFocus();
-
 function MessageNotifications() {
   const audioRef = useRef<HTMLAudioElement>(null);
   const notifRef = useRef<Notification>();
@@ -279,18 +272,7 @@ function MessageNotifications() {
             room: room.roomId,
             direct: mDirects.has(room.roomId),
             canReply: room.maySendMessage(),
-            labels: {
-              // Android fills in the counts.
-              summary: t('Desktop.notifications.summary', { messages: '%1$d', rooms: '%2$d' }),
-              public: t('Desktop.notifications.public'),
-              me: t('Desktop.notifications.me'),
-              channel: t('Common.channel'),
-              channelDescription: t('Common.channel_description'),
-              reply: t('Phone.message.reply'),
-              read: t('Phone.roomActions.mark_read'),
-              replyFailed: t('Desktop.notifications.reply_failed'),
-              readFailed: t('Desktop.notifications.read_failed'),
-            },
+            labels: androidMessageLabels(t),
           })
         );
       }
@@ -429,6 +411,7 @@ export function ClientNonUIFeatures({ children }: ClientNonUIFeaturesProps) {
       <ShareSheet />
       <NotesRoomFeature />
       <ApprovalWatcher />
+      <RemindersFeature />
       {children}
     </>
   );

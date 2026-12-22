@@ -47,6 +47,7 @@ import { useLongPress } from '../../../hooks/useLongPress';
 import { isPendingStatus, useEventStatus } from '../../../hooks/useEventStatus';
 import { SendStatus } from './SendStatus';
 import { isJustSent } from './freshEvent';
+import { MessageReminder } from '../../reminders/MessageReminder';
 import { MessageActionsBar } from './MessageActionsBar';
 import {
   MessageCopyLinkItem,
@@ -312,6 +313,9 @@ export const Message = as<'div', MessageProps>(
         )}
         <SendStatus room={room} mEvent={mEvent} status={sendStatus} />
         {reactions}
+        {!mEvent.isRedacted() && (
+          <MessageReminder roomId={room.roomId} eventId={mEvent.getId() ?? ''} />
+        )}
         {threadSummary}
       </Box>
     );

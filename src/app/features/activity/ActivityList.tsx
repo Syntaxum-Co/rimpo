@@ -1,7 +1,6 @@
 import React, { KeyboardEvent, UIEvent, useCallback, useRef, useState } from 'react';
 import classNames from 'classnames';
 import { Icon, IconSrc } from 'folds';
-import { INotification } from 'matrix-js-sdk';
 import { useTranslation } from 'react-i18next';
 import { Icons } from '../../icons';
 import { EmptyState, Notice, SkeletonRows, textButton } from '../../pages/client/phone/chrome';
@@ -11,10 +10,11 @@ import { useRoomListRevision } from '../../pages/client/phone/hooks/usePreview';
 import { usePreviewLabels } from '../../pages/client/phone/hooks/usePreviewLabels';
 import type { InviteData } from '../../pages/client/inbox/inviteData';
 import { FadeIn } from '../../styles/Motion.css';
-import { ACTIVITY_FILTERS, ActivityFilter, MentionKind } from './data';
+import { ACTIVITY_FILTERS, ActivityFilter, MentionKind, OpenedMessage } from './data';
 import { InviteRow } from './InviteRow';
 import { JoinRequestRow } from './JoinRequestRow';
 import { MessageRow } from './MessageRow';
+import { ReminderRow } from './ReminderRow';
 import type { Activity } from './useActivity';
 import * as css from './activity.css';
 
@@ -62,7 +62,7 @@ type ActivityListProps = {
   touch?: boolean;
   /** The event, or the invited room, open beside the list. */
   selected?: string;
-  onOpen: (notification: INotification, kind: MentionKind) => void;
+  onOpen: (message: OpenedMessage, kind: MentionKind) => void;
   onSelectInvite?: (roomId: string) => void;
   onOpenJoined: (invite: InviteData) => void;
 };
@@ -218,6 +218,37 @@ export function ActivityList({
                   </span>
                   <Icon src={item.open ? Icons.ChevronTop : Icons.ChevronBottom} size="100" />
                 </button>
+              );
+            }
+            if (item.kind === 'upcoming') {
+              return (
+                <button
+                  key="upcoming"
+                  type="button"
+                  className={css.spamRow}
+                  aria-expanded={item.open}
+                  onClick={activity.toggleUpcoming}
+                >
+                  <Icon src={Icons.Alarm} size="100" />
+                  <span className={css.spamLabel}>
+                    {t('Reminders.upcoming', { count: item.count })}
+                  </span>
+                  <Icon src={item.open ? Icons.ChevronTop : Icons.ChevronBottom} size="100" />
+                </button>
+              );
+            }
+            if (item.kind === 'reminder') {
+              const reminder = activity.reminder(item.key);
+              if (!reminder) return null;
+              return (
+                <ReminderRow
+                  key={item.key}
+                  reminder={reminder}
+                  upcoming={item.upcoming}
+                  now={now}
+                  selected={selected === reminder.event_id}
+                  onOpen={onOpen}
+                />
               );
             }
             if (item.kind === 'request') {

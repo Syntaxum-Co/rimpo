@@ -8,6 +8,7 @@
 import { createElement, ReactElement } from 'react';
 import type { IconSrc } from 'folds';
 import {
+  AlarmClock,
   ArrowDown,
   ArrowLeft,
   ArrowRight,
@@ -313,6 +314,7 @@ export const Icons = {
   Power: lucide(Power),
   Prohibited: lucide(Ban),
   RecentClock: lucide(Clock),
+  Alarm: lucide(AlarmClock),
   ReplyArrow: lucide(Reply),
   ScreenShare: lucide(ScreenShare),
   Search: lucide(Search),

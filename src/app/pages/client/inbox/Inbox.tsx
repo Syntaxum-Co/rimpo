@@ -1,7 +1,6 @@
 import React, { useCallback } from 'react';
 import classNames from 'classnames';
 import { Text } from 'folds';
-import { INotification } from 'matrix-js-sdk';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { workspaceNavTheme } from '../../../../colors.css';
@@ -13,7 +12,13 @@ import { useInboxInvitesSelected } from '../../../hooks/router/useInbox';
 import { useSelectedRoom } from '../../../hooks/router/useSelectedRoom';
 import { useNavToActivePathMapper } from '../../../hooks/useNavToActivePathMapper';
 import { getCanonicalAliasOrRoomId } from '../../../utils/matrix';
-import { ActivityFilter, ActivityList, MentionKind, useActivity } from '../../../features/activity';
+import {
+  ActivityFilter,
+  ActivityList,
+  MentionKind,
+  OpenedMessage,
+  useActivity,
+} from '../../../features/activity';
 import * as css from '../../../features/activity/activity.css';
 import { getInboxFilterPath, getInboxItemPath } from '../../pathUtils';
 import type { InviteData } from './inviteData';
@@ -46,7 +51,7 @@ export function Inbox() {
   // Moving between items replaces the entry, so Back leaves Activity instead of walking them.
   const replace = !!selected;
   const open = useCallback(
-    (notification: INotification, kind: MentionKind) => {
+    (notification: OpenedMessage, kind: MentionKind) => {
       const room = getCanonicalAliasOrRoomId(mx, notification.room_id);
       const thread = kind.kind === 'thread' ? kind.threadRootId : undefined;
       navigate(getInboxItemPath(filter, room, notification.event.event_id, thread), { replace });

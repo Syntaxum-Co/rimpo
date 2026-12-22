@@ -26,6 +26,7 @@ import { BottomNav, BottomNavItem, Fab, PhoneScreen } from './chrome';
 import { navDock, phoneHeaderTop } from './chrome/chrome.css';
 import { cameFromConversations, PhoneTab, PhoneTabState, phoneLocation, tabSwitch } from './tabs';
 import { tabBadges } from './data/conversations';
+import { dueRemindersAtom } from '../../../features/reminders/reminderAtoms';
 import { hasNewActivity } from '../../../features/activity/data';
 import { useSpaceEntries, useSpaceGraph } from './hooks/useSpaceGraph';
 import { useRoomListReady } from './hooks/useRoomListReady';
@@ -69,7 +70,7 @@ const isTab = (key: string): key is PhoneTab => TABS.some((tab) => tab.key === k
 /**
  * The bottom bar's counts. Rooms counts the unread rooms its list shows for the selected entry
  * and Direct its unread direct messages, so each count agrees with its list. Activity gets a
- * dot for new activity: an unread mention or a pending invite, across every entry as the
+ * dot for new activity: an unread mention, a pending invite or a due reminder, across every entry as the
  * Activity screen lists them.
  */
 const useUnreadSummary = (): {
@@ -85,7 +86,10 @@ const useUnreadSummary = (): {
   const { roomsFor } = useSpaceEntries();
   const rooms = useAtomValue(allRoomsAtom);
   const directs = useAtomValue(mDirectAtom);
-  const invites = useAtomValue(allInvitesAtom).length + useAtomValue(joinRequestsAtom).length;
+  const asking =
+    useAtomValue(allInvitesAtom).length +
+    useAtomValue(joinRequestsAtom).length +
+    useAtomValue(dueRemindersAtom).length;
   const unread = useAtomValue(roomToUnreadAtom);
   const ready = useRoomListReady();
   return useMemo(() => {
@@ -103,10 +107,10 @@ const useUnreadSummary = (): {
         unread,
         ready,
       }),
-      activity: hasNewActivity(ids, invites, unread),
-      waiting: ids.reduce((sum, id) => sum + (unread.get(id)?.highlight ?? 0), invites),
+      activity: hasNewActivity(ids, asking, unread),
+      waiting: ids.reduce((sum, id) => sum + (unread.get(id)?.highlight ?? 0), asking),
     };
-  }, [graph, entry, roomsFor, rooms, directs, invites, unread, ready]);
+  }, [graph, entry, roomsFor, rooms, directs, asking, unread, ready]);
 };
 
 /**

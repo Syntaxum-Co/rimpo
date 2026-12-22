@@ -12,6 +12,8 @@ type RowContentProps = {
   /** What happened and where, before who: "Mention in general". */
   context: string;
   ts?: number;
+  /** Said in place of `ts`: a time still to come. */
+  when?: string;
   now: number;
   person: string;
   agent?: boolean;
@@ -28,6 +30,7 @@ export function RowContent({
   contextIcon,
   context,
   ts,
+  when,
   now,
   person,
   agent,
@@ -43,7 +46,8 @@ export function RowContent({
           <Icon src={contextIcon} size="Inherit" />
         </span>
         <span className={css.contextText}>{context}</span>
-        {ts !== undefined && (
+        {when && <span className={css.time}>{when}</span>}
+        {!when && ts !== undefined && (
           <time className={css.time} dateTime={new Date(ts).toISOString()}>
             {formatConversationTime(ts, now, i18n.language, t('Phone.conversations.yesterday'))}
           </time>
@@ -76,10 +80,12 @@ type ActivityRowProps = RowContentProps & {
   onOpen: () => void;
   /** A button of its own beside the row's, so it is not part of the row's name. */
   action?: ReactNode;
+  /** Buttons under the row's text. */
+  answer?: ReactNode;
 };
 
 /** A row that opens a message, with an optional way to settle it without opening. */
-export function ActivityRow({ selected, onOpen, action, ...content }: ActivityRowProps) {
+export function ActivityRow({ selected, onOpen, action, answer, ...content }: ActivityRowProps) {
   return (
     <div className={css.row}>
       <button
@@ -92,6 +98,7 @@ export function ActivityRow({ selected, onOpen, action, ...content }: ActivityRo
         <RowContent {...content} />
       </button>
       {action}
+      {answer}
     </div>
   );
 }

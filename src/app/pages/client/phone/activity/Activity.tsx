@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect } from 'react';
 import { useAtom } from 'jotai';
-import { INotification } from 'matrix-js-sdk';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useRoomNavigate } from '../../../../hooks/useRoomNavigate';
@@ -8,6 +7,7 @@ import {
   ActivityFilter,
   ActivityList,
   MentionKind,
+  OpenedMessage,
   useActivity,
 } from '../../../../features/activity';
 import { getHomeSearchPath, getInboxPath } from '../../../pathUtils';
@@ -33,7 +33,7 @@ export function Activity() {
   const activity = useActivity(filter);
 
   const open = useCallback(
-    (notification: INotification, kind: MentionKind) => {
+    (notification: OpenedMessage, kind: MentionKind) => {
       const roomId = notification.room_id;
       if (kind.kind === 'thread' && kind.threadRootId !== notification.event.event_id) {
         navigate(roomThreadPath(getRoomNavigatePath(roomId), undefined, kind.threadRootId));

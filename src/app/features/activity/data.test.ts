@@ -222,6 +222,40 @@ describe('activityItems', () => {
     ]);
   });
 
+  it('puts due reminders first and those to come in one row, on All only', () => {
+    const reminders = ['$due|1'];
+    const upcoming = { keys: ['$later|2'], open: false };
+    const groups = { reminders, upcoming, invites, mentions, updates };
+    expect(activityItems('all', groups)).toEqual([
+      needs,
+      { kind: 'reminder', key: '$due|1' },
+      { kind: 'invite', roomId: '!a' },
+      { kind: 'invite', roomId: '!b' },
+      { kind: 'mention', eventId: '$1' },
+      { kind: 'upcoming', count: 1, open: false },
+      { kind: 'section', section: 'updates' },
+      updates[0],
+    ]);
+    ['mentions' as const, 'invites' as const].forEach((filter) =>
+      expect(activityItems(filter, groups)).toEqual(
+        activityItems(filter, { invites, mentions, updates })
+      )
+    );
+    expect(
+      activityItems('all', {
+        upcoming: { ...upcoming, open: true },
+        invites: [],
+        mentions: [],
+        updates: [],
+      })
+    ).toEqual([
+      needs,
+      { kind: 'clear' },
+      { kind: 'upcoming', count: 1, open: true },
+      { kind: 'reminder', key: '$later|2', upcoming: true },
+    ]);
+  });
+
   it('says so when nothing needs you but there are updates', () => {
     expect(activityItems('all', { invites: [], mentions: [], updates })).toEqual([
       needs,

@@ -11,6 +11,8 @@ import { StateEvent } from '../../../../../types/matrix/room';
 import type { PhoneMessageActionsProps } from '../../../../features/room/RoomTimeline';
 import { forwardMessageAtom } from '../../../../features/room/forward/forwardMessageAtom';
 import { useDownloadMessage } from '../../../../features/room/message/messageFile';
+import { remindMessageAtom } from '../../../../features/reminders/reminderAtoms';
+import { useReminder } from '../../../../features/reminders/useReminders';
 import { useSaveMessage } from '../../../../features/room/saved/useSaveMessage';
 import {
   getEventFacts,
@@ -80,6 +82,7 @@ export function MessageActionsSheet({
   const { t } = useTranslation();
   const pinnedEvents = useRoomPinnedEvents(room);
   const setForward = useSetAtom(forwardMessageAtom);
+  const setRemind = useSetAtom(remindMessageAtom);
   const [confirm, setConfirm] = useState<Confirm>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
@@ -97,6 +100,7 @@ export function MessageActionsSheet({
   const mEvent = openEvent ?? shownEvent;
   const id = mEvent?.getId();
   const { saved, toggleSaved, error: saveError } = useSaveMessage(room.roomId, id ?? '');
+  const reminder = !!useReminder(room.roomId, id ?? '');
   const { download, error: downloadError } = useDownloadMessage(mEvent);
   if (!mEvent || !id) return null;
 
@@ -111,7 +115,7 @@ export function MessageActionsSheet({
     canEdit: canEditEvent(mx, mEvent),
     canDelete: !!(canRedact || (canDeleteOwn && facts.own)),
   }).filter((action) => action !== 'reply_thread' || onReplyInThread);
-  const labels = getMessageActionLabels(t, { saved, pinned });
+  const labels = getMessageActionLabels(t, { saved, pinned, reminder });
 
   const shownError = error ?? saveError ?? downloadError;
 
@@ -168,6 +172,7 @@ export function MessageActionsSheet({
     download: handleDownload,
     forward: () => act(() => setForward({ room, mEvent })),
     save: handleSave,
+    remind: () => act(() => setRemind({ room_id: room.roomId, event_id: id })),
     pin: handlePin,
     edit: () => act(() => onEdit(id)),
     delete: () => setConfirm('delete'),
