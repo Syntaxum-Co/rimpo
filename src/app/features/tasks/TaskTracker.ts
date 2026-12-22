@@ -10,13 +10,7 @@ import {
   RoomEvent,
   SyncState,
 } from 'matrix-js-sdk';
-import {
-  MY_TASKS_EVENT,
-  parseMyTasks,
-  taskKey,
-  TaskWish,
-  updateMyTasks,
-} from './taskIndex';
+import { MY_TASKS_EVENT, parseMyTasks, taskKey, TaskWish, updateMyTasks } from './taskIndex';
 import { loadCursors, RoomCursor, saveCursors, TaskCursors } from './taskCursors';
 import { taskChangeOf, taskOf } from './taskContent';
 import { loadTask, taskStateOf } from './taskEvents';

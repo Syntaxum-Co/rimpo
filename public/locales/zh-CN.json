@@ -2581,7 +2581,7 @@
     "tab": "任务",
     "task": "任务",
     "mine": "我的任务",
-    "mine_summary": "你在所有房间里尚未完成的事",
+    "mine_summary": "所有房间中未完成的任务",
     "create": "创建任务",
     "change": "更改任务",
     "save": "保存",

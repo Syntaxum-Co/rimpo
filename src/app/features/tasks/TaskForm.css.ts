@@ -71,13 +71,14 @@ export const Row = style([
   },
 ]);
 
+/** As wide as a person's picture, so that the words of all rows start in one line. */
 export const RowIcon = style({
   display: 'flex',
   alignItems: 'center',
   justifyContent: 'center',
   flexShrink: 0,
-  width: toRem(32),
-  height: toRem(32),
+  width: toRem(36),
+  height: toRem(36),
 });
 
 export const RowText = style({

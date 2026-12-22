@@ -10,6 +10,7 @@ export const Card = style({
   width: toRem(440),
   maxWidth: '100%',
   boxSizing: 'border-box',
+  marginTop: config.space.S100,
   padding: toRem(6),
   borderRadius: config.radii.R400,
   border: `${config.borderWidth.B300} solid ${color.SurfaceVariant.ContainerLine}`,

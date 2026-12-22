@@ -10,6 +10,7 @@ import { useMatrixClient } from '../../hooks/useMatrixClient';
 import { useMediaAuthentication } from '../../hooks/useMediaAuthentication';
 import { useRoomMembers } from '../../hooks/useRoomMembers';
 import { matchesPerson, Person } from '../../pages/client/phone/data/people';
+import { ThemeKind, useTheme } from '../../hooks/useTheme';
 import { haptic } from '../../plugins/android/ui';
 import { mxcUrlToHttp } from '../../utils/matrix';
 import { getMemberAvatarMxc } from '../../utils/room';
@@ -43,7 +44,7 @@ function PersonFace({ room, person }: { room: Room; person: Person }) {
   const mxc = person.avatarMxc ?? getMemberAvatarMxc(room, person.userId);
   const src = mxc ? mxcUrlToHttp(mx, mxc, authenticated, 96, 96, 'crop') ?? undefined : undefined;
   return (
-    <Avatar size="300" radii="Pill">
+    <Avatar size="300" radii="Pill" aria-hidden>
       <UserAvatar userId={person.userId} src={src} alt={person.name} />
     </Avatar>
   );
@@ -131,6 +132,7 @@ type DueStepProps = {
 function DueStep({ due, onSelect, onDone }: DueStepProps) {
   const { t, i18n } = useTranslation();
   const dateId = useId();
+  const dark = useTheme().kind === ThemeKind.Dark;
   const today = calendarDay(Date.now());
   const choices: { label: string; day: CalendarDate | undefined }[] = [
     { label: t('Tasks.no_date'), day: undefined },
@@ -172,6 +174,8 @@ function DueStep({ due, onSelect, onDone }: DueStepProps) {
             id={dateId}
             type="date"
             className={css.DateField}
+            // The calendar the browser draws, and its icon.
+            style={{ colorScheme: dark ? 'dark' : 'light' }}
             min={today}
             max="9999-12-31"
             defaultValue={custom ? due : undefined}

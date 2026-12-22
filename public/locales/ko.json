@@ -2581,7 +2581,7 @@
     "tab": "할 일",
     "task": "할 일",
     "mine": "내 할 일",
-    "mine_summary": "모든 방에서 아직 끝내지 않은 일",
+    "mine_summary": "모든 방의 끝내지 않은 일",
     "create": "할 일 만들기",
     "change": "할 일 변경",
     "save": "저장",

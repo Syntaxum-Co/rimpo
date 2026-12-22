@@ -2653,7 +2653,7 @@
     "tab": "Tarefas",
     "task": "Tarefa",
     "mine": "Minhas tarefas",
-    "mine_summary": "O que você ainda tem a fazer, em todas as salas",
+    "mine_summary": "Tarefas abertas de todas as salas",
     "create": "Criar tarefa",
     "change": "Alterar tarefa",
     "save": "Salvar",

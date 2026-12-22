@@ -2653,7 +2653,7 @@
     "tab": "Tareas",
     "task": "Tarea",
     "mine": "Mis tareas",
-    "mine_summary": "Lo que te queda por hacer, en todas las salas",
+    "mine_summary": "Pendientes de todas las salas",
     "create": "Crear tarea",
     "change": "Cambiar tarea",
     "save": "Guardar",

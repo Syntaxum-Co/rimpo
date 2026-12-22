@@ -1,6 +1,6 @@
-import { useCallback, useMemo, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useMemo, useReducer, useState, useSyncExternalStore } from 'react';
 import { useQueries } from '@tanstack/react-query';
-import type { Room } from 'matrix-js-sdk';
+import { ClientEvent, Room, RoomEvent } from 'matrix-js-sdk';
 import { useAccountData } from '../../hooks/useAccountData';
 import { useMatrixClient } from '../../hooks/useMatrixClient';
 import { useMinuteNow } from '../../pages/client/phone/hooks/useMinuteNow';
@@ -34,6 +34,16 @@ export const useMyTasks = () => {
   // Marked done here: they stay until the screen closes, so a slip can be undone where it was.
   const [kept, setKept] = useState<TaskRef[]>([]);
   useTaskUpdates();
+  // A room that was left takes its tasks with it; one that syncs later brings them.
+  const [, update] = useReducer((count: number) => count + 1, 0);
+  useEffect(() => {
+    mx.on(RoomEvent.MyMembership, update);
+    mx.on(ClientEvent.Room, update);
+    return () => {
+      mx.off(RoomEvent.MyMembership, update);
+      mx.off(ClientEvent.Room, update);
+    };
+  }, [mx]);
 
   const refs = [...new Map([...listed, ...kept].map((ref) => [taskKey(ref), ref])).values()];
   const joined = refs.flatMap((ref) => {
