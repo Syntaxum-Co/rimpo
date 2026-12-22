@@ -6192,6 +6192,12 @@ def reminders(browser):
           "postponed, done, and a deleted message.", flush=True)
 
 
+POLL_START = "org.matrix.msc3381.poll.start"
+POLL_RESPONSE = "org.matrix.msc3381.poll.response"
+POLL_END = "org.matrix.msc3381.poll.end"
+POLL_TEXT = "org.matrix.msc1767.text"
+
+
 def element_poll(question, options, limit=1, kind="disclosed", **change):
     """A start event shaped as Element sends it; options get the IDs "0", "1"..."""
     listed = "\n".join(f"{n}. {text}" for n, text in enumerate(options, 1))
