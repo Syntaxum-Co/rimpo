@@ -47,6 +47,8 @@ Notifications on Android are raised by the page while its process runs; `MainAct
 
 What this does not cover: the token is in the page's memory while the app runs, the Secret Service and an unlocked login keychain are open to other programs of the same user to varying degrees, and WebView databases can keep a deleted plaintext value on disk until they are compacted. Signing out and in again after migrating replaces the old token. The message cache and encryption keys stay in IndexedDB.
 
+When the server ends a session with `soft_logout`, the client drops the access token and keeps the sync and encryption databases. `src/app/state/expiredSession.ts` remembers the server, user and device ID, and the next sign-in asks for the same device. If someone else signs in, or the device ID differs, the old data is deleted first. Any other logout deletes everything, as before.
+
 ## Standalone Gateway
 
 The Agent Gateway in `gateway/` runs FastAPI and an async worker in the same process. Each agent has its own Matrix account on the configured homeserver. The Matrix client keeps talking to the homeserver directly. The worker reads `/sync` through the Client-Server API, saves its cursor after queuing events, and drops the backlog from the first sync. This first version only serves unencrypted rooms. Joining E2EE rooms needs an SDK with validated key storage.
