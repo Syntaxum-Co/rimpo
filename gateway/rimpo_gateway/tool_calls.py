@@ -1,7 +1,7 @@
 """Runs single tool calls that are authorized one by one, and tells the room about them."""
 
 import logging
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 from collections.abc import Set as AbstractSet
 from typing import TYPE_CHECKING, Literal
 from uuid import uuid4
@@ -11,6 +11,7 @@ from pydantic import JsonValue
 
 from .approvals import OPERATOR, Approval, AuditEntry, ToolCall
 from .autonomous_tools.registry import Tool, Version
+from .connections import CALL_PREFIX, PERMISSIONS, approved_read
 from .integrations import APPROVAL_KEY
 from .models import Agent
 
@@ -30,6 +31,12 @@ class CallRefused(ValueError):
 def risk_of(version: Version) -> Literal["low", "high"]:
     """Code with no way out of the sandbox is low risk. Anything else is high."""
     return "high" if version.permissions or version.dependencies else "low"
+
+
+def needs_approval(call: ToolCall, policy: Literal["each_call", "none"]) -> bool:
+    """The one place that decides whether an administrator has to allow a call. An
+    agent's setting cannot waive it for what leaves the sandbox."""
+    return policy == "each_call" or call.risk == "high"
 
 
 def approval_content(approval: Approval) -> dict:
@@ -90,9 +97,63 @@ class ToolCalls:
             permissions=version.permissions,
             parameters=arguments,
         )
+        return await self.perform(
+            agent,
+            call,
+            lambda: self.worker.engine.run(tool, number, arguments),
+            "tool.run",
+            policy=policy,
+            relation=relation,
+        )
+
+    async def read_connection(
+        self,
+        agent: Agent,
+        room_id: str,
+        requester: str,
+        connection: str,
+        operation: str,
+        arguments: dict[str, JsonValue],
+        *,
+        relation: dict | None = None,
+    ) -> JsonValue:
+        """Read from a connected service, for a person, room and agent the caller has
+        just authorized. The connection itself is checked here."""
+        connections = self.worker.connections
+        request = await connections.resolve(
+            agent.id, room_id, connection, operation, arguments
+        )
+        call = ToolCall(
+            agent_id=agent.id,
+            room_id=room_id,
+            requester=requester,
+            tool_id=request.tool_id,
+            tool_version=request.revision,
+            tool_name=request.tool_name,
+            risk="high",
+            permissions=PERMISSIONS,
+            parameters=request.parameters,
+        )
+        return await self.perform(
+            agent,
+            call,
+            lambda: connections.read(request),
+            "connection.read",
+            relation=relation,
+        )
+
+    async def perform(
+        self,
+        agent: Agent,
+        call: ToolCall,
+        execute: Callable[[], Awaitable[JsonValue]],
+        action: Literal["tool.run", "connection.read"],
+        *,
+        policy: Literal["each_call", "none"] = "each_call",
+        relation: dict | None = None,
+    ) -> JsonValue:
         run_id = uuid4().hex
-        # An agent's setting cannot waive the approval of what leaves the sandbox.
-        if policy == "each_call" or call.risk == "high":
+        if needs_approval(call, policy):
             policy = "each_call"
             await self.claim(agent, call, run_id, relation)
         elif not await self.worker.reserve(agent):
@@ -101,8 +162,8 @@ class ToolCalls:
         async def audit(outcome: str, **details):
             await self.worker.store.audit.add(
                 AuditEntry(
-                    actor=requester,
-                    action="tool.run",
+                    actor=call.requester,
+                    action=action,
                     outcome=outcome,
                     target=run_id,
                     details=details,
@@ -112,7 +173,7 @@ class ToolCalls:
         # Recorded first: a run that cannot be audited does not happen.
         await audit("started", **call.model_dump(mode="json"), approval=policy)
         try:
-            result = await self.worker.engine.run(tool, number, arguments)
+            result = await execute()
         except ValueError as error:
             await audit("failed", error=str(error))
             raise CallRefused(str(error)) from None
@@ -156,7 +217,9 @@ class ToolCalls:
 
     async def approved(self, agent: Agent, room_id: str, requester: str) -> list[dict]:
         return [
-            {"id": approval.tool_id, "arguments": approval.parameters}
+            approved_read(approval.parameters)
+            if approval.tool_id.startswith(CALL_PREFIX)
+            else {"id": approval.tool_id, "arguments": approval.parameters}
             for approval in await self.approvals.approved(
                 agent.id, room_id, requester, self.approvers()
             )

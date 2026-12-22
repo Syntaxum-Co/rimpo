@@ -1018,6 +1018,12 @@
       "no_answer": "{{name}} pole veel vastanud.",
       "user_placeholder": "@person:server"
     },
+    "connections": {
+      "step": "Luges ühendatud teenust",
+      "read": "luges ühendatud teenust",
+      "save": "salvestas ühendatud teenuse",
+      "delete": "eemaldas ühendatud teenuse"
+    },
     "steps": {
       "working": "{{name}} töötab…",
       "used_one": "{{name}} kasutas {{count}} tööriista",

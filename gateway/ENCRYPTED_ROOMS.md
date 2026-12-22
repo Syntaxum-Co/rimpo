@@ -80,7 +80,7 @@ the decryption. In addition:
   asks, so no prompt is kept in the clear.
 - **Notes and MCP stay off.** Room memory, approvals and the audit log store text in the
   clear, so in an encrypted room notes are neither read nor written and MCP calls are refused.
-  Agents can use existing tools there, but not create, change or publish them, because sources
+  Agents can't read [connected services](CONNECTIONS.md) either. They can use existing tools there, but not create, change or publish them, because sources
   and examples are stored in the clear as well.
 - **Delegation** works if the other agent also has `encryption` enabled.
 - **Members who join later** can't read earlier answers, and those who leave get no new keys.

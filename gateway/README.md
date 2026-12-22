@@ -108,6 +108,12 @@ An answer can offer up to 3 buttons, each with a label (40 characters) and the p
 - The new answer replies to the tapped one, in its thread if it has one. The model gets the
   button's prompt alone, without the earlier answer.
 
+## Connected services
+
+An administrator can connect a service to chosen rooms and agents. Agents can then read from the
+connected GitHub repositories, with the credential kept on the server and an approval for each
+read. See [Connected services](CONNECTIONS.md).
+
 ## Encrypted rooms
 
 With `"encryption": {"enabled": true}` an agent keeps its own Matrix device and also serves

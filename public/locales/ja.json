@@ -995,6 +995,12 @@
       "no_answer": "{{name}}からまだ返答がありません。",
       "user_placeholder": "@person:server"
     },
+    "connections": {
+      "step": "連携サービスを読み取り",
+      "read": "連携サービスを読み取り",
+      "save": "連携サービスを保存",
+      "delete": "連携サービスを削除"
+    },
     "steps": {
       "working": "{{name}}が作業中…",
       "used_other": "{{name}}が{{count}}個のツールを使用",

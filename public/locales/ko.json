@@ -995,6 +995,12 @@
       "no_answer": "{{name}}의 답이 아직 없어요.",
       "user_placeholder": "@person:server"
     },
+    "connections": {
+      "step": "연결된 서비스 읽기",
+      "read": "연결된 서비스 읽기",
+      "save": "연결된 서비스 저장",
+      "delete": "연결된 서비스 제거"
+    },
     "steps": {
       "working": "{{name}} 작업 중…",
       "used_other": "{{name}} · 도구 {{count}}개 사용",

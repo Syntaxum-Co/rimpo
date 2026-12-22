@@ -8,6 +8,7 @@ services:
       MATRIX_TOKEN_DIR: /run/matrix-tokens
       GATEWAY_ADMIN_TOKEN_FILE: /run/secrets/gateway_admin
       RIMPO_PROVIDER_KEYS_DIR: /run/provider-keys
+      RIMPO_CONNECTION_KEYS_DIR: /run/connection-keys
       RIMPO_QWEN_REGION: ${RIMPO_QWEN_REGION:-international}
       MONGODB_URI: ${RIMPO_MONGODB_URI:-mongodb://mongo:27017/rimpo?w=majority&journal=true}
       REDIS_URL: redis://redis:6379/0
@@ -17,6 +18,7 @@ services:
     volumes:
       - ${RIMPO_MATRIX_TOKEN_DIR:?set RIMPO_MATRIX_TOKEN_DIR}:/run/matrix-tokens:ro
       - ${RIMPO_PROVIDER_KEYS_DIR:-rimpo-provider-keys}:/run/provider-keys:ro
+      - ${RIMPO_CONNECTION_KEYS_DIR:-rimpo-connection-keys}:/run/connection-keys:ro
     secrets:
       - gateway_admin
     networks:
@@ -67,5 +69,6 @@ networks:
 
 volumes:
   rimpo-provider-keys: {}
+  rimpo-connection-keys: {}
   agents-mongo: {}
   agents-redis: {}

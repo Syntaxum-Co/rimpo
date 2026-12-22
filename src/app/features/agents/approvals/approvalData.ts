@@ -37,6 +37,9 @@ const ACTIONS: Record<string, string> = {
   'tool.publish': 'Pages.approvals.action.tool_publish',
   'tool.rollback': 'Pages.approvals.action.tool_rollback',
   'tool.run': 'Pages.approvals.action.tool_run',
+  'connection.save': 'Agents.connections.save',
+  'connection.delete': 'Agents.connections.delete',
+  'connection.read': 'Agents.connections.read',
   'approval.request': 'Pages.approvals.action.approval_request',
   'approval.decide': 'Pages.approvals.action.approval_decide',
 };
