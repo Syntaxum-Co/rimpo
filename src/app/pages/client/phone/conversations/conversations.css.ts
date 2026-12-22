@@ -135,13 +135,8 @@ export const chip = style({
   },
 });
 
-/** Opens another screen, so it is outlined and set apart from the filters. */
-export const chipLink = style({
-  marginLeft: 'auto',
-  gap: toRem(6),
-  backgroundColor: 'transparent',
-  boxShadow: `inset 0 0 0 ${toRem(1)} ${phoneFieldLine}`,
-});
+/** Leads to Activity instead of filtering, so it stands apart at the end. */
+export const chipLink = style({ marginLeft: 'auto' });
 
 export const chipCount = style({
   minWidth: toRem(18),

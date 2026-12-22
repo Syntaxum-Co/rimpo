@@ -28,7 +28,7 @@ export function NameAndTopic({ icon, disabled }: { icon: IconSrc; disabled?: boo
           autoFocus
           size="500"
           variant="SurfaceVariant"
-          radii="300"
+          radii="400"
           autoComplete="off"
           disabled={disabled}
         />
@@ -40,9 +40,10 @@ export function NameAndTopic({ icon, disabled }: { icon: IconSrc; disabled?: boo
         <TextArea
           id="create-topic"
           name="topicTextAria"
+          resize="None"
           size="500"
           variant="SurfaceVariant"
-          radii="300"
+          radii="400"
           disabled={disabled}
         />
       </Box>
@@ -136,7 +137,7 @@ export function CreateSubmit({
         type="submit"
         size="500"
         variant="Primary"
-        radii="300"
+        radii="400"
         disabled={busy}
         before={busy && <Spinner variant="Primary" fill="Solid" size="200" />}
       >

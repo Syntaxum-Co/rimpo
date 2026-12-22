@@ -1,5 +1,5 @@
 import React from 'react';
-import { Box, Icon, IconSrc, Text } from 'folds';
+import { Box, color, Icon, IconSrc, Text } from 'folds';
 import { Icons } from '../../icons';
 import { SequenceCard } from '../sequence-card';
 import { GroupedCard } from '../sequence-card/grouped.css';
@@ -36,7 +36,7 @@ export function ChoiceCards<T extends string>({
           <SequenceCard
             key={choice.value}
             className={GroupedCard}
-            variant={value === choice.value ? 'Primary' : 'SurfaceVariant'}
+            variant="SurfaceVariant"
             direction="Column"
             as="button"
             type="button"
@@ -48,8 +48,18 @@ export function ChoiceCards<T extends string>({
             <SettingTile
               title={choice.title}
               description={choice.description}
-              before={<Icon size="200" src={choice.icon} />}
-              after={value === choice.value && <Icon size="200" src={Icons.Check} />}
+              before={
+                <Icon
+                  size="200"
+                  src={choice.icon}
+                  style={value === choice.value ? { color: color.Primary.Main } : undefined}
+                />
+              }
+              after={
+                value === choice.value && (
+                  <Icon size="200" src={Icons.Check} style={{ color: color.Primary.Main }} />
+                )
+              }
             />
           </SequenceCard>
         ))}

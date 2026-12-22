@@ -48,7 +48,7 @@
     "change_server_label": "Change server ({{server}})",
     "continue": "Continue",
     "retry": "Try again",
-    "no_server_configured": "No workspace server has been configured. Contact your administrator.",
+    "no_server_configured": "No server has been set up. Contact your server’s administrator.",
     "server": {
       "title": "Sign in",
       "subtitle": "Your account lives on a server. Enter its address.",
@@ -72,7 +72,7 @@
     },
     "login": {
       "no_account": "Don't have an account?",
-      "need_access": "Need access? Contact your workspace administrator."
+      "need_access": "Need access? Contact your server’s administrator."
     },
     "register": {
       "have_account": "Already have an account?"
@@ -207,7 +207,7 @@
       "message": "New message",
       "room": "Create room",
       "join": "Join a room",
-      "message_hint": "Find someone by name or Matrix ID"
+      "message_hint": "Find someone by name or address"
     },
     "join": {
       "label": "Room address or link",
@@ -263,15 +263,15 @@
       "failed_text": "Check your connection and try again.",
       "stopped_title": "Verification stopped",
       "stopped_text": "This device wasn’t verified. If the emoji didn’t match, try again or use your recovery key.",
-      "incoming_label": "Verify your other session",
-      "incoming_title": "Verify your other session?",
-      "incoming_text": "Another session of your account asked to verify with this device. Accept only if you started it.",
+      "incoming_label": "Verify your other device",
+      "incoming_title": "Verify your other device?",
+      "incoming_text": "Another of your devices asked to verify with this device. Accept only if you started it.",
       "accept": "Accept",
       "accepting": "Accepting…",
       "decline": "Decline",
-      "incoming_done_title": "Session verified",
-      "incoming_done_text": "Both sessions trust each other now and can read your encrypted messages.",
-      "incoming_stopped_text": "Nothing changed. You can start verification again from your other session.",
+      "incoming_done_title": "Device verified",
+      "incoming_done_text": "Both devices trust each other now and can read your encrypted messages.",
+      "incoming_stopped_text": "Nothing changed. You can start verification again from your other device.",
       "close": "Close"
     },
     "room": {
@@ -408,14 +408,14 @@
       "off": "Off",
       "loading": "Loading agents…",
       "load_failed": "Couldn’t load the agents. Check your connection and try again.",
-      "load_forbidden": "Only workspace administrators can manage agents.",
+      "load_forbidden": "Only the server’s administrators can manage agents.",
       "not_found": "This agent doesn’t exist anymore.",
       "save": "Save",
       "saving": "Saving…",
       "save_check": "Some fields need a look before you can save.",
       "save_conflict": "Another agent already uses this ID or Matrix account.",
       "save_invalid": "The server didn’t accept these settings. If the agent is on, check that its AI provider is set up and its Matrix account is ready.",
-      "save_forbidden": "Only workspace administrators can change agents.",
+      "save_forbidden": "Only the server’s administrators can change agents.",
       "save_not_found": "This agent doesn’t exist anymore.",
       "save_unavailable": "Couldn’t reach the agent service. Check your connection and try again.",
       "identity": "Identity",
@@ -460,7 +460,7 @@
       "delete_action": "Delete",
       "deleting": "Deleting…",
       "delete_failed": "Couldn’t delete the agent. Try again.",
-      "delete_forbidden": "Only workspace administrators can delete agents.",
+      "delete_forbidden": "Only the server’s administrators can delete agents.",
       "confirm_provider_title": "Switch to {{provider}}?",
       "confirm_provider_one": "Requests in its {{count}} room will be sent to {{provider}} from now on.",
       "confirm_provider_other": "Requests in its {{count}} rooms will be sent to {{provider}} from now on.",
@@ -473,7 +473,7 @@
       "error_id_format": "Use lowercase letters, numbers, - or _, starting with a letter or number.",
       "error_id_reserved": "This ID is reserved. Pick another one.",
       "error_id_taken": "Another agent already uses this ID.",
-      "error_matrix_id": "Use a full Matrix ID, like @agent:example.org.",
+      "error_matrix_id": "Use a full address, like @agent:example.org.",
       "error_range": "Use a number from {{min}} to {{max}}.",
       "empty_title": "No agents yet",
       "empty_text": "Add an agent so people can call it in your rooms.",
@@ -493,7 +493,7 @@
       "security_unverified": "This device isn’t verified",
       "security_checking": "Checking this device…",
       "agents": "Agents",
-      "agents_summary": "Manage your workspace’s agents",
+      "agents_summary": "Manage your server’s agents",
       "about": "About",
       "about_summary": "Version {{version}} and licenses",
       "sign_out": "Sign out",
@@ -515,7 +515,7 @@
       "link_previews": "Link previews",
       "link_previews_hint": "Show a preview under links in messages",
       "version": "Version {{version}}",
-      "about_text": "A Matrix workspace based on Cinny.",
+      "about_text": "A Matrix client based on Cinny.",
       "licenses": "Open source licenses",
       "credit_rimpo": "GNU AGPL-3.0 · Source code",
       "credit_cinny": "GNU AGPL-3.0 · Ajay Bura and contributors",
@@ -637,7 +637,7 @@
       "server_label": "Server address",
       "server_placeholder": "matrix.example.com",
       "server_hint": "Ask whoever runs it if you don't know it.",
-      "register_failed": "Couldn't create the account. Try again, or ask your admin.",
+      "register_failed": "Couldn't create the account. Try again, or ask your server’s administrator.",
       "form": {
         "hint_title": "Examples",
         "hint_username": "Username:",
@@ -743,9 +743,9 @@
       "scope_left_text": "Its messages can’t be searched. Remove the filter to search everywhere."
     },
     "create": {
-      "user_id": "User ID",
+      "user_id": "Address",
       "user_id_placeholder": "@name:server",
-      "user_id_helper": "Their full Matrix ID, like @name:server.",
+      "user_id_helper": "Their full address, like @name:server.",
       "user_id_invalid": "That isn’t an address. Use one like @name:server.",
       "encryption": "End-to-end encryption",
       "encryption_text": "Can’t be turned off once the room exists.",
@@ -796,7 +796,7 @@
     "profile": {
       "title": "Profile",
       "message": "Message",
-      "copy_id": "Copy user ID",
+      "copy_id": "Copy address",
       "copied": "Copied",
       "invite": "Invite back",
       "uninvite": "Cancel invite",
@@ -845,9 +845,9 @@
       "inviting": "Inviting…",
       "sent": "Invited {{user}}.",
       "suggestions": "Suggestions",
-      "search": "Name or Matrix ID",
+      "search": "Name or address",
       "search_placeholder": "Search people",
-      "not_found": "No one found. Try their full Matrix ID, like @name:server.",
+      "not_found": "No one found. Try their full address, like @name:server.",
       "done_row": "Invited",
       "searching": "Searching…"
     },
@@ -861,20 +861,20 @@
     },
     "direct": {
       "empty_title": "No direct messages yet",
-      "empty_text": "Message someone by name or Matrix ID, and the chat shows up here."
+      "empty_text": "Message someone by name or address, and the chat shows up here."
     },
     "people": {
-      "field": "Name or Matrix ID",
+      "field": "Name or address",
       "searching": "Searching the directory",
       "suggested": "Suggested",
       "results": "People",
       "message_to": "Message {{user}}",
-      "address_hint": "Start a chat with this Matrix ID",
+      "address_hint": "Start a chat with this address",
       "directory_error": "Couldn’t search the directory. Showing people you know.",
       "start_title": "Find someone to message",
-      "start_text": "Type a name, or a full Matrix ID like @name:server.",
+      "start_text": "Type a name, or a full address like @name:server.",
       "none_title": "No one found",
-      "none_text": "Check the spelling, or type their full Matrix ID, like @name:server.",
+      "none_text": "Check the spelling, or type their full address, like @name:server.",
       "agent_note": "Agent · not encrypted"
     },
     "call": {
@@ -976,7 +976,7 @@
       "create": "New chat",
       "chats": "Chats",
       "empty_title": "No direct messages yet",
-      "empty_text": "Message someone by name or Matrix ID, and the chat shows up here."
+      "empty_text": "Message someone by name or address, and the chat shows up here."
     },
     "inbox": {
       "notifications": "Notifications",
@@ -1091,7 +1091,19 @@
       "server_helper": "For example, matrix.org",
       "server_invalid": "That isn’t a server name. Use one like matrix.org.",
       "show_rooms": "Show rooms",
-      "explore_spaces": "Explore public spaces"
+      "explore_spaces": "Explore public spaces",
+      "join_text": "Paste a room’s address or a link to it, like:",
+      "join_invalid": "That isn’t an address or a link rimpo knows.",
+      "add_server_text": "See the public rooms of another server.",
+      "load_failed": "Couldn’t load the public rooms. Try again.",
+      "per_page_one": "{{count}} per page",
+      "per_page_other": "{{count}} per page",
+      "networks": "Networks",
+      "results": "Results for “{{query}}”",
+      "public_title": "Public rooms and spaces",
+      "previous": "Previous page",
+      "next": "Next page",
+      "joining": "Joining…"
     },
     "start": {
       "opening": "Opening rimpo…",
@@ -1126,7 +1138,7 @@
       "reset_note": "{{server}} will email you a link to confirm the new password.",
       "new_password": "New password",
       "reset_email_unknown": "No account on this server uses that email.",
-      "reset_email_failed": "Couldn't send the email. Try again, or ask your admin.",
+      "reset_email_failed": "Couldn't send the email. Try again, or ask your server’s administrator.",
       "reset_failed": "Couldn't change the password. Try again."
     },
     "activity": {
@@ -1353,6 +1365,31 @@
       "address_taken": "This address is taken. Try another one.",
       "error_limited_one": "Too many attempts. Try again in {{count}} minute.",
       "error_limited_other": "Too many attempts. Try again in {{count}} minutes."
+    },
+    "lobby": {
+      "suggested": "Suggested",
+      "join": "Join",
+      "unknown": "Unknown room",
+      "no_access": "You can’t see this one. Ask someone in it for an invite.",
+      "not_loaded": "Its details couldn’t be loaded",
+      "join_failed": "Couldn’t join",
+      "leave_failed": "Couldn’t leave the room. Try again.",
+      "new_room": "New room",
+      "new_voice_room": "New voice room (beta)",
+      "existing_room": "Existing room",
+      "new_space": "New space",
+      "existing_space": "Existing space",
+      "add_room": "Add room",
+      "add_space": "Add space",
+      "suggest": "Suggest to members",
+      "unsuggest": "Stop suggesting",
+      "remove": "Remove from space",
+      "invite": "Invite people",
+      "settings": "Space settings",
+      "pin": "Pin to sidebar",
+      "unpin": "Unpin from sidebar",
+      "to_top": "Scroll to top",
+      "reordering": "Saving the new order…"
     }
   },
   "SecureSession": {

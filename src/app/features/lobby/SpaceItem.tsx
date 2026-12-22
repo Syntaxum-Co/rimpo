@@ -1,4 +1,5 @@
 import React, { MouseEventHandler, ReactNode, useCallback, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   Box,
   Avatar,
@@ -37,7 +38,6 @@ import { useOpenCreateRoomModal } from '../../state/hooks/createRoomModal';
 import { useOpenCreateSpaceModal } from '../../state/hooks/createSpaceModal';
 import { AddExistingModal } from '../add-existing';
 import { CreateRoomType } from '../../components/create-room/types';
-import { BetaNoticeBadge } from '../../components/BetaNoticeBadge';
 
 function SpaceProfileLoading() {
   return (
@@ -59,6 +59,7 @@ type InaccessibleSpaceProfileProps = {
   suggested?: boolean;
 };
 function InaccessibleSpaceProfile({ roomId, suggested }: InaccessibleSpaceProfileProps) {
+  const { t } = useTranslation();
   return (
     <Chip
       as="span"
@@ -79,16 +80,16 @@ function InaccessibleSpaceProfile({ roomId, suggested }: InaccessibleSpaceProfil
       }
     >
       <Box alignItems="Center" gap="200">
-        <Text size="H4" truncate>
-          Unknown
+        <Text size="H5" truncate>
+          {t('Pages.lobby.unknown')}
         </Text>
 
-        <Badge variant="Secondary" fill="Soft" radii="Pill" outlined>
-          <Text size="L400">Inaccessible</Text>
-        </Badge>
+        <Text size="T200" priority="300">
+          {t('Pages.lobby.no_access')}
+        </Text>
         {suggested && (
-          <Badge variant="Success" fill="Soft" radii="Pill" outlined>
-            <Text size="L400">Suggested</Text>
+          <Badge variant="Primary" fill="Soft" radii="300">
+            <Text size="L400">{t('Pages.lobby.suggested')}</Text>
           </Badge>
         )}
       </Box>
@@ -110,6 +111,7 @@ function UnjoinedSpaceProfile({
   avatarUrl,
   suggested,
 }: UnjoinedSpaceProfileProps) {
+  const { t } = useTranslation();
   const mx = useMatrixClient();
 
   const [joinState, join] = useAsyncCallback<Room, MatrixError, []>(
@@ -139,22 +141,22 @@ function UnjoinedSpaceProfile({
         </Avatar>
       }
       after={
-        canJoin ? <Icon src={Icons.Plus} size="50" /> : <Spinner variant="Secondary" size="200" />
+        canJoin ? <Icon src={Icons.Plus} size="50" /> : <Spinner variant="Primary" size="200" />
       }
     >
       <Box alignItems="Center" gap="200">
-        <Text size="H4" truncate>
-          {name || 'Unknown'}
+        <Text size="H5" truncate>
+          {name || t('Pages.lobby.unknown')}
         </Text>
         {suggested && (
-          <Badge variant="Success" fill="Soft" radii="Pill" outlined>
-            <Text size="L400">Suggested</Text>
+          <Badge variant="Primary" fill="Soft" radii="300">
+            <Text size="L400">{t('Pages.lobby.suggested')}</Text>
           </Badge>
         )}
         {joinState.status === AsyncStatus.Error && (
           <Badge variant="Critical" fill="Soft" radii="Pill" outlined>
             <Text size="L400" truncate>
-              {joinState.error.name}
+              {t('Pages.lobby.join_failed')}
             </Text>
           </Badge>
         )}
@@ -181,6 +183,7 @@ function SpaceProfile({
   categoryId,
   handleClose,
 }: SpaceProfileProps) {
+  const { t } = useTranslation();
   return (
     <Chip
       data-category-id={categoryId}
@@ -205,12 +208,12 @@ function SpaceProfile({
       after={<Icon src={closed ? Icons.ChevronRight : Icons.ChevronBottom} size="50" />}
     >
       <Box alignItems="Center" gap="200">
-        <Text size="H4" truncate>
+        <Text size="H5" truncate>
           {name}
         </Text>
         {suggested && (
-          <Badge variant="Success" fill="Soft" radii="Pill" outlined>
-            <Text size="L400">Suggested</Text>
+          <Badge variant="Primary" fill="Soft" radii="300">
+            <Text size="L400">{t('Pages.lobby.suggested')}</Text>
           </Badge>
         )}
       </Box>
@@ -224,6 +227,7 @@ type RootSpaceProfileProps = {
   handleClose?: MouseEventHandler<HTMLButtonElement>;
 };
 function RootSpaceProfile({ closed, categoryId, handleClose }: RootSpaceProfileProps) {
+  const { t } = useTranslation();
   return (
     <Chip
       data-category-id={categoryId}
@@ -234,8 +238,8 @@ function RootSpaceProfile({ closed, categoryId, handleClose }: RootSpaceProfileP
       after={<Icon src={closed ? Icons.ChevronRight : Icons.ChevronBottom} size="50" />}
     >
       <Box alignItems="Center" gap="200">
-        <Text size="H4" truncate>
-          Rooms
+        <Text size="H5" truncate>
+          {t('Pages.explore.filter_rooms')}
         </Text>
       </Box>
     </Chip>
@@ -243,6 +247,7 @@ function RootSpaceProfile({ closed, categoryId, handleClose }: RootSpaceProfileP
 }
 
 function AddRoomButton({ item }: { item: HierarchyItem }) {
+  const { t } = useTranslation();
   const [cords, setCords] = useState<RectCords>();
   const openCreateRoomModal = useOpenCreateRoomModal();
   const [addExisting, setAddExisting] = useState(false);
@@ -285,7 +290,7 @@ function AddRoomButton({ item }: { item: HierarchyItem }) {
               fill="None"
               onClick={() => handleCreateRoom(CreateRoomType.TextRoom)}
             >
-              <Text size="T300">Chat Room</Text>
+              <Text size="T300">{t('Pages.lobby.new_room')}</Text>
             </MenuItem>
             <MenuItem
               size="300"
@@ -293,12 +298,11 @@ function AddRoomButton({ item }: { item: HierarchyItem }) {
               variant="Primary"
               fill="None"
               onClick={() => handleCreateRoom(CreateRoomType.VoiceRoom)}
-              after={<BetaNoticeBadge />}
             >
-              <Text size="T300">Voice Room</Text>
+              <Text size="T300">{t('Pages.lobby.new_voice_room')}</Text>
             </MenuItem>
             <MenuItem size="300" radii="300" fill="None" onClick={handleAddExisting}>
-              <Text size="T300">Existing Room</Text>
+              <Text size="T300">{t('Pages.lobby.existing_room')}</Text>
             </MenuItem>
           </Menu>
         </FocusTrap>
@@ -306,12 +310,13 @@ function AddRoomButton({ item }: { item: HierarchyItem }) {
     >
       <Chip
         variant="Primary"
-        radii="Pill"
+        size="400"
+        radii="300"
         before={<Icon src={Icons.Plus} size="50" />}
         onClick={handleAddRoom}
         aria-pressed={!!cords}
       >
-        <Text size="B300">Add Room</Text>
+        <Text size="B300">{t('Pages.lobby.add_room')}</Text>
       </Chip>
       {addExisting && (
         <AddExistingModal parentId={item.roomId} requestClose={() => setAddExisting(false)} />
@@ -321,6 +326,7 @@ function AddRoomButton({ item }: { item: HierarchyItem }) {
 }
 
 function AddSpaceButton({ item }: { item: HierarchyItem }) {
+  const { t } = useTranslation();
   const [cords, setCords] = useState<RectCords>();
   const openCreateSpaceModal = useOpenCreateSpaceModal();
   const [addExisting, setAddExisting] = useState(false);
@@ -362,23 +368,25 @@ function AddSpaceButton({ item }: { item: HierarchyItem }) {
               fill="None"
               onClick={handleCreateSpace}
             >
-              <Text size="T300">New Space</Text>
+              <Text size="T300">{t('Pages.lobby.new_space')}</Text>
             </MenuItem>
             <MenuItem size="300" radii="300" fill="None" onClick={handleAddExisting}>
-              <Text size="T300">Existing Space</Text>
+              <Text size="T300">{t('Pages.lobby.existing_space')}</Text>
             </MenuItem>
           </Menu>
         </FocusTrap>
       }
     >
       <Chip
-        variant="SurfaceVariant"
-        radii="Pill"
+        variant="Primary"
+        fill="None"
+        size="400"
+        radii="300"
         before={<Icon src={Icons.Plus} size="50" />}
         onClick={handleAddSpace}
         aria-pressed={!!cords}
       >
-        <Text size="B300">Add Space</Text>
+        <Text size="B300">{t('Pages.lobby.add_space')}</Text>
       </Chip>
       {addExisting && (
         <AddExistingModal space parentId={item.roomId} requestClose={() => setAddExisting(false)} />

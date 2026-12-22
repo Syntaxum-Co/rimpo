@@ -18,9 +18,8 @@ import { getMxIdServer } from '../../../utils/matrix';
 import { JoinBeforeNavigate } from '../../../features/join-before-navigate';
 import { InviteAnswer, useInviterName } from '../../../features/activity/InviteRow';
 import * as css from '../../../features/activity/activity.css';
-import { RoomAvatar } from '../../../components/room-avatar';
 import { getInboxFilterPath } from '../../pathUtils';
-import { PhoneAvatar, TintedInitials } from '../phone/chrome';
+import { PhoneAvatar, ConversationFace } from '../phone/chrome';
 import { inviteTrust, makeInviteData } from './inviteData';
 
 /** Nothing opened yet: one line where the conversation will be. */
@@ -61,10 +60,11 @@ function InvitePane({ room }: { room: MatrixRoom }) {
       <div className={css.invitePane}>
         <div className={css.inviteHead}>
           <PhoneAvatar size={64} shape={invite.isDirect ? 'circle' : 'square'}>
-            <RoomAvatar
+            <ConversationFace
               roomId={invite.roomId}
+              name={invite.roomName}
               src={invite.roomAvatar}
-              renderFallback={() => <TintedInitials id={invite.roomId} name={invite.roomName} />}
+              userId={invite.isDirect ? invite.senderId : undefined}
             />
           </PhoneAvatar>
           <div>

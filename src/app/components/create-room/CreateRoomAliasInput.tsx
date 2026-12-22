@@ -105,7 +105,7 @@ export function CreateRoomAliasInput({ disabled }: { disabled?: boolean }) {
         aria-label={t('Pages.create.address_optional')}
         size="500"
         variant={aliasAvailable === true ? 'Primary' : 'SurfaceVariant'}
-        radii="300"
+        radii="400"
         autoComplete="off"
         disabled={disabled}
       />

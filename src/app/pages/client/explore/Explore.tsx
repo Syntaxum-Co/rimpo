@@ -68,13 +68,6 @@ export function AddServer() {
     setDialog(false);
   };
 
-  const handleView = () => {
-    const server = getInputServer();
-    if (!server) return;
-    navigate(getExploreServerPath(server));
-    setDialog(false);
-  };
-
   return (
     <>
       <Overlay open={dialog} backdrop={<OverlayBackdrop />}>
@@ -99,7 +92,12 @@ export function AddServer() {
                 <Box grow="Yes">
                   <Text size="H4">{t('Desktop.explore.add_server')}</Text>
                 </Box>
-                <IconButton size="300" onClick={() => setDialog(false)} radii="300">
+                <IconButton
+                  aria-label={t('Pages.settings.close')}
+                  size="300"
+                  onClick={() => setDialog(false)}
+                  radii="300"
+                >
                   <Icon src={Icons.Cross} />
                 </IconButton>
               </Header>
@@ -110,32 +108,26 @@ export function AddServer() {
                 direction="Column"
                 gap="400"
               >
-                <Text priority="400">Add server name to explore public communities.</Text>
+                <Text priority="400">{t('Pages.explore.add_server_text')}</Text>
                 <Box direction="Column" gap="100">
-                  <Text size="L400">Server Name</Text>
-                  <Input ref={serverInputRef} name="serverInput" variant="Background" required />
+                  <Text size="L400">{t('Pages.explore.server_label')}</Text>
+                  <Input
+                    ref={serverInputRef}
+                    name="serverInput"
+                    variant="SurfaceVariant"
+                    placeholder="matrix.org"
+                    aria-label={t('Pages.explore.server_label')}
+                    required
+                  />
                   {exploreState.status === AsyncStatus.Error && (
                     <Text style={{ color: color.Critical.Main }} size="T300">
-                      Failed to load public rooms. Please try again.
+                      {t('Pages.explore.load_failed')}
                     </Text>
                   )}
                 </Box>
                 <Box direction="Column" gap="200">
-                  {/* <Button
-                    type="submit"
-                    variant="Secondary"
-                    before={
-                      exploreState.status === AsyncStatus.Loading ? (
-                        <Spinner fill="Solid" variant="Secondary" size="200" />
-                      ) : undefined
-                    }
-                    aria-disabled={exploreState.status === AsyncStatus.Loading}
-                  >
-                    <Text size="B400">Save</Text>
-                  </Button> */}
-
-                  <Button type="submit" onClick={handleView} variant="Secondary" fill="Soft">
-                    <Text size="B400">View</Text>
+                  <Button type="submit" variant="Primary">
+                    <Text size="B400">{t('Pages.explore.show_rooms')}</Text>
                   </Button>
                 </Box>
               </Box>

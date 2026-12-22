@@ -99,7 +99,7 @@ export function AgentDetail() {
         {!unavailable && rooms.length > 0 && (
           <div className={css.actions}>
             <button type="button" className={css.askButton} onClick={ask}>
-              <Icon src={Icons.Sparkles} size="200" />
+              <Icon src={Icons.Bot} size="200" />
               {t('Phone.agents.ask')}
             </button>
           </div>

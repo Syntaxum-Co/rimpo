@@ -1,7 +1,12 @@
 import React, { useCallback } from 'react';
+import classNames from 'classnames';
+import { Text } from 'folds';
 import { INotification } from 'matrix-js-sdk';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import { workspaceNavTheme } from '../../../../colors.css';
+import { PageNavHeader } from '../../../components/page';
+import { ThemeKind, useTheme } from '../../../hooks/useTheme';
 import { useMatrixClient } from '../../../hooks/useMatrixClient';
 import { useRoomNavigate } from '../../../hooks/useRoomNavigate';
 import { useInboxInvitesSelected } from '../../../hooks/router/useInbox';
@@ -30,6 +35,8 @@ export function Inbox() {
   const navigate = useNavigate();
   const { navigateSpace } = useRoomNavigate();
   useNavToActivePathMapper('inbox');
+  // The other lists' surface: petrol in dark, the page's own background in light.
+  const dark = useTheme().kind === ThemeKind.Dark;
   const filter = useFilter();
   const { eventId } = useParams();
   const roomId = useSelectedRoom();
@@ -53,10 +60,16 @@ export function Inbox() {
   };
 
   return (
-    <section className={css.panel} aria-label={t('Phone.activity.title')} data-desktop-activity>
-      <header className={css.panelHeader}>
-        <h1 className={css.panelTitle}>{t('Phone.activity.title')}</h1>
-      </header>
+    <section
+      className={classNames(css.panel, dark && [workspaceNavTheme, css.panelOnPetrol])}
+      aria-label={t('Phone.activity.title')}
+      data-desktop-activity
+    >
+      <PageNavHeader>
+        <Text as="h1" size="H4" truncate>
+          {t('Phone.activity.title')}
+        </Text>
+      </PageNavHeader>
       <ActivityList
         activity={activity}
         filter={filter}

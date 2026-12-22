@@ -1,4 +1,5 @@
 import React, { MouseEventHandler, forwardRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   Avatar,
   Box,
@@ -45,6 +46,7 @@ type LobbyMenuProps = {
 };
 const LobbyMenu = forwardRef<HTMLDivElement, LobbyMenuProps>(
   ({ powerLevels, requestClose }, ref) => {
+    const { t } = useTranslation();
     const mx = useMatrixClient();
     const space = useSpace();
     const creators = useRoomCreators(space);
@@ -87,7 +89,7 @@ const LobbyMenu = forwardRef<HTMLDivElement, LobbyMenuProps>(
             disabled={!canInvite}
           >
             <Text style={{ flexGrow: 1 }} as="span" size="T300" truncate>
-              Invite
+              {t('Pages.lobby.invite')}
             </Text>
           </MenuItem>
           <MenuItem
@@ -97,7 +99,7 @@ const LobbyMenu = forwardRef<HTMLDivElement, LobbyMenuProps>(
             radii="300"
           >
             <Text style={{ flexGrow: 1 }} as="span" size="T300" truncate>
-              Space Settings
+              {t('Pages.lobby.settings')}
             </Text>
           </MenuItem>
         </Box>
@@ -116,7 +118,7 @@ const LobbyMenu = forwardRef<HTMLDivElement, LobbyMenuProps>(
                   aria-pressed={promptLeave}
                 >
                   <Text style={{ flexGrow: 1 }} as="span" size="T300" truncate>
-                    Leave Space
+                    {t('Phone.lobby.leave')}
                   </Text>
                 </MenuItem>
                 {promptLeave && (
@@ -140,6 +142,7 @@ type LobbyHeaderProps = {
   powerLevels: IPowerLevels;
 };
 export function LobbyHeader({ showProfile, powerLevels }: LobbyHeaderProps) {
+  const { t } = useTranslation();
   const mx = useMatrixClient();
   const useAuthentication = useMediaAuthentication();
   const space = useSpace();
@@ -165,7 +168,7 @@ export function LobbyHeader({ showProfile, powerLevels }: LobbyHeaderProps) {
             <Box shrink="No">
               <BackRouteHandler>
                 {(onBack) => (
-                  <IconButton fill="None" onClick={onBack}>
+                  <IconButton fill="None" aria-label={t('Phone.common.back')} onClick={onBack}>
                     <Icon src={Icons.ArrowLeft} />
                   </IconButton>
                 )}
@@ -173,7 +176,7 @@ export function LobbyHeader({ showProfile, powerLevels }: LobbyHeaderProps) {
             </Box>
             <Box grow="Yes" justifyContent="Center">
               {showProfile && (
-                <Text size="H3" truncate>
+                <Text size="H4" truncate>
                   {name}
                 </Text>
               )}
@@ -193,7 +196,7 @@ export function LobbyHeader({ showProfile, powerLevels }: LobbyHeaderProps) {
                       renderFallback={() => <Text size="H4">{nameInitials(name)}</Text>}
                     />
                   </Avatar>
-                  <Text size="H3" truncate>
+                  <Text size="H4" truncate>
                     {name}
                   </Text>
                 </>
@@ -213,7 +216,7 @@ export function LobbyHeader({ showProfile, powerLevels }: LobbyHeaderProps) {
               offset={4}
               tooltip={
                 <Tooltip>
-                  <Text>Members</Text>
+                  <Text>{t('Desktop.room.members')}</Text>
                 </Tooltip>
               }
             >
@@ -221,6 +224,7 @@ export function LobbyHeader({ showProfile, powerLevels }: LobbyHeaderProps) {
                 <IconButton
                   fill="None"
                   ref={triggerRef}
+                  aria-label={t('Desktop.room.members')}
                   onClick={() => setPeopleDrawer((drawer) => !drawer)}
                 >
                   <Icon size="400" src={Icons.User} />
@@ -234,13 +238,14 @@ export function LobbyHeader({ showProfile, powerLevels }: LobbyHeaderProps) {
             offset={4}
             tooltip={
               <Tooltip>
-                <Text>More Options</Text>
+                <Text>{t('Desktop.nav.more')}</Text>
               </Tooltip>
             }
           >
             {(triggerRef) => (
               <IconButton
                 fill="None"
+                aria-label={t('Desktop.nav.more')}
                 onClick={handleOpenMenu}
                 ref={triggerRef}
                 aria-pressed={!!menuAnchor}

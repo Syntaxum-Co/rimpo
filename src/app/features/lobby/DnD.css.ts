@@ -1,21 +1,25 @@
 import { style } from '@vanilla-extract/css';
 import { color, config, toRem } from 'folds';
-import { ContainerColor } from '../../styles/ContainerColor.css';
 
+/** The handle a room is moved by. It shows with the row it belongs to. */
 export const ItemDraggableTarget = style([
-  ContainerColor({ variant: 'SurfaceVariant' }),
   {
     height: '100%',
+    width: toRem(20),
+    color: color.Surface.OnContainer,
     position: 'absolute',
     left: 0,
     top: 0,
     zIndex: 1,
     cursor: 'grab',
     borderRadius: config.radii.R400,
-    opacity: config.opacity.P300,
+    opacity: 0,
 
     ':active': {
       cursor: 'ns-resize',
+    },
+    selectors: {
+      '*:hover > * > &': { opacity: config.opacity.P300 },
     },
   },
 ]);

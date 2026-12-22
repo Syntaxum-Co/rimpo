@@ -512,23 +512,17 @@ export const panel = style({
   flexDirection: 'column',
   backgroundColor: color.Background.Container,
   color: color.Background.OnContainer,
+  borderRight: `1px solid ${color.Background.ContainerLine}`,
   '@media': { 'screen and (max-width: 1100px)': { width: toRem(312) } },
 });
 
-export const panelHeader = style({
-  flexShrink: 0,
-  display: 'flex',
-  alignItems: 'center',
-  height: toRem(54),
-  padding: `0 ${toRem(16)}`,
-});
-
-export const panelTitle = style({
-  margin: 0,
-  fontSize: toRem(17),
-  lineHeight: toRem(24),
-  fontWeight: 650,
-  letterSpacing: '-0.01em',
+/** On petrol, fills and the selected row take their color from it, not from the page. */
+export const panelOnPetrol = style({
+  vars: {
+    [phoneRaised]: color.SurfaceVariant.Container,
+    [phoneSelectedBg]: `color-mix(in srgb, ${color.Primary.Main} 16%, transparent)`,
+    [phoneSelectedOn]: color.Primary.Main,
+  },
 });
 
 export const pane = style({

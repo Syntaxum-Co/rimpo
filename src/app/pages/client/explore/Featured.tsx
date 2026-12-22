@@ -122,9 +122,6 @@ export function FeaturedRooms() {
               {((spaces && spaces.length === 0 && rooms && rooms.length === 0) ||
                 (!spaces && !rooms)) && (
                 <section className={css.EmptyCard}>
-                  <span className={css.EmptyIcon} aria-hidden>
-                    <Icon size="200" src={Icons.Explore} />
-                  </span>
                   <Text size="H5">{t('Desktop.explore.featured_empty_title')}</Text>
                   <Text size="T300" className={css.EmptyText}>
                     {t('Desktop.explore.featured_empty')}
@@ -146,7 +143,7 @@ export function FeaturedRooms() {
                     <Button
                       size="400"
                       radii="300"
-                      variant="Secondary"
+                      variant="Primary"
                       fill="Soft"
                       before={<Icon size="100" src={Icons.Link} />}
                       onClick={() => setJoinPrompt(true)}
