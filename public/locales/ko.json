@@ -1518,6 +1518,28 @@
       "image_failed": "이미지를 불러오지 못했어요.",
       "video_failed": "동영상을 불러오지 못했어요."
     },
+    "csv": {
+      "plain_text": "일반 텍스트",
+      "table": "표",
+      "rows_other": "{{number}}행",
+      "columns_other": "{{number}}열",
+      "search": "표에서 검색",
+      "match": "{{current}}/{{total}}",
+      "no_match": "일치하는 항목 없음",
+      "previous_match": "이전 항목",
+      "next_match": "다음 항목",
+      "partial_rows": "전체 {{total}}행 중 처음 {{shown}}행을 표시하고 있어요. 모두 보려면 파일을 다운로드하세요.",
+      "partial_columns": "전체 {{total}}열 중 처음 {{shown}}열을 표시하고 있어요. 모두 보려면 파일을 다운로드하세요.",
+      "partial_text": "파일의 앞부분을 표시하고 있어요. 모두 보려면 복사하거나 다운로드하세요.",
+      "cell": "{{row}}행 · {{column}}",
+      "column": "{{number}}열",
+      "empty_cell": "빈 셀",
+      "close_cell": "셀 닫기",
+      "too_large": "이 파일은 {{limit}}보다 커서 여기에서 열 수 없어요. 다운로드해서 다른 앱에서 여세요.",
+      "not_text": "이 파일에는 표로 표시할 텍스트가 없어요. 다운로드해서 다른 앱에서 여세요.",
+      "empty": "빈 파일이에요.",
+      "failed": "파일을 읽지 못했어요."
+    },
     "fallback": {
       "deleted": "삭제된 메시지예요.",
       "unsupported": "지원되지 않는 메시지",

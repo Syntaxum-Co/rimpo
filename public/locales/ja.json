@@ -1518,6 +1518,28 @@
       "image_failed": "画像を読み込めませんでした。",
       "video_failed": "動画を読み込めませんでした。"
     },
+    "csv": {
+      "plain_text": "テキスト",
+      "table": "表",
+      "rows_other": "{{number}} 行",
+      "columns_other": "{{number}} 列",
+      "search": "表の中を検索",
+      "match": "{{current}} / {{total}}",
+      "no_match": "一致なし",
+      "previous_match": "前の一致",
+      "next_match": "次の一致",
+      "partial_rows": "全 {{total}} 行のうち最初の {{shown}} 行を表示しています。すべて見るにはファイルをダウンロードしてください。",
+      "partial_columns": "全 {{total}} 列のうち最初の {{shown}} 列を表示しています。すべて見るにはファイルをダウンロードしてください。",
+      "partial_text": "ファイルの先頭部分を表示しています。すべて見るにはコピーするかダウンロードしてください。",
+      "cell": "{{row}} 行目 · {{column}}",
+      "column": "{{number}} 列目",
+      "empty_cell": "空のセル",
+      "close_cell": "セルを閉じる",
+      "too_large": "このファイルは {{limit}} を超えているため、ここでは開けません。ダウンロードして別のアプリで開いてください。",
+      "not_text": "このファイルには表として表示できるテキストがありません。ダウンロードして別のアプリで開いてください。",
+      "empty": "このファイルは空です。",
+      "failed": "ファイルを読み取れませんでした。"
+    },
     "fallback": {
       "deleted": "このメッセージは削除されました。",
       "unsupported": "対応していないメッセージ",

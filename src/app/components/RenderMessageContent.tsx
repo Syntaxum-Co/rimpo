@@ -27,6 +27,7 @@ import {
 import { UrlPreviewCard, UrlPreviewHolder } from './url-preview';
 import { Image, MediaControl, Video } from './media';
 import { ImageViewer } from './image-viewer';
+import { ReadCsvFile } from './csv-viewer';
 import { PdfViewer } from './Pdf-viewer';
 import { TextViewer } from './text-viewer';
 import { testMatrixTo } from '../plugins/matrix-to';
@@ -109,6 +110,15 @@ export function RenderMessageContent({
                 url={url}
                 encInfo={encInfo}
                 renderViewer={(p) => <PdfViewer {...p} />}
+              />
+            )}
+            renderAsCsvFile={() => (
+              <ReadCsvFile
+                body={body}
+                mimeType={mimeType}
+                url={url}
+                size={info.size}
+                encInfo={encInfo}
               />
             )}
             renderAsTextFile={() => (

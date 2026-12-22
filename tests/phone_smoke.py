@@ -5044,6 +5044,197 @@ def android_share_and_actions(browser):
           "mark as read verified with fake bridges.", flush=True)
 
 
+def csv_preview(browser):
+    """A CSV file opens as a table, on this device alone: semicolons, decimal commas and
+    Windows-1252, as Excel writes them in Brazil. Plain and encrypted rooms, phone and desktop,
+    under the desktop app's content policy."""
+    (user, password), (other, other_password) = users
+    alice, bob = api_login(user, password), api_login(other, other_password)
+    policy = json.load(open(os.path.join(os.path.dirname(__file__),
+                                         "../src-tauri/tauri.conf.json")))
+    policy = policy["app"]["security"]["csp"]
+    for name in ("connect-src", "img-src"):
+        policy[name] += " " + hs  # the test server has no TLS
+    policy = "; ".join(f"{name} {value}" for name, value in policy.items())
+    note = "Entrega até sexta;\n\"urgente\" <b>não</b> https://example.org " + "Conferir a nota. " * 18 + "Fim."
+    lines = ["Cidade;Preço;Obs" + "".join(f";Mês {n}" for n in range(1, 31))]
+    for n in range(1, 401):
+        text = '"' + note.replace('"', '""') + '"' if n == 1 else f"nota {n}"
+        lines.append(f"São Paulo {n};{n}.234,50;{text}" + f";{n}" * 30)
+    sales = "\r\n".join(lines).encode("cp1252")
+
+    for encrypted in (False, True):
+        tag = "e2ee" if encrypted else "plain"
+        room = send_status_room(alice, bob, encrypted)
+        page = new_page(browser, PHONE, touch=True)
+
+        blocked = []
+        page.on("console", lambda message: blocked.append(message.text)
+                if "Content Security Policy" in message.text else None)
+        login(page, user, password)
+        page.goto(f"{web}/home/{room}/")
+        page.evaluate("""(policy) => {
+          const meta = document.createElement('meta');
+          meta.httpEquiv = 'Content-Security-Policy';
+          meta.content = policy;
+          document.head.append(meta);
+        }""", policy)
+        composer = page.locator("[data-phone-composer]")
+        expect(composer.locator("[contenteditable=true]")).to_be_visible(timeout=30000)
+        composer.get_by_role("button", name="Attach", exact=True).click()
+        with page.expect_file_chooser() as chooser:
+            page.get_by_role("button", name="File", exact=True).click()
+        chooser.value.set_files({"name": "vendas.csv", "buffer": sales,
+                                 "mimeType": "application/vnd.ms-excel"})
+        composer.get_by_role("button", name="Send", exact=True).click()
+        message = page.locator("[data-message-id]", has_text="vendas.csv")
+        expect(message.get_by_text("csv", exact=True)).to_be_visible(timeout=30000)
+        open_file = message.get_by_role("button", name="Open", exact=True)
+        expect(open_file).to_be_visible(timeout=30000)
+        expect(message.locator("[data-send-status]")).to_have_count(0, timeout=30000)
+
+        for viewport in (PHONE, DESKTOP):
+            phone = viewport is PHONE
+            kind = f"{tag}_{'phone' if phone else 'desktop'}"
+            page.set_viewport_size(viewport)
+            expect(open_file).to_be_visible(timeout=30000)
+            asked = []
+            listen = lambda request: asked.append(
+                (request.url, request.post_data_buffer or b""))
+            page.on("request", listen)
+            open_file.click()
+            viewer = page.get_by_role("dialog", name="vendas.csv")
+            grid = viewer.get_by_role("grid", name="vendas.csv")
+            expect(grid).to_be_visible(timeout=30000)
+            expect(grid).to_have_attribute("aria-rowcount", "401")
+            expect(grid).to_have_attribute("aria-colcount", "34")
+            expect(viewer.get_by_text("400 rows · 33 columns")).to_be_visible()
+            header = grid.get_by_role("columnheader", name="Cidade", exact=True)
+            first = grid.get_by_role("gridcell", name="São Paulo 1", exact=True)
+            expect(header).to_be_visible()
+            price = grid.get_by_role("gridcell", name="1.234,50", exact=True)
+            assert price.evaluate("""(el) => el.getBoundingClientRect().right
+              - el.firstChild.getBoundingClientRect().right""") < 16, "numbers go to the right"
+            assert grid.get_by_role("row").count() < 60, "rows out of view are in the page"
+            assert grid.locator("a, b").count() == 0, "cell text became markup"
+            shot(page, f"csv_{kind}.png")
+            if phone:
+                box = viewer.bounding_box()
+                assert (box["width"], box["height"]) == (390, 844), box
+                assert first.bounding_box()["height"] >= 48
+
+            # The header and the first column stay while the rest scrolls.
+            left, top = first.bounding_box()["x"], header.bounding_box()["y"]
+            grid.evaluate("(el) => el.scrollTo(900, 6000)")
+            expect(first).to_have_count(0)
+            pinned = grid.locator("[role=gridcell][aria-colindex='2']").nth(12)
+            expect(pinned).to_be_visible()
+            assert abs(pinned.bounding_box()["x"] - left) < 1
+            assert abs(header.bounding_box()["y"] - top) < 1
+            shot(page, f"csv_{kind}_scrolled.png")
+
+            # Keys move through the cells and keep the chosen one clear of what stays.
+            grid.focus()
+            page.keyboard.press("Control+End")
+            active = grid.locator("[aria-selected=true]")
+            expect(active).to_have_attribute("aria-colindex", "34")
+            expect(grid).to_have_attribute("aria-activedescendant", active.get_attribute("id"))
+            expect(viewer.get_by_text("Row 401 · Mês 30")).to_be_visible()
+            page.keyboard.press("Home")
+            page.keyboard.press("PageUp")
+            page.keyboard.press("ArrowRight")
+            wait_settled(active)
+            place, area = active.bounding_box(), grid.bounding_box()
+            head = header.bounding_box()
+            assert place["y"] >= head["y"] + head["height"] - 1, (place, head)
+            assert place["y"] + place["height"] <= area["y"] + area["height"] + 1
+            assert place["x"] >= head["x"] + head["width"] - 1, (place, head)
+
+            # A long value is cut in its cell and whole under the table.
+            page.keyboard.press("Control+Home")
+            page.keyboard.press("ArrowDown")
+            page.keyboard.press("ArrowRight")
+            page.keyboard.press("ArrowRight")
+            assert viewer.locator("[data-csv-cell-text]").inner_text() == note
+            shot(page, f"csv_{kind}_cell.png")
+            page.keyboard.press("Escape")
+            expect(viewer.locator("[data-csv-cell-text]")).to_have_count(0)
+            expect(grid).to_be_visible()
+
+            # The bar with the cell's text doesn't cover the row that opened it.
+            low = grid.bounding_box()
+            page.mouse.click(low["x"] + 90, low["y"] + low["height"] - 30)
+            expect(viewer.locator("[data-csv-cell-text]")).to_be_visible()
+            page.wait_for_timeout(300)
+            place, area = active.bounding_box(), grid.bounding_box()
+            assert place["y"] + place["height"] <= area["y"] + area["height"] + 1, (place, area)
+
+            search = viewer.get_by_role("searchbox", name="Search in the table")
+            search.fill("PAULO 39")
+            expect(viewer.get_by_text("1 of 11", exact=True)).to_be_visible(timeout=5000)
+            search.press("Enter")
+            expect(viewer.get_by_text("2 of 11", exact=True)).to_be_visible()
+            expect(active).to_have_text("São Paulo 390")
+            shot(page, f"csv_{kind}_search.png")
+            search.fill("nothing here")
+            expect(viewer.get_by_text("No matches")).to_be_visible(timeout=5000)
+
+            viewer.get_by_role("button", name="Plain text").click()
+            expect(viewer.locator("pre")).to_contain_text("Cidade;Preço;Obs")
+            shot(page, f"csv_{kind}_text.png")
+            viewer.get_by_role("button", name="Table", exact=True).click()
+            expect(grid).to_be_visible()
+            with page.expect_download() as download:
+                viewer.get_by_role("button", name="Download").click()
+            assert open(download.value.path(), "rb").read() == sales
+            page.remove_listener("request", listen)
+            # The app's own traffic (sync, keys) goes on; the file goes nowhere.
+            sent = [url for url, body in asked if not url.startswith((web, hs, "blob:", "data:"))
+                    or "/media/v3/upload" in url or b"Paulo" in body or b"Paulo" in url.encode()]
+            assert sent == [], f"opening the table sent something: {sent}"
+            if phone:  # The system's back closes the chosen cell, then the viewer.
+                grid.get_by_role("gridcell").first.click()
+                expect(viewer.locator("[data-csv-cell-text]")).to_be_visible()
+                page.go_back()
+                expect(viewer.locator("[data-csv-cell-text]")).to_have_count(0)
+                expect(viewer).to_be_visible()
+                page.go_back()
+            else:
+                grid.focus()
+                page.keyboard.press("Escape")
+            expect(viewer).to_have_count(0)
+            expect(message).to_be_visible()
+        assert blocked == [], blocked
+
+        if not encrypted:
+            # What can't be shown says so, and the file can still be downloaded.
+            rows = "a,b\n" + "".join(f"{n},x\n" for n in range(60000))
+            uri = upload_png(alice["access_token"], rows.encode())
+            for name, size, data in (("cut.csv", len(rows), None), ("huge.csv", 40_000_000, None),
+                                     ("fake.csv", 9, b"PK\x03\x04\x00\x00"), ("void.csv", 0, b" ")):
+                content = {"msgtype": "m.file", "body": name,
+                           "url": upload_png(alice["access_token"], data) if data else uri,
+                           "info": {"mimetype": "text/csv", "size": size}}
+                api(f"/rooms/{room}/send/m.room.message/{uuid.uuid4().hex}",
+                    alice["access_token"], content, method="PUT")
+            for name, text in (("cut.csv", "Showing the first 50,000 of 60,000 rows."),
+                               ("huge.csv", "This file is larger than 10 MB"),
+                               ("fake.csv", "This file has no text to show as a table."),
+                               ("void.csv", "This file is empty.")):
+                page.locator("[data-message-id]", has_text=name).get_by_role(
+                    "button", name="Open", exact=True).click(timeout=30000)
+                viewer = page.get_by_role("dialog", name=name)
+                expect(viewer.get_by_text(text)).to_be_visible(timeout=30000)
+                if name != "void.csv":
+                    expect(viewer.get_by_role("button", name="Download")).to_be_enabled()
+                shot(page, f"csv_{name}.png")
+                viewer.get_by_role("button", name="Back").click()
+                expect(viewer).to_have_count(0)
+        page.context.close()
+        print(f"CSV preview ({tag}): table, scrolling, keys, search, text and download on phone "
+              "and desktop, nothing sent.", flush=True)
+
+
 SCENARIOS = [
     shell_tabs, conversations_and_switcher, sign_in_screen, verify_prompt, room_flow,
     thread_flow, visual_v2, agents_tab, agents_manage, agent_approvals, approval_in_room,
@@ -5052,6 +5243,7 @@ SCENARIOS = [
     search_flow, explore_flow, native_screens, language_choice, app_feel, device_feedback, direct_and_people, back_navigation,
     system_bar_insets, agent_actions, thread_wide_content, send_status,
     join_requests, expired_session, android_share_and_actions,
+    csv_preview,
 ]
 
 if __name__ == "__main__":

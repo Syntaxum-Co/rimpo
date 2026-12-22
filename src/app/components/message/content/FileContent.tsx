@@ -18,7 +18,7 @@ import { EncryptedAttachmentInfo } from 'browser-encrypt-attachment';
 import FocusTrap from 'focus-trap-react';
 import { Icons } from '../../../icons';
 import { IFileInfo } from '../../../../types/matrix/common';
-import { AsyncStatus, useAsyncCallback } from '../../../hooks/useAsyncCallback';
+import { AsyncState, AsyncStatus, useAsyncCallback } from '../../../hooks/useAsyncCallback';
 import { useMatrixClient } from '../../../hooks/useMatrixClient';
 import { bytesToSize } from '../../../utils/common';
 import {
@@ -37,6 +37,7 @@ import {
 import { saveFile } from '../../../utils/saveFile';
 import { useMediaAuthentication } from '../../../hooks/useMediaAuthentication';
 import { ModalWide } from '../../../styles/Modal.css';
+import { isCsvFile } from '../../csv-viewer/csv';
 
 const renderErrorButton = (retry: () => void, text: string, message: string) => (
   <TooltipProvider
@@ -67,6 +68,40 @@ const renderErrorButton = (retry: () => void, text: string, message: string) => 
   </TooltipProvider>
 );
 
+type OpenFileButtonProps = {
+  state: AsyncState<unknown>;
+  load: () => void;
+  /** Shows the file again once it has loaded. */
+  open: () => void;
+};
+export function OpenFileButton({ state, load, open }: OpenFileButtonProps) {
+  const { t } = useTranslation();
+  if (state.status === AsyncStatus.Error) {
+    return renderErrorButton(load, t('Room.media.open_file'), t('Room.media.file_failed'));
+  }
+  return (
+    <Button
+      variant="Primary"
+      fill="Soft"
+      radii="300"
+      size="300"
+      onClick={() => (state.status === AsyncStatus.Success ? open() : load())}
+      disabled={state.status === AsyncStatus.Loading}
+      before={
+        state.status === AsyncStatus.Loading ? (
+          <Spinner fill="Soft" size="100" variant="Primary" />
+        ) : (
+          <Icon size="100" src={Icons.Eye} />
+        )
+      }
+    >
+      <Text size="B300" truncate>
+        {t('Room.media.open_file')}
+      </Text>
+    </Button>
+  );
+}
+
 type RenderTextViewerProps = {
   name: string;
   text: string;
@@ -81,7 +116,6 @@ type ReadTextFileProps = {
   renderViewer: (props: RenderTextViewerProps) => ReactNode;
 };
 export function ReadTextFile({ body, mimeType, url, encInfo, renderViewer }: ReadTextFileProps) {
-  const { t } = useTranslation();
   const mx = useMatrixClient();
   const useAuthentication = useMediaAuthentication();
   const [textViewer, setTextViewer] = useState(false);
@@ -131,31 +165,7 @@ export function ReadTextFile({ body, mimeType, url, encInfo, renderViewer }: Rea
           </OverlayCenter>
         </Overlay>
       )}
-      {textState.status === AsyncStatus.Error ? (
-        renderErrorButton(loadText, t('Room.media.open_file'), t('Room.media.file_failed'))
-      ) : (
-        <Button
-          variant="Primary"
-          fill="Soft"
-          radii="300"
-          size="300"
-          onClick={() =>
-            textState.status === AsyncStatus.Success ? setTextViewer(true) : loadText()
-          }
-          disabled={textState.status === AsyncStatus.Loading}
-          before={
-            textState.status === AsyncStatus.Loading ? (
-              <Spinner fill="Soft" size="100" variant="Primary" />
-            ) : (
-              <Icon size="100" src={Icons.Eye} />
-            )
-          }
-        >
-          <Text size="B300" truncate>
-            {t('Room.media.open_file')}
-          </Text>
-        </Button>
-      )}
+      <OpenFileButton state={textState} load={loadText} open={() => setTextViewer(true)} />
     </>
   );
 }
@@ -173,7 +183,6 @@ export type ReadPdfFileProps = {
   renderViewer: (props: RenderPdfViewerProps) => ReactNode;
 };
 export function ReadPdfFile({ body, mimeType, url, encInfo, renderViewer }: ReadPdfFileProps) {
-  const { t } = useTranslation();
   const mx = useMatrixClient();
   const useAuthentication = useMediaAuthentication();
   const [pdfViewer, setPdfViewer] = useState(false);
@@ -218,29 +227,7 @@ export function ReadPdfFile({ body, mimeType, url, encInfo, renderViewer }: Read
           </OverlayCenter>
         </Overlay>
       )}
-      {pdfState.status === AsyncStatus.Error ? (
-        renderErrorButton(loadPdf, t('Room.media.open_file'), t('Room.media.file_failed'))
-      ) : (
-        <Button
-          variant="Primary"
-          fill="Soft"
-          radii="300"
-          size="300"
-          onClick={() => (pdfState.status === AsyncStatus.Success ? setPdfViewer(true) : loadPdf())}
-          disabled={pdfState.status === AsyncStatus.Loading}
-          before={
-            pdfState.status === AsyncStatus.Loading ? (
-              <Spinner fill="Soft" size="100" variant="Primary" />
-            ) : (
-              <Icon size="100" src={Icons.Eye} />
-            )
-          }
-        >
-          <Text size="B300" truncate>
-            {t('Room.media.open_file')}
-          </Text>
-        </Button>
-      )}
+      <OpenFileButton state={pdfState} load={loadPdf} open={() => setPdfViewer(true)} />
     </>
   );
 }
@@ -308,15 +295,24 @@ type FileContentProps = {
   mimeType: string;
   renderAsTextFile: () => ReactNode;
   renderAsPdfFile: () => ReactNode;
+  renderAsCsvFile: () => ReactNode;
 };
 export const FileContent = as<'div', FileContentProps>(
-  ({ body, mimeType, renderAsTextFile, renderAsPdfFile, children, ...props }, ref) => (
-    <Box gap="200" wrap="Wrap" {...props} ref={ref}>
-      {(READABLE_TEXT_MIME_TYPES.includes(mimeType) ||
-        READABLE_EXT_TO_MIME_TYPE[getFileNameExt(body)]) &&
-        renderAsTextFile()}
-      {mimeType === 'application/pdf' && renderAsPdfFile()}
-      {children}
-    </Box>
-  )
+  (
+    { body, mimeType, renderAsTextFile, renderAsPdfFile, renderAsCsvFile, children, ...props },
+    ref
+  ) => {
+    const csv = isCsvFile(body, mimeType);
+    return (
+      <Box gap="200" wrap="Wrap" {...props} ref={ref}>
+        {csv && renderAsCsvFile()}
+        {!csv &&
+          (READABLE_TEXT_MIME_TYPES.includes(mimeType) ||
+            READABLE_EXT_TO_MIME_TYPE[getFileNameExt(body)]) &&
+          renderAsTextFile()}
+        {!csv && mimeType === 'application/pdf' && renderAsPdfFile()}
+        {children}
+      </Box>
+    );
+  }
 );
