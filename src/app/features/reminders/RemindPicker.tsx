@@ -17,6 +17,8 @@ import * as css from './RemindPicker.css';
 
 type CustomTimeProps = {
   initial: number;
+  /** Whether the message already has a reminder. */
+  changing: boolean;
   now: number;
   busy: boolean;
   error?: string;
@@ -25,7 +27,7 @@ type CustomTimeProps = {
 };
 
 /** A date and a time of one's own. The line under them says the result in words. */
-function CustomTime({ initial, now, busy, error, onSubmit, onCancel }: CustomTimeProps) {
+function CustomTime({ initial, changing, now, busy, error, onSubmit, onCancel }: CustomTimeProps) {
   const { t } = useTranslation();
   const when = useReminderWhen();
   const id = useId();
@@ -93,7 +95,7 @@ function CustomTime({ initial, now, busy, error, onSubmit, onCancel }: CustomTim
           className={css.submit}
           aria-disabled={busy || ts === undefined || past}
         >
-          {t('Reminders.set')}
+          {changing ? t('Phone.settings.save') : t('Reminders.set')}
         </button>
       </div>
     </form>
@@ -133,6 +135,7 @@ export function RemindPicker({ target, touch, onDone }: RemindPickerProps) {
       <div className={classNames(css.root, touch && css.touch)}>
         <CustomTime
           initial={reminder && !due ? reminder.due_ts : nextFullHour(now)}
+          changing={!!reminder}
           now={now}
           busy={busy}
           error={error}
