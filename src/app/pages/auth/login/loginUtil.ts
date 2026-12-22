@@ -10,7 +10,7 @@ import {
   getAfterLoginRedirectPath,
 } from '../../afterLoginRedirectPath';
 import { getHomePath } from '../../pathUtils';
-import { setFallbackSession } from '../../../state/sessions';
+import { getExpiredDeviceId, startSession } from '../../../state/expiredSession';
 
 export enum GetBaseUrlError {
   NotAllow = 'NotAllow',
@@ -73,7 +73,9 @@ export const login = async (
   }
 
   const mx = createClient({ baseUrl: url });
-  const [err, res] = await to<LoginResponse, MatrixError>(mx.loginRequest(data));
+  const [err, res] = await to<LoginResponse, MatrixError>(
+    mx.loginRequest({ device_id: getExpiredDeviceId(url), ...data })
+  );
 
   if (err) {
     if (err.httpStatus === 400) {
@@ -112,12 +114,16 @@ export const useLoginComplete = (data?: CustomLoginResponse) => {
   const navigate = useNavigate();
 
   useEffect(() => {
-    if (data) {
-      const { response: loginRes, baseUrl: loginBaseUrl } = data;
-      setFallbackSession(loginRes.access_token, loginRes.device_id, loginRes.user_id, loginBaseUrl);
-      const afterLoginRedirectUrl = getAfterLoginRedirectPath();
-      deleteAfterLoginRedirectPath();
-      navigate(afterLoginRedirectUrl ?? getHomePath(), { replace: true });
-    }
+    if (!data) return;
+    const { response: loginRes, baseUrl: loginBaseUrl } = data;
+    const afterLoginRedirectUrl = getAfterLoginRedirectPath();
+    startSession(loginRes.access_token, loginRes.device_id, loginRes.user_id, loginBaseUrl).then(
+      () => {
+        deleteAfterLoginRedirectPath();
+        navigate(afterLoginRedirectUrl ?? getHomePath(), { replace: true });
+      },
+      // Another person's data could not be removed: don't open the app on top of it.
+      () => window.location.reload()
+    );
   }, [data, navigate]);
 };

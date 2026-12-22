@@ -12,7 +12,11 @@ import {
   loadNativeSession,
   storeNativeSession,
 } from './nativeSession';
-import { readPlaintextSession, writePlaintextSession } from './plaintextSession';
+import {
+  readPlaintextSession,
+  removePlaintextSession,
+  writePlaintextSession,
+} from './plaintextSession';
 
 export type Session = {
   baseUrl: string;
@@ -68,6 +72,13 @@ export function setFallbackSession(
 /** Signs this device out: empties localStorage and, in native apps, the secure storage. */
 export const clearStoredSession = async (): Promise<void> => {
   window.localStorage.clear();
+  fallbackSessionVersion += 1;
+  if (isNativeApp()) await clearNativeSession();
+};
+
+/** Removes only the session; the caller keeps this device's data for the next sign-in. */
+export const expireStoredSession = async (): Promise<void> => {
+  removePlaintextSession();
   fallbackSessionVersion += 1;
   if (isNativeApp()) await clearNativeSession();
 };

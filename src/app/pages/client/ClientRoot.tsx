@@ -35,6 +35,7 @@ import { stopPropagation } from '../../utils/keyboard';
 import { SyncStatus } from './SyncStatus';
 import { AuthMetadataProvider } from '../../hooks/useAuthMetadata';
 import { clearStoredSession, getFallbackSession } from '../../state/sessions';
+import { expireSession } from '../../state/expiredSession';
 import { AutoDiscovery } from './AutoDiscovery';
 import { ScreenSize, useScreenSizeContext } from '../../hooks/useScreenSize';
 
@@ -126,10 +127,15 @@ function ClientRootOptions({ mx }: { mx?: MatrixClient }) {
 
 const useLogoutListener = (mx?: MatrixClient) => {
   useEffect(() => {
-    const handleLogout: HttpApiEventHandlerMap[HttpApiEvent.SessionLoggedOut] = async () => {
+    const handleLogout: HttpApiEventHandlerMap[HttpApiEvent.SessionLoggedOut] = async (error) => {
       mx?.stopClient();
-      await mx?.clearStores();
-      await clearStoredSession();
+      if (error.data?.soft_logout === true) {
+        // The server allows this device to keep its data, and with it the encryption keys.
+        await expireSession();
+      } else {
+        await mx?.clearStores();
+        await clearStoredSession();
+      }
       window.location.reload();
     };
 
