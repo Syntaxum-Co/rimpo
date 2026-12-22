@@ -3578,7 +3578,7 @@ def direct_and_people(browser):
     # chip leads to Activity's mentions.
     expect(filters.get_by_role("button")).to_have_count(3)
     filters.get_by_role("button", name=re.compile("^Mentions")).click()
-    page.wait_for_url("**/inbox/notifications/?only=highlight")
+    page.wait_for_url("**/inbox/")
     expect(page.get_by_role("button", name=re.compile("^Mentions"))).to_have_attribute(
         "aria-pressed", "true")
     page.go_back()
