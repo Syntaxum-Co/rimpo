@@ -9,10 +9,10 @@ from pymongo.errors import DuplicateKeyError
 from .approvals import Approvals, AuditLog
 from .connections import ConnectionRecords
 from .encryption_storage import EncryptionRecords
+from .issues import IssueRecords
 from .memory import RoomMemory
 from .models import MAX_QUEUE_AGE, Agent, Invocation
 from .tool_storage import MongoToolRegistry
-
 
 # What only a queued request has. Leaving the queue removes it.
 QUEUED_FIELDS = {"prompt": "", "encrypted_event": "", "pending_until": ""}
@@ -36,12 +36,14 @@ class Store:
         self.audit = AuditLog(database)
         self.memory = RoomMemory(database)
         self.connections = ConnectionRecords(database)
+        self.issues = IssueRecords(database)
         self.encryption = EncryptionRecords(database)
 
     async def initialize(self):
         await self.tool_registry.initialize()
         await self.approvals.initialize()
         await self.memory.initialize()
+        await self.issues.initialize()
         await self.encryption.initialize()
         await self.agents.create_index("matrix_user_id", unique=True)
         await self.jobs.create_index([("status", 1), ("created_at", 1)])

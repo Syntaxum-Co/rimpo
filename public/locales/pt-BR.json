@@ -1018,6 +1018,21 @@
       "no_answer": "{{name}} ainda não respondeu.",
       "user_placeholder": "@pessoa:servidor"
     },
+    "outside": {
+      "ask_issue": "<strong>{{person}}</strong> quer criar uma issue em <strong>{{repository}}</strong>",
+      "ask_issue_own": "Você pediu para criar uma issue em <strong>{{repository}}</strong>",
+      "sends": "Envia este texto para {{hosts}}",
+      "draft": "O que será publicado",
+      "labels": "Etiquetas",
+      "create": "Criar issue",
+      "created": "Issue criada",
+      "failed": "A issue não foi criada",
+      "unknown": "Não se sabe se a issue foi criada",
+      "unknown_hint": "O GitHub não confirmou. Confira lá antes de pedir de novo.",
+      "step_issue": "Pediu aprovação para criar uma issue",
+      "log_issue": "criou uma issue",
+      "log_unknown": "sem confirmação"
+    },
     "connections": {
       "step": "Leu um serviço conectado",
       "read": "leu um serviço conectado",

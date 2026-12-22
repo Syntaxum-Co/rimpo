@@ -92,6 +92,8 @@ import { AgentSurfaceView } from '../agents/AgentSurface';
 import { readAgentSteps } from '../agents/agentSteps';
 import { readApprovalNotice } from '../agents/approvals/approvalNotice';
 import { RoomApproval } from '../agents/approvals/RoomApproval';
+import { readIssueResult } from '../agents/approvals/issueResult';
+import { RoomIssue } from '../agents/approvals/RoomIssue';
 import { AgentStepList } from '../agents/AgentStepList';
 import {
   isHiddenAgentEvent,
@@ -1312,6 +1314,8 @@ export function RoomTimeline({
     if (approval) {
       return <RoomApproval room={room} notice={approval} agentName={agent.name} phone={!!phone} />;
     }
+    const issue = readIssueResult(content);
+    if (issue) return <RoomIssue result={issue} />;
     // An interface the agent built (A2UI), drawn in place of the text.
     const surface = readAgentSurface(content);
     return surface ? (

@@ -1018,6 +1018,21 @@
       "no_answer": "{{name}} aún no ha respondido.",
       "user_placeholder": "@persona:servidor"
     },
+    "outside": {
+      "ask_issue": "<strong>{{person}}</strong> quiere crear una incidencia en <strong>{{repository}}</strong>",
+      "ask_issue_own": "Pediste crear una incidencia en <strong>{{repository}}</strong>",
+      "sends": "Envía este texto a {{hosts}}",
+      "draft": "Lo que se publicará",
+      "labels": "Etiquetas",
+      "create": "Crear incidencia",
+      "created": "Incidencia creada",
+      "failed": "La incidencia no se creó",
+      "unknown": "No se sabe si la incidencia se creó",
+      "unknown_hint": "GitHub no lo confirmó. Míralo allí antes de volver a pedirlo.",
+      "step_issue": "Pidió aprobación para crear una incidencia",
+      "log_issue": "creó una incidencia",
+      "log_unknown": "sin confirmar"
+    },
     "connections": {
       "step": "Leyó un servicio conectado",
       "read": "leyó un servicio conectado",

@@ -69,6 +69,7 @@ def encryption_collections():
             delete_one=AsyncMock(return_value=SimpleNamespace(deleted_count=0))
         ),
         **{name: SimpleNamespace(delete_many=AsyncMock()) for name in names},
+        "issue_writes": SimpleNamespace(),
         "encrypted_rooms": SimpleNamespace(),
         "unreadable_notices": SimpleNamespace(),
     }

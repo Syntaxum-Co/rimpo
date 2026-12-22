@@ -29,6 +29,7 @@ from .encryption import (
 from .encryption_storage import UNREADABLE_AFTER
 from .github import OPERATIONS, GitHub
 from .integrations import REPORT_EVENT, STEPS_KEY, Matrix, Provider, read_secret
+from .issues import Issues
 from .models import MAX_QUEUE_AGE, PROVIDER_NAMES, Agent, Completion, Invocation, Report
 from .present import UI_KEY, draws_surfaces, surface_id
 from .storage import Store
@@ -63,6 +64,7 @@ STEP_LABELS = {
     "remember": "Save a note",
     "forget": "Delete a note",
     "read_connection": "Read a connected service",
+    "create_issue": "Ask for approval to create an issue",
 }
 MAX_ROOM_STEPS = 30
 MAX_APPROVED_BYTES = 4000
@@ -206,6 +208,7 @@ class Worker:
         self.connections = Connections(
             store.connections, github or GitHub(matrix_http, None)
         )
+        self.issues = Issues(self)
         self.redis = redis
         self.matrix_http = matrix_http
         self.homeserver = homeserver
@@ -690,6 +693,7 @@ class Worker:
             "remember",
             "forget",
             "read_connection",
+            "create_issue",
         ):
             return None
         if action == "delegate":
@@ -764,7 +768,7 @@ class Worker:
                 tool: Tool, number: int, arguments: dict[str, JsonValue]
             ) -> JsonValue:
                 await check_access()
-                return await self.tool_calls.run(
+                output = await self.tool_calls.run(
                     agent,
                     room_id,
                     run.job["sender"],
@@ -773,6 +777,8 @@ class Worker:
                     arguments,
                     relation=answer_relation(run.job),
                 )
+                run.budget.network_read = True
+                return output
 
             async def read_connection(
                 connection: str, operation: str, arguments: dict[str, JsonValue]
@@ -790,6 +796,23 @@ class Worker:
                 run.budget.connected_read = True
                 return result
 
+            async def create_issue(
+                connection: str, draft: dict[str, JsonValue]
+            ) -> dict:
+                await check_access()
+                if run.budget.network_read:
+                    raise ValueError("not available after a tool read from the network")
+                return await self.issues.propose(
+                    agent,
+                    room_id,
+                    run.job["sender"],
+                    connection,
+                    draft,
+                    relation=answer_relation(run.job),
+                )
+
+            if any(item["create_issues"] for item in connections):
+                options |= {"create_issue": create_issue}
             if connections:
                 options |= {
                     "connections": connections,
@@ -1063,6 +1086,7 @@ class Worker:
             async with asyncio.TaskGroup() as group:
                 group.create_task(self.sync_loop())
                 group.create_task(self.execution_loop())
+                group.create_task(self.issues.run())
         finally:
             if self.encryption is not None:
                 await self.encryption.close()

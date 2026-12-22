@@ -13,6 +13,8 @@ import {
   actionKey,
   AuditLine,
   auditSubject,
+  isConnected,
+  issueDraft,
   minutesLeft,
   OUTCOMES,
   parameterLines,
@@ -57,7 +59,9 @@ export function RequestCard({
   const [deciding, setDeciding] = useState<'approve' | 'deny'>();
   const [problem, setProblem] = useState<string>();
   const own = approval.requester === mx.getUserId();
-  const parameters = parameterLines(approval.parameters);
+  const issue = issueDraft(approval);
+  const parameters = issue ? [] : parameterLines(approval.parameters);
+  const connected = isConnected(approval);
   const reads = (approval.permissions ?? []).map((item) => item.replace(/^https:\/\//, ''));
   const left = minutesLeft(approval.expires_at, now);
 
@@ -94,7 +98,8 @@ export function RequestCard({
       onClick={() => decide(decision)}
     >
       <Text as="span" size="B400">
-        {t(decision === 'approve' ? 'Pages.approvals.approve' : 'Pages.approvals.deny')}
+        {decision === 'approve' && t(issue ? 'Agents.outside.create' : 'Pages.approvals.approve')}
+        {decision === 'deny' && t('Pages.approvals.deny')}
       </Text>
     </Button>
   );
@@ -103,8 +108,16 @@ export function RequestCard({
     <Tag className={classNames(css.card, RiseIn)} data-approval={approval.id}>
       <p className={css.ask}>
         <Trans
-          i18nKey={own ? 'Pages.approvals.ask_own' : 'Pages.approvals.ask'}
-          values={{ person: personName(mx, approval.requester), tool: approval.tool_name }}
+          i18nKey={
+            issue
+              ? `Agents.outside.${own ? 'ask_issue_own' : 'ask_issue'}`
+              : `Pages.approvals.${own ? 'ask_own' : 'ask'}`
+          }
+          values={{
+            person: personName(mx, approval.requester),
+            tool: approval.tool_name,
+            repository: issue?.repository,
+          }}
           components={{ strong: <strong /> }}
           tOptions={{ interpolation: { escapeValue: false } }}
         />
@@ -113,22 +126,33 @@ export function RequestCard({
         {[
           agentName,
           ...(hideRoom ? [] : [roomLabel(approval.room_id)]),
-          t('Pages.approvals.version', { version: approval.tool_version }),
+          ...(connected ? [] : [t('Pages.approvals.version', { version: approval.tool_version })]),
           ...(approval.risk === 'high' ? [t('Pages.approvals.high_risk')] : []),
           t('Pages.approvals.expires', { count: left }),
         ].join(' · ')}
       </p>
       {reads.length > 0 && (
-        <p className={css.facts}>{t('Pages.approvals.reads', { hosts: reads.join(', ') })}</p>
+        <p className={css.facts}>
+          {t(issue ? 'Agents.outside.sends' : 'Pages.approvals.reads', { hosts: reads.join(', ') })}
+        </p>
+      )}
+      {issue && (
+        <section className={css.draft} aria-label={t('Agents.outside.draft')}>
+          <p className={css.draftTitle}>{issue.title}</p>
+          <p className={css.draftBody}>{issue.body}</p>
+          {issue.labels.length > 0 && (
+            <ul className={css.labels} aria-label={t('Agents.outside.labels')}>
+              {issue.labels.map((label) => (
+                <li key={label} className={css.label}>
+                  {label}
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
       )}
       {parameters.length > 0 && (
-        <dl
-          className={css.parameters}
-          aria-label={t('Pages.approvals.parameters')}
-          // Long values scroll inside the box, which has to be reachable by keyboard.
-          // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
-          tabIndex={0}
-        >
+        <dl className={css.parameters} aria-label={t('Pages.approvals.parameters')}>
           {parameters.map(([name, value]) => (
             <div key={name} className={css.parameter}>
               <dt className={css.parameterName}>{name}</dt>
@@ -206,7 +230,7 @@ function AuditTrail() {
                 {line.outcome !== 'ok' && (
                   <span
                     className={
-                      ['denied', 'refused', 'failed'].includes(line.outcome)
+                      ['denied', 'refused', 'failed', 'unknown'].includes(line.outcome)
                         ? css.failed
                         : undefined
                     }

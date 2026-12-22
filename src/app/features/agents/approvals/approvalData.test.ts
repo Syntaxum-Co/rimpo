@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { actionKey, auditSubject, AuditLine, minutesLeft, parameterLines } from './approvalData';
+import {
+  actionKey,
+  auditSubject,
+  AuditLine,
+  issueDraft,
+  minutesLeft,
+  parameterLines,
+} from './approvalData';
 
 const line = (fields: Partial<AuditLine>): AuditLine => ({
   id: '1',
@@ -37,5 +44,27 @@ describe('approval data', () => {
       ['on', 'false'],
       ['none', 'null'],
     ]);
+  });
+
+  it('tells text apart from what it looks like', () => {
+    expect(parameterLines({ a: '2', b: 'null', c: ' ', d: '"hi"', e: '2 items' })).toEqual([
+      ['a', '"2"'],
+      ['b', '"null"'],
+      ['c', '" "'],
+      ['d', '"\\"hi\\""'],
+      ['e', '2 items'],
+    ]);
+  });
+
+  it('reads an issue only when it can show everything in it', () => {
+    const issue = { repository: 'acme/api', title: 'T', body: 'B', labels: ['bug'] };
+    const parameters = { connection: 'product', operation: 'create_issue', ...issue };
+    const read = (changes: object, id = 'connection:product') =>
+      issueDraft({ tool_id: id, parameters: { ...parameters, ...changes } });
+    expect(read({})).toEqual(issue);
+    expect(read({ assignees: ['mona'] })).toBeUndefined();
+    expect(read({ operation: 'issue' })).toBeUndefined();
+    expect(read({ labels: [1] })).toBeUndefined();
+    expect(read({}, 'a'.repeat(64))).toBeUndefined();
   });
 });

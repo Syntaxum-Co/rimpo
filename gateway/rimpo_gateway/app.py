@@ -597,6 +597,8 @@ async def decide_approval(approval_id: ApprovalId, body: Decision, request: Requ
         raise HTTPException(409, "approval request is no longer pending")
     await audit(request, "approval.decide", approval_id, outcome=decided.status)
     await request.app.state.worker.tool_calls.show_decision(decided)
+    if decided.automatic:
+        request.app.state.worker.issues.wake.set()
     return decided
 
 

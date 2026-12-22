@@ -995,6 +995,21 @@
       "no_answer": "{{name}}からまだ返答がありません。",
       "user_placeholder": "@person:server"
     },
+    "outside": {
+      "ask_issue": "<strong>{{person}}</strong>さんが<strong>{{repository}}</strong>でのIssue作成を求めています",
+      "ask_issue_own": "<strong>{{repository}}</strong>でのIssue作成をリクエストしました",
+      "sends": "この文章を{{hosts}}に送信します",
+      "draft": "投稿される内容",
+      "labels": "ラベル",
+      "create": "Issueを作成",
+      "created": "Issueを作成しました",
+      "failed": "Issueは作成されませんでした",
+      "unknown": "Issueが作成されたか確認できません",
+      "unknown_hint": "GitHubから確認が取れませんでした。もう一度依頼する前にGitHubをご確認ください。",
+      "step_issue": "Issue作成の承認を依頼",
+      "log_issue": "Issueを作成",
+      "log_unknown": "未確認"
+    },
     "connections": {
       "step": "連携サービスを読み取り",
       "read": "連携サービスを読み取り",

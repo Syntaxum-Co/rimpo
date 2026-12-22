@@ -995,6 +995,21 @@
       "no_answer": "{{name}} 尚未回答。",
       "user_placeholder": "@person:server"
     },
+    "outside": {
+      "ask_issue": "<strong>{{person}}</strong> 想在 <strong>{{repository}}</strong> 中创建议题",
+      "ask_issue_own": "你申请在 <strong>{{repository}}</strong> 中创建议题",
+      "sends": "将这段文字发送到 {{hosts}}",
+      "draft": "将要发布的内容",
+      "labels": "标签",
+      "create": "创建议题",
+      "created": "议题已创建",
+      "failed": "议题未创建",
+      "unknown": "无法确定议题是否已创建",
+      "unknown_hint": "GitHub 没有确认。再次请求之前，请先到 GitHub 上查看。",
+      "step_issue": "请求批准创建议题",
+      "log_issue": "创建了议题",
+      "log_unknown": "未确认"
+    },
     "connections": {
       "step": "读取了已连接的服务",
       "read": "读取了已连接的服务",

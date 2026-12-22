@@ -85,6 +85,8 @@ class Approval(ToolCall):
     run_id: str | None = None
     # The notice in the room.
     event_id: str | None = None
+    # Carried out by the Gateway once approved, instead of when it is asked for again.
+    automatic: bool = False
 
 
 class Decision(BaseModel):
@@ -110,10 +112,13 @@ class AuditEntry(BaseModel):
         "connection.save",
         "connection.delete",
         "connection.read",
+        "connection.write",
         "approval.request",
         "approval.decide",
     ]
-    outcome: Literal["ok", "approved", "denied", "refused", "started", "failed"] = "ok"
+    outcome: Literal[
+        "ok", "approved", "denied", "refused", "started", "failed", "unknown"
+    ] = "ok"
     target: str
     details: dict[str, JsonValue] = Field(default_factory=dict)
 
@@ -188,7 +193,7 @@ class Approvals:
         )
         return self.decode(await self.records.find_one({"open_key": key}))
 
-    async def request(self, call: ToolCall) -> Approval | None:
+    async def request(self, call: ToolCall, automatic: bool = False) -> Approval | None:
         """Create the record, or return None if a concurrent call just did."""
         now = datetime.now(UTC)
         approval = Approval(
@@ -197,6 +202,7 @@ class Approvals:
             status="pending",
             created_at=now,
             expires_at=now + APPROVAL_TTL,
+            automatic=automatic,
         )
         data = approval.model_dump(exclude={"id"})
         data["parameters"] = as_text(data["parameters"])
@@ -232,10 +238,27 @@ class Approvals:
                     "room_id": room_id,
                     "requester": requester,
                     "decided_by": {"$in": list(approvers)},
+                    "automatic": {"$ne": True},
                 }
             )
             .sort("decided_at", -1)
             .limit(3)
+        ]
+
+    async def due(self, approvers: AbstractSet[str]) -> list[Approval]:
+        """Approved calls that the Gateway carries out by itself."""
+        return [
+            self.decode(data)
+            async for data in self.records.find(
+                {
+                    "automatic": True,
+                    "status": "approved",
+                    "expires_at": {"$gt": datetime.now(UTC)},
+                    "decided_by": {"$in": list(approvers)},
+                }
+            )
+            .sort("decided_at", 1)
+            .limit(20)
         ]
 
     async def set_event(self, identifier: str, event_id: str) -> Approval | None:
@@ -276,6 +299,12 @@ class Approvals:
             )
         )
 
+    async def expire(self, identifier: str):
+        await self.records.update_one(
+            {"_id": identifier, "status": "approved"},
+            {"$set": {"status": "expired"}, "$unset": {"open_key": ""}},
+        )
+
     async def withdraw(self, tool_id: str):
         """End the requests and unused approvals for something that changed."""
         await self.records.update_many(
@@ -287,9 +316,19 @@ class Approvals:
         self, call: ToolCall, approvers: AbstractSet[str], run_id: str
     ) -> bool:
         """Bind the approval to one run. Of any concurrent attempts, one succeeds."""
+        return await self.use({"open_key": self.digest(call)}, approvers, run_id)
+
+    async def consume_due(
+        self, identifier: str, approvers: AbstractSet[str], run_id: str
+    ) -> bool:
+        """The same for a call taken from its approval, so there is nothing to compare."""
+        query = {"_id": identifier, "automatic": True}
+        return await self.use(query, approvers, run_id)
+
+    async def use(self, query: dict, approvers: AbstractSet[str], run_id: str) -> bool:
         result = await self.records.update_one(
             {
-                "open_key": self.digest(call),
+                **query,
                 "status": "approved",
                 "expires_at": {"$gt": datetime.now(UTC)},
                 "decided_by": {"$in": list(approvers)},

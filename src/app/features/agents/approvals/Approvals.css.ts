@@ -47,16 +47,42 @@ export const facts = style({
   opacity: 0.75,
 });
 
-export const parameters = style({
+/**
+ * What was asked for, word for word and at full length: the decision comes after it, so nobody
+ * approves what they did not scroll past. The bar tells it apart from what rimpo says.
+ */
+const quoted = style({
+  margin: `${toRem(4)} 0`,
+  paddingLeft: toRem(12),
+  borderLeft: `${toRem(3)} solid ${color.Surface.ContainerLine}`,
+});
+
+export const parameters = style([quoted, { fontSize: toRem(13), lineHeight: toRem(19) }]);
+
+export const draft = style([
+  quoted,
+  { display: 'flex', flexDirection: 'column', gap: toRem(6), lineHeight: toRem(21) },
+]);
+
+export const draftTitle = style({ margin: 0, fontSize: toRem(15), fontWeight: 600 });
+
+export const draftBody = style({ margin: 0, fontSize: toRem(14), whiteSpace: 'pre-wrap' });
+
+export const labels = style({
   margin: 0,
-  padding: `${toRem(10)} ${toRem(12)}`,
-  borderRadius: toRem(8),
-  maxHeight: toRem(200),
-  overflowY: 'auto',
-  backgroundColor: color.SurfaceVariant.Container,
-  color: color.SurfaceVariant.OnContainer,
-  fontSize: toRem(13),
-  lineHeight: toRem(19),
+  padding: 0,
+  listStyle: 'none',
+  display: 'flex',
+  flexWrap: 'wrap',
+  gap: toRem(6),
+});
+
+export const label = style({
+  padding: `0 ${toRem(8)}`,
+  borderRadius: toRem(999),
+  border: `1px solid ${color.Surface.ContainerLine}`,
+  fontSize: toRem(12),
+  lineHeight: toRem(20),
 });
 
 export const parameter = style({ display: 'flex', flexWrap: 'wrap', columnGap: toRem(8) });
@@ -124,3 +150,16 @@ export const notice = style({
 });
 
 export const noticeIcon = style({ flexShrink: 0, marginTop: toRem(3) });
+
+export const unsure = style({ color: color.Warning.Main });
+
+export const link = style({
+  display: 'inline-block',
+  fontSize: toRem(14),
+  lineHeight: toRem(20),
+  color: color.Primary.Main,
+  textDecoration: 'underline',
+  // The line is short: more room to tap it.
+  padding: `${toRem(6)} 0`,
+  margin: `0 0 ${toRem(-6)}`,
+});

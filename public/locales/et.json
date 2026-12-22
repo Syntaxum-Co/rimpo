@@ -1018,6 +1018,21 @@
       "no_answer": "{{name}} pole veel vastanud.",
       "user_placeholder": "@person:server"
     },
+    "outside": {
+      "ask_issue": "<strong>{{person}}</strong> soovib luua veateate hoidlas <strong>{{repository}}</strong>",
+      "ask_issue_own": "Soovisid luua veateate hoidlas <strong>{{repository}}</strong>",
+      "sends": "Saadab selle teksti siia: {{hosts}}",
+      "draft": "Mis avaldatakse",
+      "labels": "Sildid",
+      "create": "Loo veateade",
+      "created": "Veateade on loodud",
+      "failed": "Veateadet ei loodud",
+      "unknown": "Pole teada, kas veateade loodi",
+      "unknown_hint": "GitHub ei kinnitanud seda. Enne uuesti küsimist vaata sealt järele.",
+      "step_issue": "Küsis luba veateate loomiseks",
+      "log_issue": "lõi veateate",
+      "log_unknown": "kinnitamata"
+    },
     "connections": {
       "step": "Luges ühendatud teenust",
       "read": "luges ühendatud teenust",

@@ -12,6 +12,7 @@ from pydantic import JsonValue
 from .approvals import OPERATOR, Approval, AuditEntry, ToolCall
 from .autonomous_tools.registry import Tool, Version
 from .connections import CALL_PREFIX, PERMISSIONS, approved_read
+from .github import Unconfirmed
 from .integrations import APPROVAL_KEY
 from .models import Agent
 
@@ -22,6 +23,9 @@ log = logging.getLogger(__name__)
 
 # What a request looks like in clients that do not know it.
 DECIDED = {"approved": "Approved", "denied": "Denied"}
+
+
+Action = Literal["tool.run", "connection.read", "connection.write"]
 
 
 class CallRefused(ValueError):
@@ -56,6 +60,7 @@ def approval_content(approval: Approval) -> dict:
             "requester": approval.requester,
             "tool": approval.tool_name,
             "expires_at": approval.expires_at.isoformat(),
+            **({"automatic": True} if approval.automatic else {}),
         },
     }
 
@@ -147,7 +152,7 @@ class ToolCalls:
         agent: Agent,
         call: ToolCall,
         execute: Callable[[], Awaitable[JsonValue]],
-        action: Literal["tool.run", "connection.read"],
+        action: Action,
         *,
         policy: Literal["each_call", "none"] = "each_call",
         relation: dict | None = None,
@@ -158,6 +163,20 @@ class ToolCalls:
             await self.claim(agent, call, run_id, relation)
         elif not await self.worker.reserve(agent):
             raise CallRefused("daily request limit reached")
+        try:
+            return await self.audited(call, run_id, execute, action, policy)
+        except ValueError as error:
+            raise CallRefused(str(error)) from None
+
+    async def audited[T](
+        self,
+        call: ToolCall,
+        run_id: str,
+        execute: Callable[[], Awaitable[T]],
+        action: Action,
+        policy: Literal["each_call", "none"] = "each_call",
+    ) -> T:
+        """Carry out a call that was just allowed, with its start and end on record."""
 
         async def audit(outcome: str, **details):
             await self.worker.store.audit.add(
@@ -174,9 +193,12 @@ class ToolCalls:
         await audit("started", **call.model_dump(mode="json"), approval=policy)
         try:
             result = await execute()
+        except Unconfirmed as error:
+            await audit("unknown", error=str(error))
+            raise
         except ValueError as error:
             await audit("failed", error=str(error))
-            raise CallRefused(str(error)) from None
+            raise
         await audit("ok")
         return result
 
@@ -184,13 +206,32 @@ class ToolCalls:
         self, agent: Agent, call: ToolCall, run_id: str, relation: dict | None
     ):
         """Use up an approval of this exact call, or say why it cannot run yet."""
-        approvers = self.approvers()
-        approval = await self.approvals.current(call, approvers)
+        approval = await self.ask(agent, call, relation)
+        if approval.status == "pending":
+            raise CallRefused(
+                f"approval required: request {approval.id} waits for an administrator "
+                f"until {approval.expires_at:%Y-%m-%d %H:%M} UTC. "
+                "Repeat the same call once it is approved."
+            )
+        if not await self.worker.reserve(agent):
+            raise CallRefused("daily request limit reached")
+        if not await self.approvals.consume(call, self.approvers(), run_id):
+            raise CallRefused("approval already used or no longer valid")
+
+    async def ask(
+        self,
+        agent: Agent,
+        call: ToolCall,
+        relation: dict | None,
+        automatic: bool = False,
+    ) -> Approval:
+        """The live request for this exact call. Makes one if there is none."""
+        approval = await self.approvals.current(call, self.approvers())
         if approval is None:
             # Requests count too, so nobody can flood the administrators.
             if not await self.worker.reserve(agent):
                 raise CallRefused("daily request limit reached")
-            approval = await self.approvals.request(call)
+            approval = await self.approvals.request(call, automatic)
             if approval is None:
                 raise CallRefused("this call is already being processed; try again")
             await self.worker.store.audit.add(
@@ -204,16 +245,7 @@ class ToolCalls:
             await self.announce(agent, approval, relation)
         if approval.status == "denied":
             raise CallRefused("an administrator denied this call")
-        if approval.status == "pending":
-            raise CallRefused(
-                f"approval required: request {approval.id} waits for an administrator "
-                f"until {approval.expires_at:%Y-%m-%d %H:%M} UTC. "
-                "Repeat the same call once it is approved."
-            )
-        if not await self.worker.reserve(agent):
-            raise CallRefused("daily request limit reached")
-        if not await self.approvals.consume(call, approvers, run_id):
-            raise CallRefused("approval already used or no longer valid")
+        return approval
 
     async def approved(self, agent: Agent, room_id: str, requester: str) -> list[dict]:
         return [

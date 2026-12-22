@@ -1018,6 +1018,21 @@
       "no_answer": "{{name}} has not answered yet.",
       "user_placeholder": "@person:server"
     },
+    "outside": {
+      "ask_issue": "<strong>{{person}}</strong> wants to create an issue in <strong>{{repository}}</strong>",
+      "ask_issue_own": "You asked to create an issue in <strong>{{repository}}</strong>",
+      "sends": "Sends this text to {{hosts}}",
+      "draft": "What will be posted",
+      "labels": "Labels",
+      "create": "Create issue",
+      "created": "Issue created",
+      "failed": "The issue wasn’t created",
+      "unknown": "The issue may or may not exist",
+      "unknown_hint": "GitHub didn’t confirm it. Look there before you ask again.",
+      "step_issue": "Asked for approval to create an issue",
+      "log_issue": "created an issue",
+      "log_unknown": "not confirmed"
+    },
     "connections": {
       "step": "Read a connected service",
       "read": "read a connected service",

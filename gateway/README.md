@@ -111,8 +111,8 @@ An answer can offer up to 3 buttons, each with a label (40 characters) and the p
 ## Connected services
 
 An administrator can connect a service to chosen rooms and agents. Agents can then read from the
-connected GitHub repositories, with the credential kept on the server and an approval for each
-read. See [Connected services](CONNECTIONS.md).
+connected GitHub repositories and, where it is turned on, create issues there. The credential stays
+on the server, and each read and each issue needs an approval of its own. See [Connected services](CONNECTIONS.md).
 
 ## Encrypted rooms
 
