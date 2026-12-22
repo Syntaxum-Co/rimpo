@@ -15,6 +15,7 @@ import { getMxIdServer, isRoomAlias } from '../../../utils/matrix';
 import { UseAsyncSearchOptions, useAsyncSearch } from '../../../hooks/useAsyncSearch';
 import { onTabPress } from '../../../utils/keyboard';
 import { useKeyDown } from '../../../hooks/useKeyDown';
+import { notesRoomIdAtom } from '../../../state/notesRoom';
 import { mDirectAtom } from '../../../state/mDirectList';
 import { allRoomsAtom } from '../../../state/room-list/roomList';
 import { factoryRoomIdByActivity } from '../../../utils/sort';
@@ -82,7 +83,11 @@ export function RoomMentionAutocomplete({
   const mx = useMatrixClient();
   const mDirects = useAtomValue(mDirectAtom);
 
-  const allRooms = useAtomValue(allRoomsAtom).sort(factoryRoomIdByActivity(mx));
+  const notesRoomId = useAtomValue(notesRoomIdAtom);
+  // Nobody else could open a link to one's notes.
+  const allRooms = useAtomValue(allRoomsAtom)
+    .filter((id) => id !== notesRoomId)
+    .sort(factoryRoomIdByActivity(mx));
 
   const [result, search, resetSearch] = useAsyncSearch(
     allRooms,

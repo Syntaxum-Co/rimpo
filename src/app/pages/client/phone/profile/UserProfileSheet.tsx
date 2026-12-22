@@ -8,6 +8,7 @@ import { useAlive } from '../../../../hooks/useAlive';
 import { useMediaAuthentication } from '../../../../hooks/useMediaAuthentication';
 import { usePowerLevels } from '../../../../hooks/usePowerLevels';
 import { useRoomCreators } from '../../../../hooks/useRoomCreators';
+import { useIsNotes } from '../../../../features/notes/useNotes';
 import { useRoomPermissions } from '../../../../hooks/useRoomPermissions';
 import { useMemberPowerCompare } from '../../../../hooks/useMemberPowerCompare';
 import { useMembership } from '../../../../hooks/useMembership';
@@ -80,6 +81,7 @@ function ProfileBody({
   const authenticated = useMediaAuthentication();
   const powerLevels = usePowerLevels(room);
   const creators = useRoomCreators(room);
+  const notes = useIsNotes(room.roomId);
   const permissions = useRoomPermissions(creators, powerLevels);
   const { hasMorePower } = useMemberPowerCompare(creators, powerLevels);
   const membership = useMembership(room, userId);
@@ -103,7 +105,7 @@ function ProfileBody({
   const canKick = permissions.action('kick', myUserId) && outranks;
   const canBan = permissions.action('ban', myUserId) && outranks;
   const canUnban = permissions.action('ban', myUserId);
-  const canInvite = permissions.action('invite', myUserId);
+  const canInvite = !notes && permissions.action('invite', myUserId);
   const avatarMxc = getMemberAvatarMxc(room, userId);
   const avatar = avatarMxc
     ? mxcUrlToHttp(mx, avatarMxc, authenticated, 192, 192, 'crop') ?? undefined

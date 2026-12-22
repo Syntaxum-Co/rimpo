@@ -1596,6 +1596,20 @@
       "swipe_hint": "Wische eine Nachricht nach rechts, um darauf zu antworten"
     }
   },
+  "Notes": {
+    "title": "Notizen",
+    "only_you": "Nur du",
+    "readers": "Nur du kannst diese Notizen lesen",
+    "row_text": "Für dich, auf allen deinen Geräten",
+    "intro": "Sammle hier Ideen, Links, Fotos und Dateien oder leite dir Nachrichten weiter. Nur du kannst sie lesen, auf jedem Gerät, auf dem du angemeldet bist.",
+    "placeholder": "Notiz schreiben",
+    "opening": "Notizen werden geöffnet…",
+    "failed": "Notizen konnten nicht geöffnet werden. Prüfe deine Verbindung und versuche es noch einmal.",
+    "keys_title": "Deine Notizen lassen sich auf anderen Geräten vielleicht nicht öffnen",
+    "keys_text": "Sie sind verschlüsselt, und dieses Gerät sichert seine Schlüssel nicht. Wenn du es verlierst oder dich abmeldest, kannst du sie vielleicht nicht mehr lesen.",
+    "keys_action": "Backup einrichten",
+    "keys_dismiss": "Verstanden"
+  },
   "Voice": {
     "message": "Sprachnachricht",
     "message_length": "Sprachnachricht, {{length}}",

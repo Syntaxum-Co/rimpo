@@ -1596,6 +1596,20 @@
       "swipe_hint": "Desliza un mensaje a la derecha para responderlo"
     }
   },
+  "Notes": {
+    "title": "Notas",
+    "only_you": "Solo tú",
+    "readers": "Solo tú puedes leer estas notas",
+    "row_text": "Para ti, en todos tus dispositivos",
+    "intro": "Guarda aquí ideas, enlaces, fotos y archivos, o reenvíate mensajes. Solo tú puedes leerlos, en todos los dispositivos donde hayas iniciado sesión.",
+    "placeholder": "Escribe una nota",
+    "opening": "Abriendo Notas…",
+    "failed": "No se pudieron abrir las Notas. Comprueba la conexión e inténtalo de nuevo.",
+    "keys_title": "Puede que tus notas no se abran en otro dispositivo",
+    "keys_text": "Están cifradas y este dispositivo no hace copia de seguridad de sus claves. Si lo pierdes o cierras sesión, quizá no puedas volver a leerlas.",
+    "keys_action": "Configurar copia de seguridad",
+    "keys_dismiss": "Entendido"
+  },
   "Voice": {
     "message": "Mensaje de voz",
     "message_length": "Mensaje de voz, {{length}}",

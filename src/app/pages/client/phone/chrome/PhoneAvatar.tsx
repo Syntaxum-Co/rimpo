@@ -1,6 +1,8 @@
 import React, { ReactNode } from 'react';
 import { Avatar, toRem } from 'folds';
 import { RoomAvatar, TintedInitials } from '../../../../components/room-avatar';
+import { NotesFace } from '../../../../features/notes/NotesFace';
+import { useIsNotes } from '../../../../features/notes/useNotes';
 import { UserAvatar } from '../../../../components/user-avatar';
 import * as css from './chrome.css';
 
@@ -31,8 +33,10 @@ type ConversationFaceProps = {
   userId?: string;
 };
 
-/** What stands for a conversation in its avatar: the person, or the room. */
+/** What stands for a conversation in its avatar: the person, the room, or the notes. */
 export function ConversationFace({ roomId, name, src, userId }: ConversationFaceProps) {
+  const notes = useIsNotes(roomId);
+  if (notes) return <NotesFace />;
   if (userId) return <UserAvatar userId={userId} src={src} alt={name} />;
   return (
     <RoomAvatar

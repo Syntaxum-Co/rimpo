@@ -1596,6 +1596,20 @@
       "swipe_hint": "Deslize uma mensagem para a direita para responder"
     }
   },
+  "Notes": {
+    "title": "Notas",
+    "only_you": "Só você",
+    "readers": "Só você pode ler estas notas",
+    "row_text": "Para você, em todos os seus dispositivos",
+    "intro": "Guarde aqui ideias, links, fotos e arquivos, ou encaminhe mensagens para você. Só você pode ler, em todos os dispositivos em que entrou na sua conta.",
+    "placeholder": "Escreva uma nota",
+    "opening": "Abrindo as Notas…",
+    "failed": "Não foi possível abrir as Notas. Verifique a conexão e tente de novo.",
+    "keys_title": "Suas notas podem não abrir em outro dispositivo",
+    "keys_text": "Elas são criptografadas, e este dispositivo não está fazendo backup das chaves. Se você perder o dispositivo ou sair da conta, talvez não consiga mais ler as notas.",
+    "keys_action": "Configurar backup",
+    "keys_dismiss": "Entendi"
+  },
   "Voice": {
     "message": "Mensagem de voz",
     "message_length": "Mensagem de voz, {{length}}",

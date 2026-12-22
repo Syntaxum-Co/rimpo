@@ -49,6 +49,8 @@ import { getCanonicalAliasOrRoomId, isRoomAlias, mxcUrlToHttp } from '../../util
 import { _SearchPathSearchParams } from '../../pages/paths';
 import * as css from './RoomViewHeader.css';
 import { HeaderAction } from './HeaderAction';
+import { NotesFace } from '../notes/NotesFace';
+import { useIsNotes } from '../notes/useNotes';
 import { RoomAccessButton } from './RoomAccessButton';
 import { useRoomThreadCount } from './useRoomThreadCount';
 import { useRoomMembers } from '../../hooks/useRoomMembers';
@@ -93,6 +95,7 @@ type RoomMenuProps = {
 const RoomMenu = forwardRef<HTMLDivElement, RoomMenuProps>(({ room, requestClose }, ref) => {
   const { t } = useTranslation();
   const mx = useMatrixClient();
+  const notes = useIsNotes(room.roomId);
   const [hideActivity] = useSetting(settingsAtom, 'hideActivity');
   const unread = useRoomUnread(room.roomId, roomToUnreadAtom);
   const powerLevels = usePowerLevelsContext();
@@ -142,38 +145,42 @@ const RoomMenu = forwardRef<HTMLDivElement, RoomMenuProps>(({ room, requestClose
         />
       )}
       <Box direction="Column" gap="100" style={{ padding: config.space.S100 }}>
-        <MenuItem
-          onClick={handleMarkAsRead}
-          size="300"
-          after={<Icon size="100" src={Icons.CheckTwice} />}
-          radii="300"
-          disabled={!unread}
-        >
-          <Text style={{ flexGrow: 1 }} as="span" size="T300" truncate>
-            {t('Room.menu.mark_read')}
-          </Text>
-        </MenuItem>
-        <RoomNotificationModeSwitcher roomId={room.roomId} value={notificationMode}>
-          {(handleOpen, opened, changing) => (
+        {!notes && (
+          <>
             <MenuItem
+              onClick={handleMarkAsRead}
               size="300"
-              after={
-                changing ? (
-                  <Spinner size="100" variant="Secondary" />
-                ) : (
-                  <Icon size="100" src={getRoomNotificationModeIcon(notificationMode)} />
-                )
-              }
+              after={<Icon size="100" src={Icons.CheckTwice} />}
               radii="300"
-              aria-pressed={opened}
-              onClick={handleOpen}
+              disabled={!unread}
             >
               <Text style={{ flexGrow: 1 }} as="span" size="T300" truncate>
-                {t('Room.menu.notifications')}
+                {t('Room.menu.mark_read')}
               </Text>
             </MenuItem>
-          )}
-        </RoomNotificationModeSwitcher>
+            <RoomNotificationModeSwitcher roomId={room.roomId} value={notificationMode}>
+              {(handleOpen, opened, changing) => (
+                <MenuItem
+                  size="300"
+                  after={
+                    changing ? (
+                      <Spinner size="100" variant="Secondary" />
+                    ) : (
+                      <Icon size="100" src={getRoomNotificationModeIcon(notificationMode)} />
+                    )
+                  }
+                  radii="300"
+                  aria-pressed={opened}
+                  onClick={handleOpen}
+                >
+                  <Text style={{ flexGrow: 1 }} as="span" size="T300" truncate>
+                    {t('Room.menu.notifications')}
+                  </Text>
+                </MenuItem>
+              )}
+            </RoomNotificationModeSwitcher>
+          </>
+        )}
         <MenuItem
           onClick={() => {
             navigate(getSavedPath());
@@ -190,40 +197,44 @@ const RoomMenu = forwardRef<HTMLDivElement, RoomMenuProps>(({ room, requestClose
       </Box>
       <Line variant="Surface" size="300" />
       <Box direction="Column" gap="100" style={{ padding: config.space.S100 }}>
-        <MenuItem
-          onClick={handleInvite}
-          variant="Primary"
-          fill="None"
-          size="300"
-          after={<Icon size="100" src={Icons.UserPlus} />}
-          radii="300"
-          aria-pressed={invitePrompt}
-          disabled={!canInvite}
-        >
-          <Text style={{ flexGrow: 1 }} as="span" size="T300" truncate>
-            {t('Room.menu.invite')}
-          </Text>
-        </MenuItem>
-        <MenuItem
-          onClick={handleCopyLink}
-          size="300"
-          after={<Icon size="100" src={Icons.Link} />}
-          radii="300"
-        >
-          <Text style={{ flexGrow: 1 }} as="span" size="T300" truncate>
-            {t('Room.menu.copy_link')}
-          </Text>
-        </MenuItem>
-        <MenuItem
-          onClick={handleOpenSettings}
-          size="300"
-          after={<Icon size="100" src={Icons.Setting} />}
-          radii="300"
-        >
-          <Text style={{ flexGrow: 1 }} as="span" size="T300" truncate>
-            {t('Room.menu.settings')}
-          </Text>
-        </MenuItem>
+        {!notes && (
+          <>
+            <MenuItem
+              onClick={handleInvite}
+              variant="Primary"
+              fill="None"
+              size="300"
+              after={<Icon size="100" src={Icons.UserPlus} />}
+              radii="300"
+              aria-pressed={invitePrompt}
+              disabled={!canInvite}
+            >
+              <Text style={{ flexGrow: 1 }} as="span" size="T300" truncate>
+                {t('Room.menu.invite')}
+              </Text>
+            </MenuItem>
+            <MenuItem
+              onClick={handleCopyLink}
+              size="300"
+              after={<Icon size="100" src={Icons.Link} />}
+              radii="300"
+            >
+              <Text style={{ flexGrow: 1 }} as="span" size="T300" truncate>
+                {t('Room.menu.copy_link')}
+              </Text>
+            </MenuItem>
+            <MenuItem
+              onClick={handleOpenSettings}
+              size="300"
+              after={<Icon size="100" src={Icons.Setting} />}
+              radii="300"
+            >
+              <Text style={{ flexGrow: 1 }} as="span" size="T300" truncate>
+                {t('Room.menu.settings')}
+              </Text>
+            </MenuItem>
+          </>
+        )}
         <UseStateProvider initial={false}>
           {(promptJump, setPromptJump) => (
             <>
@@ -252,35 +263,39 @@ const RoomMenu = forwardRef<HTMLDivElement, RoomMenuProps>(({ room, requestClose
           )}
         </UseStateProvider>
       </Box>
-      <Line variant="Surface" size="300" />
-      <Box direction="Column" gap="100" style={{ padding: config.space.S100 }}>
-        <UseStateProvider initial={false}>
-          {(promptLeave, setPromptLeave) => (
-            <>
-              <MenuItem
-                onClick={() => setPromptLeave(true)}
-                variant="Critical"
-                fill="None"
-                size="300"
-                after={<Icon size="100" src={Icons.ArrowGoLeft} />}
-                radii="300"
-                aria-pressed={promptLeave}
-              >
-                <Text style={{ flexGrow: 1 }} as="span" size="T300" truncate>
-                  {t('Room.menu.leave')}
-                </Text>
-              </MenuItem>
-              {promptLeave && (
-                <LeaveRoomPrompt
-                  roomId={room.roomId}
-                  onDone={requestClose}
-                  onCancel={() => setPromptLeave(false)}
-                />
+      {!notes && (
+        <>
+          <Line variant="Surface" size="300" />
+          <Box direction="Column" gap="100" style={{ padding: config.space.S100 }}>
+            <UseStateProvider initial={false}>
+              {(promptLeave, setPromptLeave) => (
+                <>
+                  <MenuItem
+                    onClick={() => setPromptLeave(true)}
+                    variant="Critical"
+                    fill="None"
+                    size="300"
+                    after={<Icon size="100" src={Icons.ArrowGoLeft} />}
+                    radii="300"
+                    aria-pressed={promptLeave}
+                  >
+                    <Text style={{ flexGrow: 1 }} as="span" size="T300" truncate>
+                      {t('Room.menu.leave')}
+                    </Text>
+                  </MenuItem>
+                  {promptLeave && (
+                    <LeaveRoomPrompt
+                      roomId={room.roomId}
+                      onDone={requestClose}
+                      onCancel={() => setPromptLeave(false)}
+                    />
+                  )}
+                </>
               )}
-            </>
-          )}
-        </UseStateProvider>
-      </Box>
+            </UseStateProvider>
+          </Box>
+        </>
+      )}
     </Menu>
   );
 });
@@ -404,6 +419,14 @@ function HeaderAvatar({
   name: string;
 }) {
   const presence = useUserPresence(dmUserId ?? '');
+  const notes = useIsNotes(room.roomId);
+  if (notes) {
+    return (
+      <Avatar size="300" radii="Pill" className={css.HeaderAvatar}>
+        <NotesFace />
+      </Avatar>
+    );
+  }
   if (dmUserId) {
     return (
       <AvatarPresence
@@ -453,7 +476,8 @@ export function RoomViewHeader({ callView }: { callView?: boolean }) {
 
   const [menuAnchor, setMenuAnchor] = useState<RectCords>();
   const direct = useIsDirectRoom();
-  const dmUserId = direct ? room.guessDMUserId() : undefined;
+  const notes = useIsNotes(room.roomId);
+  const dmUserId = direct && !notes ? room.guessDMUserId() : undefined;
   const presence = useUserPresence(dmUserId ?? '')?.presence;
   // "Offline" also stands for "this server shares no presence", so it is not shown.
   let presenceLabel: string | undefined;
@@ -475,7 +499,8 @@ export function RoomViewHeader({ callView }: { callView?: boolean }) {
   const encryptionEvent = useStateEvent(room, StateEvent.RoomEncryption);
   const encryptedRoom = !!encryptionEvent;
   const avatarMxc = useRoomAvatar(room, direct);
-  const name = useRoomName(room);
+  const roomName = useRoomName(room);
+  const name = notes ? t('Notes.title') : roomName;
   const topic = useRoomTopic(room);
   const avatarUrl = avatarMxc
     ? mxcUrlToHttp(mx, avatarMxc, useAuthentication, 96, 96, 'crop') ?? undefined
@@ -625,16 +650,20 @@ export function RoomViewHeader({ callView }: { callView?: boolean }) {
               onClick={() => (threadList ? closeThreadPanel() : openThreadList('all'))}
             />
           )}
-          <HeaderAction
-            icon={Icons.User}
-            label={t('Room.info.tab_people')}
-            count={direct ? undefined : memberCount}
-            active={infoTab === 'people'}
-            onClick={() => toggleInfo('people')}
-          />
-          {!room.isCallRoom() && livekitSupported && rtcSupported && hasCallPermission && (
-            <CallButton />
+          {!notes && (
+            <HeaderAction
+              icon={Icons.User}
+              label={t('Room.info.tab_people')}
+              count={direct ? undefined : memberCount}
+              active={infoTab === 'people'}
+              onClick={() => toggleInfo('people')}
+            />
           )}
+          {!notes &&
+            !room.isCallRoom() &&
+            livekitSupported &&
+            rtcSupported &&
+            hasCallPermission && <CallButton />}
           <HeaderAction
             icon={Icons.VerticalDots}
             label={t('Desktop.nav.more')}

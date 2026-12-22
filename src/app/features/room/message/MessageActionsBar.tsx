@@ -21,6 +21,7 @@ import { useTranslation } from 'react-i18next';
 import { MatrixEvent, Room } from 'matrix-js-sdk';
 import { Relations } from 'matrix-js-sdk/lib/models/relations';
 import { Icons } from '../../../icons';
+import { useIsNotes } from '../../notes/useNotes';
 import { useMatrixClient } from '../../../hooks/useMatrixClient';
 import { useRoomPinnedEvents } from '../../../hooks/useRoomPinnedEvents';
 import { EmojiBoard } from '../../../components/emoji-board';
@@ -137,6 +138,7 @@ export function MessageActionsBar({
 }: MessageActionsBarProps) {
   const { t } = useTranslation();
   const mx = useMatrixClient();
+  const notes = useIsNotes(room.roomId);
   const eventId = mEvent.getId() ?? '';
   const pinned = useRoomPinnedEvents(room).includes(eventId);
   const { saved, toggleSaved, error: saveError } = useSaveMessage(room.roomId, eventId);
@@ -309,7 +311,7 @@ export function MessageActionsBar({
                         onClose={closeMenu}
                       />
                     )}
-                    {!hideReadReceipts && (
+                    {!hideReadReceipts && !notes && (
                       <MessageReadReceiptItem room={room} eventId={eventId} onClose={closeMenu} />
                     )}
                     <MessageCopyLinkItem room={room} mEvent={mEvent} onClose={closeMenu} />

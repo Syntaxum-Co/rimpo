@@ -25,7 +25,7 @@ import {
   getInboxInvitesPath,
   getInboxNotificationsPath,
 } from '../../pathUtils';
-import { useDirectRooms } from '../direct/useDirectRooms';
+import { usePeopleRooms } from '../direct/useDirectRooms';
 import { useHomeRooms } from '../home/useHomeRooms';
 import { formatConversationTime, isRoomMentioned } from '../phone/data/conversations';
 import { useMinuteNow } from '../phone/hooks/useMinuteNow';
@@ -114,7 +114,7 @@ export function StartLists() {
   const recentId = useId();
   const now = useMinuteNow();
   const rooms = useHomeRooms();
-  const directs = useDirectRooms();
+  const directs = usePeopleRooms();
   const invites = useAtomValue(allInvitesAtom).length;
   const requests = useAtomValue(joinRequestsAtom).length;
   const roomToUnread = useAtomValue(roomToUnreadAtom);

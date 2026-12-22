@@ -7,14 +7,14 @@ import { FadeIn } from '../../../styles/Motion.css';
 import { Page } from '../../../components/page';
 import { getDirectCreatePath } from '../../pathUtils';
 import { useRoomListReady } from '../phone/hooks/useRoomListReady';
-import { useDirectRooms } from './useDirectRooms';
+import { usePeopleRooms } from './useDirectRooms';
 
 /** The pane beside the Direct list while no conversation is open. */
 export function DirectHome() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const ready = useRoomListReady();
-  const empty = useDirectRooms().length === 0;
+  const empty = usePeopleRooms().length === 0;
 
   return (
     <Page className={FadeIn}>

@@ -295,6 +295,7 @@ export const introName = style({
 
 export const introText = style({
   margin: 0,
+  textWrap: 'pretty',
   fontSize: toRem(15),
   lineHeight: toRem(21),
   overflowWrap: 'anywhere',

@@ -32,6 +32,7 @@ import {
 import { getMemberAvatarMxc, getMemberDisplayName } from '../../../utils/room';
 import { getMxIdLocalPart, mxcUrlToHttp } from '../../../utils/matrix';
 import { MessageLayout, MessageSpacing } from '../../../state/settings';
+import { useIsNotes } from '../../notes/useNotes';
 import { useMatrixClient } from '../../../hooks/useMatrixClient';
 import * as css from './styles.css';
 import { MessageEditor } from './MessageEditor';
@@ -423,6 +424,7 @@ export const Event = as<'div', EventProps>(
     const { hoverProps } = useHover({ onHoverChange: setHover });
     const { focusWithinProps } = useFocusWithin({ onFocusWithinChange: setHover });
     const [menuAnchor, setMenuAnchor] = useState<RectCords>();
+    const notes = useIsNotes(room.roomId);
     const stateEvent = typeof mEvent.getStateKey() === 'string';
 
     const handleContextMenu: MouseEventHandler<HTMLDivElement> = (evt) => {
@@ -482,7 +484,7 @@ export const Event = as<'div', EventProps>(
                     >
                       <Menu className={classNames(css.MessageMenu, RiseIn)}>
                         <Box direction="Column" className={css.MessageMenuGroup}>
-                          {!hideReadReceipts && (
+                          {!hideReadReceipts && !notes && (
                             <MessageReadReceiptItem
                               room={room}
                               eventId={mEvent.getId() ?? ''}

@@ -1,5 +1,5 @@
 import React, { useCallback, useState } from 'react';
-import { Avatar, Box, Button, Icon, Spinner, Text, as } from 'folds';
+import { Avatar, Box, Button, Icon, Spinner, Text, as, toRem } from 'folds';
 import { Room } from 'matrix-js-sdk';
 import { useAtomValue } from 'jotai';
 import { useTranslation } from 'react-i18next';
@@ -17,6 +17,8 @@ import { useMediaAuthentication } from '../../hooks/useMediaAuthentication';
 import { usePowerLevels } from '../../hooks/usePowerLevels';
 import { useRoomCreators } from '../../hooks/useRoomCreators';
 import { useRoomPermissions } from '../../hooks/useRoomPermissions';
+import { NotesFace } from '../../features/notes/NotesFace';
+import { useIsNotes } from '../../features/notes/useNotes';
 import { UserAvatar } from '../user-avatar';
 import { Icons } from '../../icons';
 import { InviteUserPrompt } from '../invite-user-prompt';
@@ -41,6 +43,7 @@ export const RoomIntro = as<'div', RoomIntroProps>(({ room, ...props }, ref) => 
   const permissions = useRoomPermissions(creators, powerLevels);
   const canInvite = permissions.action('invite', mx.getSafeUserId());
   const avatarMxc = useRoomAvatar(room, direct);
+  const notes = useIsNotes(room.roomId);
   const name = useRoomName(room);
   const topic = useRoomTopic(room);
   const avatarHttpUrl = avatarMxc ? mxcUrlToHttp(mx, avatarMxc, useAuthentication) : undefined;
@@ -55,6 +58,26 @@ export const RoomIntro = as<'div', RoomIntroProps>(({ room, ...props }, ref) => 
   const [prevRoomState, joinPrevRoom] = useAsyncCallback(
     useCallback(async (roomId: string) => mx.joinRoom(roomId), [mx])
   );
+
+  if (notes) {
+    return (
+      <Box direction="Column" grow="Yes" gap="500" {...props} ref={ref}>
+        <Box>
+          <Avatar size="500" radii="Pill">
+            <NotesFace />
+          </Avatar>
+        </Box>
+        <Box direction="Column" gap="100" style={{ maxWidth: toRem(480) }}>
+          <Text size="H3" priority="500">
+            {t('Notes.title')}
+          </Text>
+          <Text size="T400" priority="400" style={{ textWrap: 'pretty' }}>
+            {t('Notes.intro')}
+          </Text>
+        </Box>
+      </Box>
+    );
+  }
 
   return (
     <Box direction="Column" grow="Yes" gap="500" {...props} ref={ref}>

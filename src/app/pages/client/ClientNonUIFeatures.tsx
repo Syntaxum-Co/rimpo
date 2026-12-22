@@ -44,6 +44,7 @@ import {
   rememberNotifiedThread,
 } from './AndroidRoomFeatures';
 import { ShareSheet } from './phone/share/ShareSheet';
+import { NotesRoomFeature } from '../../features/notes/useNotes';
 import { ApprovalWatcher } from '../../features/agents/approvals/usePendingApprovals';
 
 function SystemEmojiFeature() {
@@ -426,6 +427,7 @@ export function ClientNonUIFeatures({ children }: ClientNonUIFeaturesProps) {
       <AndroidNotificationActions />
       <AndroidShortcutsFeature />
       <ShareSheet />
+      <NotesRoomFeature />
       <ApprovalWatcher />
       {children}
     </>

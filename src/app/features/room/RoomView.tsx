@@ -27,6 +27,8 @@ import { useRoomPermissions } from '../../hooks/useRoomPermissions';
 import { useRoomCreators } from '../../hooks/useRoomCreators';
 import { useRoom } from '../../hooks/useRoom';
 import { useThreadParams } from './thread/useThreadParams';
+import { NotesKeyNotice } from '../notes/NotesKeyNotice';
+import { useIsNotes } from '../notes/useNotes';
 import { ForwardDialog } from './forward/ForwardDialog';
 
 const FN_KEYS_REGEX = /^F\d+$/;
@@ -81,6 +83,7 @@ export function RoomView({ eventId, phone }: { eventId?: string; phone?: RoomVie
 
   const room = useRoom();
   const { roomId } = room;
+  const notes = useIsNotes(roomId);
   const { openThread } = useThreadParams();
   const editor = useEditor();
 
@@ -145,6 +148,7 @@ export function RoomView({ eventId, phone }: { eventId?: string; phone?: RoomVie
     <RoomAgentDirectory key={roomId} room={room}>
       {phone?.header}
       <Page ref={roomViewRef}>
+        {notes && <NotesKeyNotice phone={!!phone} />}
         <Box grow="Yes" direction="Column">
           <RoomTimeline
             key={roomId}
@@ -164,7 +168,7 @@ export function RoomView({ eventId, phone }: { eventId?: string; phone?: RoomVie
             <div className={ContentColumn} style={{ padding: `0 ${config.space.S400}` }}>
               {composerJSX}
             </div>
-            {hideActivity ? (
+            {hideActivity || notes ? (
               <RoomViewFollowingPlaceholder />
             ) : (
               <RoomViewFollowing className={ContentColumn} room={room} />

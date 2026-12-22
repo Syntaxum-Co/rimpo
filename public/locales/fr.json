@@ -1596,6 +1596,20 @@
       "swipe_hint": "Balayez un message vers la droite pour y répondre"
     }
   },
+  "Notes": {
+    "title": "Notes",
+    "only_you": "Vous seul",
+    "readers": "Vous seul pouvez lire ces notes",
+    "row_text": "Pour vous, sur tous vos appareils",
+    "intro": "Gardez ici des idées, des liens, des photos et des fichiers, ou transférez-vous des messages. Vous seul pouvez les lire, sur tous les appareils de votre compte.",
+    "placeholder": "Écrire une note",
+    "opening": "Ouverture des Notes…",
+    "failed": "Impossible d’ouvrir les Notes. Vérifiez votre connexion et réessayez.",
+    "keys_title": "Vos notes pourraient ne pas s’ouvrir sur un autre appareil",
+    "keys_text": "Elles sont chiffrées et cet appareil ne sauvegarde pas ses clés. Si vous le perdez ou si vous vous déconnectez, vous ne pourrez peut-être plus les lire.",
+    "keys_action": "Configurer la sauvegarde",
+    "keys_dismiss": "Compris"
+  },
   "Voice": {
     "message": "Message vocal",
     "message_length": "Message vocal, {{length}}",

@@ -35,6 +35,7 @@ import { stopPropagation } from '../../utils/keyboard';
 import { useDirects, useRooms, useSpaces } from '../../state/hooks/roomList';
 import { useMatrixClient } from '../../hooks/useMatrixClient';
 import { allRoomsAtom } from '../../state/room-list/roomList';
+import { notesRoomIdAtom } from '../../state/notesRoom';
 import { mDirectAtom } from '../../state/mDirectList';
 import { roomToParentsAtom } from '../../state/room/roomToParents';
 import { useAllJoinedRoomsSet, useGetRoom } from '../../hooks/useGetRoom';
@@ -78,6 +79,7 @@ export function AddExistingModal({ parentId, space, requestClose }: AddExistingM
   const alive = useAlive();
 
   const mDirects = useAtomValue(mDirectAtom);
+  const notesRoomId = useAtomValue(notesRoomIdAtom);
   const spaces = useSpaces(mx, allRoomsAtom);
   const rooms = useRooms(mx, allRoomsAtom, mDirects);
   const directs = useDirects(mx, allRoomsAtom, mDirects);
@@ -93,9 +95,11 @@ export function AddExistingModal({ parentId, space, requestClose }: AddExistingM
     const rIds = space ? [...spaces] : [...rooms, ...directs];
 
     return rIds
-      .filter((rId) => rId !== parentId && !roomIdToParents.get(rId)?.has(parentId))
+      .filter(
+        (rId) => rId !== parentId && rId !== notesRoomId && !roomIdToParents.get(rId)?.has(parentId)
+      )
       .sort(factoryRoomIdByAtoZ(mx));
-  }, [spaces, rooms, directs, space, parentId, roomIdToParents, mx]);
+  }, [spaces, rooms, directs, space, parentId, notesRoomId, roomIdToParents, mx]);
 
   const getRoomNameStr: SearchItemStrGetter<string> = useCallback(
     (rId) => getRoom(rId)?.name ?? rId,

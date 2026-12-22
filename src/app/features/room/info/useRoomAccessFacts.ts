@@ -7,6 +7,7 @@ import { useStateEvent } from '../../../hooks/useStateEvent';
 import { useAgentIds } from '../../../pages/client/phone/hooks/useAgentIds';
 import { readInviteFacts } from '../../../utils/roomFacts';
 import { useRoomAgentDirectory } from '../../agents/RoomAgentDirectory';
+import { useIsNotes } from '../../notes/useNotes';
 import { getMemberServers, getRoomReaders, RoomReaders } from '../roomAccess';
 
 const READER_ICONS: Record<RoomReaders, typeof Icons[keyof typeof Icons]> = {
@@ -30,6 +31,7 @@ const HISTORY_KEYS: Record<string, string> = {
 /** The room's facts, in plain words: who gets in, what they see, and where messages are kept. */
 export const useRoomAccessFacts = (room: Room, members: RoomMember[], personName?: string) => {
   const { t } = useTranslation();
+  const notes = useIsNotes(room.roomId);
   const encrypted = !!useStateEvent(room, StateEvent.RoomEncryption);
   const joinRule: string =
     useStateEvent(room, StateEvent.RoomJoinRules)?.getContent().join_rule ?? JoinRule.Invite;
@@ -70,6 +72,8 @@ export const useRoomAccessFacts = (room: Room, members: RoomMember[], personName
     readersText.people = t('Room.access.people_agents');
   }
 
+  if (notes) readersText.people = t('Notes.readers');
+
   let joining = t('Room.access.join_invite');
   if (joinRule === JoinRule.Public) joining = t('Room.access.join_public');
   if (readers === 'space_joins') joining = t('Room.access.join_space');
@@ -88,8 +92,13 @@ export const useRoomAccessFacts = (room: Room, members: RoomMember[], personName
     icon: READER_ICONS[readers],
     summary: readersText[readers],
     rows: [
-      { label: t('Room.access.join'), text: joining },
-      { label: t('Room.access.history'), text: earlier },
+      // Nobody joins one's own notes.
+      ...(notes
+        ? []
+        : [
+            { label: t('Room.access.join'), text: joining },
+            { label: t('Room.access.history'), text: earlier },
+          ]),
       {
         label: t('Room.access.encryption'),
         text: encrypted ? t('Room.access.encrypted') : t('Room.access.not_encrypted'),

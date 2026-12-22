@@ -39,6 +39,8 @@ type ConversationListProps = {
   items: ConversationItem[];
   /** False while the room list is still being bound: skeleton rows, not the empty state. */
   ready: boolean;
+  /** Above the rows, scrolling with them. */
+  lead?: ReactNode;
   /** Shown when there are no items. */
   empty: ReactNode;
   onOpen: (roomId: string) => void;
@@ -52,6 +54,7 @@ type ConversationListProps = {
 export function ConversationList({
   items,
   ready,
+  lead,
   empty,
   onOpen,
   onLongPress,
@@ -77,6 +80,7 @@ export function ConversationList({
 
   return (
     <div ref={scrollRef} className={css.list}>
+      {lead}
       {!ready && <SkeletonRows count={6} avatar="room" />}
       {ready && items.length === 0 && empty}
       <div className={css.virtualList} style={{ height: virtualizer.getTotalSize() }}>
