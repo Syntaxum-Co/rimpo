@@ -1,4 +1,12 @@
-import React, { ReactNode, RefObject, useEffect, useLayoutEffect, useMemo, useState } from 'react';
+import React, {
+  ReactNode,
+  RefObject,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { useAtom, useAtomValue } from 'jotai';
 import { useTranslation } from 'react-i18next';
 import { useVirtualizer } from '@tanstack/react-virtual';
@@ -95,9 +103,16 @@ export function RoomNavList({
   const [, setMounted] = useState(false);
   useLayoutEffect(() => setMounted(true), []);
 
+  // When the sidebar around it renders again, that ref is empty while this list's effects run.
+  // Taking that for "no scroller" would stop following the scroll, so keep the last one.
+  const lastScroller = useRef<HTMLDivElement | null>(null);
+
   const virtualizer = useVirtualizer({
     count: items.length,
-    getScrollElement: () => scrollRef.current,
+    getScrollElement: () => {
+      lastScroller.current = scrollRef.current ?? lastScroller.current;
+      return lastScroller.current;
+    },
     estimateSize: () => 36,
     getItemKey: (index) => {
       const item = items[index];
@@ -158,7 +173,6 @@ export function RoomNavList({
                       setOpened(closed ? item.sectionId : undefined);
                     }}
                     closed={closed}
-                    aria-expanded={!closed}
                   >
                     {item.sectionId === FAVORITES_SECTION
                       ? t('Desktop.shell.favorites')

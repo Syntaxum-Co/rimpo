@@ -8,6 +8,7 @@ export const RoomNavCategoryButton = as<'button', { closed?: boolean }>(
   ({ className, closed, children, ...props }, ref) => (
     <Chip
       className={classNames(css.CategoryButton, className)}
+      aria-expanded={!closed}
       variant="Background"
       radii="Pill"
       before={
