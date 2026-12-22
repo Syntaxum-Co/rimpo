@@ -941,6 +941,25 @@
   },
   "Desktop": {
     "shell": {
+      "spaces_page": {
+        "text": "Um espaço reúne um time, projeto ou grupo de pessoas e as salas dele.",
+        "yours": "Seus espaços",
+        "count_one": "{{count}} espaço",
+        "count_other": "{{count}} espaços",
+        "members_one": "{{count}} membro",
+        "members_other": "{{count}} membros",
+        "public": "Público",
+        "private": "Privado",
+        "restricted": "Acesso restrito",
+        "empty": "Você ainda não entrou em nenhum espaço."
+      },
+      "upgraded": {
+        "title": "Este espaço mudou",
+        "text": "Ele foi substituído por um novo e não é mais usado.",
+        "open": "Abrir novo espaço",
+        "join": "Entrar no novo espaço",
+        "failed": "Não foi possível entrar no novo espaço. Tente de novo."
+      },
       "agents": "Agentes",
       "spaces": "Espaços",
       "unread_one": "{{count}} não lida",

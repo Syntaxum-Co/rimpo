@@ -40,6 +40,25 @@
   },
   "Desktop": {
     "shell": {
+      "spaces_page": {
+        "text": "Ein Space bringt ein Team, ein Projekt oder eine Gruppe mit ihren Räumen zusammen.",
+        "yours": "Deine Spaces",
+        "count_one": "{{count}} Space",
+        "count_other": "{{count}} Spaces",
+        "members_one": "{{count}} Mitglied",
+        "members_other": "{{count}} Mitglieder",
+        "public": "Öffentlich",
+        "private": "Privat",
+        "restricted": "Eingeschränkter Zugang",
+        "empty": "Du bist noch keinem Space beigetreten."
+      },
+      "upgraded": {
+        "title": "Dieser Space ist umgezogen",
+        "text": "Er wurde durch einen neuen ersetzt und wird nicht mehr genutzt.",
+        "open": "Neuen Space öffnen",
+        "join": "Neuem Space beitreten",
+        "failed": "Beitritt zum neuen Space fehlgeschlagen. Versuch es noch einmal."
+      },
       "agents": "Agenten",
       "spaces": "Spaces",
       "unread_one": "{{count}} ungelesen",

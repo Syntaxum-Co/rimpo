@@ -941,6 +941,25 @@
   },
   "Desktop": {
     "shell": {
+      "spaces_page": {
+        "text": "A space brings a team, project or group of people together with its rooms.",
+        "yours": "Your spaces",
+        "count_one": "{{count}} space",
+        "count_other": "{{count}} spaces",
+        "members_one": "{{count}} member",
+        "members_other": "{{count}} members",
+        "public": "Public",
+        "private": "Private",
+        "restricted": "Restricted access",
+        "empty": "You haven’t joined any spaces yet."
+      },
+      "upgraded": {
+        "title": "This space has moved",
+        "text": "It was replaced by a new one and is no longer in use.",
+        "open": "Open new space",
+        "join": "Join new space",
+        "failed": "Couldn’t join the new space. Try again."
+      },
       "agents": "Agents",
       "spaces": "Spaces",
       "unread_one": "{{count}} unread",
