@@ -57,7 +57,7 @@ export function ImageTile({
       description={
         <Box as="span" gap="200">
           {image.usage && getUsageStr(image.usage) !== getUsageStr(packUsage) && (
-            <Badge as="span" variant="Secondary" size="400" radii="300" outlined>
+            <Badge as="span" variant="Primary" fill="Soft" size="400" radii="300">
               <Text as="span" size="L400">
                 {getUsageStr(image.usage)}
               </Text>

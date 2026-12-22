@@ -101,7 +101,7 @@ export function RoomJoinRules({ permissions }: RoomJoinRulesProps) {
   const space = useSpaceOptionally();
   const setJoinRule = useSetRoomJoinRule();
 
-  const canEdit = permissions.stateEvent(StateEvent.RoomHistoryVisibility, mx.getSafeUserId());
+  const canEdit = permissions.stateEvent(StateEvent.RoomJoinRules, mx.getSafeUserId());
 
   const joinRuleEvent = useStateEvent(room, StateEvent.RoomJoinRules);
   const content = joinRuleEvent?.getContent<RoomJoinRulesEventContent>();

@@ -152,14 +152,14 @@ def exercise_registration_policy(browser, requires_captcha):
         submit = page.locator("form").get_by_role("button", name="Create account", exact=True)
         if requires_captcha:
             submit.click()
-            expect(page.get_by_text("No valid data found to proceed with ReCAPTCHA.")).to_be_visible()
+            expect(page.get_by_text("Your server didn’t send what reCAPTCHA needs. Try again later.")).to_be_visible()
             assert submitted_stages == []
         else:
             with page.expect_request(lambda request: request.post_data_json is not None
                                      and "/register" in request.url
                                      and (request.post_data_json.get("auth") or {}).get("type") == "m.login.dummy"):
                 submit.click()
-            expect(page.get_by_text("No valid data found to proceed with ReCAPTCHA.")).to_have_count(0)
+            expect(page.get_by_text("Your server didn’t send what reCAPTCHA needs. Try again later.")).to_have_count(0)
     finally:
         context.close()
 

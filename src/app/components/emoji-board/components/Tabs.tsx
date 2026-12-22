@@ -16,12 +16,14 @@ export function EmojiBoardTabs({
 }) {
   const { t } = useTranslation();
   return (
-    <Box gap="100">
+    <Box gap="100" role="group">
       <Badge
         style={styles}
         as="button"
-        variant="Secondary"
-        fill={tab === EmojiBoardTab.Sticker ? 'Solid' : 'None'}
+        variant="Primary"
+        fill={tab === EmojiBoardTab.Sticker ? 'Soft' : 'None'}
+        radii="Pill"
+        aria-pressed={tab === EmojiBoardTab.Sticker}
         size="500"
         onClick={() => onTabChange(EmojiBoardTab.Sticker)}
       >
@@ -32,8 +34,10 @@ export function EmojiBoardTabs({
       <Badge
         style={styles}
         as="button"
-        variant="Secondary"
-        fill={tab === EmojiBoardTab.Emoji ? 'Solid' : 'None'}
+        variant="Primary"
+        fill={tab === EmojiBoardTab.Emoji ? 'Soft' : 'None'}
+        radii="Pill"
+        aria-pressed={tab === EmojiBoardTab.Emoji}
         size="500"
         onClick={() => onTabChange(EmojiBoardTab.Emoji)}
       >

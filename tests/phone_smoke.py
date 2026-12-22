@@ -596,7 +596,7 @@ def set_up_secure_messaging(page, password):
         # Left over from an earlier run: reset it, so this run knows the recovery key.
         reset.click()
         page.get_by_role("button", name="Reset…", exact=True).click()  # the menu item
-        expect(page.get_by_text("Resetting device verification is permanent.")).to_be_visible()
+        expect(page.get_by_role("dialog").get_by_text("This can’t be undone.")).to_be_visible()
         page.get_by_role("button", name="Reset", exact=True).click()
     page.get_by_role("button", name="Continue", exact=True).click()
     # Synapse asks for the password only when keys are replaced, not on the first upload.
@@ -691,13 +691,13 @@ def verify_prompt(browser):
     page.get_by_role("button", name="Confirm on another device", exact=True).click()
     expect(page.get_by_text("Accept the request", exact=False)).to_be_visible()
     # The first session shows Cinny's incoming request dialog.
-    expect(first.get_by_text("Click accept to start the verification process.")).to_be_visible(
+    expect(first.get_by_text("Your other device asked to be verified. Accept only if you started it.")).to_be_visible(
         timeout=30000)
     first.get_by_role("button", name="Accept", exact=True).click()
     emoji = page.get_by_role("list", name="Emoji to compare")
     expect(emoji.get_by_role("listitem")).to_have_count(7, timeout=30000)
     shot(page, "task-10-emoji.png")
-    first.get_by_role("button", name="They Match", exact=True).click()
+    first.get_by_role("button", name="They match", exact=True).click()
     page.get_by_role("button", name="They match", exact=True).click()
     page.wait_for_url("**/home/", timeout=30000)
     expect(banner).to_have_count(0, timeout=30000)
@@ -744,7 +744,7 @@ def verify_prompt(browser):
     assert_no_desktop_chrome(asked)
     shot(asked, "task-20-incoming-emoji.png")
     incoming.get_by_role("button", name="They match", exact=True).click()
-    first.get_by_role("button", name="They Match", exact=True).click()
+    first.get_by_role("button", name="They match", exact=True).click()
     expect(incoming.get_by_role("heading", name="Device verified")).to_be_visible(timeout=30000)
     incoming.get_by_role("button", name="Done", exact=True).click()
     expect(incoming).to_have_count(0)
@@ -2405,7 +2405,7 @@ def settings_flow(browser):
       return [y - 23.5, y + 23.5].map((py) => button.contains(document.elementFromPoint(x, py)));
     }""")
     assert hits == [True, True], hits
-    expect(page.get_by_text("Verify Manually", exact=False)).to_have_count(0)
+    expect(page.get_by_text("Verify with your recovery key", exact=False)).to_have_count(0)
     expect(page.get_by_text("Unverified", exact=True)).to_have_count(0)
     assert_native_settings(page)
     sessions = page.get_by_role("region", name="Other devices")

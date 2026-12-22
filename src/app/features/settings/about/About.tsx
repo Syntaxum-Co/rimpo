@@ -149,7 +149,6 @@ export function About({ requestClose }: AboutProps) {
                 fill="Soft"
                 size="300"
                 radii="300"
-                outlined
               >
                 <Text size="B300">{t('Phone.settings.clear_cache_action')}</Text>
               </Button>

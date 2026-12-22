@@ -57,14 +57,7 @@ export function UserPack({ onViewPack }: UserPackProps) {
             </Avatar>
           }
           after={
-            <Button
-              variant="Primary"
-              fill="Soft"
-              size="300"
-              radii="300"
-              outlined
-              onClick={handleView}
-            >
+            <Button variant="Primary" fill="Soft" size="300" radii="300" onClick={handleView}>
               <Text size="B300">{t('Pages.settings.view')}</Text>
             </Button>
           }
