@@ -81,4 +81,56 @@ Notices reuse [Hookshot](https://github.com/matrix-org/matrix-hookshot), the exi
 
 - [ ] Create an issue from a conversation after a single-use approval that shows the exact content.
 - [ ] Refine a Gateway agent's result from its buttons, with the Gateway checking who tapped.
-- [ ] Read a person's calendar with their own authorization, answering only to them.
+- [ ] Read a person's calendar with their own authorization, answering only to them. For Google, plan on its Calendar MCP server: check its rules for outside AI agents, announced for February 2027, before starting.
+
+## 9. Everyday work
+
+Nothing here needs an outside service. Reminders and templates are private to the person.
+
+- [ ] Set a reminder on a message and find it in Activity when due, on another device too.
+- [ ] Say that a reminder can't notify while the app is closed, where that is the case.
+- [ ] Turn a message into a task with an owner and a date, readable as text in other Matrix clients.
+- [ ] List my open tasks across rooms, and drop those from rooms I left.
+- [ ] Schedule a message, change or cancel it, and hide the option when the server doesn't support it.
+- [ ] Create, answer and close a poll, also from another Matrix client and in encrypted rooms.
+- [ ] Save message templates and insert one from the composer without sending it.
+
+## 10. Events coming in
+
+Plain notices use Hookshot. The Gateway receives signed events that become cards or start an agent, and treats their content as untrusted. This one mechanism covers signatures, payments, monitoring, forms and automation tools.
+
+- [ ] Post a notice from any tool through a Hookshot webhook, with a guide that covers expiry and leaked addresses.
+- [ ] Accept a signed event for one room, and refuse a wrong signature, an old timestamp or a repeat.
+- [ ] Revoke or rotate a webhook's secret without affecting the others.
+- [ ] Refuse signed events for encrypted rooms.
+- [ ] Draw an event as a card from a fixed set of fields, with the same content as text.
+- [ ] Start an agent from an event, within its budget and unable to approve its own actions.
+
+## 11. Recurring agents
+
+- [ ] Run an agent on a schedule in a chosen room and time zone, checking access and budget on every run.
+- [ ] Pause a schedule after repeated failures and tell its owner once.
+- [ ] Collect standup answers and post one summary that names who didn't answer.
+- [ ] Summarize what I missed in a room after confirming what goes to the provider, with links to the messages.
+- [ ] Propose tasks from a meeting transcript, and create only the ones a person confirms.
+
+## 12. Business tools
+
+Each one waits for a team that uses it. Questions go through MCP servers the operator lists.
+
+- [ ] Connect a service with a person's own authorization, and answer in private when the room may see less than they do.
+- [ ] Send a document for signature after a single-use approval that shows the file, signers and order, and post when it is signed.
+- [ ] Ask a CRM about a customer with the asker's own permissions.
+- [ ] Answer a question from a database with queries the operator wrote and a read-only account.
+- [ ] Show new support conversations as cards, without customer data beyond what the room needs.
+- [ ] Approve a GitHub deployment as the linked GitHub reviewer, never as the Gateway.
+
+Not planned: WhatsApp through unofficial clients, which its terms forbid; moving money or issuing invoices from chat; queries written by the model.
+
+## 13. Court notices (Brazil)
+
+Needs a legal review, and permission to use the source commercially, before it is offered to anyone.
+
+- [ ] Find new publications in the national court gazette (DJEN) for a lawyer's registration, each with its source link.
+- [ ] Propose a deadline with the rule used, and record it only after a lawyer confirms.
+- [ ] Warn when a check fails or is late, so silence is never read as "nothing new".
