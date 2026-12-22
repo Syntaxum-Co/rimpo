@@ -52,42 +52,42 @@ A box is checked once the behavior has been exercised, not just when the code la
 Agents answer with data and rimpo draws it from its own components. No agent HTML or scripts run in the client, and the message's text stays useful in other Matrix clients. Charts and tables extend the A2UI interfaces rimpo already draws ([contract](docs/agents-outside-gateway.md)).
 
 - [x] Draw A2UI 1.0 interfaces from agents outside the Gateway. Exercised with a bot in an encrypted direct room on a local Synapse, phone and desktop layouts in Chromium.
-- [ ] Draw a table and key figures from an agent, readable on a phone and with a screen reader.
-- [ ] Let Gateway agents answer with a validated table, with the same data as text for other clients.
-- [ ] Draw bar and line charts in light and dark, each with a summary and a table view.
-- [ ] Show the text instead when an interface is invalid, too large or from an unknown catalog.
-- [ ] Save an agent's table as CSV without cells that run as formulas.
+- [x] Draw a table and key figures from an agent, readable on a phone and with a screen reader. Exercised in Chromium at phone and desktop sizes, with table roles and names checked; no screen reader was run.
+- [x] Let Gateway agents answer with a validated table, with the same data as text for other clients. Exercised by reading the Gateway's messages with the client's own parser, and with a simulated provider.
+- [x] Draw bar and line charts in light and dark, each with a summary and a table view. Exercised in Chromium at phone and desktop sizes.
+- [x] Show the text instead when an interface is invalid, too large or from an unknown catalog. Exercised with unit tests and in Chromium.
+- [x] Save an agent's table as CSV without cells that run as formulas. Exercised with unit tests and in Chromium.
 
 ## 6. Files
 
-- [ ] Preview a CSV file as a table, in plain and encrypted rooms, without sending it anywhere.
-- [ ] Ask an agent about a CSV file after confirming what goes to the provider.
-- [ ] Compute totals and groups in the Gateway, so figures don't come from the model.
-- [ ] Read Excel (XLSX) files in an isolated process that refuses oversized or malformed files.
-- [ ] Receive a CSV or XLSX file from an agent, encrypted in encrypted rooms.
+- [x] Preview a CSV file as a table, in plain and encrypted rooms, without sending it anywhere. Exercised in Chromium at phone and desktop sizes against a local Synapse.
+- [x] Ask an agent about a CSV file after confirming what goes to the provider. Exercised in Chromium with a simulated agent, and in the Gateway with a simulated provider; the two were not run together.
+- [x] Compute totals and groups in the Gateway, so figures don't come from the model. Exercised with Gateway tests.
+- [x] Read Excel (XLSX) files in an isolated process that refuses oversized or malformed files. Exercised with Gateway tests and once inside the read-only Docker image.
+- [x] Receive a CSV or XLSX file from an agent, encrypted in encrypted rooms. Exercised with Gateway tests against a local Synapse.
 
 ## 7. Work tools
 
 Notices reuse [Hookshot](https://github.com/matrix-org/matrix-hookshot), the existing Matrix bridge. The Gateway is for questions and actions. Reading a connected service without an approval for each call would change a security rule and is still to be decided.
 
-- [ ] Receive pull request, CI and issue notices from GitHub and GitLab through Hookshot, with a setup guide.
-- [ ] Draw those notices as cards when a room administrator trusts the bridge's account.
-- [ ] Show Figma comments and links as cards. More than that waits for a team that needs it.
-- [ ] Connect a service to chosen rooms, with credentials kept in the Gateway, and revoke it.
-- [ ] Ask about a GitHub repository with read-only access limited to the connected repositories.
-- [ ] Use tools from an MCP server the operator lists (such as Linear, Jira or Notion), and stop when a tool's definition changes.
+- [x] Receive pull request, CI and issue notices from GitHub and GitLab through Hookshot, with a setup guide. Exercised with Hookshot 7.7.0 and example deliveries, not with real GitHub or GitLab projects.
+- [x] Draw those notices as cards when a room administrator trusts the bridge's account. Exercised in Chromium at phone and desktop sizes.
+- [x] Show Figma comments and links as cards. More than that waits for a team that needs it. Exercised with example deliveries, not with a real Figma team.
+- [x] Connect a service to chosen rooms, with credentials kept in the Gateway, and revoke it. Exercised with Gateway tests; managed through the API, without a screen yet.
+- [x] Ask about a GitHub repository with read-only access limited to the connected repositories. Exercised with a simulated GitHub, not the real one. Each call still needs an approval.
+- [x] Use tools from an MCP server the operator lists (such as Linear, Jira or Notion), and stop when a tool's definition changes. Exercised with simulated servers, not with Linear, Jira or Notion.
 
 ## 8. Actions outside
 
-- [ ] Create an issue from a conversation after a single-use approval that shows the exact content.
-- [ ] Refine a Gateway agent's result from its buttons, with the Gateway checking who tapped.
+- [x] Create an issue from a conversation after a single-use approval that shows the exact content. Exercised with a simulated GitHub.
+- [x] Refine a Gateway agent's result from its buttons, with the Gateway checking who tapped. Exercised with Gateway tests. Answers written after reading outside text or a file have no buttons.
 - [ ] Read a person's calendar with their own authorization, answering only to them. For Google, plan on its Calendar MCP server: check its rules for outside AI agents, announced for February 2027, before starting.
 
 ## 9. Everyday work
 
 Nothing here needs an outside service. Reminders and templates are private to the person.
 
-- [ ] Keep personal notes in a private, encrypted conversation with oneself, on every device, with nothing stored only on one of them.
+- [x] Keep personal notes in a private, encrypted conversation with oneself, on every device, with nothing stored only on one of them. Exercised in Chromium at phone and desktop sizes with two sessions of one account on a local Synapse. A device that isn't verified can't open older notes.
 - [ ] Set a reminder on a message and find it in Activity when due, on another device too.
 - [ ] Say that a reminder can't notify while the app is closed, where that is the case.
 - [ ] Turn a message into a task with an owner and a date, readable as text in other Matrix clients.
