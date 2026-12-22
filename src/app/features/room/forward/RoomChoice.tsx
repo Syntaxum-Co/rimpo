@@ -74,6 +74,27 @@ function RoomOption({ room, direct, selected, onSelect }: RoomOptionProps) {
   );
 }
 
+/** The rooms and people a message can go to, most recent first, found by name. */
+export const useRoomChoices = (query: string): Room[] => {
+  const mx = useMatrixClient();
+  const mDirects = useAtomValue(mDirectAtom);
+  const rooms = useRooms(mx, allRoomsAtom, mDirects);
+  const directs = useDirects(mx, allRoomsAtom, mDirects);
+
+  // Sorted once: rows must not move under the finger when a message arrives.
+  const [sorted] = useState(() => [...rooms, ...directs].sort(factoryRoomIdByActivity(mx)));
+  return useMemo(() => {
+    const term = query.trim().toLocaleLowerCase();
+    return sorted
+      .map((id) => mx.getRoom(id))
+      .filter(
+        (option): option is Room =>
+          !!option && (!term || option.name.toLocaleLowerCase().includes(term))
+      )
+      .slice(0, MAX_SHOWN);
+  }, [mx, sorted, query]);
+};
+
 type RoomChoiceProps = {
   /** Accessible name of the list. */
   label: string;
@@ -84,24 +105,9 @@ type RoomChoiceProps = {
 /** Search and list of the rooms and people a message can go to, most recent first. */
 export function RoomChoice({ label, selectedId, onSelect }: RoomChoiceProps) {
   const { t } = useTranslation();
-  const mx = useMatrixClient();
   const mDirects = useAtomValue(mDirectAtom);
-  const rooms = useRooms(mx, allRoomsAtom, mDirects);
-  const directs = useDirects(mx, allRoomsAtom, mDirects);
   const [query, setQuery] = useState('');
-
-  // Sorted once: rows must not move under the finger when a message arrives.
-  const [sorted] = useState(() => [...rooms, ...directs].sort(factoryRoomIdByActivity(mx)));
-  const shown = useMemo(() => {
-    const term = query.trim().toLocaleLowerCase();
-    return sorted
-      .map((id) => mx.getRoom(id))
-      .filter(
-        (option): option is Room =>
-          !!option && (!term || option.name.toLocaleLowerCase().includes(term))
-      )
-      .slice(0, MAX_SHOWN);
-  }, [mx, sorted, query]);
+  const shown = useRoomChoices(query);
 
   return (
     <>

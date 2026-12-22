@@ -14,10 +14,9 @@ export const Picker = style({
 
 export const Preview = style({
   margin: 0,
-  padding: `${toRem(8)} ${toRem(12)}`,
-  borderRadius: toRem(8),
-  backgroundColor: color.SurfaceVariant.Container,
-  color: color.SurfaceVariant.OnContainer,
+  // A quote, like a reply's: a filled box here looked like a second field over the search.
+  paddingLeft: toRem(12),
+  borderLeft: `${toRem(3)} solid ${color.Primary.Main}`,
   fontSize: toRem(14),
   lineHeight: toRem(20),
   display: '-webkit-box',
@@ -28,12 +27,16 @@ export const Preview = style({
   flexShrink: 0,
 });
 
-export const Search = style({ flexShrink: 0 });
+export const Search = style({
+  flexShrink: 0,
+  '@media': { [TOUCH]: { minHeight: toRem(48), borderRadius: toRem(24) } },
+});
 
 export const Options = style({
   overflowY: 'auto',
   height: `min(${toRem(320)}, 45vh)`,
-  margin: `0 ${toRem(-8)}`,
+  // Rows reach both edges; what is in them stays on the edge of the title and the button.
+  margin: `0 calc(-1 * ${config.space.S400})`,
 });
 
 export const Option = style([
@@ -45,8 +48,8 @@ export const Option = style([
     gap: config.space.S300,
     width: '100%',
     minHeight: toRem(48),
-    padding: `${toRem(6)} ${toRem(8)}`,
-    borderRadius: toRem(8),
+    padding: `${toRem(6)} ${config.space.S400}`,
+    borderRadius: 0,
     color: 'inherit',
     textAlign: 'left',
     fontSize: toRem(15),
@@ -54,7 +57,6 @@ export const Option = style([
     cursor: 'pointer',
     selectors: {
       '&:hover:not(:disabled)': { backgroundColor: color.Surface.ContainerHover },
-      '&[aria-checked=true]': { backgroundColor: color.Primary.Container },
       '&:disabled': { opacity: 0.55, cursor: 'not-allowed' },
     },
   },

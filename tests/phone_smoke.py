@@ -4908,13 +4908,19 @@ def android_share_and_actions(browser):
     link = "A page\nhttps://example.org/some_long_path"
     page.evaluate("(text) => window.__share({ id: 1, text, room: null, files: [], contents: [] })", link)
     expect(sheet.get_by_text("https://example.org/some_long_path")).to_be_visible()
-    go = sheet.get_by_role("button", name="Continue")
-    expect(go).to_be_disabled()
-    sheet.get_by_role("textbox", name="Search rooms and people").fill(f"plain-share-{stamp}")
-    sheet.get_by_role("radio").click()
+
+    def choose(kind, picture=None):
+        sheet.get_by_role("searchbox", name="Search rooms and people").fill(f"{kind}-share-{stamp}")
+        row = sheet.get_by_role("button", name=re.compile(f"{kind}-share-{stamp}"))
+        expect(row).to_be_visible()
+        if picture and os.environ.get("SHOTS"):
+            page.screenshot(path=f"{os.environ['SHOTS']}/{picture}-search.png")
+        row.click()
+
     if os.environ.get("SHOTS"):
+        page.wait_for_timeout(400)
         page.screenshot(path=os.environ["SHOTS"] + "/share.png")
-    go.click()
+    choose("plain", "share")
     expect(sheet).to_have_count(0)
     composer = page.locator('[data-editable-name="RoomInput"]')
     expect(composer).to_contain_text("https://example.org/some_long_path", timeout=20000)
@@ -4922,9 +4928,7 @@ def android_share_and_actions(browser):
     assert not messages("plain"), "nothing is sent by itself"
     # A second one, for the open room, joins what is written there; back does not repeat it.
     page.evaluate("window.__share({ id: 2, text: 'second part', room: null, files: [], contents: [] })")
-    sheet.get_by_role("textbox", name="Search rooms and people").fill(f"plain-share-{stamp}")
-    sheet.get_by_role("radio").click()
-    go.click()
+    choose("plain")
     expect(composer).to_contain_text("second part")
     expect(composer).to_contain_text("A page")
     page.get_by_role("button", name=re.compile("^send", re.I)).last.click()
@@ -4937,12 +4941,11 @@ def android_share_and_actions(browser):
       files: [{ name: 'notes.txt', mime: 'text/plain', size: -1 },
               { name: 'film.mp4', mime: 'video/mp4', size: 9e12 }],
       contents: [[btoa('abc'), btoa('def')], []] })""")
-    expect(sheet.get_by_role("alert")).to_contain_text("film.mp4")
-    sheet.get_by_role("textbox", name="Search rooms and people").fill(f"secret-share-{stamp}")
-    sheet.get_by_role("radio").click()
+    expect(sheet.get_by_role("alert")).to_contain_text("Too large")
     if os.environ.get("SHOTS"):
+        page.wait_for_timeout(400)
         page.screenshot(path=os.environ["SHOTS"] + "/share-files.png")
-    go.click()
+    choose("secret")
     expect(sheet).to_have_count(0)
     expect(page.get_by_text("notes.txt").first).to_be_visible(timeout=20000)
     assert not messages("secret"), "nothing is sent by itself"
@@ -4951,6 +4954,12 @@ def android_share_and_actions(browser):
     page.get_by_role("button", name=re.compile("^send", re.I)).last.click()
     until(lambda: messages("secret"), "the shared file is sent")
     assert messages("secret")[0]["type"] == "m.room.encrypted"
+
+    # With only a file the server would refuse there is nowhere to send it.
+    page.evaluate("""() => window.__share({ id: 9, text: null, room: null, contents: [[]],
+      files: [{ name: 'film.mp4', mime: 'video/mp4', size: 9e12 }] })""")
+    expect(sheet.get_by_role("alert")).to_contain_text("Too large")
+    expect(sheet.get_by_role("searchbox")).to_have_count(0)
 
     # Closing the sheet forgets what was shared.
     page.evaluate("window.__share({ id: 4, text: 'never mind', room: null, files: [], contents: [] })")
@@ -5015,11 +5024,18 @@ def android_share_and_actions(browser):
 
     # Forwarding a message chooses from the same list of rooms.
     before = len(messages("secret"))
-    long_press(page, page.locator("[data-message-id]", has_text="in five minutes").first)
+    message = page.locator("[data-message-id]", has_text="in five minutes").first
+    # The room may still be sliding in; a press measured now would land somewhere else.
+    expect(page.locator("[data-phone-screen-ghost]")).to_have_count(0)
+    message.scroll_into_view_if_needed()
+    page.wait_for_timeout(500)
+    long_press(page, message)
     page.get_by_role("button", name="Forward", exact=True).click()
     forward = page.get_by_role("dialog", name="Forward message")
     forward.get_by_role("textbox", name="Search rooms and people").fill(f"secret-share-{stamp}")
     forward.get_by_role("radio").click()
+    if os.environ.get("SHOTS"):
+        page.screenshot(path=os.environ["SHOTS"] + "/forward.png")
     forward.get_by_role("button", name="Forward", exact=True).click()
     expect(forward).to_have_count(0)
     until(lambda: len(messages("secret")) == before + 1, "the message is forwarded")

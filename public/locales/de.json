@@ -998,11 +998,11 @@
     },
     "share": {
       "title": "Teilen",
-      "list": "Wohin teilen",
-      "continue": "Weiter",
+      "list": "Unterhaltung auswählen",
       "preparing": "Wird vorbereitet…",
       "failed": "Der Inhalt konnte nicht gelesen werden. Teile ihn noch einmal.",
-      "too_large": "{{name}} wird nicht mitgesendet: Dein Server erlaubt bis zu {{limit}} pro Datei."
+      "too_large": "Zu groß: Dein Server erlaubt bis zu {{limit}}",
+      "hint": "Gesendet wird erst, wenn du dort auf Senden tippst."
     }
   },
   "Time": {

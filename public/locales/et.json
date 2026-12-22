@@ -998,11 +998,11 @@
     },
     "share": {
       "title": "Jaga",
-      "list": "Kuhu jagada",
-      "continue": "Jätka",
+      "list": "Vali vestlus",
       "preparing": "Ettevalmistamine…",
       "failed": "Jagatud sisu ei õnnestunud lugeda. Jaga seda uuesti.",
-      "too_large": "{{name}} jääb välja: sinu server lubab kuni {{limit}} faili kohta."
+      "too_large": "Liiga suur: sinu server lubab kuni {{limit}}",
+      "hint": "Midagi ei saadeta enne, kui sa selle seal saadad."
     }
   },
   "Time": {

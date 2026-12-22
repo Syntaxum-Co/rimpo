@@ -1,13 +1,15 @@
-import React, { FormEvent, useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
+import { Icon, Spinner } from 'folds';
+import classNames from 'classnames';
 import { useSetAtom } from 'jotai';
 import { useTranslation } from 'react-i18next';
+import { Icons } from '../../../../icons';
 import { useAlive } from '../../../../hooks/useAlive';
 import { useMatrixClient } from '../../../../hooks/useMatrixClient';
 import { useMediaConfig } from '../../../../hooks/useMediaConfig';
 import { useRoomNavigate } from '../../../../hooks/useRoomNavigate';
 import { useSelectedRoom } from '../../../../hooks/router/useSelectedRoom';
-import { RoomChoice } from '../../../../features/room/forward/RoomChoice';
-import * as css from '../../../../features/room/forward/ForwardPicker.css';
+import { useRoomChoices } from '../../../../features/room/forward/RoomChoice';
 import {
   dropShare,
   readSharedFile,
@@ -19,10 +21,69 @@ import {
 import { incomingDraftAtom } from '../../../../state/room/incomingDraft';
 import { bytesToSize } from '../../../../utils/common';
 import { afterLayersClose } from '../chrome/useBackLayer';
-import { BottomSheet } from '../chrome';
+import { BottomSheet, ListRow } from '../chrome';
+import { RoomRowAvatar } from '../chrome/RoomRowAvatar';
+import { searchForm, searchInput } from '../create/create.css';
+import { useRoomLabel } from '../hooks/useRoomLabel';
+import * as css from './share.css';
 
 // For a server that does not say how large a file it accepts.
 const DEFAULT_MAX_BYTES = 100 * 1024 * 1024;
+
+const fileIcon = (mime: string) => {
+  if (mime.startsWith('image/')) return Icons.Photo;
+  if (mime.startsWith('video/')) return Icons.VideoCamera;
+  if (mime.startsWith('audio/')) return Icons.VolumeHigh;
+  return Icons.File;
+};
+
+type SharedContentProps = { share: Share; tooLarge: ReadonlySet<number>; maxBytes: number };
+/** What was shared. A file the server would refuse says so on its own row. */
+function SharedContent({ share, tooLarge, maxBytes }: SharedContentProps) {
+  const { t } = useTranslation();
+  return (
+    <div className={css.content}>
+      {share.text && (
+        <ListRow
+          height={56}
+          leading={
+            <span className={css.kind}>
+              <Icon size="200" src={/https?:\/\//.test(share.text) ? Icons.Link : Icons.Message} />
+            </span>
+          }
+          title={<span className={css.text}>{share.text}</span>}
+        />
+      )}
+      {share.files.map(({ name, mime, size }, index) => {
+        const out = tooLarge.has(index);
+        const known = size >= 0 ? bytesToSize(size) : undefined;
+        return (
+          <ListRow
+            // The list never changes while it is shown.
+            // eslint-disable-next-line react/no-array-index-key
+            key={index}
+            height={56}
+            leading={
+              <span className={classNames(css.kind, out && css.kindOut)}>
+                <Icon size="200" src={fileIcon(mime)} />
+              </span>
+            }
+            title={name}
+            subtitle={
+              out ? (
+                <span className={css.problem} role="alert">
+                  {t('Phone.share.too_large', { limit: bytesToSize(maxBytes) })}
+                </span>
+              ) : (
+                known
+              )
+            }
+          />
+        );
+      })}
+    </div>
+  );
+}
 
 type SharePickerProps = {
   share: Share;
@@ -31,22 +92,20 @@ type SharePickerProps = {
 function SharePicker({ share, onPlace }: SharePickerProps) {
   const { t } = useTranslation();
   const alive = useAlive();
+  const roomLabel = useRoomLabel();
   const maxBytes = useMediaConfig()['m.upload.size'] || DEFAULT_MAX_BYTES;
-  const [selectedId, setSelectedId] = useState<string>();
-  const [preparing, setPreparing] = useState(false);
+  const [query, setQuery] = useState('');
+  const rooms = useRoomChoices(query).filter((room) => room.maySendMessage());
+  const [preparing, setPreparing] = useState<string>();
   const [failed, setFailed] = useState(false);
   const [tooLarge, setTooLarge] = useState<ReadonlySet<number>>(
     () => new Set(share.files.flatMap(({ size }, index) => (size > maxBytes ? [index] : [])))
   );
   const nothingLeft = !share.text && tooLarge.size === share.files.length;
-  const preview = [share.text, share.files.map(({ name }) => name).join(', ')]
-    .filter(Boolean)
-    .join('\n');
 
-  const submit = async (evt: FormEvent) => {
-    evt.preventDefault();
-    if (!selectedId || preparing || nothingLeft) return;
-    setPreparing(true);
+  const choose = async (roomId: string) => {
+    if (preparing) return;
+    setPreparing(roomId);
     setFailed(false);
     const files: File[] = [];
     try {
@@ -67,43 +126,62 @@ function SharePicker({ share, onPlace }: SharePickerProps) {
           if (!alive()) return;
         }
       }
-      onPlace(selectedId, files);
+      onPlace(roomId, files);
     } catch {
       if (alive()) setFailed(true);
     } finally {
-      if (alive()) setPreparing(false);
+      if (alive()) setPreparing(undefined);
     }
   };
 
   return (
-    <form className={css.Picker} onSubmit={submit}>
-      <p className={css.Preview} style={{ whiteSpace: 'pre-line' }}>
-        {preview}
-      </p>
-      <RoomChoice label={t('Phone.share.list')} selectedId={selectedId} onSelect={setSelectedId} />
-      <div className={css.Footer}>
-        {tooLarge.size > 0 && (
-          <p className={css.Warning} role="alert">
-            {t('Phone.share.too_large', {
-              name: [...tooLarge].map((index) => share.files[index].name).join(', '),
-              limit: bytesToSize(maxBytes),
-            })}
-          </p>
-        )}
-        {failed && (
-          <p className={css.Failed} role="alert">
-            {t('Phone.share.failed')}
-          </p>
-        )}
-        <button
-          type="submit"
-          className={css.Send}
-          disabled={!selectedId || preparing || nothingLeft}
-        >
-          {preparing ? t('Phone.share.preparing') : t('Phone.share.continue')}
-        </button>
-      </div>
-    </form>
+    <>
+      <SharedContent share={share} tooLarge={tooLarge} maxBytes={maxBytes} />
+      {failed && (
+        <p className={css.failed} role="alert">
+          {t('Phone.share.failed')}
+        </p>
+      )}
+      {!nothingLeft && (
+        <section aria-label={t('Phone.share.list')}>
+          <h3 className={css.heading}>{t('Phone.share.list')}</h3>
+          <p className={css.hint}>{t('Phone.share.hint')}</p>
+          <form
+            role="search"
+            className={classNames(searchForm, css.search)}
+            onSubmit={(event) => event.preventDefault()}
+          >
+            <Icon size="100" src={Icons.Search} />
+            <input
+              type="search"
+              className={searchInput}
+              aria-label={t('Room.forward.search')}
+              placeholder={t('Room.forward.search')}
+              enterKeyHint="search"
+              autoComplete="off"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+            />
+          </form>
+          <div className={css.rooms} aria-busy={!!preparing}>
+            {rooms.map((room) => (
+              <ListRow
+                key={room.roomId}
+                height={56}
+                leading={<RoomRowAvatar roomId={room.roomId} size={32} />}
+                title={roomLabel(room.roomId)}
+                subtitle={preparing === room.roomId ? t('Phone.share.preparing') : undefined}
+                trailing={
+                  preparing === room.roomId ? <Spinner variant="Secondary" size="100" /> : undefined
+                }
+                onClick={() => choose(room.roomId)}
+              />
+            ))}
+            {rooms.length === 0 && <p className={css.none}>{t('Room.forward.none')}</p>}
+          </div>
+        </section>
+      )}
+    </>
   );
 }
 
