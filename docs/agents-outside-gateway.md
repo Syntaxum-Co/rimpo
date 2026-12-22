@@ -21,7 +21,8 @@ The bot sends a state event whose state key is its own Matrix ID:
   "name": "Triage",
   "description": "Triage and case follow-up",
   "e2ee": true,
-  "provider": "openrouter"
+  "provider": "openrouter",
+  "files": false
 }
 ```
 
@@ -35,6 +36,10 @@ The bot sends a state event whose state key is its own Matrix ID:
   directory answers with the same `e2ee` flag for its own agents, so they need no declaration.
 - "Ask an agent" sends an ordinary `m.text` with `--<provider> <prompt>` and `m.mentions`
   naming the bot, encrypted like any other message in an encrypted room.
+- `"files": true` says that the agent answers questions about CSV and XLSX files. rimpo then offers
+  it in a reply to one, says there what goes to the provider, and adds `com.rimpo.agent.file`
+  (version 1) to the message, with the file's event ID. Read a file only when that ID is also the
+  one the message replies to. See [the Gateway's version](../gateway/FILES.md#asking).
 
 ## Buttons: `com.rimpo.agent.actions` (message content key)
 
