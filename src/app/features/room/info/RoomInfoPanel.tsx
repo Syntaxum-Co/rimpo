@@ -248,7 +248,7 @@ function PinnedTab({ room }: { room: Room }) {
   const ids = useMemo(() => [...pinned].reverse(), [pinned]);
 
   if (ids.length === 0) {
-    return <Empty title={t('Phone.pinned.empty_title')} text={t('Phone.pinned.empty_text')} />;
+    return <Empty title={t('Room.info.pinned_empty')} text={t('Room.info.pinned_empty_text')} />;
   }
   return (
     <>
@@ -367,18 +367,13 @@ export function RoomInfoPanel({ room, members, tab, onTabChange, onClose }: Room
     const count = ROOM_INFO_TABS.length;
     const next = ROOM_INFO_TABS[(ROOM_INFO_TABS.indexOf(tab) + step + count) % count];
     onTabChange(next);
-    evt.currentTarget.parentElement?.querySelector<HTMLElement>(`[data-tab=${next}]`)
-      ?.focus();
+    evt.currentTarget.parentElement?.querySelector<HTMLElement>(`[data-tab=${next}]`)?.focus();
   };
 
   return (
     <aside className={css.Panel} aria-label={t('Room.info.title')}>
       <header className={css.Header}>
-        <div
-          className={css.Tabs}
-          role="tablist"
-          aria-label={t('Room.info.title')}
-        >
+        <div className={css.Tabs} role="tablist" aria-label={t('Room.info.title')}>
           {ROOM_INFO_TABS.map((item) => (
             <button
               key={item}

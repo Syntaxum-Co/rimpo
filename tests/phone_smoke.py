@@ -679,7 +679,8 @@ def verify_prompt(browser):
     vault_row = page.get_by_role("button", name=re.compile(re.escape(vault_name)))
     expect(vault_row).to_contain_text("Encrypted message", timeout=30000)
     expect(page.locator("body")).not_to_contain_text("DecryptionError")
-    expect(page.locator("body")).not_to_contain_text("Unable to decrypt")
+    expect(page.locator("body")).not_to_contain_text(
+        re.compile("Unable to decrypt|This device can\u2019t open"))
     shot(page, "task-10-banner.png")
     # The prompt comes once per session: after a reload the list stays.
     page.reload()
@@ -1005,7 +1006,7 @@ def room_flow(browser):
 
     # Long-press opens the actions sheet; back closes it and stays in the room.
     press_hello()
-    for action in ("Reply", "Copy", "Edit", "Delete"):
+    for action in ("Reply", "Copy text", "Forward", "Save", "Edit", "Delete"):
         expect(sheet.get_by_role("button", name=action, exact=True)).to_be_visible()
     expect(sheet.get_by_role("group", name="Quick reactions")).to_be_visible()
     shot(page, "task-11-message-sheet.png")
@@ -1042,7 +1043,7 @@ def room_flow(browser):
     more.get_by_role("button", name="Room info", exact=True).click()
     page.wait_for_url("**/info/")
     expect(page.get_by_role("heading", name="Room info", exact=True)).to_be_visible()
-    for group in ("Members", "Files", "Notifications", "Encryption"):
+    for group in ("Who can read", "Pinned", "Files", "People"):
         expect(page.get_by_role("heading", name=group, exact=True)).to_be_visible()
     expect(page.get_by_role("button", name="Leave room", exact=True)).to_be_visible()
     shot(page, "task-11-room-info.png")
@@ -3065,7 +3066,7 @@ def native_screens(browser):
     shot(page, "task-20-room-settings.png")
     back_to(re.escape(info_url) + "$", info_index)
 
-    page.get_by_role("button", name=re.compile("^Invite people")).click()
+    page.get_by_role("button", name="Invite", exact=True).click()
     invite = page.get_by_role("dialog", name="Invite to release")
     expect(invite.get_by_role("textbox", name="Name or Matrix ID", exact=True)).to_be_visible()
     assert_no_desktop_chrome(page)
@@ -3083,7 +3084,7 @@ def native_screens(browser):
     assert page.url == info_url, page.url
 
     # A member row opens the same profile sheet.
-    page.get_by_role("region", name="Members").get_by_role(
+    page.get_by_role("region", name="People").get_by_role(
         "button", name=re.compile("^bob")).click()
     expect(profile).to_be_visible()
     assert_no_desktop_chrome(page)
@@ -4085,7 +4086,9 @@ SCENARIOS = [
 
 if __name__ == "__main__":
     with sync_playwright() as p:
-        browser = p.chromium.launch(channel=os.environ.get("MATRIX_TEST_BROWSER_CHANNEL"))
+        browser = p.chromium.launch(
+            channel=os.environ.get("MATRIX_TEST_BROWSER_CHANNEL"),
+            executable_path=os.environ.get("MATRIX_TEST_CHROMIUM"))
         try:
             only = os.environ.get("PHONE_SMOKE_ONLY")  # a scenario name, to run just that one
             for scenario in SCENARIOS:

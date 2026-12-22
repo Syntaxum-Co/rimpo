@@ -112,7 +112,7 @@ import { MembershipSummary } from './MembershipSummary';
 import { fillSlots, slot } from '../../utils/fillSlots';
 import * as messageCss from './message/styles.css';
 import { haptic } from '../../plugins/android/ui';
-import { inSameDay, minuteDifference, timeDayMonthYear, today, yesterday } from '../../utils/time';
+import { inSameDay, minuteDifference, today, yesterday } from '../../utils/time';
 import { createMentionElement, isEmptyEditor, moveCursor } from '../../components/editor';
 import {
   getComposerDraftKey,
@@ -1252,7 +1252,7 @@ export function RoomTimeline({
     },
     [editor]
   );
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
 
   const roomAgents = useRoomAgentDirectory();
 
@@ -2175,7 +2175,7 @@ export function RoomTimeline({
     const dayLabel = (ts: number): string => {
       if (today(ts)) return t('Room.timeline.today');
       if (yesterday(ts)) return t('Room.timeline.yesterday');
-      return timeDayMonthYear(ts);
+      return new Intl.DateTimeFormat(i18n.language, { dateStyle: 'long' }).format(ts);
     };
     const newMark = newDivider && !!eventJSX && eventSender !== mx.getUserId();
     const dayMark = dayDivider && !!eventJSX;

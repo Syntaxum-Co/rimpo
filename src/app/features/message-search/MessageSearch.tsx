@@ -1,4 +1,5 @@
 import React, { RefObject, useEffect, useMemo, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Text, Box, Button, Icon, config, Spinner, IconButton, Line, toRem } from 'folds';
 import { useAtomValue } from 'jotai';
 import { useVirtualizer } from '@tanstack/react-virtual';
@@ -51,6 +52,7 @@ export function MessageSearch({
   senders,
   scrollRef,
 }: MessageSearchProps) {
+  const { t } = useTranslation();
   const mx = useMatrixClient();
   const mDirects = useAtomValue(mDirectAtom);
   const allRooms = useRooms(mx, allRoomsAtom, mDirects);
@@ -199,7 +201,7 @@ export function MessageSearch({
           radii="Pill"
           outlined
           size="300"
-          aria-label="Scroll to Top"
+          aria-label={t('Room.members.to_top')}
         >
           <Icon src={Icons.ChevronTop} size="300" />
         </IconButton>
@@ -230,8 +232,8 @@ export function MessageSearch({
           <PageHeroSection>
             <PageHero
               icon={<Icon size="600" src={Icons.Message} />}
-              title="Search Messages"
-              subTitle="Find helpful messages in your community by searching with related keywords."
+              title={t('Room.search.title')}
+              subTitle={t('Room.search.text')}
             />
           </PageHeroSection>
         </PageHeroEmpty>
@@ -242,12 +244,12 @@ export function MessageSearch({
           <PageHeroSection>
             <PageHero
               icon={<Icon size="600" src={Icons.Search} />}
-              title="No Results"
-              subTitle={`Nothing matched "${msgSearchParams.term}". Try other keywords or filters.`}
+              title={t('Room.search.none')}
+              subTitle={t('Room.search.none_text', { term: msgSearchParams.term })}
             >
               <Box justifyContent="Center">
                 <Button variant="Secondary" size="300" onClick={handleSearchClear}>
-                  <Text size="B300">Clear Search</Text>
+                  <Text size="B300">{t('Room.search.clear')}</Text>
                 </Button>
               </Box>
             </PageHero>
@@ -267,7 +269,7 @@ export function MessageSearch({
       {vItems.length > 0 && (
         <Box direction="Column" gap="300">
           <Box direction="Column" gap="200">
-            <Text size="H5">{`Results for "${msgSearchParams.term}"`}</Text>
+            <Text size="H5">{t('Room.search.results', { term: msgSearchParams.term })}</Text>
             <Line size="300" variant="Surface" />
           </Box>
           <div
@@ -322,8 +324,7 @@ export function MessageSearch({
           direction="Column"
           gap="200"
         >
-          <Text size="L400">{error.name}</Text>
-          <Text size="T300">{error.message}</Text>
+          <Text size="T300">{t('Room.search.failed')}</Text>
         </Box>
       )}
     </Box>

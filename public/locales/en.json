@@ -1139,6 +1139,7 @@
       "sticker": "Stickers",
       "emoji": "Emoji",
       "send": "Send message",
+      "commands": "Commands",
       "cancel_reply": "Cancel reply",
       "drop_title": "Drop files to send to {{name}}",
       "drop_text": "You can review them before they are sent.",
@@ -1271,9 +1272,99 @@
       "no_files": "Photos and files shared here show up in this list.",
       "files_more": "Look further back",
       "files_failed": "Couldn’t load the files.",
+      "pinned_empty": "No pinned messages",
+      "pinned_empty_text": "Choose Pin in a message’s menu to keep it here.",
       "loading": "Loading…",
       "retry": "Try again",
       "unpin_failed": "Couldn’t unpin the message. Try again."
+    },
+    "call": {
+      "chat": "Chat"
+    },
+    "tombstone": {
+      "text": "This room was replaced by a new one.",
+      "open": "Open new room",
+      "join": "Join new room",
+      "failed": "Couldn’t join the new room. Try again."
+    },
+    "thread": {
+      "title": "Thread",
+      "back": "Back",
+      "unread": "Unread replies"
+    },
+    "jump": {
+      "time": "Time",
+      "date": "Date",
+      "quick": "Quick choices",
+      "beginning": "Start of the room",
+      "open": "Go to date",
+      "failed": "Couldn’t find a message there. Try another date."
+    },
+    "editor": {
+      "placeholder": "Edit message",
+      "save": "Save",
+      "cancel": "Cancel"
+    },
+    "search": {
+      "title": "Search messages",
+      "text": "Search by a word someone wrote. Encrypted rooms aren’t included.",
+      "placeholder": "Search messages",
+      "submit": "Search",
+      "clear": "Clear",
+      "open": "Open",
+      "sort": "Sort by",
+      "recent": "Most recent",
+      "relevance": "Best match",
+      "find_room": "Find a room",
+      "rooms": "Rooms",
+      "no_room": "No rooms match.",
+      "apply": "Apply",
+      "apply_count_one": "Apply {{count}} room",
+      "apply_count_other": "Apply {{count}} rooms",
+      "add_room": "Choose rooms",
+      "where": "Where",
+      "everywhere": "All rooms",
+      "none": "No results",
+      "none_text": "Nothing matches “{{term}}”. Try another word or more rooms.",
+      "results": "Results for “{{term}}”",
+      "failed": "Couldn’t search. Check your connection and try again."
+    },
+    "media": {
+      "view": "View",
+      "watch": "Watch",
+      "spoiler": "Spoiler",
+      "location": "Open location",
+      "image_failed": "Couldn’t load the image.",
+      "video_failed": "Couldn’t load the video."
+    },
+    "fallback": {
+      "deleted": "This message was deleted.",
+      "unsupported": "Unsupported message",
+      "failed": "Couldn’t load this message",
+      "bad_encrypted": "This device can’t open this message",
+      "not_decrypted": "This device can’t open this yet",
+      "broken": "Broken message",
+      "empty": "Empty message",
+      "edited": "edited"
+    },
+    "format": {
+      "h1": "Heading 1",
+      "h2": "Heading 2",
+      "h3": "Heading 3",
+      "bold": "Bold",
+      "italic": "Italic",
+      "underline": "Underline",
+      "strike": "Strikethrough",
+      "code": "Inline code",
+      "spoiler": "Spoiler",
+      "quote": "Quote",
+      "code_block": "Code block",
+      "ordered": "Numbered list",
+      "unordered": "Bulleted list",
+      "exit": "Clear formatting",
+      "exit_short": "Clear",
+      "markdown_on": "Turn on Markdown",
+      "markdown_off": "Turn off Markdown"
     },
     "settings": {
       "swipe": "Swipe to reply",

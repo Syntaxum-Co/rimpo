@@ -1139,6 +1139,7 @@
       "sticker": "Figurinhas",
       "emoji": "Emoji",
       "send": "Enviar mensagem",
+      "commands": "Comandos",
       "cancel_reply": "Cancelar resposta",
       "drop_title": "Solte os arquivos para enviar a {{name}}",
       "drop_text": "Você pode conferir antes de enviar.",
@@ -1271,9 +1272,99 @@
       "no_files": "Fotos e arquivos enviados aqui aparecem nesta lista.",
       "files_more": "Buscar mais antigos",
       "files_failed": "Não foi possível carregar os arquivos.",
+      "pinned_empty": "Nenhuma mensagem fixada",
+      "pinned_empty_text": "Escolha Fixar no menu de uma mensagem para mantê-la aqui.",
       "loading": "Carregando…",
       "retry": "Tentar de novo",
       "unpin_failed": "Não foi possível desafixar a mensagem. Tente de novo."
+    },
+    "call": {
+      "chat": "Conversa"
+    },
+    "tombstone": {
+      "text": "Esta sala foi substituída por outra.",
+      "open": "Abrir sala nova",
+      "join": "Entrar na sala nova",
+      "failed": "Não foi possível entrar na sala nova. Tente de novo."
+    },
+    "thread": {
+      "title": "Tópico",
+      "back": "Voltar",
+      "unread": "Respostas não lidas"
+    },
+    "jump": {
+      "time": "Hora",
+      "date": "Data",
+      "quick": "Atalhos",
+      "beginning": "Início da sala",
+      "open": "Ir para a data",
+      "failed": "Nenhuma mensagem encontrada ali. Tente outra data."
+    },
+    "editor": {
+      "placeholder": "Editar mensagem",
+      "save": "Salvar",
+      "cancel": "Cancelar"
+    },
+    "search": {
+      "title": "Buscar mensagens",
+      "text": "Busque por uma palavra escrita por alguém. Salas criptografadas não entram na busca.",
+      "placeholder": "Buscar mensagens",
+      "submit": "Buscar",
+      "clear": "Limpar",
+      "open": "Abrir",
+      "sort": "Ordenar por",
+      "recent": "Mais recentes",
+      "relevance": "Mais relevantes",
+      "find_room": "Buscar sala",
+      "rooms": "Salas",
+      "no_room": "Nenhuma sala encontrada.",
+      "apply": "Aplicar",
+      "apply_count_one": "Aplicar {{count}} sala",
+      "apply_count_other": "Aplicar {{count}} salas",
+      "add_room": "Escolher salas",
+      "where": "Onde",
+      "everywhere": "Todas as salas",
+      "none": "Nenhum resultado",
+      "none_text": "Nada corresponde a “{{term}}”. Tente outra palavra ou mais salas.",
+      "results": "Resultados para “{{term}}”",
+      "failed": "Não foi possível buscar. Confira sua conexão e tente de novo."
+    },
+    "media": {
+      "view": "Ver",
+      "watch": "Assistir",
+      "spoiler": "Spoiler",
+      "location": "Abrir localização",
+      "image_failed": "Não foi possível carregar a imagem.",
+      "video_failed": "Não foi possível carregar o vídeo."
+    },
+    "fallback": {
+      "deleted": "Esta mensagem foi apagada.",
+      "unsupported": "Mensagem não suportada",
+      "failed": "Não foi possível carregar esta mensagem",
+      "bad_encrypted": "Este dispositivo não consegue abrir esta mensagem",
+      "not_decrypted": "Este dispositivo ainda não abre isto",
+      "broken": "Mensagem com defeito",
+      "empty": "Mensagem vazia",
+      "edited": "editada"
+    },
+    "format": {
+      "h1": "Título 1",
+      "h2": "Título 2",
+      "h3": "Título 3",
+      "bold": "Negrito",
+      "italic": "Itálico",
+      "underline": "Sublinhado",
+      "strike": "Tachado",
+      "code": "Código",
+      "spoiler": "Spoiler",
+      "quote": "Citação",
+      "code_block": "Bloco de código",
+      "ordered": "Lista numerada",
+      "unordered": "Lista com marcadores",
+      "exit": "Limpar formatação",
+      "exit_short": "Limpar",
+      "markdown_on": "Ativar Markdown",
+      "markdown_off": "Desativar Markdown"
     },
     "settings": {
       "swipe": "Deslizar para responder",

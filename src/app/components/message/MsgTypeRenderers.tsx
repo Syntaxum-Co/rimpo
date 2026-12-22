@@ -1,4 +1,5 @@
 import React, { CSSProperties, ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Box, Chip, Icon, Text, toRem } from 'folds';
 import { IContent } from 'matrix-js-sdk';
 import { Icons } from '../../icons';
@@ -387,6 +388,7 @@ type MLocationProps = {
   content: IContent;
 };
 export function MLocation({ content }: MLocationProps) {
+  const { t } = useTranslation();
   const geoUri = content.geo_uri;
   if (typeof geoUri !== 'string') return <BrokenContent />;
   const location = parseGeoUri(geoUri);
@@ -405,7 +407,7 @@ export function MLocation({ content }: MLocationProps) {
         radii="Pill"
         before={<Icon src={Icons.External} size="50" />}
       >
-        <Text size="B300">Open Location</Text>
+        <Text size="B300">{t('Room.media.location')}</Text>
       </Chip>
     </Box>
   );
