@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import FocusTrap from 'focus-trap-react';
 import {
   Dialog,
@@ -16,6 +16,7 @@ import {
   Spinner,
 } from 'folds';
 import { MatrixError } from 'matrix-js-sdk';
+import { useTranslation } from 'react-i18next';
 import { Icons } from '../../icons';
 import { useMatrixClient } from '../../hooks/useMatrixClient';
 import { AsyncStatus, useAsyncCallback } from '../../hooks/useAsyncCallback';
@@ -27,16 +28,20 @@ type LeaveRoomPromptProps = {
   onCancel: () => void;
 };
 export function LeaveRoomPrompt({ roomId, onDone, onCancel }: LeaveRoomPromptProps) {
+  const { t } = useTranslation();
   const mx = useMatrixClient();
+  // Read once: the room is gone from the client once left.
+  const [name] = useState(() => mx.getRoom(roomId)?.name ?? '');
 
-  const [leaveState, leaveRoom] = useAsyncCallback<undefined, MatrixError, []>(
+  const [leaveState, leaveRoom] = useAsyncCallback<void, MatrixError, []>(
     useCallback(async () => {
-      mx.leave(roomId);
+      await mx.leave(roomId);
     }, [mx, roomId])
   );
 
   const handleLeave = () => {
-    leaveRoom();
+    // A failure is shown from the state below.
+    leaveRoom().catch(() => undefined);
   };
 
   useEffect(() => {
@@ -66,18 +71,23 @@ export function LeaveRoomPrompt({ roomId, onDone, onCancel }: LeaveRoomPromptPro
               size="500"
             >
               <Box grow="Yes">
-                <Text size="H4">Leave Room</Text>
+                <Text size="H4">{t('RoomFacts.leave_room.title')}</Text>
               </Box>
-              <IconButton size="300" onClick={onCancel} radii="300">
+              <IconButton
+                size="300"
+                onClick={onCancel}
+                radii="300"
+                aria-label={t('RoomFacts.leave_room.close')}
+              >
                 <Icon src={Icons.Cross} />
               </IconButton>
             </Header>
             <Box style={{ padding: config.space.S400 }} direction="Column" gap="400">
               <Box direction="Column" gap="200">
-                <Text priority="400">Are you sure you want to leave this room?</Text>
+                <Text priority="400">{t('RoomFacts.leave_room.question', { name })}</Text>
                 {leaveState.status === AsyncStatus.Error && (
                   <Text style={{ color: color.Critical.Main }} size="T300">
-                    Failed to leave room! {leaveState.error.message}
+                    {t('RoomFacts.leave_room.failed')}
                   </Text>
                 )}
               </Box>
@@ -96,7 +106,9 @@ export function LeaveRoomPrompt({ roomId, onDone, onCancel }: LeaveRoomPromptPro
                 }
               >
                 <Text size="B400">
-                  {leaveState.status === AsyncStatus.Loading ? 'Leaving...' : 'Leave'}
+                  {leaveState.status === AsyncStatus.Loading
+                    ? t('RoomFacts.leave_room.leaving')
+                    : t('RoomFacts.leave_room.action')}
                 </Text>
               </Button>
             </Box>

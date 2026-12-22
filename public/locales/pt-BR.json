@@ -27,6 +27,14 @@
       "space_rooms_one": "A pessoa também pode entrar nas salas abertas aos membros deste espaço, incluindo {{count}} em que você está.",
       "space_rooms_other": "A pessoa também pode entrar nas salas abertas aos membros deste espaço, incluindo {{count}} em que você está."
     },
+    "leave_room": {
+      "title": "Sair da sala",
+      "close": "Fechar",
+      "question": "Sair de {{name}}?",
+      "action": "Sair da sala",
+      "leaving": "Saindo…",
+      "failed": "Não foi possível sair da sala. Tente de novo."
+    },
     "leave_space": {
       "title": "Sair do espaço",
       "close": "Fechar",

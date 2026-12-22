@@ -27,6 +27,14 @@
       "space_rooms_one": "They can also join the rooms open to this space’s members, including {{count}} you’re in.",
       "space_rooms_other": "They can also join the rooms open to this space’s members, including {{count}} you’re in."
     },
+    "leave_room": {
+      "title": "Leave room",
+      "close": "Close",
+      "question": "Leave {{name}}?",
+      "action": "Leave room",
+      "leaving": "Leaving…",
+      "failed": "Couldn’t leave the room. Try again."
+    },
     "leave_space": {
       "title": "Leave space",
       "close": "Close",
