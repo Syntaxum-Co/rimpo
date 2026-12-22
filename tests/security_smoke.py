@@ -521,10 +521,13 @@ def media_with(browser, service_worker):
             room = create_room(alice, f"Media {label} {kind} {stamp}", bob, encrypted)
             open_room(sender, room)
             open_room(reader, room)
+            before = len(seen)
             uri = send_image(sender, name, data)
             for page in (sender, reader):
                 expect_image(page, name, size)
 
+            uploads = [r for r in seen[before:] if r[0] == "POST" and "/media/v3/upload" in r[1]]
+            assert len(uploads) == 1, f"the picture was uploaded {len(uploads)} times"
             path = media_path(uri)
             requests = [r for r in seen if r[0] == "GET" and urlsplit(r[1]).path == path]
             assert any(auth == token for _, _, auth in requests), "the reader never fetched it"
