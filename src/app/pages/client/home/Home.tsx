@@ -220,6 +220,11 @@ export function Home() {
   const ready = useRoomListReady();
   const sections = useHomeSections();
   const roomIds = useMemo(() => sections.flatMap((section) => section.roomIds), [sections]);
+  // The chip counts rooms, as the rail does; direct messages have their own count under Direct.
+  const countedIds = useMemo(
+    () => sections.flatMap(({ id, roomIds: ids }) => (id === DIRECT_SECTION ? [] : ids)),
+    [sections]
+  );
   const hasSpaces = sections.some(({ id }) => id !== OTHER_ROOMS_SECTION && id !== DIRECT_SECTION);
   const directs = useAtomValue(mDirectAtom);
 
@@ -236,7 +241,7 @@ export function Home() {
       {roomIds.length > 0 && (
         <>
           <PageNavFilter>
-            <NavFilterChips navId={NAV_ID} roomIds={roomIds} />
+            <NavFilterChips navId={NAV_ID} roomIds={countedIds} />
           </PageNavFilter>
           <PageNavContent scrollRef={scrollRef}>
             <RoomNavList
