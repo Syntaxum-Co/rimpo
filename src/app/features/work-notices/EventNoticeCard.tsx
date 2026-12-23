@@ -4,17 +4,14 @@ import { Icon, IconSrc, Text } from 'folds';
 import classNames from 'classnames';
 import { Icons } from '../../icons';
 import { TouchTarget } from '../../styles/TouchTarget.css';
-import type { EventNotice, EventStatus } from './eventNotice';
+import { EVENT_STATUS_LABELS, type EventNotice, type EventStatus } from './eventNotice';
 import * as css from './WorkNoticeCard.css';
 
-const STATUS_LOOKS: Record<
-  EventStatus,
-  { icon: IconSrc; tone: keyof typeof css.icon; label: string }
-> = {
-  done: { icon: Icons.CircleCheck, tone: 'good', label: 'WorkNotices.event.done' },
-  attention: { icon: Icons.Warning, tone: 'active', label: 'WorkNotices.event.attention' },
-  failed: { icon: Icons.CircleCross, tone: 'bad', label: 'WorkNotices.event.failed' },
-  waiting: { icon: Icons.RecentClock, tone: 'neutral', label: 'WorkNotices.event.waiting' },
+const STATUS_LOOKS: Record<EventStatus, { icon: IconSrc; tone: keyof typeof css.icon }> = {
+  done: { icon: Icons.CircleCheck, tone: 'good' },
+  attention: { icon: Icons.Warning, tone: 'active' },
+  failed: { icon: Icons.CircleCross, tone: 'bad' },
+  waiting: { icon: Icons.RecentClock, tone: 'neutral' },
 };
 
 /** What an outside service reported through the Agent Gateway, in the look of a work notice. */
@@ -24,11 +21,11 @@ export function EventNoticeCard({ notice }: { notice: EventNotice }) {
   return (
     <div className={css.card} role="group" aria-label={notice.source} data-event-notice>
       <Text as="p" size="T200" className={css.line}>
-        {look ? (
+        {look && notice.status ? (
           <>
             <span className={css.status}>
               <Icon className={css.icon[look.tone]} size="100" src={look.icon} aria-hidden />
-              {t(look.label)}
+              {t(EVENT_STATUS_LABELS[notice.status])}
             </span>
             <span className={css.muted}>
               {' · '}

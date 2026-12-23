@@ -10,6 +10,13 @@ export const EVENT_KEY = 'com.rimpo.event';
 const STATUSES = ['done', 'attention', 'failed', 'waiting'] as const;
 export type EventStatus = typeof STATUSES[number];
 
+export const EVENT_STATUS_LABELS: Record<EventStatus, string> = {
+  done: 'WorkNotices.event.done',
+  attention: 'WorkNotices.event.attention',
+  failed: 'WorkNotices.event.failed',
+  waiting: 'WorkNotices.event.waiting',
+};
+
 export type EventNotice = {
   /** The name an administrator gave the webhook. */
   source: string;
@@ -75,4 +82,22 @@ export const readEventNotice = (content: Data | undefined): EventNotice | undefi
   if (time === undefined) return { source, title, status, facts, link };
   const at = typeof time === 'string' && TIME.test(time) ? Date.parse(time) : NaN;
   return Number.isNaN(at) ? undefined : { source, title, status, facts, link, time: at };
+};
+
+/**
+ * One line for an event, with its status in the reader's language. Unlike the card, a quote
+ * shows for any account, so the line only says what the message's own text says.
+ */
+export const eventPreview = (
+  content: Data,
+  translate: (key: string) => string
+): string | undefined => {
+  const notice = readEventNotice(content);
+  if (!notice || typeof content.body !== 'string') return undefined;
+  const { source, title, status } = notice;
+  const [line] = content.body.split('\n');
+  if (!line.startsWith(`${source} · `) || !line.endsWith(` · ${title}`)) return undefined;
+  return [source, status && translate(EVENT_STATUS_LABELS[status]), title]
+    .filter(Boolean)
+    .join(' · ');
 };
