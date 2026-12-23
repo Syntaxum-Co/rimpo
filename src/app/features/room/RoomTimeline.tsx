@@ -1716,7 +1716,11 @@ export function RoomTimeline({
                       )}
                     />
                   );
-                if (getRowEventType(mEvent) === MessageEvent.RoomMessage) {
+                // A failed decryption has the type of a message here, and content that says so.
+                if (
+                  mEvent.getType() === MessageEvent.RoomMessage ||
+                  isPollStartType(mEvent.getType())
+                ) {
                   const editedEvent = getEditedEvent(mEventId, mEvent, timelineSet);
                   const getContent = (() =>
                     editedEvent?.getContent()['m.new_content'] ??
