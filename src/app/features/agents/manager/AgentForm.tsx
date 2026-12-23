@@ -25,6 +25,7 @@ import {
   worksInEncryptedRooms,
 } from '../managedAgent';
 import { PROVIDER_NAMES, ProviderId } from '../providers';
+import { AgentWebhooks } from '../webhooks/AgentWebhooks';
 import { useAgentDraft } from '../useAgentDraft';
 import type { ManagedAgents } from '../useManagedAgents';
 import { AgentRooms } from './AgentRooms';
@@ -421,6 +422,8 @@ export function AgentForm({
       </Section>
 
       <AgentRooms draft={draft} base={base} edit={edit} />
+
+      {!isNew && <AgentWebhooks gateway={gateway} agent={saved} />}
 
       {!isNew && (
         <Section title={t('Pages.agentManager.history')}>

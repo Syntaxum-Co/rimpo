@@ -2908,6 +2908,7 @@
     "last_event": "Dernier événement : {{time}}",
     "no_event": "Aucun événement pour l’instant",
     "last_refused": "Le dernier événement a été refusé",
+    "needs_secret": "Nouveau secret nécessaire",
     "previous_until": "Le secret précédent fonctionne jusqu’à {{time}}.",
     "rotate": "Nouveau secret",
     "rotate_title": "Créer un nouveau secret pour {{name}} ?",

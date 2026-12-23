@@ -10,6 +10,7 @@ const PHONE_DIRS = [
   'src/app/features/agents/approvals',
   'src/app/features/agents/encryption',
   'src/app/features/agents/manager',
+  'src/app/features/agents/webhooks',
   'src/app/features/room',
   'src/app/features/call',
   'src/app/features/call-status',
@@ -137,7 +138,7 @@ const KEY_PATTERNS = [
   /\bt\(\s*'([^'$]+)'/g,
   /\bt\(\s*"([^"$]+)"/g,
   /\bt\(\s*`([^`$]+)`/g,
-  /'((?:Phone|Desktop|Timeline|Room|Pages)\.[A-Za-z0-9_.]+)'/g,
+  /'((?:Phone|Desktop|Timeline|Room|Pages|Webhooks|WorkNotices)\.[A-Za-z0-9_.]+)'/g,
   /"(Phone\.[A-Za-z0-9_.]+)"/g,
   /`(Phone\.[A-Za-z0-9_.]+)`/g,
 ];

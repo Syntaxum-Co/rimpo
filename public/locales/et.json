@@ -2908,6 +2908,7 @@
     "last_event": "Viimane sündmus: {{time}}",
     "no_event": "Sündmusi veel pole",
     "last_refused": "Viimane sündmus lükati tagasi",
+    "needs_secret": "Vajab uut saladust",
     "previous_until": "Eelmine saladus kehtib kuni {{time}}.",
     "rotate": "Uus saladus",
     "rotate_title": "Kas luua webhookile {{name}} uus saladus?",

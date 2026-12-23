@@ -2832,6 +2832,7 @@
     "last_event": "上次事件：{{time}}",
     "no_event": "暂无事件",
     "last_refused": "上次事件被拒绝",
+    "needs_secret": "需要新密钥",
     "previous_until": "之前的密钥在 {{time}} 前仍有效。",
     "rotate": "新密钥",
     "rotate_title": "为 {{name}} 创建新密钥？",

@@ -18,8 +18,14 @@ const read = (event: unknown) =>
 
 describe('readEventNotice', () => {
   it('reads what the Gateway writes', () => {
-    const { version, ...rest } = EVENT;
-    expect(read(EVENT)).toEqual({ ...rest, time: Date.UTC(2026, 11, 23, 13) });
+    expect(read(EVENT)).toEqual({
+      source: 'Billing',
+      title: 'Payment refused',
+      status: 'failed',
+      facts: EVENT.facts,
+      link: EVENT.link,
+      time: Date.UTC(2026, 11, 23, 13),
+    });
   });
 
   it('needs only a source and a title', () => {
@@ -54,6 +60,7 @@ describe('readEventNotice', () => {
     ['a fact with more in it', { facts: [{ label: 'a', value: 'b', link: 'https://x.org/' }] }],
     ['a fact without value', { facts: [{ label: 'a' }] }],
     ['a fact with a number', { facts: [{ label: 'a', value: 3 }] }],
+    // eslint-disable-next-line no-script-url
     ['a script link', { link: 'javascript:alert(1)' }],
     ['a plain link', { link: 'http://pay.example.org/' }],
     ['a link with an account', { link: 'https://bank.example@evil.example/' }],

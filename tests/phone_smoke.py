@@ -5593,6 +5593,258 @@ def work_notice_cards(browser):
           "desktop, malformed content and refusals verified.")
 
 
+def outside_events(browser):
+    """An administrator gives an outside service a webhook, and its events show as cards.
+
+    The Gateway is simulated: gateway/tests/test_webhooks.py covers its rules. Bob plays the
+    agent's account, and posts what the Gateway would. His events stay text until Alice, who runs
+    the room, trusts his account from the webhook itself, and so does what is malformed or comes
+    from anyone else.
+    """
+    (user, password), (other, other_password) = users
+    alice, bob = api_login(user, password), api_login(other, other_password)
+    rooms = {}
+    for name, state in ((f"Operations {stamp}", []), (f"Vault {stamp}", [
+            {"type": "m.room.encryption", "state_key": "",
+             "content": {"algorithm": "m.megolm.v1.aes-sha2"}}])):
+        rooms[name] = api("/createRoom", alice["access_token"], {
+            "name": name, "preset": "private_chat", "invite": [bob["user_id"]],
+            "initial_state": state})["room_id"]
+        api(f"/join/{quote(rooms[name], safe='')}", bob["access_token"], {})
+    room_name = f"Operations {stamp}"
+    room_id = rooms[room_name]
+    room = quote(room_id, safe="")
+    api(f"/rooms/{room}/state/m.room.member/{quote(bob['user_id'], safe='')}",
+        bob["access_token"], {"membership": "join", "displayname": "Sentinel"}, method="PUT")
+    sent = 0
+
+    def post(who, body, event):
+        nonlocal sent
+        sent += 1
+        api(f"/rooms/{room}/send/m.room.message/{stamp}-event-{sent}", who["access_token"],
+            {"msgtype": "m.notice", "body": body, "m.mentions": {}, "com.rimpo.event": event},
+            method="PUT")
+
+    refused = {"version": 1, "source": "Billing", "title": "Northwind’s card was declined",
+               "status": "failed",
+               "facts": [{"label": "Invoice", "value": "INV-2041"},
+                         {"label": "Amount", "value": "€ 1,240.00"},
+                         {"label": "Next attempt", "value": "Friday"}],
+               "link": "https://pay.example.org/invoices/2041", "time": "2026-12-22T09:30:00Z"}
+    post(bob, "a refused payment", refused)
+    post(bob, "a new lead", {"version": 1, "source": "Contact form",
+                             "title": "Clara Nunes asked for a proposal for 40 seats"})
+    post(bob, "a finished backup", {"version": 1, "source": "Backups", "status": "done",
+                                    "title": "Nightly backup finished",
+                                    "facts": [{"label": "Size", "value": "18.4 GB"}]})
+    post(alice, "a member's own event", refused)
+    post(bob, "an event with a script link", {**refused, "link": "javascript:alert(1)"})
+    post(bob, "an event with reversed text", {**refused, "title": "invoice\u202efdp.exe"})
+    post(bob, "an event from the future", {**refused, "version": 2})
+
+    config = {"agentManager": {"homeserverUrl": hs, "gatewayUrl": "https://gateway.invalid"}}
+    agent = {"id": "sentinel", "matrix_user_id": bob["user_id"], "name": "Sentinel",
+             "description": "", "system_prompt": "You watch over operations.",
+             "model": "test/model", "provider": "openrouter", "temperature": 0.4,
+             "max_tokens": 512, "daily_request_limit": 20, "enabled": True,
+             "rooms": {room_id: {"share_with_provider": "openrouter",
+                                 "allowed_senders": [alice["user_id"]]}}}
+
+    def cards(page):
+        return page.locator("[data-event-notice]")
+
+    for viewport in (PHONE, DESKTOP):
+        phone = viewport is PHONE
+        kind = "phone" if phone else "desktop"
+        api(f"/rooms/{room}/state/com.rimpo.work_sources/", alice["access_token"],
+            {"version": 1, "accounts": []}, method="PUT")
+        webhooks, gate = [], {"configured": False, "posts": [], "secrets": 0}
+
+        def with_secret(webhook):
+            gate["secrets"] += 1
+            return {**webhook, "secret": f"whsec_{'c2VjcmV0' * 4}{gate['secrets']:04d}{'QUJD' * 2}"}
+
+        def gateway(route):
+            request = route.request
+            path = unquote(request.url.split("/rimpo-gateway/v1/workspace", 1)[-1].split("?")[0])
+            if path == "/agents":
+                route.fulfill(json=[agent])
+            elif path.startswith("/webhooks") and not gate["configured"]:
+                route.fulfill(status=404, json={"detail": "webhooks are not configured"})
+            elif path == "/webhooks" and request.method == "GET":
+                route.fulfill(json=webhooks)
+            elif path == "/webhooks":
+                body = request.post_data_json
+                gate["posts"].append(body)
+                if len(gate["posts"]) == 1:
+                    route.fulfill(status=422, json={"detail": "room_not_joined"})
+                    return
+                webhooks.append({
+                    **body, "id": "5f" * 16, "created_at": "2026-12-22T09:00:00Z",
+                    "address": f"https://chat.example.org/rimpo-gateway/v1/hooks/{'5f' * 16}",
+                    "created_by": alice["user_id"], "previous_secret_until": None,
+                    "last_event_at": None, "problem": None, "secret_ready": True})
+                route.fulfill(status=201, json=with_secret(webhooks[0]))
+            elif path.endswith("/rotate"):
+                body = request.post_data_json
+                gate["posts"].append(body)
+                webhooks[0].update(previous_secret_until="2026-12-22T10:30:00Z",
+                                   problem="room_encrypted")
+                route.fulfill(json=with_secret(webhooks[0]))
+            elif request.method == "DELETE":
+                webhooks.clear()
+                route.fulfill(status=204, body="")
+            elif path in ("/directory/agents", "/approvals") or path.endswith("/executions"):
+                route.fulfill(json=[])
+            else:
+                route.fulfill(status=404, body="")
+
+        page = new_page(browser, viewport, client_config=config, touch=phone)
+        page.context.route("**/rimpo-gateway/**", gateway)
+        login(page, user, password)
+
+        def open_agent():
+            page.goto(web + ("/agents-manage/sentinel/" if phone else "/agents/"))
+            if not phone:
+                page.get_by_role("button", name="Manage agents").click(timeout=60000)
+                page.get_by_role("button", name="Open: Sentinel").click(timeout=30000)
+            expect(page.get_by_role("heading", name="Sentinel", exact=True)).to_be_visible(
+                timeout=60000)
+
+        def choose(what, option):
+            dialog = page.get_by_role("dialog", name="New webhook")
+            dialog.get_by_role("button", name=re.compile("^" + what)).click()
+            if phone:
+                sheet = page.get_by_role("dialog", name=what)
+                expect(sheet.get_by_role("radio", name=re.compile(f"Vault {stamp}"))
+                       ).to_have_count(0)
+                sheet.get_by_role("radio", name=re.compile("^" + option)).click()
+                expect(sheet).to_have_count(0)
+            else:
+                page.get_by_role("menuitemradio", name=re.compile("^" + option)).click()
+
+        # Untrusted: every event is its text.
+        page.goto(f"{web}/home/{room}/")
+        expect(page.get_by_text("an event from the future")).to_be_visible(timeout=60000)
+        expect(cards(page)).to_have_count(0)
+
+        # A Gateway without webhooks doesn't offer them.
+        open_agent()
+        expect(page.get_by_text("What the agent is and how it should answer.")).to_be_visible()
+        expect(page.get_by_text("Webhooks", exact=True)).to_have_count(0)
+        gate["configured"] = True
+        open_agent()
+        create = page.get_by_role("button", name="New webhook", exact=True)
+        create.scroll_into_view_if_needed(timeout=30000)
+        shot(page, f"webhooks-empty-{kind}.png")
+
+        create.click()
+        form = page.get_by_role("dialog", name="New webhook")
+        form.get_by_role("button", name="Create", exact=True).click()
+        expect(form.get_by_role("alert")).to_contain_text("Fill in every field")
+        assert gate["posts"] == []
+        form.get_by_label("Name", exact=True).fill("Billing")
+        choose("What it does", "Posts a card and starts the agent")
+        choose("Room", f"#{room_name}")
+        form.get_by_label("What the agent should do", exact=True).fill(
+            "Say why the payment failed and what to do next.")
+        wait_settled(form)
+        shots_light_and_dark(page, f"webhooks-form-{kind}")
+        # What the Gateway refuses is said in words, and nothing typed is lost.
+        form.get_by_role("button", name="Create", exact=True).click()
+        expect(form.get_by_role("alert")).to_contain_text("The agent isn’t in the room")
+        form.get_by_role("button", name="Create", exact=True).click()
+        issued = page.get_by_role("dialog", name="Set up the service")
+        expect(issued).to_contain_text("whsec_")
+        assert gate["posts"][1] == {
+            "name": "Billing", "room_id": room_id, "agent_id": "sentinel",
+            "does": "post_and_start",
+            "instructions": "Say why the payment failed and what to do next."}, gate["posts"]
+        secret = with_secret(webhooks[0])["secret"].replace("0002", "0001")
+        expect(issued).to_contain_text(secret)
+        wait_settled(issued)
+        shots_light_and_dark(page, f"webhooks-secret-{kind}")
+        copy = issued.get_by_role("button", name="Copy secret", exact=True)
+        if phone:
+            assert_touch_target(page, copy)
+        page.context.grant_permissions(["clipboard-read", "clipboard-write"])
+        copy.click()
+        expect(issued).to_contain_text("Copied")
+        assert page.evaluate("navigator.clipboard.readText()") == secret
+        issued.get_by_role("button", name="Done", exact=True).click()
+        expect(issued).to_have_count(0)
+        # Shown once: neither on the screen nor kept by the app.
+        expect(page.get_by_text(secret)).to_have_count(0)
+        assert "whsec_" not in page.evaluate(
+            "JSON.stringify([{...localStorage}, {...sessionStorage}, location.href])")
+
+        # The webhook says that the room shows its events as text, and changes it.
+        row = page.get_by_role("button", name=re.compile("^Billing"))
+        row.scroll_into_view_if_needed()
+        shot(page, f"webhooks-list-{kind}.png")
+        row.click()
+        details = page.get_by_role("dialog", name="Billing")
+        expect(details).to_contain_text("No events yet")
+        wait_settled(details)
+        shots_light_and_dark(page, f"webhooks-details-{kind}")
+        details.get_by_role("button", name="Show as cards", exact=True).click()
+        expect(details.get_by_text("doesn’t trust")).to_have_count(0, timeout=30000)
+        assert api(f"/rooms/{room}/state/com.rimpo.work_sources/", alice["access_token"]
+                   )["accounts"] == [bob["user_id"]]
+
+        details.get_by_role("button", name="New secret", exact=True).click()
+        ask = page.get_by_role("dialog", name="Create a new secret for Billing?")
+        keep = ask.get_by_role("switch", name=re.compile("^Keep the current one"))
+        expect(keep).to_have_attribute("aria-checked", "true")
+        keep.click()
+        wait_settled(ask)
+        shot(page, f"webhooks-rotate-{kind}.png")
+        ask.get_by_role("button", name="Create secret", exact=True).click()
+        expect(issued).to_contain_text("whsec_")
+        assert gate["posts"][-1] == {"keep_previous": False}, gate["posts"]
+        issued.get_by_role("button", name="Done", exact=True).click()
+        expect(issued).to_have_count(0)
+        if not phone:
+            expect(page.get_by_text("The last event was refused")).to_be_visible()
+            row.click()
+        expect(details).to_contain_text("The room is encrypted.")
+        wait_settled(details)
+        shot(page, f"webhooks-problem-{kind}.png")
+
+        details.get_by_role("button", name="Revoke", exact=True).click()
+        ask = page.get_by_role("dialog", name="Revoke Billing?")
+        assert webhooks
+        ask.get_by_role("button", name="Revoke", exact=True).click()
+        expect(ask).to_have_count(0)
+        expect(row).to_have_count(0)
+        assert webhooks == []
+
+        # Trusted: cards for what is valid, and text for the rest.
+        page.goto(f"{web}/home/{room}/")
+        expect(cards(page)).to_have_count(3, timeout=60000)
+        first = cards(page).first
+        for text in ("Failed", "Billing", "Northwind’s card was declined", "INV-2041", "2026"):
+            expect(first).to_contain_text(text)
+        expect(first.get_by_role("link", name="Open on pay.example.org")).to_have_attribute(
+            "href", refused["link"])
+        expect(page.get_by_text("a refused payment")).to_have_count(0)
+        for text in ("a member's own event", "an event with a script link",
+                     "an event with reversed text", "an event from the future"):
+            expect(page.get_by_text(text)).to_be_visible()
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        first.scroll_into_view_if_needed()
+        shots_light_and_dark(page, f"event-cards-{kind}")
+        if phone:
+            assert_touch_target(page, first.get_by_role("link"))
+        page.context.close()
+
+    for each in rooms.values():
+        for who in (bob, alice):
+            leave_and_forget(who, each)
+    print("PASS: webhooks are created, rotated and revoked, their secret is shown once, and "
+          "events are cards only from a trusted account and only when valid; phone and desktop.")
+
+
 def agent_files(browser):
     """Asking an agent about a spreadsheet: a reply to the file that mentions the agent.
 
@@ -7151,7 +7403,7 @@ SCENARIOS = [
     unsaved_agent,
     agent_encryption, activity_tab, settings_flow,
     search_flow, explore_flow, native_screens, language_choice, app_feel, device_feedback, direct_and_people, back_navigation,
-    system_bar_insets, agent_actions, agent_visual_answers, work_notice_cards,
+    system_bar_insets, agent_actions, agent_visual_answers, work_notice_cards, outside_events,
     thread_wide_content, send_status,
     join_requests, expired_session, android_share_and_actions,
     csv_preview,

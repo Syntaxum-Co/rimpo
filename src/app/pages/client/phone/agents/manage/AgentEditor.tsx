@@ -38,6 +38,7 @@ import { useAgentDraft } from '../../../../../features/agents/useAgentDraft';
 import { useRoomCandidates } from '../../../../../features/agents/useRoomCandidates';
 import { ManagedAgents, useManagedAgents } from '../../../../../features/agents/useManagedAgents';
 import { PROVIDER_NAMES, ProviderId } from '../../../../../features/agents/providers';
+import { AgentWebhooks } from '../../../../../features/agents/webhooks/AgentWebhooks';
 import { getAgentsManagePath } from '../../../../pathUtils';
 import {
   afterLayersClose,
@@ -471,6 +472,8 @@ function AgentForm({ gateway, saved, isNew, managed, back }: FormProps) {
           );
         })}
       </Section>
+
+      {!isNew && <AgentWebhooks phone gateway={gateway} agent={saved} />}
 
       {!isNew && (
         <Section title={t('Phone.manage.danger')}>

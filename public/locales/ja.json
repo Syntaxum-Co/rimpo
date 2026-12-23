@@ -2832,6 +2832,7 @@
     "last_event": "最後のイベント: {{time}}",
     "no_event": "イベントはまだありません",
     "last_refused": "最後のイベントは拒否されました",
+    "needs_secret": "新しいシークレットが必要です",
     "previous_until": "以前のシークレットは{{time}}まで使えます。",
     "rotate": "新しいシークレット",
     "rotate_title": "{{name}}の新しいシークレットを作成しますか？",

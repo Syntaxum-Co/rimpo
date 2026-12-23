@@ -2832,6 +2832,7 @@
     "last_event": "마지막 이벤트: {{time}}",
     "no_event": "아직 이벤트가 없어요",
     "last_refused": "마지막 이벤트가 거부됐어요",
+    "needs_secret": "새 비밀 키가 필요해요",
     "previous_until": "이전 비밀 키는 {{time}}까지 쓸 수 있어요.",
     "rotate": "새 비밀 키",
     "rotate_title": "{{name}}의 새 비밀 키를 만들까요?",
