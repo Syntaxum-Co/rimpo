@@ -166,7 +166,8 @@ export const Actions = style({
   gap: config.space.S200,
 });
 
-export const ActionsStart = style({ marginRight: 'auto' });
+/** First in the row: its text, not its padding, starts at the edge of the panel. */
+export const ActionsStart = style({ margin: `0 auto 0 calc(-1 * ${config.space.S400})` });
 
 const button = style([
   DefaultReset,

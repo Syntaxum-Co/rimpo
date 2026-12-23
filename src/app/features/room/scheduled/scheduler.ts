@@ -37,6 +37,7 @@ export type JotaiStore = ReturnType<typeof useStore>;
 const UNSTABLE = { prefix: `/_matrix/client/unstable/${DELAYED_EVENTS}` };
 /** How long a "yes" of the server holds before a menu asks again. */
 const SUPPORT_FRESH_MS = 30_000;
+const LIST_FRESH_MS = 5_000;
 /** Two times this close are the same choice, made again after a failure. */
 const SAME_TIME_MS = 2 * 60_000;
 const MAX_WAIT_MS = 10_000;
@@ -218,6 +219,7 @@ const fetchScheduled = async (mx: MatrixClient): Promise<ScheduledMessage[]> => 
 };
 
 let refreshing: Promise<unknown> = Promise.resolve();
+let refreshedAt = 0;
 
 /** Reads the server's list. One at a time, so an older answer never replaces a newer one. */
 export const refreshScheduled = (
@@ -226,6 +228,7 @@ export const refreshScheduled = (
 ): Promise<ScheduledMessage[]> => {
   const run = async () => {
     const items = await stopInEncryptedRooms(mx, store, await fetchScheduled(mx));
+    refreshedAt = Date.now();
     store.set(scheduledMessagesAtom, items);
     setStopped(store, (stopped) => reconcileStopped(stopped, items, store.get(replacingAtom)));
     return items;
@@ -233,6 +236,14 @@ export const refreshScheduled = (
   const refresh = refreshing.then(run, run);
   refreshing = refresh;
   return refresh;
+};
+
+/** Reads the list again unless that just happened: the server doesn't tell of other devices. */
+export const refreshOldScheduled = (mx: MatrixClient, store: JotaiStore) => {
+  const { state } = store.get(schedulingSupportAtom);
+  if (state !== 'on' && state !== 'too_short') return;
+  if (Date.now() - refreshedAt < LIST_FRESH_MS) return;
+  refreshScheduled(mx, store).catch(() => undefined);
 };
 
 const putDelayed = async (

@@ -16,6 +16,16 @@ export const formatLimit = (ms: number, language: string): string => {
   );
 };
 
+const FAILURE_KEYS: Record<ScheduleFailure, string> = {
+  encrypted: 'Room.schedule.error_encrypted',
+  off: 'Room.schedule.error_off',
+  past: 'Room.schedule.error_past',
+  too_late: 'Room.schedule.error_too_late',
+  busy: 'Room.schedule.error_busy',
+  gone: 'Room.schedule.error_gone',
+  failed: 'Room.schedule.error_failed',
+};
+
 /** What to tell when a message could not be scheduled or changed. */
 export const failureText = (t: TFunction, failure: ScheduleFailure): string =>
-  t(`Room.schedule.error_${failure}`);
+  t(FAILURE_KEYS[failure]);

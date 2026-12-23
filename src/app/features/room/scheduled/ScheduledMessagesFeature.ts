@@ -4,7 +4,7 @@ import { useAtomValue, useStore } from 'jotai';
 import { StateEvent } from '../../../../types/matrix/room';
 import { useMatrixClient } from '../../../hooks/useMatrixClient';
 import { scheduledMessagesAtom, schedulingSupportAtom } from './scheduledState';
-import { checkSchedulingSupport, refreshScheduled } from './scheduler';
+import { checkSchedulingSupport, refreshOldScheduled, refreshScheduled } from './scheduler';
 
 /** After a message's time, how long until the list is read again without it. */
 const SENT_AFTER_MS = 2_000;
@@ -28,16 +28,18 @@ export function ScheduledMessagesFeature() {
       if (document.visibilityState !== 'visible') return;
       const known = store.get(schedulingSupportAtom).state;
       if (known === 'on' || known === 'too_short') {
-        refreshScheduled(mx, store).catch(() => undefined);
+        refreshOldScheduled(mx, store);
       } else {
         checkSchedulingSupport(mx, store);
       }
     };
     look();
     window.addEventListener('online', look);
+    window.addEventListener('focus', look);
     document.addEventListener('visibilitychange', look);
     return () => {
       window.removeEventListener('online', look);
+      window.removeEventListener('focus', look);
       document.removeEventListener('visibilitychange', look);
     };
   }, [mx, store]);

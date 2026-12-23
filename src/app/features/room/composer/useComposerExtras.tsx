@@ -14,7 +14,7 @@ import { ScheduledStrip } from '../scheduled/ScheduledStrip';
 import { ScheduledListPanel } from '../scheduled/ScheduledListPanel';
 import { SchedulePanel } from '../scheduled/SchedulePanel';
 import { SchedulingNote } from '../scheduled/SchedulingStatus';
-import { checkSchedulingSupport } from '../scheduled/scheduler';
+import { checkSchedulingSupport, refreshOldScheduled } from '../scheduled/scheduler';
 import { TemplatesPanel } from '../templates/TemplatesPanel';
 import { appendText, insertText, readEditorText, WrittenText } from './editorText';
 import { ComposerDialog, PanelFrame } from './ComposerDialog';
@@ -129,6 +129,7 @@ export const useComposerExtras = ({
     /** Call it as the menu opens: the server may have been set up since the last time. */
     onMenuOpen: () => {
       checkSchedulingSupport(mx, store);
+      refreshOldScheduled(mx, store);
     },
     showTemplates,
     strip: (

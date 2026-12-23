@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import classNames from 'classnames';
 import { Icon } from 'folds';
 import { Room } from 'matrix-js-sdk';
@@ -6,12 +6,13 @@ import { useStore } from 'jotai';
 import { useTranslation } from 'react-i18next';
 import { Icons } from '../../../icons';
 import { formatWhen } from '../../../components/date-time-choice';
+import { useMatrixClient } from '../../../hooks/useMatrixClient';
 import { useSetting } from '../../../state/hooks/settings';
 import { settingsAtom } from '../../../state/settings';
 import { messagePreviewText } from '../../../utils/previewText';
 import type { WrittenText } from '../composer/editorText';
 import * as css from '../composer/ComposerPanel.css';
-import { forgetStopped } from './scheduler';
+import { forgetStopped, refreshOldScheduled } from './scheduler';
 import { writtenText } from './scheduledText';
 import { useScheduledMessages, useStoppedMessages } from './useScheduledMessages';
 
@@ -25,10 +26,13 @@ type ScheduledStripProps = {
 /** Over the message field: what waits to be sent from here, and texts that were not sent. */
 export function ScheduledStrip({ room, threadRootId, onOpen, onPutBack }: ScheduledStripProps) {
   const { t, i18n } = useTranslation();
+  const mx = useMatrixClient();
   const store = useStore();
+  const { roomId } = room;
+  useEffect(() => refreshOldScheduled(mx, store), [mx, store, roomId]);
   const [hour24Clock] = useSetting(settingsAtom, 'hour24Clock');
-  const scheduled = useScheduledMessages(room.roomId, threadRootId);
-  const stopped = useStoppedMessages(room.roomId, threadRootId);
+  const scheduled = useScheduledMessages(roomId, threadRootId);
+  const stopped = useStoppedMessages(roomId, threadRootId);
 
   return (
     <>

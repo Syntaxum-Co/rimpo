@@ -15,7 +15,6 @@ import {
 import FocusTrap from 'focus-trap-react';
 import { useTranslation } from 'react-i18next';
 import { Icons } from '../../../icons';
-import { stopPropagation } from '../../../utils/keyboard';
 import { RiseIn } from '../../../styles/Motion.css';
 
 type PanelFrameProps = {
@@ -38,7 +37,12 @@ export function ComposerDialog({ open, onClose, title, children }: PanelFramePro
           focusTrapOptions={{
             onDeactivate: onClose,
             clickOutsideDeactivates: true,
-            escapeDeactivates: stopPropagation,
+            // From its fields too, unless Escape is for the input method.
+            escapeDeactivates: (evt) => {
+              if (evt.isComposing) return false;
+              evt.stopPropagation();
+              return true;
+            },
           }}
         >
           <Dialog

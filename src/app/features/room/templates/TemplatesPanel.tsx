@@ -23,6 +23,12 @@ import {
 } from './templateList';
 import { useTemplates } from './useTemplates';
 
+const ERROR_KEYS: Record<TemplateError['reason'], string> = {
+  full: 'Room.templates.error_full',
+  too_long: 'Room.templates.error_too_long',
+  newer: 'Room.templates.error_newer',
+};
+
 /** With fewer the list fits the screen, and a search field would only be in the way. */
 const SEARCH_FROM = 8;
 
@@ -56,9 +62,7 @@ function TemplateForm({ template, initial, apply, onDone }: FormProps) {
       if (alive()) onDone();
     } catch (e) {
       if (!alive()) return;
-      setError(
-        t(e instanceof TemplateError ? `Room.templates.error_${e.reason}` : 'Room.templates.failed')
-      );
+      setError(t(e instanceof TemplateError ? ERROR_KEYS[e.reason] : 'Room.templates.failed'));
     } finally {
       if (alive()) setBusy(false);
     }

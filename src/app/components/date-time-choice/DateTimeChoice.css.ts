@@ -182,6 +182,8 @@ export const Back = style([
   Pressable,
   {
     ...button,
+    // Its text, not its padding, starts at the edge.
+    marginLeft: `calc(-1 * ${config.space.S400})`,
     color: color.Primary.Main,
     selectors: { '&:hover': { backgroundColor: color.Surface.ContainerHover } },
   },
