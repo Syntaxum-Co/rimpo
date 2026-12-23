@@ -1034,7 +1034,7 @@
       "unavailable": "Sinu seanssi ei saanud lugeda. Logi uuesti sisse.",
       "battery": "Akukasutus",
       "battery_free": "Piiranguteta",
-      "battery_limited": "Android piirab. Sõnumid võivad hilineda.",
+      "battery_limited": "Piiratud: võib hilineda",
       "test": "Saada testteavitus",
       "test_title": "Testteavitus",
       "test_text": "Teavitused töötavad selles telefonis.",

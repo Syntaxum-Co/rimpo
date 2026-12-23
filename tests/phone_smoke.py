@@ -5092,6 +5092,126 @@ window.__share = (share) => {
 """
 
 
+# Stands in for the activity's answers about receiving messages in the background.
+FAKE_ANDROID_BACKGROUND = """
+window.__background = { allowed: true, battery: false, restricted: false, state: 'connected' };
+window.__asked = 0;
+const heard = new Set();
+const answer = () => setTimeout(() =>
+  heard.forEach((listener) => listener({ data: JSON.stringify(window.__background) })));
+window.rimpoAndroidBackground = {
+  addEventListener: (_, listener) => heard.add(listener),
+  removeEventListener: (_, listener) => heard.delete(listener),
+  postMessage: (m) => { if (m === 'battery') window.__asked += 1; else answer(); },
+};
+const permission = window.rimpoAndroidNotifications;
+const post = permission.postMessage;
+permission.postMessage = (m) => {
+  if (m === 'state' || m === 'request') setTimeout(() => permission.onmessage?.({ data: 'granted' }));
+  else post(m);
+};
+"""
+
+
+def android_background(browser):
+    """Messages while the app is closed: what the page tells the Android app, the question about
+    the battery, the settings, a message that came while the connection was lost, and nothing
+    marked as read out of sight. The Kotlin side has its own tests on an emulator."""
+    (user, password), (other, other_password) = users[:2]
+    alice, bob = api_login(user, password), api_login(other, other_password)
+    room_id = api("/createRoom", alice["access_token"], {
+        "name": f"background-{stamp}", "preset": "private_chat", "invite": [bob["user_id"]]})["room_id"]
+    room = quote(room_id, safe="")
+    api(f"/join/{room}", bob["access_token"], {})
+
+    def send(body):
+        return api(f"/rooms/{room}/send/m.room.message/{quote(body, safe='')}-{stamp}",
+                   bob["access_token"], {"msgtype": "m.text", "body": body}, method="PUT")["event_id"]
+
+    page = new_page(browser, PHONE, touch=True, service_workers="block")
+    page.add_init_script(FAKE_ANDROID_ACTIONS + FAKE_ANDROID_BACKGROUND)
+    login(page, user, password)
+
+    def posted(kind):
+        return page.evaluate(
+            "(kind) => window.__posted.notifications.filter((m) => m.type === kind)", kind)
+
+    def until(check, what):
+        for _ in range(120):
+            if check():
+                return
+            page.wait_for_timeout(250)
+        raise AssertionError(what)
+
+    # Asked once, with the reason first.
+    question = page.get_by_role("dialog", name="Receive messages on time?")
+    expect(question).to_be_visible(timeout=60000)
+    wait_settled(question)
+    shot(page, "background-question.png")
+    question.get_by_role("button", name="Allow", exact=True).click()
+    until(lambda: page.evaluate("window.__asked") == 1, "Android's own question was not opened")
+    expect(question).to_have_count(0)
+    config = posted("config")[-1]
+    assert config["enabled"] and config["words"]["reply"] == "Reply", config
+    assert all(config["words"].values()), config
+
+    # The settings say how it goes.
+    page.goto(f"{web}/settings/notifications/")
+    closed = page.get_by_role("switch", name=re.compile("^Messages while the app is closed"))
+    expect(closed).to_contain_text("Connected to your server", timeout=60000)
+    expect(question).to_have_count(0)
+    battery = page.get_by_role("button", name=re.compile("^Battery use"))
+    expect(battery).to_contain_text("Limited")
+    cut = "(row) => [...row.querySelectorAll('span')].some((one) => one.scrollWidth > one.clientWidth + 1)"
+    assert not battery.evaluate(cut), "the battery's state is cut"
+    shot(page, "background-settings.png")
+    battery.click()
+    until(lambda: page.evaluate("window.__asked") == 1, "the battery row did nothing")
+    page.evaluate("""Object.assign(window.__background, { battery: true, state: 'retrying' });
+        window.dispatchEvent(new Event('rimpo-app-resume'))""")
+    expect(closed).to_contain_text("No connection")
+    expect(page.get_by_text("Unrestricted")).to_be_visible()
+    page.get_by_role("button", name="Send a test notification").click()
+    until(lambda: posted("about"), "no test notification")
+    closed.click()
+    until(lambda: posted("config")[-1]["enabled"] is False, "it was not turned off")
+    expect(battery).to_have_count(0)
+    closed.click()
+    until(lambda: posted("config")[-1]["enabled"], "it was not turned on again")
+
+    # Left open behind another app, a conversation is not read by itself.
+    page.goto(f"{web}/home/{room}/")
+    expect(page.get_by_role("textbox").first).to_be_visible(timeout=60000)
+    seen = send("on screen")
+    expect(page.get_by_text("on screen", exact=True)).to_be_visible()
+    until(lambda: seen in [m["event"] for m in posted("seen")], "what is on screen was not reported")
+
+    def unread():
+        found = api("/notifications?limit=20", alice["access_token"])["notifications"]
+        return [n["event"]["event_id"] for n in found if n["room_id"] == room_id and not n["read"]]
+    until(lambda: seen not in unread(), "a message on screen was not marked as read")
+    page.evaluate("""window.rimpoAppForeground = false;
+        window.dispatchEvent(new Event('rimpo-app-pause'))""")
+    behind = send("behind another app")
+    until(lambda: behind in [m["event"] for m in posted("message")], "no notification from behind")
+    page.wait_for_timeout(2500)
+    assert behind in unread(), "marked as read while nobody was looking"
+
+    # The connection is lost and comes back: what came meanwhile still notifies.
+    page.context.set_offline(True)
+    page.wait_for_timeout(1500)
+    lost = send("while offline")
+    page.wait_for_timeout(1500)
+    page.context.set_offline(False)
+    until(lambda: lost in [m["event"] for m in posted("message")], "a message was lost with the connection")
+    page.evaluate("""window.rimpoAppForeground = true;
+        window.dispatchEvent(new Event('rimpo-app-resume'))""")
+    until(lambda: not unread(), "coming back did not mark the room as read")
+    page.context.close()
+    print("Android in the background: the battery question, settings, unread while out of sight and "
+          "messages from a lost connection verified with a simulated activity.", flush=True)
+
+
 def android_share_and_actions(browser):
     """Content shared from other apps, the launcher's shortcuts and a notification's actions,
     with fake bridges. The Kotlin side is only compiled in CI."""
@@ -5125,6 +5245,8 @@ def android_share_and_actions(browser):
     page.add_init_script(FAKE_ANDROID_ACTIONS)
     login(page, user, password)
     posted = lambda key: page.evaluate("(key) => window.__posted[key]", key)
+
+    posted_words = lambda: [m for m in posted("notifications") if m["type"] == "config"][-1]["words"]
 
     # The launcher gets the most recent conversations.
     def shortcuts():
@@ -5221,8 +5343,8 @@ def android_share_and_actions(browser):
     root = bob_says(f"{user}: lunch?")
     until(lambda: notified(f"{user}: lunch?"), "a notification")
     note = notified(f"{user}: lunch?")[0]
-    assert note["canReply"] and note["labels"]["reply"] == "Reply", note
-    assert note["labels"]["read"] == "Mark as read" and note["labels"]["replyFailed"], note
+    assert note["canReply"] and posted_words()["reply"] == "Reply", note
+    assert posted_words()["read"] == "Mark as read" and posted_words()["replyFailed"], note
     assert act(1, "in five minutes") is True
     last = messages("plain")[0]
     assert last["content"]["body"] == "in five minutes", last
@@ -8642,7 +8764,7 @@ SCENARIOS = [
     system_bar_insets, agent_actions, agent_visual_answers, work_notice_cards, outside_events,
     agent_schedules,
     thread_wide_content, send_status,
-    join_requests, expired_session, android_share_and_actions,
+    join_requests, expired_session, android_share_and_actions, android_background,
     csv_preview,
     agent_files, catch_up,
     issue_approval, server_tool_approval,

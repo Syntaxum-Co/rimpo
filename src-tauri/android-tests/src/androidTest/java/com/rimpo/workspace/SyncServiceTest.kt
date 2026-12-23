@@ -211,6 +211,9 @@ class SyncServiceTest {
     @Test
     fun stopsForGoodWhenTheTokenIsRefused() {
         call("POST", "/logout", ana.second, JSONObject())
+        // The homeserver lets the open request run to its end; coming back makes a new one.
+        open()
+        home()
         until("the service to notice") { store.state().optString("state") == "signed_out" }
         until("the service to end") {
             manager.activeNotifications.none { it.id == Notifier.BACKGROUND_ID }

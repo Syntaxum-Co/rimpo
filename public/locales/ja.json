@@ -1011,7 +1011,7 @@
       "unavailable": "ログイン情報を読み取れませんでした。もう一度ログインしてください。",
       "battery": "バッテリー使用",
       "battery_free": "制限なし",
-      "battery_limited": "Android が制限しています。メッセージが遅れることがあります。",
+      "battery_limited": "制限あり。遅れることがあります",
       "test": "テスト通知を送る",
       "test_title": "テスト通知",
       "test_text": "このスマートフォンで通知は動作しています。",

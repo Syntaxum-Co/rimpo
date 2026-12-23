@@ -112,7 +112,7 @@ On phones (screens up to 750 px wide, which includes the Android app) Rimpo show
 
 Voice and video calls on phones work like a huddle: start one from the phone icon in a room, see who is in a room's call and join it from the banner, and keep using the app while it runs from the green bar at the top. Calls use Element Call and need your homeserver to advertise a LiveKit service (`org.matrix.msc4143.rtc_foci` in `/.well-known/matrix/client`); without it the call buttons don't show. [HACKING.md](HACKING.md#phone-call-smoke-test) describes a local call stack.
 
-Notifications on Android are turned on from **Settings → Notifications → Enable**. They work while the app is running. Delivery after Android suspends the app needs a Matrix push gateway, which isn't set up yet.
+Notifications on Android are turned on from **Settings → Notifications**. They also come while the app is closed, over the app's own connection to your homeserver; no push provider is involved. See [Notifications on Android](docs/android-notifications.md) for how it works and its limits.
 
 The [architecture notes](ARCHITECTURE.md) explain how the client, Gateway and agent events fit together. The [design guide](docs/design/rimpo-design-guide.md) has the colors, type and layout rules.
 

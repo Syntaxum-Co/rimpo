@@ -1034,7 +1034,7 @@
       "unavailable": "Your sign-in couldn’t be read. Sign in again.",
       "battery": "Battery use",
       "battery_free": "Unrestricted",
-      "battery_limited": "Limited by Android. Messages may arrive late.",
+      "battery_limited": "Limited: messages may be late",
       "test": "Send a test notification",
       "test_title": "Test notification",
       "test_text": "Notifications work on this phone.",

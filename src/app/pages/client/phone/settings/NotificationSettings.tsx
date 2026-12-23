@@ -97,20 +97,27 @@ function BackgroundRows() {
           onClick={limited ? askBattery : undefined}
         />
       )}
-      <ListRow
-        height={56}
-        title={t('Phone.background.test')}
-        onClick={() =>
-          androidNotificationBridge()?.postMessage(
-            androidNotification({
-              type: 'about',
-              title: t('Phone.background.test_title'),
-              body: t('Phone.background.test_text'),
-            })
-          )
-        }
-      />
     </>
+  );
+}
+
+/** Shows one as the app would, to see that Android lets it through. */
+function TestRow() {
+  const { t } = useTranslation();
+  return (
+    <ListRow
+      height={56}
+      title={t('Phone.background.test')}
+      onClick={() =>
+        androidNotificationBridge()?.postMessage(
+          androidNotification({
+            type: 'about',
+            title: t('Phone.background.test_title'),
+            body: t('Phone.background.test_text'),
+          })
+        )
+      }
+    />
   );
 }
 
@@ -281,6 +288,7 @@ export function NotificationSettings() {
           checked={sound}
           onChange={setSound}
         />
+        {system.permission === 'granted' && hasAndroidBackground() && <TestRow />}
       </Section>
       <Section title={t('Phone.settings.messages_section')}>
         {groupRow('direct')}

@@ -1011,7 +1011,7 @@
       "unavailable": "无法读取你的登录信息。请重新登录。",
       "battery": "电池用量",
       "battery_free": "不受限制",
-      "battery_limited": "受 Android 限制。消息可能会延迟。",
+      "battery_limited": "受限制，消息可能会延迟",
       "test": "发送测试通知",
       "test_title": "测试通知",
       "test_text": "这部手机的通知功能正常。",

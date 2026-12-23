@@ -52,7 +52,7 @@ class Notifier(private val context: Context) {
 
         companion object {
             fun parse(text: String?): Conversation? = try {
-                val json = JSONObject(text ?: return null)
+                val json = JSONObject(text.orEmpty())
                 val lines = json.getJSONArray("lines")
                 Conversation(
                     json.getString("room"), json.getString("title"), json.optBoolean("direct"),

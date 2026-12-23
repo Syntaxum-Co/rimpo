@@ -1034,7 +1034,7 @@
       "unavailable": "Não foi possível ler sua sessão. Entre de novo.",
       "battery": "Uso da bateria",
       "battery_free": "Sem restrição",
-      "battery_limited": "Limitado pelo Android. As mensagens podem atrasar.",
+      "battery_limited": "Limitado: pode haver atrasos",
       "test": "Enviar notificação de teste",
       "test_title": "Notificação de teste",
       "test_text": "As notificações funcionam neste celular.",
