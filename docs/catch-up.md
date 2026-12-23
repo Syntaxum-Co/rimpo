@@ -61,6 +61,7 @@ The model names pieces by number. The Gateway turns the numbers into messages an
 | A transcript          | 100,000 characters, and 200,000 bytes                 |
 | Answers               | 8 points, 20 tasks, 4 sources each                    |
 | Time                  | 45 seconds, 4 readings at once                        |
+| Counting              | 4 at once, and one for each person                    |
 
 `limited` and `cut` say that a limit was reached, and the app says it before anything is sent. Only text is read: images, files and voice messages aren't.
 

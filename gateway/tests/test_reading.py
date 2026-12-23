@@ -489,6 +489,23 @@ async def test_no_more_than_a_few_at_once(reading, monkeypatch):
     assert reading.asked == []
 
 
+async def test_counting_is_limited_and_always_released(reading, monkeypatch):
+    since, *_ = reading.write("old", "new")
+    readings = reading.gateway.worker.readings
+    readings.counting.add(ALICE)
+    assert (await reading.missed(since)).status_code == 503
+    readings.counting.clear()
+
+    async def broken(*_):
+        raise ValueError
+
+    with monkeypatch.context() as patch:
+        patch.setattr(readings, "read", broken)
+        assert (await reading.missed(since)).status_code == 502
+    assert not readings.counting
+    assert (await reading.missed(since)).status_code == 200
+
+
 async def test_reading_transcripts():
     assert read_transcript(VTT) == [
         "Bob Lee: I'll send the poster to the printer by Friday.",

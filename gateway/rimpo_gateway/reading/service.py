@@ -105,6 +105,8 @@ class Readings:
     def __init__(self, worker: "Worker"):
         self.worker = worker
         self.slots = asyncio.Semaphore(AT_ONCE)
+        # Who is having messages counted, which reads a lot of history.
+        self.counting: set[str] = set()
 
     async def open(
         self, room_id: str, identity: str, matrix_user_id: str
@@ -158,7 +160,13 @@ class Readings:
         agent, matrix, _, device = await self.open(room_id, identity, matrix_user_id)
         if await reader.event(room_id, since) is None:
             raise Refused(422, "unknown position")
-        missed = await self.read(agent, matrix, reader, room_id, since, device)
+        if identity in self.counting or len(self.counting) >= AT_ONCE:
+            raise Refused(503, "too many at once")
+        self.counting.add(identity)
+        try:
+            missed = await self.read(agent, matrix, reader, room_id, since, device)
+        finally:
+            self.counting.discard(identity)
         messages = missed.messages
         identifier = None
         if messages:
