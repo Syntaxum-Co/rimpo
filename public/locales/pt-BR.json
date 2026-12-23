@@ -421,7 +421,12 @@
       "error_pin": "Não foi possível atualizar as mensagens fixadas. Tente de novo.",
       "error_delete": "Não foi possível apagar a mensagem. Tente de novo.",
       "error_report": "Não foi possível denunciar a mensagem. Tente de novo.",
-      "reply_thread": "Responder no tópico"
+      "reply_thread": "Responder no tópico",
+      "select": "Selecionar",
+      "select_title": "Selecionar texto",
+      "select_hint": "Segure uma palavra e arraste as pontas para escolher um trecho.",
+      "copy_all": "Copiar tudo",
+      "copy_selection": "Copiar seleção"
     },
     "attach": {
       "title": "Anexar",

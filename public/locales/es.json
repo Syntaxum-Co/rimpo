@@ -421,7 +421,12 @@
       "error_pin": "No se pudieron actualizar los mensajes fijados. Inténtalo de nuevo.",
       "error_delete": "No se pudo eliminar el mensaje. Inténtalo de nuevo.",
       "error_report": "No se pudo denunciar el mensaje. Inténtalo de nuevo.",
-      "reply_thread": "Responder en un hilo"
+      "reply_thread": "Responder en un hilo",
+      "select": "Seleccionar",
+      "select_title": "Seleccionar texto",
+      "select_hint": "Mantén pulsada una palabra y arrastra los extremos para elegir una parte.",
+      "copy_all": "Copiar todo",
+      "copy_selection": "Copiar selección"
     },
     "attach": {
       "title": "Adjuntar",

@@ -421,7 +421,12 @@
       "error_pin": "Die angehefteten Nachrichten konnten nicht geändert werden. Versuch es noch einmal.",
       "error_delete": "Die Nachricht konnte nicht gelöscht werden. Versuch es noch einmal.",
       "error_report": "Die Nachricht konnte nicht gemeldet werden. Versuch es noch einmal.",
-      "reply_thread": "Im Thread antworten"
+      "reply_thread": "Im Thread antworten",
+      "select": "Auswählen",
+      "select_title": "Text auswählen",
+      "select_hint": "Halte ein Wort gedrückt und ziehe die Enden, um einen Teil auszuwählen.",
+      "copy_all": "Alles kopieren",
+      "copy_selection": "Auswahl kopieren"
     },
     "attach": {
       "title": "Anhängen",

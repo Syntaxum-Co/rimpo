@@ -42,7 +42,7 @@ Why: Android asks for lists held together by space or by visible dividers, and M
 - Use a **sheet** on the phone for a short task about what is on the screen: actions on an item, one choice, one field, one confirmation. Use a **page** for anything longer.
 - On the desktop, the same things are a menu, a popover or a dialog.
 - One sheet at a time. A second step replaces the content of the first.
-- Every sheet has a title on the same left edge as its rows. The message sheet shows the message instead of a title.
+- Every sheet has a title on the same left edge as its rows. The message sheet shows the message instead of a title; tapping it opens the whole text, to copy a part.
 - A sheet closes by dragging, by tapping outside, by system back and by Escape. A sheet with a form also has a button for it.
 - A gesture is always a shortcut: what a long press or a swipe does is also reachable by a visible control.
 

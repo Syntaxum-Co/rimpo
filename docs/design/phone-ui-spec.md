@@ -308,7 +308,7 @@ This section changes the earlier visual rules after main moved to a new palette,
 
 - **Native splash.** The Android 12+ SplashScreen API shows a petrol background and the app icon. The WebView background is set to the theme background before the first paint, so there is no white flash, and the splash holds until the first frame of the React app.
 - **No web tells on phone.**
-  - No text selection on chrome. Message text stays selectable through the action sheet's "Copy".
+  - No text selection on chrome. Holding a message never selects a word: it opens the action sheet, where "Copy text" copies all of it and "Select", beside the message, opens the whole text to choose a part.
   - `-webkit-tap-highlight-color: transparent`, `overscroll-behavior: none` on app scroll containers (the Android WebView shows no glow), and `touch-action: pan-x pan-y` (no pinch or double-tap zoom; the viewport also sets `maximum-scale=1, user-scalable=no` while the phone UI is up).
   - No hover styles under `(hover: none)`.
   - No focus rings on touch, only `:focus-visible`.

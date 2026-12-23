@@ -67,8 +67,54 @@ export const quickReaction = style({
   selectors: { '&:focus-visible': focusRing },
 });
 
+/** The message on top of its actions: tapping it leads to choosing a part of its text. */
+export const previewRow = style([
+  DefaultReset,
+  FocusOutline,
+  {
+    display: 'flex',
+    alignItems: 'center',
+    gap: toRem(16),
+    width: '100%',
+    minHeight: toRem(56),
+    padding: `${toRem(8)} ${toRem(16)}`,
+    color: 'inherit',
+    textAlign: 'start',
+    cursor: 'default',
+  },
+]);
+
+export const previewSelect = style({
+  flexShrink: 0,
+  fontSize: toRem(14),
+  lineHeight: toRem(20),
+  fontWeight: 600,
+  color: color.Primary.Main,
+});
+
+export const selectText = style({
+  margin: 0,
+  padding: `0 ${toRem(16)} ${toRem(16)}`,
+  fontSize: toRem(16),
+  lineHeight: toRem(24),
+  whiteSpace: 'pre-wrap',
+  overflowWrap: 'anywhere',
+  WebkitUserSelect: 'text',
+  userSelect: 'text',
+});
+
+/** Stays in view while a long text scrolls. */
+export const selectFooter = style({
+  position: 'sticky',
+  // The sheet's own space under its content.
+  bottom: toRem(-8),
+  padding: `${toRem(8)} ${toRem(16)}`,
+  backgroundColor: color.Surface.Container,
+});
+
 export const preview = style({
-  margin: `0 ${toRem(16)} ${toRem(8)}`,
+  flexGrow: 1,
+  minWidth: 0,
   fontSize: toRem(14),
   lineHeight: toRem(20),
   opacity: 0.72,

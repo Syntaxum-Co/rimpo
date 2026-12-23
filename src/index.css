@@ -189,7 +189,7 @@ html:has(> body.phone-ui),
   overscroll-behavior: none;
 }
 /* No web tells on phone: screens are not selectable text, except what people type and the
-   text of messages (a long-press opens the message actions instead of selecting). */
+   text of messages outside a conversation, where a long-press opens the message actions. */
 .phone-ui {
   -webkit-user-select: none;
   user-select: none;

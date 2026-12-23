@@ -74,12 +74,18 @@ export const PhoneTimeline = style({});
 // Sideways movement on a message is a swipe to reply, not a scroll.
 globalStyle(`${PhoneTimeline} [data-swipe-reply]`, { touchAction: 'pan-y' });
 
-// Rows are tapped and long-pressed, not selected: Copy is in the actions sheet.
+// Rows are tapped and long-pressed, not selected: the actions sheet copies all or part of a text.
 globalStyle(`${PhoneTimeline} [data-message-id]`, {
   WebkitUserSelect: 'none',
   userSelect: 'none',
   WebkitTouchCallout: 'none',
 });
+// src/index.css lets message text be selected elsewhere. Here Android would select the word under
+// the finger while the sheet opens, and draw its handles over it.
+globalStyle(
+  `${PhoneTimeline} [data-message-id] [data-message-body], ${PhoneTimeline} [data-message-id] [data-message-body] *`,
+  { WebkitUserSelect: 'none', userSelect: 'none' }
+);
 
 // Emoji in text: Cinny draws them in a 1em box at 1.33em, centred with `vertical-align: middle`
 // and raised by 0.35em, which on a phone reads as oversized and off the line of the text. Here

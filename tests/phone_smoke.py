@@ -5212,6 +5212,82 @@ def android_background(browser):
           "messages from a lost connection verified with a simulated activity.", flush=True)
 
 
+def copy_message_text(browser):
+    """Holding a message opens its actions and selects nothing under them; "Copy text" copies all
+    of it, and "Select" opens the whole text to copy a part. Desktop Chromium doesn't select a word
+    under a held finger as Android does, so what is checked is that the text can't be selected."""
+    user, password = users[0]
+    alice = api_login(user, password)
+    room_id = api("/createRoom", alice["access_token"], {
+        "name": f"copy-{stamp}", "preset": "private_chat"})["room_id"]
+    room = quote(room_id, safe="")
+    body = "Think about titles and images.\nThe second line has the address to copy."
+    api(f"/rooms/{room}/send/m.room.message/copy-{stamp}", alice["access_token"],
+        {"msgtype": "m.text", "body": body}, method="PUT")
+    page = new_page(browser, PHONE, touch=True)
+    page.context.grant_permissions(["clipboard-read", "clipboard-write"], origin=web)
+    login(page, user, password)
+    page.goto(f"{web}/home/{room}/")
+    message = page.locator("[data-message-id] [data-message-body]").filter(has_text="Think about")
+    expect(message).to_be_visible(timeout=60000)
+    page.wait_for_timeout(1000)
+    sheet = page.get_by_role("dialog", name="Message actions")
+    choose = page.get_by_role("dialog", name="Select text")
+    cdp = page.context.new_cdp_session(page)
+
+    def hold(x, y):
+        cdp.send("Input.dispatchTouchEvent", {"type": "touchStart", "touchPoints": [{"x": x, "y": y}]})
+        page.wait_for_timeout(900)
+        cdp.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
+
+    def hold_message():
+        box = message.bounding_box()
+        hold(box["x"] + 20, box["y"] + 10)
+        expect(sheet).to_be_visible()
+
+    selected = lambda: page.evaluate("getSelection().toString()")
+    clipboard = lambda: page.evaluate("navigator.clipboard.readText()")
+
+    selectable = message.evaluate("""(body) => [body, ...body.querySelectorAll('*')]
+        .filter((one) => getComputedStyle(one).userSelect !== 'none').length""")
+    assert selectable == 0, "Android would select a word under the sheet"
+    hold_message()
+    assert selected() == "", selected()
+    wait_settled(sheet)
+    shot(page, "copy-sheet.png")
+    sheet.get_by_role("button", name="Copy text", exact=True).click()
+    expect(sheet.get_by_role("button", name="Copied to clipboard", exact=True)).to_be_visible()
+    expect(sheet).to_have_count(0)
+    assert clipboard() == body, clipboard()
+
+    hold_message()
+    sheet.get_by_role("button", name=re.compile("Select$")).click()
+    expect(choose.get_by_role("button", name="Copy all", exact=True)).to_be_visible()
+    wait_settled(choose)
+    text = choose.get_by_text("Think about titles")
+    text.dblclick(position={"x": 20, "y": 12})
+    copy = choose.get_by_role("button", name="Copy selection", exact=True)
+    expect(copy).to_be_visible()
+    assert selected().strip() == "Think", selected()
+    shot(page, "copy-select.png")
+    copy.tap()
+    expect(choose).to_have_count(0)
+    assert clipboard().strip() == "Think", clipboard()
+    assert selected() == "", "the selection outlived the sheet"
+
+    # Back leaves the text without leaving the room, and the next time starts with the actions.
+    hold_message()
+    sheet.get_by_role("button", name=re.compile("Select$")).click()
+    expect(choose).to_be_visible()
+    page.go_back()
+    expect(choose).to_have_count(0)
+    expect(message).to_be_visible()
+    hold_message()
+    expect(sheet.get_by_role("button", name="Copy text", exact=True)).to_be_visible()
+    page.context.close()
+    print("Message text: held without selecting, copied whole and in part.", flush=True)
+
+
 def android_share_and_actions(browser):
     """Content shared from other apps, the launcher's shortcuts and a notification's actions,
     with fake bridges. The Kotlin side is only compiled in CI."""
@@ -8764,7 +8840,7 @@ SCENARIOS = [
     system_bar_insets, agent_actions, agent_visual_answers, work_notice_cards, outside_events,
     agent_schedules,
     thread_wide_content, send_status,
-    join_requests, expired_session, android_share_and_actions, android_background,
+    join_requests, expired_session, android_share_and_actions, android_background, copy_message_text,
     csv_preview,
     agent_files, catch_up,
     issue_approval, server_tool_approval,

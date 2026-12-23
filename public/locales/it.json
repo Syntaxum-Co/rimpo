@@ -421,7 +421,12 @@
       "error_pin": "Impossibile aggiornare i messaggi fissati. Riprova.",
       "error_delete": "Impossibile eliminare il messaggio. Riprova.",
       "error_report": "Impossibile segnalare il messaggio. Riprova.",
-      "reply_thread": "Rispondi nel thread"
+      "reply_thread": "Rispondi nel thread",
+      "select": "Seleziona",
+      "select_title": "Seleziona testo",
+      "select_hint": "Tieni premuta una parola e trascina le estremità per scegliere una parte.",
+      "copy_all": "Copia tutto",
+      "copy_selection": "Copia selezione"
     },
     "attach": {
       "title": "Allega",

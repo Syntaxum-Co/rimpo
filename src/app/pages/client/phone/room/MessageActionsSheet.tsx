@@ -1,6 +1,7 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useSetAtom } from 'jotai';
 import { useTranslation } from 'react-i18next';
+import { Icons } from '../../../../icons';
 import { useMatrixClient } from '../../../../hooks/useMatrixClient';
 import { useRecentEmoji } from '../../../../hooks/useRecentEmoji';
 import { useRoomPinnedEvents } from '../../../../hooks/useRoomPinnedEvents';
@@ -27,11 +28,15 @@ import {
 import { BottomSheet } from '../chrome';
 import { ActionRow } from '../conversations/RoomActionsSheet';
 import * as listCss from '../conversations/conversations.css';
+import { SelectText } from './SelectText';
 import * as css from './room.css';
 
 const QUICK_REACTION_COUNT = 6;
 // Offered until the account has recent emoji of its own.
 const DEFAULT_REACTIONS = ['👍', '❤️', '😂', '🎉', '👀', '✅'];
+
+// Long enough to read "Copied" before the sheet goes.
+const COPIED_MS = 700;
 
 type Confirm = 'delete' | 'report';
 
@@ -87,6 +92,8 @@ export function MessageActionsSheet({
   const setRemind = useSetAtom(remindMessageAtom);
   const makeTask = useSetAtom(taskEditorAtom);
   const [confirm, setConfirm] = useState<Confirm>();
+  const [selecting, setSelecting] = useState(false);
+  const [copied, setCopied] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
   // Keeps the rows while the sheet slides out after `mEvent` is cleared.
@@ -96,9 +103,19 @@ export function MessageActionsSheet({
     if (!openEvent) return;
     setShownEvent(openEvent);
     setConfirm(undefined);
+    setSelecting(false);
+    setCopied(false);
     setBusy(false);
     setError(undefined);
   }, [openEvent]);
+
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose;
+  useEffect(() => {
+    if (!copied || !openEvent) return undefined;
+    const timer = window.setTimeout(() => closeRef.current(), COPIED_MS);
+    return () => window.clearTimeout(timer);
+  }, [copied, openEvent]);
 
   const mEvent = openEvent ?? shownEvent;
   const id = mEvent?.getId();
@@ -127,6 +144,11 @@ export function MessageActionsSheet({
   const act = (action: () => void) => {
     action();
     onClose();
+  };
+
+  const copy = (copiedText: string) => {
+    copyToClipboard(copiedText);
+    setCopied(true);
   };
 
   const run = async (action: () => Promise<unknown>, failure: string) => {
@@ -173,7 +195,7 @@ export function MessageActionsSheet({
     react: () => undefined,
     reply: () => act(() => onReply(id)),
     reply_thread: () => act(() => onReplyInThread?.(id)),
-    copy_text: () => act(() => text && copyToClipboard(text)),
+    copy_text: () => text && copy(text),
     download: handleDownload,
     forward: () => act(() => setForward({ room, mEvent })),
     save: handleSave,
@@ -204,14 +226,18 @@ export function MessageActionsSheet({
     }
   };
 
+  let title = selecting ? t('Phone.message.select_title') : undefined;
+  if (confirm) title = confirmTitle[confirm];
+
   return (
     <BottomSheet
       open={!!openEvent}
       onClose={onClose}
-      title={confirm && confirmTitle[confirm]}
-      label={confirm ? undefined : t('Phone.message.title')}
+      title={title}
+      label={title ? undefined : t('Phone.message.title')}
     >
-      {confirm ? (
+      {selecting && text && !confirm && <SelectText text={text} copied={copied} onCopy={copy} />}
+      {confirm && (
         <div className={listCss.confirm}>
           {confirm === 'delete' && <span>{t('Phone.message.delete_text')}</span>}
           {error && (
@@ -237,7 +263,8 @@ export function MessageActionsSheet({
             </button>
           </div>
         </div>
-      ) : (
+      )}
+      {!confirm && !selecting && (
         <>
           {actions.includes('react') && (
             <QuickReactions
@@ -247,14 +274,21 @@ export function MessageActionsSheet({
               }}
             />
           )}
-          {text && <div className={css.preview}>{text}</div>}
+          {text && (
+            <button type="button" className={css.previewRow} onClick={() => setSelecting(true)}>
+              <span className={css.preview}>{text}</span>
+              <span className={css.previewSelect}>{t('Phone.message.select')}</span>
+            </button>
+          )}
           {actions
             .filter((action) => action !== 'react')
             .map((action) => (
               <ActionRow
                 key={action}
-                icon={MESSAGE_ACTION_ICONS[action]}
-                label={labels[action]}
+                icon={copied && action === 'copy_text' ? Icons.Check : MESSAGE_ACTION_ICONS[action]}
+                label={
+                  copied && action === 'copy_text' ? t('Phone.settings.copied') : labels[action]
+                }
                 critical={action === 'delete' || action === 'report'}
                 onClick={handlers[action]}
               />

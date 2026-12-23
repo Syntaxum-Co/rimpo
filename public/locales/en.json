@@ -421,7 +421,12 @@
       "error_pin": "Couldn’t update pinned messages. Try again.",
       "error_delete": "Couldn’t delete the message. Try again.",
       "error_report": "Couldn’t report the message. Try again.",
-      "reply_thread": "Reply in thread"
+      "reply_thread": "Reply in thread",
+      "select": "Select",
+      "select_title": "Select text",
+      "select_hint": "Hold a word, then drag the ends to choose a part.",
+      "copy_all": "Copy all",
+      "copy_selection": "Copy selection"
     },
     "attach": {
       "title": "Attach",

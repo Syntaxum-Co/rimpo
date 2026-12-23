@@ -421,7 +421,12 @@
       "error_pin": "Klammerdatud sõnumeid ei õnnestunud muuta. Proovi uuesti.",
       "error_delete": "Sõnumit ei õnnestunud kustutada. Proovi uuesti.",
       "error_report": "Sõnumist ei õnnestunud teatada. Proovi uuesti.",
-      "reply_thread": "Vasta jutulõngas"
+      "reply_thread": "Vasta jutulõngas",
+      "select": "Vali",
+      "select_title": "Vali tekst",
+      "select_hint": "Hoia sõna all ja lohista otsi, et valida osa tekstist.",
+      "copy_all": "Kopeeri kõik",
+      "copy_selection": "Kopeeri valik"
     },
     "attach": {
       "title": "Manusta",

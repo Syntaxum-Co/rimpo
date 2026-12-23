@@ -421,7 +421,12 @@
       "error_pin": "Impossible de mettre à jour les messages épinglés. Réessayez.",
       "error_delete": "Impossible de supprimer le message. Réessayez.",
       "error_report": "Impossible de signaler le message. Réessayez.",
-      "reply_thread": "Répondre dans un fil"
+      "reply_thread": "Répondre dans un fil",
+      "select": "Sélectionner",
+      "select_title": "Sélectionner du texte",
+      "select_hint": "Maintenez un mot, puis faites glisser les extrémités pour choisir un passage.",
+      "copy_all": "Tout copier",
+      "copy_selection": "Copier la sélection"
     },
     "attach": {
       "title": "Joindre",
