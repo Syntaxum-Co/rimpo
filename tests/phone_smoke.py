@@ -6933,8 +6933,9 @@ def scheduled_messages(browser):
     desktop.wait_for_timeout(500)  # the field takes focus once the button is gone
     room_field(desktop).click()
     desktop.keyboard.press("ControlOrMeta+a")
+    desktop.wait_for_timeout(300)  # the editor follows the selection with a short delay
     desktop.keyboard.press("Backspace")
-    expect(room_field(desktop)).not_to_contain_text(changed)
+    expect(room_field(desktop)).not_to_contain_text("See you")
     desktop.keyboard.type("**Ready** @" + users[1][0])
     desktop.get_by_role("button", name=re.compile(re.escape(bob["user_id"]))).first.click()
     desktop.keyboard.type(changed)
@@ -6955,6 +6956,7 @@ def scheduled_messages(browser):
     (sent,) = events(plain)
     assert sent["sender"] == alice["user_id"] and sent["type"] == "m.room.message", sent
     assert re.match("<strong[^>]*>Ready</strong>", sent["content"]["formatted_body"]), sent
+    assert sent["content"]["body"].endswith(changed), sent
     assert sent["content"]["m.mentions"] == {"user_ids": [bob["user_id"]]}, sent
     assert waiting_messages(alice) == []
 
