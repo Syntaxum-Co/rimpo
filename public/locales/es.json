@@ -2911,7 +2911,6 @@
     "needs_secret": "Necesita un nuevo secreto",
     "previous_until": "El secreto anterior funciona hasta {{time}}.",
     "rotate": "Nuevo secreto",
-    "rotate_title": "¿Crear un nuevo secreto para {{name}}?",
     "rotate_text": "La dirección no cambia.",
     "keep": "Mantener el actual una hora",
     "keep_text": "Da tiempo a actualizar el servicio sin perder eventos. Desactívalo si el secreto se filtró.",

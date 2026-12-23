@@ -2911,7 +2911,6 @@
     "needs_secret": "Precisa de um novo segredo",
     "previous_until": "O segredo anterior funciona até {{time}}.",
     "rotate": "Novo segredo",
-    "rotate_title": "Criar um novo segredo para {{name}}?",
     "rotate_text": "O endereço continua o mesmo.",
     "keep": "Manter o atual por uma hora",
     "keep_text": "Tempo para atualizar o serviço sem perder eventos. Desative se o segredo vazou.",

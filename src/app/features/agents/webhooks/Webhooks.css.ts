@@ -1,4 +1,4 @@
-import { style } from '@vanilla-extract/css';
+import { globalStyle, style } from '@vanilla-extract/css';
 import { color, toRem } from 'folds';
 
 export const stack = style({
@@ -51,3 +51,7 @@ export const trust = style({
   alignItems: 'flex-start',
   gap: toRem(8),
 });
+
+/** Under its label a select has the whole line, as the fields next to it do. */
+export const wideSelect = style({});
+globalStyle(`${wideSelect} > button`, { width: '100%', maxWidth: '100%' });

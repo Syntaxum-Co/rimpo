@@ -139,7 +139,7 @@ export function WebhookFields({ agent, draft, onChange, phone }: FieldsProps) {
           {t('Webhooks.name_helper')}
         </span>
       </Box>
-      <Box direction="Column" gap="100">
+      <Box className={css.wideSelect} direction="Column" gap="100">
         <Text size="L400">{t('Webhooks.does.label')}</Text>
         <SettingsSelect<WebhookDoes>
           label={t('Webhooks.does.label')}
@@ -149,7 +149,7 @@ export function WebhookFields({ agent, draft, onChange, phone }: FieldsProps) {
         />
         <span className={css.quiet}>{t(DOES[draft.does].text)}</span>
       </Box>
-      <Box direction="Column" gap="100">
+      <Box className={css.wideSelect} direction="Column" gap="100">
         <Text size="L400">{t('Webhooks.room')}</Text>
         {rooms.length > 0 ? (
           <SettingsSelect

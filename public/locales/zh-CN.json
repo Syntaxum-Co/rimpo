@@ -2835,7 +2835,6 @@
     "needs_secret": "需要新密钥",
     "previous_until": "之前的密钥在 {{time}} 前仍有效。",
     "rotate": "新密钥",
-    "rotate_title": "为 {{name}} 创建新密钥？",
     "rotate_text": "地址保持不变。",
     "keep": "将当前密钥再保留一小时",
     "keep_text": "留出时间更新服务而不丢失事件。如果密钥已泄露，请关闭。",

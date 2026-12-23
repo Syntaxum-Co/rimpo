@@ -2911,7 +2911,6 @@
     "needs_secret": "Vajab uut saladust",
     "previous_until": "Eelmine saladus kehtib kuni {{time}}.",
     "rotate": "Uus saladus",
-    "rotate_title": "Kas luua webhookile {{name}} uus saladus?",
     "rotate_text": "Aadress jääb samaks.",
     "keep": "Hoia praegune veel tund aega kehtivana",
     "keep_text": "Nii jõuad teenust uuendada ilma sündmusi kaotamata. Lülita välja, kui saladus lekkis.",

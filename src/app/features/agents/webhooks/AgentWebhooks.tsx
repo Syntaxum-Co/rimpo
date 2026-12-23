@@ -378,11 +378,7 @@ export function AgentWebhooks({ gateway, agent, phone }: WebhooksProps) {
         <BottomSheet
           open={open === 'rotate'}
           onClose={close}
-          title={
-            issued
-              ? t('Webhooks.secret_title')
-              : t('Webhooks.rotate_title', { name: current?.name })
-          }
+          title={issued ? t('Webhooks.secret_title') : t('Webhooks.rotate')}
         >
           {secretSheet ?? (
             <div className={formCss.sheetForm}>
@@ -478,7 +474,7 @@ export function AgentWebhooks({ gateway, agent, phone }: WebhooksProps) {
       )}
       {open === 'rotate' && current && (
         <ConfirmDialog
-          title={t('Webhooks.rotate_title', { name: current.name })}
+          title={t('Webhooks.rotate')}
           text={t('Webhooks.rotate_text')}
           error={failureText}
           action={t('Webhooks.rotate_confirm')}

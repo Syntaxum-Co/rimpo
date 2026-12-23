@@ -5793,7 +5793,7 @@ def outside_events(browser):
                    )["accounts"] == [bob["user_id"]]
 
         details.get_by_role("button", name="New secret", exact=True).click()
-        ask = page.get_by_role("dialog", name="Create a new secret for Billing?")
+        ask = page.get_by_role("dialog", name="New secret", exact=True)
         keep = ask.get_by_role("switch", name=re.compile("^Keep the current one"))
         expect(keep).to_have_attribute("aria-checked", "true")
         keep.click()

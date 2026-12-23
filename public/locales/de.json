@@ -2911,7 +2911,6 @@
     "needs_secret": "Braucht ein neues Geheimnis",
     "previous_until": "Das vorherige Geheimnis gilt bis {{time}}.",
     "rotate": "Neues Geheimnis",
-    "rotate_title": "Neues Geheimnis für {{name}} erstellen?",
     "rotate_text": "Die Adresse bleibt gleich.",
     "keep": "Das aktuelle noch eine Stunde behalten",
     "keep_text": "So kannst du den Dienst umstellen, ohne Ereignisse zu verlieren. Schalte es aus, wenn das Geheimnis bekannt geworden ist.",
