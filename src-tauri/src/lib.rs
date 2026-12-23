@@ -28,6 +28,9 @@ pub fn run() {
         .manage(running::Running::default())
         .on_window_event(running::window_event)
         .on_page_load(|webview, load| {
+            if load.event() == PageLoadEvent::Finished {
+                let _ = webview.eval(include_str!("../../tests/native/walk.js"));
+            }
             if load.event() == PageLoadEvent::Started {
                 running::page_started(webview.app_handle());
             }
