@@ -5939,6 +5939,287 @@ def agent_files(browser):
           "sends the request; a plain reply stays plain.", flush=True)
 
 
+def catch_up(browser):
+    """What someone missed, and the tasks of a transcript, read by an agent for them alone.
+
+    The Gateway is simulated: gateway/tests/test_reading.py covers its rules. Bob is the account
+    of the agent and wrote what Alice missed. Nothing is sent before Alice confirms, nothing is
+    posted for the summary, and only the tasks she keeps are created.
+    """
+    (user, password), (other, other_password) = users
+    alice, bob = api_login(user, password), api_login(other, other_password)
+    said = ["The Aurora launch moves to Thursday, the 14th.", "Finance signed the hosting budget.",
+            "Can you check the pricing page before then?", "Clara is preparing the press note.",
+            "We still have to pick who presents the demo.", "I’ll share the final deck tonight."]
+    transcript = ("WEBVTT\n\n00:00:01.000 --> 00:00:05.000\n<v Marina>I’ll send the deck to "
+                  "Clara by Friday.\n\n00:00:06.000 --> 00:00:09.000\n<v Jonas>Someone has to "
+                  "book the room.\n\n00:00:10.000 --> 00:00:14.000\n<v Marina>And the pricing "
+                  "page needs one more review.\n")
+
+    def make_room(viewport_name):
+        room_id = api("/createRoom", alice["access_token"], {
+            "name": f"Aurora launch {viewport_name} {stamp}", "preset": "private_chat",
+            "invite": [bob["user_id"]]})["room_id"]
+        room = quote(room_id, safe="")
+        api(f"/join/{room}", bob["access_token"], {})
+        api(f"/rooms/{room}/state/m.room.member/{quote(bob['user_id'], safe='')}",
+            bob["access_token"], {"membership": "join", "displayname": "Marina"}, method="PUT")
+
+        def send(who, key, content):
+            return api(f"/rooms/{room}/send/m.room.message/{stamp}-{viewport_name}-{key}",
+                       who["access_token"], content, method="PUT")["event_id"]
+        return room_id, room, send
+
+    config = {"agentManager": {"homeserverUrl": hs, "gatewayUrl": "https://gateway.invalid"}}
+    for viewport in (PHONE, DESKTOP):
+        phone = viewport is PHONE
+        kind = "phone" if phone else "desktop"
+        room_id, room, send = make_room(kind)
+        upload = urllib.request.Request(
+            f"{hs}/_matrix/media/v3/upload", data=transcript.encode(),
+            headers={"Authorization": f"Bearer {alice['access_token']}",
+                     "Content-Type": "text/vtt"})
+        with urllib.request.urlopen(upload) as response:
+            uri = json.load(response)["content_uri"]
+        file_id = send(alice, "file", {
+            "msgtype": "m.file", "body": "launch-meeting.vtt", "url": uri,
+            "info": {"mimetype": "text/vtt", "size": len(transcript.encode())}})
+        since = send(alice, "last", {"msgtype": "m.text", "body": "Back tomorrow."})
+        api(f"/rooms/{room}/receipt/m.read/{quote(since, safe='')}", alice["access_token"], {},
+            method="POST")
+        ids = [send(bob, index, {"msgtype": "m.text", "body": words})
+               for index, words in enumerate(said)]
+        now = int(time.time() * 1000)
+        gate = {"reads": False, "previews": [], "sends": [], "fail": True}
+        confirmation = "ab" * 16
+
+        def gateway(route):
+            request = route.request
+            path = unquote(request.url.split("/rimpo-gateway/v1/workspace", 1)[-1].split("?")[0])
+            if path.endswith(f"/rooms/{room_id}/agents"):
+                route.fulfill(json=[{"name": "Notes", "matrixUserId": bob["user_id"],
+                                     "provider": "openrouter",
+                                     **({"reads": True} if gate["reads"] else {})}])
+            elif path.endswith("/reading/missed"):
+                gate["previews"].append(request.post_data_json)
+                route.fulfill(json={
+                    "version": 1, "id": confirmation, "provider": "openrouter", "messages": 6,
+                    "first_ts": now - 5_400_000, "last_ts": now, "limited": True, "left_out": 0,
+                    "cut": 0})
+            elif path.endswith("/reading/transcript"):
+                gate["previews"].append(request.post_data_json)
+                route.fulfill(json={"version": 1, "id": confirmation, "provider": "openrouter",
+                                    "lines": 3, "characters": 120})
+            elif path.endswith(f"/reading/{confirmation}/send"):
+                body = request.post_data_json
+                gate["sends"].append(body)
+                if gate["fail"]:
+                    gate["fail"] = False
+                    route.fulfill(status=502, json={"detail": "provider_unavailable"})
+                    return
+                made = {"version": 1, "provider": "openrouter", "model": "test/model"}
+                if "text" in body:
+                    route.fulfill(json={**made, "unsourced": 0, "tasks": [
+                        {"title": "Send the deck to Clara", "owner": bob["user_id"],
+                         "owner_said": None, "due": "2030-01-04", "passages": [
+                             {"line": 1, "text": "Marina: I’ll send the deck to Clara by Friday."}]},
+                        {"title": "Book the room", "owner": None, "owner_said": "Jonas",
+                         "due": None, "passages": [
+                             {"line": 2, "text": "Jonas: Someone has to book the room."}]},
+                        {"title": "<b>Review</b> the pricing page", "owner": bob["user_id"],
+                         "owner_said": None, "due": None, "passages": [
+                             {"line": 3, "text": "Marina: And the pricing page needs one more "
+                                                 "review."}]}]})
+                    return
+
+                def source(index):
+                    return {"event_id": ids[index], "sender": bob["user_id"], "ts": now}
+                route.fulfill(json={**made, "unsourced": 1, "messages": 6, "points": [
+                    {"text": "The Aurora launch moves to Thursday, the 14th.",
+                     "sources": [source(0)]},
+                    {"text": "Marina asks you to check the pricing page before the launch.",
+                     "sources": [source(2)]},
+                    {"text": "Nobody has been picked to present the demo. <img src=x>",
+                     "sources": [source(4), source(5)]}]})
+            elif path in ("/directory/agents", "/approvals") or path.endswith("/executions"):
+                route.fulfill(json=[])
+            else:
+                route.fulfill(status=404, body="")
+
+        page = new_page(browser, viewport, client_config=config, touch=phone)
+        page.context.route("**/rimpo-gateway/**", gateway)
+        login(page, user, password)
+        offer = page.get_by_role("button", name="Summarize what I missed", exact=True)
+
+        def open_room(position):
+            page.goto(web + "/home/")
+            page.wait_for_timeout(500)
+            api(f"/rooms/{room}/receipt/m.read/{quote(position, safe='')}",
+                alice["access_token"], {}, method="POST")
+            page.goto(f"{web}/home/{room}/")
+            expect(page.get_by_text(said[-1])).to_be_visible(timeout=60000)
+
+        # An agent that doesn't read for people changes nothing in the room.
+        open_room(since)
+        expect(page.get_by_text("New messages", exact=True)).to_be_visible()
+        page.wait_for_timeout(1000)
+        expect(offer).to_have_count(0)
+
+        # A receipt never goes back, so what is new now is what Bob writes next.
+        gate["reads"] = True
+        since = ids[-1]
+        page.goto(web + "/home/")
+        page.wait_for_timeout(1000)
+        api(f"/rooms/{room}/receipt/m.read/{quote(since, safe='')}", alice["access_token"], {},
+            method="POST")
+        ids = [send(bob, f"new-{index}", {"msgtype": "m.text", "body": words})
+               for index, words in enumerate(said)]
+        # Opened from the list, without a reload: what the browser stored is older than this.
+        page.wait_for_timeout(1500)
+        page.get_by_text(f"Aurora launch {kind} {stamp}", exact=True).first.click()
+        expect(offer).to_be_visible(timeout=60000)
+        if phone:
+            assert_touch_target(page, offer)
+        shot(page, f"catch-up-offer-{kind}.png")
+        posted = len(api(f"/rooms/{room}/messages?dir=b&limit=100", bob["access_token"])["chunk"])
+        offer.click()
+
+        sheet = page.get_by_role("dialog", name="What you missed", exact=True)
+        for words in ("6 messages", "Notes", "OpenRouter and the model’s provider",
+                      "only the newest part is included"):
+            expect(sheet).to_contain_text(words)
+        wait_settled(sheet)
+        shots_light_and_dark(page, f"catch-up-confirm-{kind}")
+        assert gate["previews"] == [{"agent": bob["user_id"], "since": since}], gate["previews"]
+        assert gate["sends"] == []
+
+        # A failure says so and asks again, with a new count.
+        ask = sheet.get_by_role("button", name="Send to OpenRouter", exact=True)
+        ask.click()
+        expect(sheet.get_by_role("alert")).to_have_text("That didn’t work. Try again.")
+        expect(ask).to_be_enabled()
+        assert len(gate["previews"]) == 2
+        ask.click()
+        points = sheet.locator("[data-reading-summary] > li")
+        expect(points).to_have_count(3)
+        assert gate["sends"] == [{"language": "en"}] * 2, gate["sends"]
+        # What a model writes is only text.
+        expect(points.nth(2)).to_contain_text("<img src=x>")
+        assert sheet.locator("img[src=x]").count() == 0
+        expect(sheet).to_contain_text("1 point was left out")
+        expect(sheet).to_contain_text("Only you see this.")
+        wait_settled(sheet)
+        if phone:
+            assert_touch_target(page, sheet.get_by_role("button", name=re.compile(
+                "^Go to the message from Marina")).first)
+        shots_light_and_dark(page, f"catch-up-summary-{kind}")
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+
+        # A source opens its message, and the summary is still there afterwards.
+        points.nth(1).get_by_role("button").click()
+        expect(sheet).to_have_count(0)
+        page.wait_for_url(lambda url: ids[2] in unquote(url), timeout=15000)
+        expect(page.locator(f'[data-message-id="{ids[2]}"]')).to_be_visible()
+        after = len(api(f"/rooms/{room}/messages?dir=b&limit=100", bob["access_token"])["chunk"])
+        assert after == posted, "the summary posted something in the room"
+
+        page.goto(f"{web}/home/{room}/{quote(file_id, safe='')}/")
+        message = page.locator(f'[data-message-id="{file_id}"]')
+        expect(message).to_be_visible(timeout=60000)
+
+        # The transcript's own menu, for the tasks in it.
+        ask_agent = page.get_by_role("button", name="Ask an agent", exact=True)
+        expect(ask_agent).to_be_visible(timeout=30000)
+        if phone:
+            long_press(page, message)
+            menu = page.get_by_role("dialog").last
+            find = menu.get_by_role("button", name="Find tasks", exact=True)
+            find.scroll_into_view_if_needed()
+            wait_settled(menu)
+            shot(page, f"catch-up-menu-{kind}.png")
+            find.click()
+        else:
+            message.hover()
+            page.get_by_role("button", name="More actions", exact=True).click()
+            shot(page, f"catch-up-menu-{kind}.png")
+            page.get_by_text("Find tasks", exact=True).click()
+        sheet = page.get_by_role("dialog", name="Find tasks in a transcript", exact=True)
+        for words in ("launch-meeting.vtt", "3 lines", "Day of the meeting"):
+            expect(sheet).to_contain_text(words)
+        assert gate["previews"][-1]["text"] == transcript, gate["previews"][-1]
+        sent = len(gate["sends"])
+        wait_settled(sheet)
+        shots_light_and_dark(page, f"transcript-confirm-{kind}")
+        assert len(gate["sends"]) == sent
+        sheet.get_by_role("button", name="Send to OpenRouter", exact=True).click()
+
+        sheet = page.get_by_role("dialog", name="Proposed tasks", exact=True)
+        proposals = sheet.get_by_role("checkbox")
+        expect(proposals).to_have_count(3)
+        assert gate["sends"][-1] == {"language": "en", "text": transcript}
+        expect(proposals.nth(0)).to_be_checked()
+        expect(proposals.nth(0)).to_contain_text("I’ll send the deck to Clara by Friday.")
+        expect(proposals.nth(1)).not_to_be_checked()
+        expect(proposals.nth(2)).to_contain_text("<b>Review</b> the pricing page")
+        wait_settled(sheet)
+        shots_light_and_dark(page, f"transcript-tasks-{kind}")
+
+        # A task without an owner needs one before it can be chosen.
+        proposals.nth(1).click()
+        edit = page.get_by_role("dialog", name="Change task", exact=True)
+        save = edit.get_by_role("button", name="Save", exact=True)
+        expect(save).to_be_disabled()
+        shot(page, f"transcript-edit-{kind}.png")
+        edit.get_by_role("button", name=re.compile("^Owner")).click()
+        page.get_by_role("dialog", name="Owner", exact=True).get_by_role(
+            "radio", name=re.compile("You")).click()
+        title = edit.get_by_role("textbox", name="What needs to be done", exact=True)
+        title.fill("Book the big room")
+        save.click()
+        expect(proposals.nth(1)).to_be_checked()
+        expect(proposals.nth(1)).to_contain_text("Book the big room")
+        proposals.nth(2).click()
+        expect(proposals.nth(2)).not_to_be_checked()
+
+        def created():
+            events = api(f"/rooms/{room}/messages?dir=b&limit=50", bob["access_token"])["chunk"]
+            return [event for event in reversed(events) if "com.rimpo.task" in event["content"]]
+        assert created() == []
+        sheet.get_by_role("button", name="Create 2 tasks", exact=True).click()
+        expect(sheet).to_have_count(0)
+        tasks_made = created()
+        found = [(event["sender"], event["content"]["com.rimpo.task"]) for event in tasks_made]
+        assert [task["title"] for _, task in found] == [
+            "Send the deck to Clara", "Book the big room"], found
+        assert [task["owner"] for _, task in found] == [bob["user_id"], alice["user_id"]], found
+        assert all(sender == alice["user_id"] for sender, _ in found), found
+        assert all(task["source"] == file_id for _, task in found), found
+        assert found[0][1]["due"] == "2030-01-04" and "due" not in found[1][1], found
+
+        # A transcript can also be picked where an agent is asked, for a file that isn't in the room.
+        ask_agent.click()
+        asking = page.get_by_role("dialog", name="Ask an agent", exact=True)
+        choice = asking.get_by_role("button", name="Find tasks in a transcript", exact=True)
+        wait_settled(asking)
+        shot(page, f"catch-up-ask-{kind}.png")
+        with page.expect_file_chooser() as chooser:
+            choice.click()
+        chooser.value.set_files({"name": "long.txt", "mimeType": "text/plain",
+                                 "buffer": b"a" * 200_001})
+        sheet = page.get_by_role("dialog", name="Find tasks in a transcript", exact=True)
+        previews = len(gate["previews"])
+        expect(sheet.get_by_role("alert")).to_contain_text("This is too long.")
+        # Trying again wouldn't help, and there is nothing to send.
+        ask = sheet.get_by_role("button", name=re.compile("^(Send to|Try again)"))
+        expect(ask).to_have_count(0)
+        assert len(gate["previews"]) == previews
+        wait_settled(sheet)
+        shot(page, f"transcript-too-long-{kind}.png")
+        page.context.close()
+        for person in (alice, bob):
+            leave_and_forget(person, room_id)
+
+
 def issue_approval(browser):
     """An agent's request to create an issue, in the room: the administrator reads all of it at
     full length before the buttons, and the link comes back once it exists. Bob plays the agent;
@@ -7426,7 +7707,7 @@ SCENARIOS = [
     thread_wide_content, send_status,
     join_requests, expired_session, android_share_and_actions,
     csv_preview,
-    agent_files,
+    agent_files, catch_up,
     issue_approval, server_tool_approval,
     personal_notes,
     reminders,
