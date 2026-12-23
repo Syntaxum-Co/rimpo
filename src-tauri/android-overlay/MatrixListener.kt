@@ -30,6 +30,8 @@ interface ListenerHost {
     /** These events were read, here or on another device. */
     fun read(events: Set<String>)
     fun state(state: ListenerState)
+    /** What the account's reminders are now: at the start, and at every change on any device. */
+    fun reminders(content: JSONObject) = Unit
     /** Runs something the phone must stay awake for. */
     fun awake(block: () -> Unit)
 }
@@ -38,7 +40,7 @@ interface ListenerHost {
  * Listens to the homeserver while the app's page is out of sight, because Android stops the page.
  *
  * Simplified sliding sync (MSC4186), without its encryption extensions, says that something
- * happened. `/notifications` then says what deserves a notification: the homeserver has applied
+ * happened, and carries the account's reminders. `/notifications` then says what deserves a notification: the homeserver has applied
  * the account's push rules there. A server without sliding sync is asked every few minutes.
  */
 class MatrixListener(
@@ -198,6 +200,10 @@ class MatrixListener(
                 fullHolds = 0
             }
         }
+        answer.optJSONObject("extensions")?.optJSONObject("account_data")
+            ?.optJSONArray("global").objects()
+            .lastOrNull { it.optString("type") == ReminderList.EVENT }
+            ?.optJSONObject("content")?.let { host.reminders(it) }
         // Only now: if looking failed, the server repeats this answer.
         position = answer.getString("pos")
         host.state(ListenerState.CONNECTED)
@@ -218,6 +224,12 @@ class MatrixListener(
         .put(
             "extensions",
             JSONObject().put("receipts", JSONObject().put("enabled", true))
+                // The account's own, and none of the rooms'.
+                .put(
+                    "account_data",
+                    JSONObject().put("enabled", true).put("lists", JSONArray())
+                        .put("rooms", JSONArray())
+                )
         )
 
     /** Which rooms are direct conversations and which are muted. */

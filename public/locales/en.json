@@ -1801,6 +1801,7 @@
     "postpone_title": "Postpone reminder",
     "set_for": "Set for {{when}}",
     "while_open": "Rimpo notifies you only while it’s open.",
+    "while_closed": "Rimpo notifies you even while it’s closed.",
     "notifications_off": "Notifications are off. It will show in Activity.",
     "in_hour": "In 1 hour",
     "this_morning": "This morning",

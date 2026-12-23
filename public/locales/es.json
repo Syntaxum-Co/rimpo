@@ -1801,6 +1801,7 @@
     "postpone_title": "Posponer recordatorio",
     "set_for": "Programado para {{when}}",
     "while_open": "Rimpo solo te avisa mientras está abierto.",
+    "while_closed": "Rimpo te avisa aunque esté cerrado.",
     "notifications_off": "Las notificaciones están desactivadas. Aparecerá en Actividad.",
     "in_hour": "En 1 hora",
     "this_morning": "Esta mañana",

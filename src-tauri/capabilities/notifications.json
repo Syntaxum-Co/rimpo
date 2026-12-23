@@ -1,0 +1,12 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "notifications",
+  "description": "Lets the bundled main window show and close its own notifications on Linux and macOS, and come to the front when one is clicked.",
+  "windows": ["main"],
+  "permissions": [
+    "allow-notification-permission",
+    "allow-show-notification",
+    "allow-close-notification",
+    "allow-show-window"
+  ]
+}

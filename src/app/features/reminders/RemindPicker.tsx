@@ -7,7 +7,7 @@ import { useMinuteNow } from '../../pages/client/phone/hooks/useMinuteNow';
 import { haptic } from '../../plugins/android/ui';
 import { useSetting } from '../../state/hooks/settings';
 import { settingsAtom } from '../../state/settings';
-import { androidNotificationBridge } from '../../utils/androidNotifications';
+import { hasAndroidBackground, useAndroidBackground } from '../../plugins/android/background';
 import { notificationPermission } from '../../utils/dom';
 import { timeHourMinute } from '../../utils/time';
 import { Reminder, ReminderTarget } from './reminderList';
@@ -19,7 +19,11 @@ import * as css from './RemindPicker.css';
 /** Whether this device shows notifications at all, by the app's setting and the system's. */
 const useNotifies = (): boolean => {
   const [showNotifications] = useSetting(settingsAtom, 'showNotifications');
-  return showNotifications && (!!androidNotificationBridge() || notificationPermission('granted'));
+  const { state } = useAndroidBackground();
+  const allowed = hasAndroidBackground()
+    ? state?.allowed !== false
+    : notificationPermission('granted');
+  return showNotifications && allowed;
 };
 
 type RemindPickerProps = { target: ReminderTarget; touch?: boolean; onDone: () => void };
@@ -32,6 +36,10 @@ export function RemindPicker({ target, touch, onDone }: RemindPickerProps) {
   const notifies = useNotifies();
   const [hour24Clock] = useSetting(settingsAtom, 'hour24Clock');
   const reminder = useReminder(target.room_id, target.event_id);
+  let hint = t('Reminders.notifications_off');
+  if (notifies) {
+    hint = hasAndroidBackground() ? t('Reminders.while_closed') : t('Reminders.while_open');
+  }
   const { change, busy, error } = useChangeReminder();
   const [custom, setCustom] = useState(false);
   const due = !!reminder && reminder.due_ts <= now;
@@ -75,7 +83,7 @@ export function RemindPicker({ target, touch, onDone }: RemindPickerProps) {
             {t('Reminders.set_for', { when: when(reminder.due_ts, now) })}
           </span>
         )}
-        {t(notifies ? 'Reminders.while_open' : 'Reminders.notifications_off')}
+        {hint}
       </p>
       {reminderPresets(now).map(({ key, ts }) => (
         <button

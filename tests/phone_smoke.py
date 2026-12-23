@@ -5190,6 +5190,25 @@ def android_background(browser):
         found = api("/notifications?limit=20", alice["access_token"])["notifications"]
         return [n["event"]["event_id"] for n in found if n["room_id"] == room_id and not n["read"]]
     until(lambda: seen not in unread(), "a message on screen was not marked as read")
+
+    # A reminder is handed to the Android app, which rings for it with the page gone too.
+    page.wait_for_timeout(1000)
+    long_press(page, page.get_by_text("on screen", exact=True))
+    page.get_by_role("button", name="Remind me", exact=True).click()
+    remind = page.get_by_role("dialog", name="Remind me")
+    expect(remind.get_by_text("Rimpo notifies you even while it’s closed.")).to_be_visible()
+    wait_settled(remind)
+    shots_light_and_dark(page, "background-remind")
+    remind.get_by_role("button", name="Tomorrow morning").click()
+    expect(remind).to_have_count(0)
+    until(lambda: posted("reminders")[-1]["items"], "the Android app was not told of the reminder")
+    [handed] = posted("reminders")[-1]["items"]
+    assert (handed["room"], handed["event"]) == (room_id, seen), handed
+    assert handed["title"] == f"background-{stamp}" and "Message from" in handed["text"], handed
+    assert handed["due"] > time.time() * 1000, handed
+    reminders_path = f"/user/{quote(alice['user_id'], safe='')}/account_data/com.rimpo.reminders"
+    api(reminders_path, alice["access_token"], {"version": 1, "items": []}, "PUT")
+    until(lambda: posted("reminders")[-1]["items"] == [], "a removed reminder would still ring")
     page.evaluate("""window.rimpoAppForeground = false;
         window.dispatchEvent(new Event('rimpo-app-pause'))""")
     behind = send("behind another app")
@@ -7028,7 +7047,10 @@ window.__notifications = [];
 window.Notification = class {
   static permission = 'granted';
   static requestPermission = async () => 'granted';
-  constructor(title, options) { window.__notifications.push({ title, body: options?.body }); }
+  constructor(title, options) {
+    window.__notifications.push({ title, body: options?.body });
+    window.__lastNotification = this;
+  }
   close() {}
 };
 """
@@ -7187,6 +7209,20 @@ def reminders(browser):
     expect(dot).to_have_count(0)
     [item] = stored()
     assert abs(item["due_ts"] - now() - 3600_000) < 60_000, item
+
+    # A click on a message's notification opens the room at that message, not the list of them.
+    other = quote(shared_room(alice, bob, f"notified-{stamp}", "Suppliers"), safe="")
+    desktop.evaluate("document.hasFocus = () => false")
+    note_id = api(f"/rooms/{other}/send/m.room.message/{uuid.uuid4().hex}", bob["access_token"],
+                  {"msgtype": "m.text", "body": "The new prices are in"}, "PUT")["event_id"]
+    desktop.wait_for_function("window.__notifications.length > 0", timeout=30000)
+    assert desktop.evaluate("window.__notifications[0].title") == "Suppliers"
+    desktop.evaluate("window.__lastNotification.onclick()")
+    desktop.wait_for_url(re.compile("/" + re.escape(quote(note_id, safe="")) + "/?$"))
+    expect(desktop.get_by_text("The new prices are in").last).to_be_visible(timeout=30000)
+    desktop.evaluate("delete document.hasFocus")
+    desktop.goto(web + "/inbox/notifications/")
+    expect(panel.get_by_role("button", name="Upcoming reminders (1)")).to_be_visible(timeout=60000)
 
     # Done on the desktop clears the phone. A deleted message says so, and can be cleared too.
     gone_id = send(f"Old draft {stamp}")

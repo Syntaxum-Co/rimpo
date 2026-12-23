@@ -163,7 +163,11 @@ class BackgroundServices(unittest.TestCase):
             for tag in ("service", "receiver") for node in application.getElementsByTagName(tag)
         }
         self.assertEqual(
-            set(found), {".SyncService", ".SyncWatchdog", ".SyncStarter", ".PageWakeService"}
+            set(found),
+            {
+                ".SyncService", ".SyncWatchdog", ".SyncStarter", ".ReminderReceiver",
+                ".PageWakeService",
+            },
         )
         for name, node in found.items():
             self.assertEqual(node.getAttribute("android:exported"), "false", name)

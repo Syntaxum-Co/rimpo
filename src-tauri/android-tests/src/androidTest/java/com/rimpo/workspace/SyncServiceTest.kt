@@ -128,6 +128,7 @@ class SyncServiceTest {
             JSONObject().put("enabled", true).put(
                 "words", JSONObject().put("reply", "Reply").put("read", "Mark as read")
                     .put("replyFailed", "Not sent").put("readFailed", "Not marked")
+                    .put("reminderFrom", "Reminds of %1\$s")
             )
         )
         open()
@@ -206,6 +207,65 @@ class SyncServiceTest {
         send("in Doze")
         until("the message in Doze") { shown() == listOf("in Doze") }
         shell("input keyevent KEYCODE_WAKEUP")
+    }
+
+    /** Sets the account's reminders and tells the app, as the page does. */
+    private fun remind(vararg reminders: Reminder) {
+        call(
+            "PUT", "/user/${ana.first}/account_data/${ReminderList.EVENT}", ana.second,
+            JSONObject().put("version", 1).put(
+                "items", JSONArray(reminders.map {
+                    JSONObject().put("room_id", it.room).put("event_id", it.event).put("due_ts", it.due)
+                })
+            )
+        )
+        ReminderAlarm.fromPage(context, JSONArray(reminders.map { it.toJson() }))
+    }
+
+    @Test
+    fun remindsOnTimeWithoutTheServiceAndThePhoneAsleep() {
+        // What allowing free use of the battery does: Android then grants exact alarms.
+        shell("dumpsys deviceidle whitelist +${context.packageName}")
+        try {
+            val first = send("remind me")
+            until("the message") { shown() != null }
+            manager.cancelAll()
+            BackgroundSync.stop(context)
+            val due = System.currentTimeMillis() + 8_000
+            remind(Reminder(room, first, due, "Team", "Message from Bob"))
+            syncProcess()?.let { Process.killProcess(it) }
+            shell("dumpsys battery unplug")
+            shell("input keyevent KEYCODE_SLEEP")
+            shell("dumpsys deviceidle force-idle")
+            until("the reminder") { shown() == listOf("Message from Bob") }
+            val late = System.currentTimeMillis() - due
+            assertTrue("$late ms late", late in 0..15_000)
+            shell("input keyevent KEYCODE_WAKEUP")
+        } finally {
+            shell("dumpsys deviceidle whitelist -${context.packageName}")
+        }
+    }
+
+    @Test
+    fun remindsOfWhatAnotherDeviceSetAndNotOfWhatItRemoved() {
+        shell("dumpsys deviceidle whitelist +${context.packageName}")
+        try {
+            val event = send("remind me")
+            until("the message") { shown() != null }
+            // Only the account knows the first one, and only this phone the second.
+            val soon = System.currentTimeMillis() + 6_000
+            remind(Reminder(room, event, soon))
+            ReminderAlarm.fromPage(
+                context, JSONArray().put(Reminder(room, "\$gone", soon, "Team", "gone").toJson())
+            )
+            manager.cancelAll()
+            until("the reminder with the name of who wrote") {
+                shown()?.any { it == "Reminds of ${bob.first.drop(1).substringBefore(':')}" } == true
+            }
+            assertFalse(shown().orEmpty().contains("gone"))
+        } finally {
+            shell("dumpsys deviceidle whitelist -${context.packageName}")
+        }
     }
 
     @Test

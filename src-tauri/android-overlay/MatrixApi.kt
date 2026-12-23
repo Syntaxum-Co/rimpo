@@ -36,19 +36,19 @@ class MatrixError(val status: Int, val code: String, val retryAfterMs: Long) :
  * Never `/sync`: this shares the page's device, and that request deletes the encryption keys
  * waiting for the device once they are acknowledged. The page would never get them.
  */
-class MatrixApi(private val session: MatrixSession) {
+class MatrixApi(private val session: MatrixSession, private val timeoutMs: Int = SHORT_MS) {
     @Volatile private var waiting: HttpURLConnection? = null
 
     val userId get() = session.userId
 
-    fun get(path: String): JSONObject = request("GET", path, null, SHORT_MS, false)
+    fun get(path: String): JSONObject = request("GET", path, null, timeoutMs, false)
 
     fun post(path: String, body: JSONObject): JSONObject =
-        request("POST", path, body, SHORT_MS, false)
+        request("POST", path, body, timeoutMs, false)
 
     /** A request the server holds until something happens. `abort` ends it from another thread. */
     fun wait(path: String, body: JSONObject, holdMs: Int): JSONObject =
-        request("POST", path, body, holdMs + SHORT_MS, true)
+        request("POST", path, body, holdMs + timeoutMs, true)
 
     fun abort() {
         waiting?.disconnect()
@@ -61,7 +61,7 @@ class MatrixApi(private val session: MatrixSession) {
         if (abortable) waiting = connection
         try {
             connection.requestMethod = method
-            connection.connectTimeout = SHORT_MS
+            connection.connectTimeout = timeoutMs
             connection.readTimeout = readMs
             // A redirect to another host would take the token along.
             connection.instanceFollowRedirects = false

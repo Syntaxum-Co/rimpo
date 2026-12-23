@@ -1801,6 +1801,7 @@
     "postpone_title": "Erinnerung verschieben",
     "set_for": "Eingestellt für {{when}}",
     "while_open": "Rimpo benachrichtigt dich nur, solange es geöffnet ist.",
+    "while_closed": "Rimpo benachrichtigt dich auch, wenn es geschlossen ist.",
     "notifications_off": "Benachrichtigungen sind aus. Die Erinnerung erscheint unter „Aktivität“.",
     "in_hour": "In 1 Stunde",
     "this_morning": "Heute Morgen",

@@ -32,9 +32,23 @@ export type AndroidWords = Record<
   | 'reply'
   | 'read'
   | 'replyFailed'
-  | 'readFailed',
+  | 'readFailed'
+  | 'reminder'
+  | 'reminderFrom'
+  | 'reminderMessage',
   string
 >;
+
+export type AndroidReminder = {
+  room: string;
+  event: string;
+  due: number;
+  /** The room's name. */
+  title?: string;
+  /** Whose message it is; the app asks the server when the page doesn't know. */
+  text?: string;
+  direct: boolean;
+};
 
 export type AndroidNotification =
   | {
@@ -69,6 +83,8 @@ export type AndroidNotification =
   /** `key` names the invitation, as `event` does a message. */
   | { type: 'invite'; key: string; title: string; body: string }
   | { type: 'about'; title: string; body: string }
+  /** What to ring for when there is no page; replaces the list from before. */
+  | { type: 'reminders'; items: AndroidReminder[] }
   | { type: 'clear'; room: string }
   /** The answer to a `NotificationAction`: done, or say on the notification that it failed. */
   | { type: 'actionDone'; id: number; ok: boolean };
@@ -94,6 +110,9 @@ export const androidWords = (t: TFunction): AndroidWords => ({
   read: t('Phone.roomActions.mark_read'),
   replyFailed: t('Desktop.notifications.reply_failed'),
   readFailed: t('Desktop.notifications.read_failed'),
+  reminder: t('Reminders.reminder'),
+  reminderFrom: t('Reminders.message_from', { name: '%1$s' }),
+  reminderMessage: t('Room.saved.no_text'),
 });
 
 /** The JSON the Android app shows as a notification (see `showFromJson` in MainActivity.kt). */

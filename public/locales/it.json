@@ -1801,6 +1801,7 @@
     "postpone_title": "Posticipa promemoria",
     "set_for": "Impostato per {{when}}",
     "while_open": "Rimpo ti avvisa solo mentre è aperto.",
+    "while_closed": "Rimpo ti avvisa anche quando è chiuso.",
     "notifications_off": "Le notifiche sono disattivate. Comparirà in Attività.",
     "in_hour": "Tra 1 ora",
     "this_morning": "Questa mattina",

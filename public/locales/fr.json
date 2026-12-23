@@ -1801,6 +1801,7 @@
     "postpone_title": "Reporter le rappel",
     "set_for": "Prévu : {{when}}",
     "while_open": "Rimpo ne vous avertit que lorsqu’il est ouvert.",
+    "while_closed": "Rimpo vous prévient même lorsqu’il est fermé.",
     "notifications_off": "Les notifications sont désactivées. Il s’affichera dans Activité.",
     "in_hour": "Dans 1 heure",
     "this_morning": "Ce matin",

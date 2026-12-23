@@ -177,6 +177,10 @@ BACKGROUND_SERVICES = """
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
             </intent-filter>
         </receiver>
+        <receiver
+            android:name=".ReminderReceiver"
+            android:process=":sync"
+            android:exported="false" />
         <service
             android:name=".PageWakeService"
             android:exported="false" />"""

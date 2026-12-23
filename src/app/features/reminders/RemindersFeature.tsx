@@ -17,12 +17,16 @@ import { appInForeground, notificationPermission } from '../../utils/dom';
 import { getMxIdLocalPart } from '../../utils/matrix';
 import { getMemberDisplayName } from '../../utils/room';
 import { Membership } from '../../../types/matrix/room';
+import { bringAppToFront } from '../../plugins/nativeNotifications';
 import { takeUnnotified } from './notifiedReminders';
 import { dueRemindersAtom, reminderClockAtom, remindersAtom } from './reminderAtoms';
 import { parseReminders, Reminder, reminderKey, REMINDERS_EVENT } from './reminderList';
 import { nextCheckIn, splitReminders } from './reminderTimes';
 import { RemindDialog } from './RemindDialog';
 import { useOpenReminder } from './useOpenReminder';
+
+const nameOf = (room: Room, userId: string): string =>
+  getMemberDisplayName(room, userId) ?? getMxIdLocalPart(userId) ?? userId;
 
 /** Keeps the reminders and which of them are due up to date, for everything that shows them. */
 const useBindReminders = () => {
@@ -58,6 +62,34 @@ const useBindReminders = () => {
   }, [reminders, setClock]);
 };
 
+/** Gives the Android app what to ring for when it is closed. */
+const useAndroidReminders = () => {
+  const { t } = useTranslation();
+  const mx = useMatrixClient();
+  // Not the atom, which is empty for a moment at the start: that would take the alarms away.
+  const event = useAccountData(REMINDERS_EVENT);
+  const directs = useAtomValue(mDirectAtom);
+  const [showNotifications] = useSetting(settingsAtom, 'showNotifications');
+
+  useEffect(() => {
+    const reminders = showNotifications ? parseReminders(event?.getContent()) : [];
+    const items = reminders.map((reminder) => {
+      const room = mx.getRoom(reminder.room_id);
+      const sender = room?.findEventById(reminder.event_id)?.getSender();
+      return {
+        room: reminder.room_id,
+        event: reminder.event_id,
+        due: reminder.due_ts,
+        title: room?.name,
+        text:
+          room && sender ? t('Reminders.message_from', { name: nameOf(room, sender) }) : undefined,
+        direct: directs.has(reminder.room_id),
+      };
+    });
+    androidNotificationBridge()?.postMessage(androidNotification({ type: 'reminders', items }));
+  }, [mx, t, event, directs, showNotifications]);
+};
+
 type Origin = { deleted?: boolean; sender?: string; threadRootId?: string };
 
 /** Who wrote the message, and in which thread; asked from the server when it isn't loaded. */
@@ -83,6 +115,9 @@ const messageOrigin = async (mx: MatrixClient, room: Room, eventId: string): Pro
   }
 };
 
+/** Names one ring for the Android app, which may have rung for it already (ReminderList.kt). */
+const androidKey = (reminder: Reminder) => `reminder ${reminderKey(reminder)}`;
+
 /** Says on this device that a reminder is due, once, the way its settings ask for. */
 function ReminderNotifications() {
   const { t } = useTranslation();
@@ -104,15 +139,16 @@ function ReminderNotifications() {
       if (room?.getMyMembership() !== Membership.Join) return;
       const { deleted, sender, threadRootId } = await messageOrigin(mx, room, reminder.event_id);
       if (deleted) return;
-      const name = sender && (getMemberDisplayName(room, sender) ?? getMxIdLocalPart(sender));
-      const body = name ? t('Reminders.message_from', { name }) : t('Room.saved.no_text');
+      const body = sender
+        ? t('Reminders.message_from', { name: nameOf(room, sender) })
+        : t('Room.saved.no_text');
       const bridge = androidNotificationBridge();
       if (showNotifications && bridge) {
         rememberNotifiedThread(room.roomId, threadRootId);
         bridge.postMessage(
           androidNotification({
             type: 'message',
-            event: `reminder ${reminderKey(reminder)}`,
+            event: androidKey(reminder),
             time: Date.now(),
             title: room.name,
             sender: t('Reminders.reminder'),
@@ -132,12 +168,13 @@ function ReminderNotifications() {
           tag: reminderKey(reminder),
         });
         notification.onclick = () => {
-          window.focus();
+          bringAppToFront();
           open(reminder.room_id, reminder.event_id, threadRootId);
           notification.close();
         };
       }
-      if (notificationSound) await audioRef.current?.play();
+      // Android's own notification makes the sound.
+      if (notificationSound && !(showNotifications && bridge)) await audioRef.current?.play();
     },
     [mx, t, directs, open, showNotifications, notificationSound]
   );
@@ -153,7 +190,14 @@ function ReminderNotifications() {
       all,
       startedAt: startedAt.current,
     });
-    if (seen.current && appInForeground()) return;
+    if (seen.current && appInForeground()) {
+      fresh.forEach((reminder) =>
+        androidNotificationBridge()?.postMessage(
+          androidNotification({ type: 'seen', event: androidKey(reminder) })
+        )
+      );
+      return;
+    }
     // A sound or a notification the system refuses leaves the reminder in Activity.
     fresh.forEach((reminder) => notifyRef.current(reminder).catch(() => undefined));
   }, [mx, due, all]);
@@ -169,6 +213,7 @@ function ReminderNotifications() {
 /** Everything reminders need while the app is open. */
 export function RemindersFeature() {
   useBindReminders();
+  useAndroidReminders();
   return (
     <>
       <ReminderNotifications />

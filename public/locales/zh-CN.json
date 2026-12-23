@@ -1748,6 +1748,7 @@
     "postpone_title": "推迟提醒",
     "set_for": "已设为{{when}}",
     "while_open": "Rimpo 仅在打开时通知你。",
+    "while_closed": "即使 Rimpo 已关闭，也会通知你。",
     "notifications_off": "通知已关闭。到时会显示在“动态”中。",
     "in_hour": "1 小时后",
     "this_morning": "今天早上",

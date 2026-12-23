@@ -1801,6 +1801,7 @@
     "postpone_title": "Lükka meeldetuletus edasi",
     "set_for": "Määratud: {{when}}",
     "while_open": "Rimpo teavitab sind ainult siis, kui see on avatud.",
+    "while_closed": "Rimpo teavitab sind ka siis, kui see on suletud.",
     "notifications_off": "Teavitused on välja lülitatud. Meeldetuletus ilmub Tegevuse alla.",
     "in_hour": "1 tunni pärast",
     "this_morning": "Täna hommikul",

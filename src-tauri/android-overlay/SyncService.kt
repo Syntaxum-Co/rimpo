@@ -309,6 +309,8 @@ open class AppHost(private val context: Context, private val user: String) : Lis
         last = state
     }
 
+    override fun reminders(content: JSONObject) = ReminderAlarm.fromAccount(context, content)
+
     override fun awake(block: () -> Unit) = block()
 }
 
@@ -318,6 +320,7 @@ class SyncStarter : BroadcastReceiver() {
         if (intent.action == Intent.ACTION_BOOT_COMPLETED ||
             intent.action == Intent.ACTION_MY_PACKAGE_REPLACED
         ) {
+            ReminderAlarm.schedule(context)
             if (BackgroundSync.wanted(context)) BackgroundSync.refresh(context)
         }
     }

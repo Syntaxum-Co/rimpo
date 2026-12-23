@@ -1748,6 +1748,7 @@
     "postpone_title": "알림 미루기",
     "set_for": "{{when}}(으)로 설정됨",
     "while_open": "Rimpo가 열려 있을 때만 알려 드려요.",
+    "while_closed": "Rimpo가 닫혀 있어도 알려 줍니다.",
     "notifications_off": "기기 알림이 꺼져 있어요. 시간이 되면 활동에 표시돼요.",
     "in_hour": "1시간 후",
     "this_morning": "오늘 아침",

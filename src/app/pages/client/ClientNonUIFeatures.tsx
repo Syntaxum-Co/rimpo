@@ -41,7 +41,7 @@ import { mDirectAtom } from '../../state/mDirectList';
 import { settingsAtom } from '../../state/settings';
 import { allInvitesAtom } from '../../state/room-list/inviteList';
 import { useMatrixClient } from '../../hooks/useMatrixClient';
-import { getInboxInvitesPath, getInboxNotificationsPath } from '../pathUtils';
+import { getInboxInvitesPath } from '../pathUtils';
 import { getMemberDisplayName, getNotificationType, isNotificationEvent } from '../../utils/room';
 import { NotificationType } from '../../../types/matrix/room';
 import { getMxIdLocalPart, mxcUrlToHttp } from '../../utils/matrix';
@@ -56,6 +56,8 @@ import {
 import { AndroidBackgroundFeature } from './AndroidBackgroundFeature';
 import { ShareSheet } from './phone/share/ShareSheet';
 import { NotesRoomFeature } from '../../features/notes/useNotes';
+import { bringAppToFront } from '../../plugins/nativeNotifications';
+import { useOpenReminder } from '../../features/reminders/useOpenReminder';
 import { RemindersFeature } from '../../features/reminders/RemindersFeature';
 import { ReadingFeature } from '../../features/agents/reading/ReadingFeature';
 import { StatusFeature } from '../../features/status/StatusFeature';
@@ -144,6 +146,7 @@ function InviteNotifications() {
       });
 
       noti.onclick = () => {
+        bringAppToFront();
         if (!window.closed) navigate(getInboxInvitesPath());
         noti.close();
       };
@@ -195,7 +198,7 @@ function InviteNotifications() {
 
 function MessageNotifications() {
   const audioRef = useRef<HTMLAudioElement>(null);
-  const notifRef = useRef<Notification>();
+  const shown = useRef(new Map<string, Notification>());
   const notifiedRef = useRef<Set<string>>(new Set());
   const mDirects = useAtomValue(mDirectAtom);
   const mx = useMatrixClient();
@@ -204,7 +207,7 @@ function MessageNotifications() {
   const [showNotifications] = useSetting(settingsAtom, 'showNotifications');
   const [notificationSound] = useSetting(settingsAtom, 'isNotificationSounds');
 
-  const navigate = useNavigate();
+  const openMessage = useOpenReminder();
   const { t } = useTranslation();
   const notificationSelected = useInboxNotificationsSelected();
   const selectedRoomId = useSelectedRoom();
@@ -214,31 +217,50 @@ function MessageNotifications() {
       roomName,
       roomAvatar,
       username,
+      roomId,
+      eventId,
+      threadRootId,
     }: {
       roomName: string;
       roomAvatar?: string;
       username: string;
       roomId: string;
       eventId: string;
+      threadRootId?: string;
     }) => {
       const noti = new window.Notification(roomName, {
         icon: roomAvatar,
         badge: roomAvatar,
         body: t('Desktop.notifications.message_from', { name: username }),
         silent: true,
+        // A room has one, about its newest message.
+        tag: roomId,
       });
 
       noti.onclick = () => {
-        if (!window.closed) navigate(getInboxNotificationsPath());
+        bringAppToFront();
+        if (!window.closed) openMessage(roomId, eventId, threadRootId);
         noti.close();
-        notifRef.current = undefined;
+        shown.current.delete(roomId);
       };
-
-      notifRef.current?.close();
-      notifRef.current = noti;
+      shown.current.set(roomId, noti);
     },
-    [navigate, t]
+    [openMessage, t]
   );
+
+  // Read here or on another device: nothing to tell any more.
+  const roomToUnread = useAtomValue(roomToUnreadAtom);
+  const unreadBefore = useRef<Set<string>>(new Set());
+  useEffect(() => {
+    const now = new Set(roomToUnread.keys());
+    const close = (roomId: string) => {
+      shown.current.get(roomId)?.close();
+      shown.current.delete(roomId);
+    };
+    unreadBefore.current.forEach((roomId) => !now.has(roomId) && close(roomId));
+    unreadBefore.current = now;
+    if (selectedRoomId && appInForeground()) close(selectedRoomId);
+  }, [roomToUnread, selectedRoomId]);
 
   const playSound = useCallback(() => {
     const audioElement = audioRef.current;
@@ -321,6 +343,7 @@ function MessageNotifications() {
           username: senderName,
           roomId: room.roomId,
           eventId,
+          threadRootId: mEvent.isThreadRoot ? undefined : mEvent.threadRootId,
         });
       }
 

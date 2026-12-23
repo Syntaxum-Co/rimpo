@@ -1801,6 +1801,7 @@
     "postpone_title": "Adiar lembrete",
     "set_for": "Marcado para {{when}}",
     "while_open": "O Rimpo só avisa enquanto está aberto.",
+    "while_closed": "O Rimpo avisa você mesmo fechado.",
     "notifications_off": "As notificações estão desativadas. Ele vai aparecer em Atividade.",
     "in_hour": "Em 1 hora",
     "this_morning": "Hoje de manhã",

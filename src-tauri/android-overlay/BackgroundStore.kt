@@ -10,7 +10,8 @@ import org.json.JSONObject
 
 /**
  * What the app's two processes share about notifications: the page's choices and words, how the
- * listening goes, and which events were already shown. No message text and no access token.
+ * listening goes, which events were already shown, and the reminders to come. No message text
+ * and no access token.
  *
  * Preferences would not do: Android keeps a copy of them in each process.
  */
@@ -18,6 +19,7 @@ class BackgroundStore(private val directory: File) {
     private val config = File(directory, "background-config.json")
     private val state = File(directory, "background-state.json")
     private val shown = File(directory, "background-shown.json")
+    private val reminders = File(directory, "background-reminders.json")
 
     fun config(): JSONObject = read(config)
 
@@ -36,7 +38,13 @@ class BackgroundStore(private val directory: File) {
         config.delete()
         state.delete()
         shown.delete()
+        reminders.delete()
     }
+
+    fun reminders(): JSONObject = read(reminders)
+
+    fun changeReminders(change: (JSONObject) -> JSONObject) =
+        exclusive { write(reminders, change(read(reminders))) }
 
     fun lastSeen(user: String): Long? = read(shown).takeIf { it.optString("user") == user && it.has("since") }
         ?.optLong("since")

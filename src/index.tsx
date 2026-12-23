@@ -22,9 +22,11 @@ import { pushSessionToSW } from './sw-session';
 import { getFallbackSession, loadStoredSession } from './app/state/sessions';
 import { isNativeApp } from './app/state/nativeSession';
 import { openLinksInBrowser } from './app/plugins/nativeLinks';
+import { installNativeNotifications } from './app/plugins/nativeNotifications';
 
 document.body.classList.add(configClass, varsClass);
 openLinksInBrowser(window);
+installNativeNotifications(window);
 
 const sendSessionToSW = () => {
   const session = getFallbackSession();

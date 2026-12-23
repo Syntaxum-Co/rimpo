@@ -275,6 +275,7 @@ class MainActivity : TauriActivity() {
                 BackgroundSync.stop(this)
                 pageWake.detach()
                 store.clear()
+                ReminderAlarm.schedule(this)
                 notifier.clearAll()
             }
             "haptic" -> when (json.optString("kind")) {
@@ -376,7 +377,8 @@ class MainActivity : TauriActivity() {
      * change, {"type":"message","room","event","time","title","sender","body","direct",
      * "canReply"}, {"type":"seen","event"} for one that is on screen, {"type":"clear","room"}
      * once the room is read, {"type":"invite","key","title","body"}, {"type":"about","title",
-     * "body"}, or {"type":"actionDone","id","ok"} after a notification's action.
+     * "body"}, {"type":"reminders","items"} with what to ring for when there is no page, or
+     * {"type":"actionDone","id","ok"} after a notification's action.
      */
     private fun showFromJson(data: String?) {
         val json = try {
@@ -406,6 +408,7 @@ class MainActivity : TauriActivity() {
             }
             "invite" -> notifier.invite(json.optString("key"), title, body)
             "about" -> notifier.about(title, body)
+            "reminders" -> ReminderAlarm.fromPage(this, json.optJSONArray("items"))
             else -> Unit
         }
     }

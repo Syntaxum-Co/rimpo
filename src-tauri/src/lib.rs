@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
+mod notifications;
 mod session;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -10,7 +11,11 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             session::load_session,
             session::save_session,
-            session::clear_session
+            session::clear_session,
+            notifications::notification_permission,
+            notifications::show_notification,
+            notifications::close_notification,
+            notifications::show_window
         ]);
     #[cfg(target_os = "android")]
     let builder = builder.plugin(session::android::init());

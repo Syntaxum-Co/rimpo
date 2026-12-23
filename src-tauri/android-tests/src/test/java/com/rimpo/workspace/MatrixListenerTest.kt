@@ -41,6 +41,8 @@ class MatrixListenerTest {
         override fun invite(room: String) { invites.add(room) }
         override fun read(events: Set<String>) { readEvents.addAll(events) }
         override fun state(state: ListenerState) { states.add(state) }
+        val reminders = CopyOnWriteArrayList<JSONObject>()
+        override fun reminders(content: JSONObject) { reminders.add(content) }
         override fun awake(block: () -> Unit) = block()
         fun texts() = alerts.flatMap { alert -> alert.lines.map { it.text } }.distinct()
     }
@@ -121,6 +123,25 @@ class MatrixListenerTest {
 
     @After
     fun stop() = listeners.forEach { it.stop() }
+
+    @Test
+    fun hearsOfRemindersSetElsewhere() {
+        val path = "/user/${ana.id}/account_data/${ReminderList.EVENT}"
+        val item = JSONObject().put("room_id", "!r").put("event_id", "\$e").put("due_ts", 5)
+        fun set(due: Int) = call(
+            "PUT", path, ana.token,
+            JSONObject().put("version", 1).put("items", JSONArray().put(JSONObject(item.toString()).put("due_ts", due)))
+        )
+        set(5)
+        val host = Host()
+        listen(host)
+        until("the reminders at the start") { host.reminders.size == 1 }
+        set(6)
+        until("the changed reminder") {
+            host.reminders.last().getJSONArray("items").getJSONObject(0).getInt("due_ts") == 6
+        }
+        assertEquals(2, host.reminders.size)
+    }
 
     @Test
     fun saysWhatArrivesAsThePushRulesDecide() {

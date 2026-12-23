@@ -27,6 +27,15 @@ class AlertWords(private val json: JSONObject = JSONObject()) {
     val replyFailed get() = word("replyFailed", "")
     val readFailed get() = word("readFailed", "")
 
+    val reminder get() = word("reminder", "Reminder", 40)
+    val reminderMessage get() = word("reminderMessage", public)
+
+    /** The page leaves the place of the name marked. */
+    fun reminderFrom(name: String): String {
+        val words = word("reminderFrom", "")
+        return if (words.contains(NAME)) words.replace(NAME, name) else reminderMessage
+    }
+
     /** The buttons are left out rather than shown in the wrong language. */
     val hasActions get() = listOf(reply, read, replyFailed, readFailed).none { it.isBlank() }
 
@@ -56,6 +65,7 @@ class AlertWords(private val json: JSONObject = JSONObject()) {
     companion object {
         private const val DEFAULT_SUMMARY = "%1\$d messages in %2\$d conversations"
         private const val MAX_TEXT = 200
+        private const val NAME = "%1\$s"
         private val VOICE = listOf("org.matrix.msc3245.voice", "m.voice")
     }
 }

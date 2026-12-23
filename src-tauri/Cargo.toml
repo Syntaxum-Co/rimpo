@@ -24,9 +24,13 @@ windows-native-keyring-store = { version = "1.1", default-features = false }
 
 [target.'cfg(target_os = "macos")'.dependencies]
 apple-native-keyring-store = { version = "1.0.3", features = ["keychain"] }
+mac-usernotifications = { version = "0.3.1", default-features = false }
 
 [target.'cfg(target_os = "linux")'.dependencies]
 zbus-secret-service-keyring-store = { version = "1.0.1", features = ["crypto-rust"] }
+# The same D-Bus library as the store above uses.
+zbus = "5"
+futures-util = { version = "0.3", default-features = false }
 
 [lib]
 name = "rimpo_lib"

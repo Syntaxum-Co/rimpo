@@ -1748,6 +1748,7 @@
     "postpone_title": "リマインダーを延期",
     "set_for": "{{when}}に設定済み",
     "while_open": "通知が届くのは、Rimpoを開いている間だけです。",
+    "while_closed": "Rimpo を閉じていても通知します。",
     "notifications_off": "通知はオフです。時間になるとアクティビティに表示されます。",
     "in_hour": "1時間後",
     "this_morning": "今日の朝",

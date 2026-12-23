@@ -15,7 +15,8 @@ val copyOverlay by tasks.registering(Sync::class) {
     from("../android-overlay") {
         include(
             "AlertWords.kt", "BackgroundStore.kt", "MatrixApi.kt", "MatrixListener.kt",
-            "NotificationActions.kt", "Notifier.kt", "PageWake.kt", "SessionVault.kt", "SyncService.kt"
+            "NotificationActions.kt", "Notifier.kt", "PageWake.kt", "ReminderAlarm.kt",
+            "ReminderList.kt", "SessionVault.kt", "SyncService.kt"
         )
     }
     into(overlaySource)
