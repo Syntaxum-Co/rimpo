@@ -72,6 +72,12 @@ Limits: the server's search and unread counts know only messages, so a poll cann
 
 A task is an ordinary room message with a versioned `com.rimpo.task` key, and each change to it is a message that references it (`src/app/features/tasks/`). Every client works out the same state from the events, so no server component is involved. The person's open tasks are found through private account data that holds IDs only. [Tasks](docs/tasks.md) has the contract, who may change what, and what the list can miss.
 
+### Scheduled messages and templates
+
+Scheduled messages (`src/app/features/room/scheduled/`) are the server's delayed events (MSC4140): the server holds the text and sends it, with rimpo open or closed. The client asks `/versions` whether the server has this turned on, tells "off" from "couldn't check", and has no timer to fall back to. The requests are made there and not with the SDK's calls, which trust an answer kept until the app restarts. Nothing is scheduled in an encrypted room, because the server would hold the text in the clear. A change cancels the old message before it schedules the new one; if the second step fails, the text is kept on the device and offered back. [Scheduled messages](docs/scheduled-messages.md) says how to turn it on.
+
+Templates (`src/app/features/room/templates/`) are in the person's account data, `com.rimpo.templates`, so every device has them. Account data isn't encrypted, and the screen says that the server can read them. Inserting one puts it at the cursor and never sends it. A list written by a newer version is not changed.
+
 ## Standalone Gateway
 
 The Agent Gateway in `gateway/` runs FastAPI and an async worker in the same process. Each agent has its own Matrix account on the configured homeserver. The Matrix client keeps talking to the homeserver directly. The worker reads `/sync` through the Client-Server API, saves its cursor after queuing events, and drops the backlog from the first sync. It serves encrypted rooms only for agents that an administrator gave a lasting Matrix device. A sidecar process per agent runs the Matrix.org Rust crypto library and keeps the keys in an encrypted store on disk; the Gateway makes all requests and decisions. New keys are on disk before the cursor moves, and requests from encrypted rooms are queued encrypted. [Encrypted rooms](gateway/ENCRYPTED_ROOMS.md) has the library comparison, the trust policy and what is stored where.
