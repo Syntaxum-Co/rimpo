@@ -1,4 +1,4 @@
-import React, { FormEvent, useEffect, useState } from 'react';
+import React, { FormEvent, useLayoutEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Icons } from '../../icons';
 import { useAlive } from '../../hooks/useAlive';
@@ -268,7 +268,8 @@ export function AskAgenda({ open, agents, days, onClose }: AskAgendaProps) {
   const [agent, setAgent] = useState<AgendaAgent>();
   const [choosing, setChoosing] = useState(false);
   const [preview, setPreview] = useState<QuestionPreview>();
-  useEffect(() => {
+  // Before the first paint: later, it would take away what was typed meanwhile.
+  useLayoutEffect(() => {
     if (!open) return;
     setOpening((count) => count + 1);
     setChoosing(false);

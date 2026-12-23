@@ -1,4 +1,4 @@
-import React, { FormEvent, useEffect, useId, useState } from 'react';
+import React, { FormEvent, useEffect, useId, useLayoutEffect, useState } from 'react';
 import classNames from 'classnames';
 import { useTranslation } from 'react-i18next';
 import { Icons } from '../../icons';
@@ -185,7 +185,8 @@ type ConnectCalendarsProps = {
 export function ConnectCalendars({ open, calendars, onClose, onChanged }: ConnectCalendarsProps) {
   const { t } = useTranslation();
   const [chosen, setChosen] = useState<ConnectedCalendar>();
-  useEffect(() => {
+  // Before the first paint: later, it would undo a quick choice.
+  useLayoutEffect(() => {
     if (open) setChosen(undefined);
   }, [open]);
 

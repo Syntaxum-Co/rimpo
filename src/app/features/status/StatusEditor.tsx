@@ -1,4 +1,4 @@
-import React, { FormEvent, useEffect, useState } from 'react';
+import React, { FormEvent, useLayoutEffect, useState } from 'react';
 import classNames from 'classnames';
 import { useTranslation } from 'react-i18next';
 import { Icons } from '../../icons';
@@ -59,7 +59,8 @@ export function StatusEditor({ open, onClose }: StatusEditorProps) {
   const [busy, setBusy] = useState(false);
   const current = setStatus(own, Date.now());
 
-  useEffect(() => {
+  // Before the first paint: later, it would take away what was typed meanwhile.
+  useLayoutEffect(() => {
     if (!open) return;
     const parts = splitStatus(current ?? '');
     setStep('status');
