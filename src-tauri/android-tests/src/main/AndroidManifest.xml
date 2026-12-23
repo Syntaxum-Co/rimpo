@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The same declarations as scripts/configure-android.py adds to the app; its test compares them. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_REMOTE_MESSAGING" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <!-- Only here: the test homeserver speaks plain HTTP on the computer that runs the emulator. -->
+    <application android:usesCleartextTraffic="true">
+        <activity
+            android:name=".MainActivity"
+            android:exported="false" />
+        <receiver
+            android:name=".NotificationActionReceiver"
+            android:exported="false" />
+        <service
+            android:name=".SyncService"
+            android:process=":sync"
+            android:foregroundServiceType="remoteMessaging"
+            android:exported="false" />
+        <service
+            android:name=".SyncWatchdog"
+            android:process=":sync"
+            android:permission="android.permission.BIND_JOB_SERVICE"
+            android:exported="false" />
+        <receiver
+            android:name=".SyncStarter"
+            android:process=":sync"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+        <service
+            android:name=".PageWakeService"
+            android:exported="false" />
+    </application>
+</manifest>

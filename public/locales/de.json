@@ -1023,6 +1023,29 @@
       "failed": "Der Inhalt konnte nicht gelesen werden. Teile ihn noch einmal.",
       "too_large": "Zu groß: Dein Server erlaubt bis zu {{limit}}",
       "hint": "Gesendet wird erst, wenn du dort auf Senden tippst."
+    },
+    "background": {
+      "title": "Nachrichten bei geschlossener App",
+      "off": "Aus. Sie kommen nur an, wenn rimpo geöffnet ist.",
+      "connected": "Ein. Mit deinem Server verbunden.",
+      "polling": "Ein. Dein Server wird alle 3 Minuten abgefragt.",
+      "retrying": "Keine Verbindung. Neuer Versuch läuft.",
+      "signed_out": "Abgemeldet. Melde dich wieder an.",
+      "unavailable": "Deine Anmeldung konnte nicht gelesen werden. Melde dich wieder an.",
+      "battery": "Akkunutzung",
+      "battery_free": "Uneingeschränkt",
+      "battery_limited": "Von Android eingeschränkt. Nachrichten kommen eventuell später an.",
+      "test": "Testbenachrichtigung senden",
+      "test_title": "Testbenachrichtigung",
+      "test_text": "Benachrichtigungen funktionieren auf diesem Handy.",
+      "ask_title": "Nachrichten rechtzeitig erhalten?",
+      "ask_text": "Um Akku zu sparen, kann Android rimpo pausieren, und Nachrichten kommen verspätet an. Wenn rimpo weiterlaufen darf, braucht das etwas mehr Akku.",
+      "allow": "Erlauben",
+      "not_now": "Nicht jetzt",
+      "running": "Empfängt Nachrichten",
+      "channel": "Hintergrund",
+      "channel_description": "Der stille Hinweis, den Android verlangt, während rimpo auf Nachrichten wartet",
+      "sign_in": "Melde dich wieder an, um Nachrichten zu erhalten"
     }
   },
   "Time": {

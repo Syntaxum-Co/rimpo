@@ -1,0 +1,221 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+package com.rimpo.workspace
+
+import android.Manifest
+import android.app.ActivityManager
+import android.app.NotificationManager
+import android.content.Context
+import android.content.Intent
+import android.os.Build
+import android.os.Process
+import android.os.SystemClock
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import java.net.HttpURLConnection
+import java.net.URL
+import java.util.UUID
+import org.json.JSONArray
+import org.json.JSONObject
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/** Messages as Android's own notifications, with the app out of sight, asleep and killed. */
+@RunWith(AndroidJUnit4::class)
+class SyncServiceTest {
+    private val instrumentation = InstrumentationRegistry.getInstrumentation()
+    private val context: Context = instrumentation.targetContext
+    private val base = InstrumentationRegistry.getArguments().getString("homeserver").orEmpty()
+    private val manager = context.getSystemService(NotificationManager::class.java)
+    private val store = BackgroundStore(context.noBackupFilesDir)
+    private val vault = SessionVault(context.noBackupFilesDir)
+    private lateinit var ana: Pair<String, String>
+    private lateinit var bob: Pair<String, String>
+    private lateinit var room: String
+
+    private fun call(method: String, path: String, token: String?, body: JSONObject): JSONObject {
+        val connection = URL("$base/_matrix/client/v3$path").openConnection() as HttpURLConnection
+        connection.requestMethod = method
+        token?.let { connection.setRequestProperty("Authorization", "Bearer $it") }
+        connection.doOutput = true
+        connection.setRequestProperty("Content-Type", "application/json")
+        connection.outputStream.use { it.write(body.toString().toByteArray()) }
+        check(connection.responseCode == 200) { "$path: ${connection.responseCode}" }
+        return JSONObject(connection.inputStream.reader().readText())
+    }
+
+    private fun register(name: String): Pair<String, String> {
+        val answer = call(
+            "POST", "/register", null, JSONObject()
+                .put("username", "$name-${UUID.randomUUID().toString().take(8)}")
+                .put("password", UUID.randomUUID().toString())
+                .put("auth", JSONObject().put("type", "m.login.dummy"))
+        )
+        return answer.getString("user_id") to answer.getString("access_token")
+    }
+
+    private fun send(body: String): String = call(
+        "PUT", "/rooms/$room/send/m.room.message/${UUID.randomUUID()}", bob.second,
+        JSONObject().put("msgtype", "m.text").put("body", body)
+    ).getString("event_id")
+
+    private fun shell(command: String): String =
+        instrumentation.uiAutomation.executeShellCommand(command).use {
+            android.os.ParcelFileDescriptor.AutoCloseInputStream(it).reader().readText()
+        }
+
+    private fun until(what: String, seconds: Int = 30, condition: () -> Boolean) {
+        val end = SystemClock.elapsedRealtime() + seconds * 1000
+        while (!condition()) {
+            check(SystemClock.elapsedRealtime() < end) {
+                "Waited too long: $what. State ${store.state()}, shown ${shown()}"
+            }
+            Thread.sleep(100)
+        }
+    }
+
+    /** The texts of the room's notification, or null when there is none. */
+    private fun shown(): List<String>? = manager.activeNotifications
+        .mapNotNull { it.notification.extras.getString(Notifier.EXTRA_STATE) }
+        .map { JSONObject(it) }.find { it.getString("room") == room }
+        ?.getJSONArray("lines")?.let { lines ->
+            (0 until lines.length()).map { lines.getJSONObject(it).getString("text") }
+        }
+
+    private fun syncProcess(): Int? = context.getSystemService(ActivityManager::class.java)
+        .runningAppProcesses.find { it.processName.endsWith(":sync") }?.pid
+
+    private fun open() {
+        context.startActivity(
+            Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        )
+        instrumentation.waitForIdleSync()
+    }
+
+    private fun home() {
+        shell("input keyevent KEYCODE_HOME")
+        Thread.sleep(1500)
+    }
+
+    @Before
+    fun signIn() {
+        assumeTrue("Set RIMPO_TEST_HOMESERVER", base.isNotEmpty())
+        if (Build.VERSION.SDK_INT >= 33) {
+            instrumentation.uiAutomation.grantRuntimePermission(
+                context.packageName, Manifest.permission.POST_NOTIFICATIONS
+            )
+        }
+        ana = register("ana")
+        bob = register("bob")
+        room = call(
+            "POST", "/createRoom", bob.second,
+            JSONObject().put("name", "Team").put("invite", JSONArray().put(ana.first))
+        ).getString("room_id")
+        call("POST", "/join/$room", ana.second, JSONObject())
+        vault.save(
+            JSONObject().put("baseUrl", base).put("userId", ana.first).put("deviceId", "D")
+                .put("accessToken", ana.second).toString()
+        )
+        Notifier(context).createChannels()
+        store.saveConfig(
+            JSONObject().put("enabled", true).put(
+                "words", JSONObject().put("reply", "Reply").put("read", "Mark as read")
+                    .put("replyFailed", "Not sent").put("readFailed", "Not marked")
+            )
+        )
+        open()
+        BackgroundSync.refresh(context, reload = true)
+        home()
+        until("the service connects") { store.state().optString("state") == "connected" }
+        until("the first look") { store.lastSeen(ana.first) != null }
+    }
+
+    @After
+    fun signOut() {
+        shell("dumpsys deviceidle unforce")
+        shell("dumpsys battery reset")
+        BackgroundSync.stop(context)
+        until("the service ends") {
+            manager.activeNotifications.none { it.id == Notifier.BACKGROUND_ID }
+        }
+        manager.cancelAll()
+        store.clear()
+        vault.clear()
+    }
+
+    @Test
+    fun showsAMessageAndTakesItAwayOnceRead() {
+        send("first")
+        until("the first message") { shown() == listOf("first") }
+        val event = send("second")
+        until("both messages") { shown() == listOf("first", "second") }
+        val posted = manager.activeNotifications.first { it.id == roomNotificationId(room) }.notification
+        assertEquals(Notifier.BACKGROUND_CHANNEL, manager.activeNotifications
+            .first { it.id == Notifier.BACKGROUND_ID }.notification.channelId)
+        assertEquals(MESSAGES_CHANNEL, posted.channelId)
+        assertEquals(2, posted.actions.size)
+
+        // The page repeats what it can read better, and asks for no second sound.
+        val better = AlertLine(event, "Bob", "second, decrypted", System.currentTimeMillis())
+        Notifier(context).show(RoomAlert(room, "Team", false, listOf(better), false), fromPage = true)
+        until("the page's text") { shown() == listOf("first", "second, decrypted") }
+
+        call("POST", "/rooms/$room/receipt/m.read/$event", ana.second, JSONObject())
+        until("the room to be cleared") { shown() == null }
+        Notifier(context).show(RoomAlert(room, "Team", false, listOf(better), false), fromPage = true)
+        Thread.sleep(1000)
+        assertNull(shown())
+    }
+
+    @Test
+    fun leavesMessagesToThePageWhileItIsOnScreen() {
+        open()
+        Thread.sleep(1500)
+        val seen = send("on screen")
+        Thread.sleep(3000)
+        assertNull(shown())
+        Notifier(context).seen(seen)
+        home()
+        send("afterwards")
+        until("the message sent afterwards") { shown() == listOf("afterwards") }
+    }
+
+    @Test
+    fun comesBackWhenItsProcessIsKilled() {
+        val before = syncProcess()
+        assertNotEquals(null, before)
+        assertNotEquals(Process.myPid(), before)
+        Process.killProcess(before!!)
+        send("while it was dead")
+        until("the service to start again", 60) { shown() == listOf("while it was dead") }
+        assertNotEquals(before, syncProcess())
+    }
+
+    @Test
+    fun receivesWhileThePhoneSleeps() {
+        shell("dumpsys battery unplug")
+        shell("input keyevent KEYCODE_SLEEP")
+        assertTrue(shell("dumpsys deviceidle force-idle").contains("idle"))
+        send("in Doze")
+        until("the message in Doze") { shown() == listOf("in Doze") }
+        shell("input keyevent KEYCODE_WAKEUP")
+    }
+
+    @Test
+    fun stopsForGoodWhenTheTokenIsRefused() {
+        call("POST", "/logout", ana.second, JSONObject())
+        until("the service to notice") { store.state().optString("state") == "signed_out" }
+        until("the service to end") {
+            manager.activeNotifications.none { it.id == Notifier.BACKGROUND_ID }
+        }
+        assertFalse(BackgroundSync.wanted(context))
+        assertEquals(1, manager.activeNotifications.size)
+    }
+}

@@ -1000,6 +1000,29 @@
       "failed": "无法读取分享的内容。请重新分享。",
       "too_large": "文件过大：你的服务器最大允许 {{limit}}",
       "hint": "在对话中点击发送之前，不会发送任何内容。"
+    },
+    "background": {
+      "title": "应用关闭时接收消息",
+      "off": "已关闭。只有打开 rimpo 时才能收到。",
+      "connected": "已开启。已连接到你的服务器。",
+      "polling": "已开启。每 3 分钟查询一次你的服务器。",
+      "retrying": "没有连接。正在重试。",
+      "signed_out": "已退出登录。请重新登录。",
+      "unavailable": "无法读取你的登录信息。请重新登录。",
+      "battery": "电池用量",
+      "battery_free": "不受限制",
+      "battery_limited": "受 Android 限制。消息可能会延迟。",
+      "test": "发送测试通知",
+      "test_title": "测试通知",
+      "test_text": "这部手机的通知功能正常。",
+      "ask_title": "要及时收到消息吗？",
+      "ask_text": "为了省电，Android 可能会暂停 rimpo，消息会延迟到达。允许它继续运行会多耗一点电。",
+      "allow": "允许",
+      "not_now": "以后再说",
+      "running": "正在接收消息",
+      "channel": "后台",
+      "channel_description": "rimpo 等待消息时 Android 要求显示的静默通知",
+      "sign_in": "请重新登录以接收消息"
     }
   },
   "Time": {

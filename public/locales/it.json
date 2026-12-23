@@ -1023,6 +1023,29 @@
       "failed": "Impossibile leggere il contenuto. Condividilo di nuovo.",
       "too_large": "Troppo grande: il tuo server accetta fino a {{limit}}",
       "hint": "Non viene inviato nulla finché non lo invii da lì."
+    },
+    "background": {
+      "title": "Messaggi con l’app chiusa",
+      "off": "Disattivato. Arrivano solo con rimpo aperto.",
+      "connected": "Attivato. Connesso al tuo server.",
+      "polling": "Attivato. Il tuo server viene controllato ogni 3 minuti.",
+      "retrying": "Nessuna connessione. Nuovo tentativo in corso.",
+      "signed_out": "Sessione terminata. Accedi di nuovo.",
+      "unavailable": "Impossibile leggere la sessione. Accedi di nuovo.",
+      "battery": "Uso della batteria",
+      "battery_free": "Senza restrizioni",
+      "battery_limited": "Limitato da Android. I messaggi possono arrivare in ritardo.",
+      "test": "Invia una notifica di prova",
+      "test_title": "Notifica di prova",
+      "test_text": "Le notifiche funzionano su questo telefono.",
+      "ask_title": "Ricevere i messaggi in tempo?",
+      "ask_text": "Per risparmiare batteria, Android può mettere in pausa rimpo e i messaggi arrivano in ritardo. Consentirgli di restare attivo consuma un po’ più di batteria.",
+      "allow": "Consenti",
+      "not_now": "Non ora",
+      "running": "Ricezione dei messaggi",
+      "channel": "Sfondo",
+      "channel_description": "L’avviso silenzioso che Android richiede mentre rimpo attende i messaggi",
+      "sign_in": "Accedi di nuovo per ricevere messaggi"
     }
   },
   "Time": {

@@ -12,11 +12,7 @@ import { getThreadRootId } from '../../pages/client/inbox/notificationTimeline';
 import { mDirectAtom } from '../../state/mDirectList';
 import { useSetting } from '../../state/hooks/settings';
 import { settingsAtom } from '../../state/settings';
-import {
-  androidMessageLabels,
-  androidNotification,
-  androidNotificationBridge,
-} from '../../utils/androidNotifications';
+import { androidNotification, androidNotificationBridge } from '../../utils/androidNotifications';
 import { appInForeground, notificationPermission } from '../../utils/dom';
 import { getMxIdLocalPart } from '../../utils/matrix';
 import { getMemberDisplayName } from '../../utils/room';
@@ -116,13 +112,14 @@ function ReminderNotifications() {
         bridge.postMessage(
           androidNotification({
             type: 'message',
+            event: `reminder ${reminderKey(reminder)}`,
+            time: Date.now(),
             title: room.name,
             sender: t('Reminders.reminder'),
             body,
             room: room.roomId,
             direct: directs.has(room.roomId),
             canReply: room.maySendMessage(),
-            labels: androidMessageLabels(t),
           })
         );
       } else if (showNotifications && notificationPermission('granted')) {

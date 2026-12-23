@@ -153,6 +153,34 @@ class ShareAndActions(unittest.TestCase):
             configure_android.with_share_and_actions(MANIFEST.replace(".MainActivity", ".Other"))
 
 
+class BackgroundServices(unittest.TestCase):
+    def test_declares_them_once_out_of_reach_of_other_apps(self):
+        text = configure_android.with_background_services(configure_android.with_permissions(MANIFEST))
+        self.assertEqual(configure_android.with_background_services(text), text)
+        application = xml.dom.minidom.parseString(text).getElementsByTagName("application")[0]
+        found = {
+            node.getAttribute("android:name"): node
+            for tag in ("service", "receiver") for node in application.getElementsByTagName(tag)
+        }
+        self.assertEqual(
+            set(found), {".SyncService", ".SyncWatchdog", ".SyncStarter", ".PageWakeService"}
+        )
+        for name, node in found.items():
+            self.assertEqual(node.getAttribute("android:exported"), "false", name)
+            # The page's process ends with the app; only what wakes the page belongs there.
+            process = "" if name == ".PageWakeService" else ":sync"
+            self.assertEqual(node.getAttribute("android:process"), process, name)
+        self.assertIn("FOREGROUND_SERVICE_REMOTE_MESSAGING", text)
+
+    def test_the_emulator_tests_use_the_same_declarations(self):
+        manifest = SCRIPTS.parent / "src-tauri/android-tests/src/main/AndroidManifest.xml"
+        self.assertIn(configure_android.BACKGROUND_SERVICES, manifest.read_text())
+
+    def test_fails_loudly_without_its_anchor(self):
+        with self.assertRaises(SystemExit):
+            configure_android.with_background_services("<manifest/>")
+
+
 class DryRun(unittest.TestCase):
     def test_configures_a_generated_project_twice(self):
         source = SCRIPTS.parent / "src-tauri"

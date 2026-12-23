@@ -46,6 +46,8 @@ export interface Settings {
 
   showNotifications: boolean;
   isNotificationSounds: boolean;
+  /** Android: receive messages while the app is not on screen. */
+  backgroundNotifications: boolean;
 
   hour24Clock: boolean;
   agendaView: AgendaView;
@@ -93,6 +95,7 @@ const defaultSettings: Settings = {
 
   showNotifications: true,
   isNotificationSounds: true,
+  backgroundNotifications: true,
 
   hour24Clock: localeUses24HourClock(),
   agendaView: 'list',

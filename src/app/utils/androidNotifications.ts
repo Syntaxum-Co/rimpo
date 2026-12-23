@@ -4,7 +4,7 @@ export type AndroidNotificationPermission = 'prompt' | 'granted' | 'denied';
 
 type AndroidNotificationBridge = {
   /** A command, or a JSON notification made by ``androidNotification``. */
-  postMessage: (command: 'state' | 'request' | 'message' | 'invite' | string) => void;
+  postMessage: (command: 'state' | 'request' | string) => void;
   onmessage: ((event: MessageEvent<string>) => void) | null;
 };
 
@@ -12,9 +12,47 @@ export const androidNotificationBridge = () =>
   (window as Window & { rimpoAndroidNotifications?: AndroidNotificationBridge })
     .rimpoAndroidNotifications;
 
+/** The words around what people write, in the person's language: the app itself has none. */
+export type AndroidWords = Record<
+  | 'summary'
+  | 'public'
+  | 'me'
+  | 'invite'
+  | 'image'
+  | 'video'
+  | 'audio'
+  | 'voice'
+  | 'file'
+  | 'channel'
+  | 'channelDescription'
+  | 'background'
+  | 'backgroundChannel'
+  | 'backgroundDescription'
+  | 'signIn'
+  | 'reply'
+  | 'read'
+  | 'replyFailed'
+  | 'readFailed',
+  string
+>;
+
 export type AndroidNotification =
   | {
+      /** Sent at every start and change; the app keeps it for when there is no page. */
+      type: 'config';
+      /** Receive messages while the app is not on screen. */
+      enabled: boolean;
+      privateReceipts: boolean;
+      words: AndroidWords;
+    }
+  | {
       type: 'message';
+      /**
+       * Names the message. The background service may have shown it already; then only its text
+       * is replaced.
+       */
+      event: string;
+      time: number;
       /** The room's name. */
       title: string;
       sender: string;
@@ -25,41 +63,40 @@ export type AndroidNotification =
       direct: boolean;
       /** Whether the person may write there: shows Reply. */
       canReply: boolean;
-      /** Words in the person's language for the group summary and the lock screen. */
-      labels: {
-        summary: string;
-        public: string;
-        me: string;
-        channel: string;
-        channelDescription: string;
-        reply: string;
-        read: string;
-        replyFailed: string;
-        readFailed: string;
-      };
     }
-  | { type: 'invite'; title: string; body: string }
+  /** On screen when it arrived, so the background service must not show it later. */
+  | { type: 'seen'; event: string }
+  /** `key` names the invitation, as `event` does a message. */
+  | { type: 'invite'; key: string; title: string; body: string }
+  | { type: 'about'; title: string; body: string }
   | { type: 'clear'; room: string }
   /** The answer to a `NotificationAction`: done, or say on the notification that it failed. */
   | { type: 'actionDone'; id: number; ok: boolean };
 
-/** The words a message's notification needs around what the message says. */
-export const androidMessageLabels = (
-  t: TFunction
-): Extract<AndroidNotification, { type: 'message' }>['labels'] => ({
+export const androidWords = (t: TFunction): AndroidWords => ({
   // Android fills in the counts.
   summary: t('Desktop.notifications.summary', { messages: '%1$d', rooms: '%2$d' }),
   public: t('Desktop.notifications.public'),
   me: t('Desktop.notifications.me'),
+  invite: t('Desktop.notifications.invite'),
+  image: t('Desktop.notifications.image'),
+  video: t('Desktop.notifications.video'),
+  audio: t('Desktop.notifications.audio'),
+  voice: t('Voice.message'),
+  file: t('Desktop.notifications.file'),
   channel: t('Common.channel'),
   channelDescription: t('Common.channel_description'),
+  background: t('Phone.background.running'),
+  backgroundChannel: t('Phone.background.channel'),
+  backgroundDescription: t('Phone.background.channel_description'),
+  signIn: t('Phone.background.sign_in'),
   reply: t('Phone.message.reply'),
   read: t('Phone.roomActions.mark_read'),
   replyFailed: t('Desktop.notifications.reply_failed'),
   readFailed: t('Desktop.notifications.read_failed'),
 });
 
-/** The JSON the Android app shows as a notification (title, text, and the room a tap opens). */
+/** The JSON the Android app shows as a notification (see `showFromJson` in MainActivity.kt). */
 export const androidNotification = (notification: AndroidNotification): string =>
   JSON.stringify(notification);
 

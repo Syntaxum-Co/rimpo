@@ -1023,6 +1023,29 @@
       "failed": "Impossible de lire le contenu partagé. Partagez-le à nouveau.",
       "too_large": "Trop volumineux : votre serveur accepte jusqu’à {{limit}}",
       "hint": "Rien n’est envoyé tant que vous ne l’envoyez pas."
+    },
+    "background": {
+      "title": "Messages quand l’app est fermée",
+      "off": "Désactivé. Ils n’arrivent que lorsque rimpo est ouvert.",
+      "connected": "Activé. Connecté à votre serveur.",
+      "polling": "Activé. Votre serveur est consulté toutes les 3 minutes.",
+      "retrying": "Pas de connexion. Nouvel essai en cours.",
+      "signed_out": "Session terminée. Reconnectez-vous.",
+      "unavailable": "Impossible de lire votre session. Reconnectez-vous.",
+      "battery": "Utilisation de la batterie",
+      "battery_free": "Sans restriction",
+      "battery_limited": "Limitée par Android. Les messages peuvent arriver en retard.",
+      "test": "Envoyer une notification de test",
+      "test_title": "Notification de test",
+      "test_text": "Les notifications fonctionnent sur ce téléphone.",
+      "ask_title": "Recevoir les messages à temps ?",
+      "ask_text": "Pour économiser la batterie, Android peut mettre rimpo en pause, et les messages arrivent en retard. L’autoriser à rester actif consomme un peu plus de batterie.",
+      "allow": "Autoriser",
+      "not_now": "Pas maintenant",
+      "running": "Réception des messages",
+      "channel": "Arrière-plan",
+      "channel_description": "L’avis silencieux qu’Android exige pendant que rimpo attend des messages",
+      "sign_in": "Reconnectez-vous pour recevoir des messages"
     }
   },
   "Time": {

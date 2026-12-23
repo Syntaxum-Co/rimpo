@@ -4,6 +4,7 @@ set -euo pipefail
 
 python -m synapse.app.homeserver --server-name 127.0.0.1:8008 --config-path homeserver.yaml --generate-config --report-stats=no
 python - <<'PYTHON'
+import os
 from pathlib import Path
 
 import yaml
@@ -34,6 +35,10 @@ config["rc_invites"] = {"per_room": unlimited, "per_user": unlimited}
 config["rc_delayed_event_mgmt"] = unlimited
 # Scheduled messages; without it Synapse has them off (docs/scheduled-messages.md).
 config["max_event_delay_duration"] = "30d"
+if os.environ.get("RIMPO_OPEN_REGISTRATION"):
+    # The Android tests make their own accounts.
+    config["enable_registration"] = True
+    config["enable_registration_without_verification"] = True
 path.write_text(yaml.safe_dump(config))
 PYTHON
 exec python -m synapse.app.homeserver --config-path homeserver.yaml

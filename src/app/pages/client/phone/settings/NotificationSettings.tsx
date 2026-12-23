@@ -12,6 +12,15 @@ import {
 } from '../../../../hooks/useNotificationMode';
 import { useSetting } from '../../../../state/hooks/settings';
 import { settingsAtom } from '../../../../state/settings';
+import {
+  BACKGROUND_SUMMARIES,
+  hasAndroidBackground,
+  useAndroidBackground,
+} from '../../../../plugins/android/background';
+import {
+  androidNotification,
+  androidNotificationBridge,
+} from '../../../../utils/androidNotifications';
 import { useSystemNotificationPermission } from '../../../../features/settings/notifications/useSystemNotificationPermission';
 import { getSettingsPath } from '../../../pathUtils';
 import {
@@ -54,6 +63,56 @@ const GROUP_TITLES: Record<RuleGroup, string> = {
   mentions: 'Phone.settings.mentions',
   room_mentions: 'Phone.settings.room_mentions',
 };
+
+/** How messages arrive while the app is closed, right under the switch that shows them at all. */
+function BackgroundRows() {
+  const { t } = useTranslation();
+  const [background, setBackground] = useSetting(settingsAtom, 'backgroundNotifications');
+  const { state, askBattery } = useAndroidBackground();
+  const summary = BACKGROUND_SUMMARIES[state?.state ?? 'connected'];
+  let hint: React.ReactNode = t('Phone.background.off');
+  if (background && state) {
+    hint = summary.problem ? <WarningSummary>{t(summary.text)}</WarningSummary> : t(summary.text);
+  }
+  const limited = !!state && (!state.battery || state.restricted);
+
+  return (
+    <>
+      <SwitchRow
+        title={t('Phone.background.title')}
+        subtitle={hint}
+        checked={background}
+        onChange={setBackground}
+      />
+      {background && state && (
+        <ValueRow
+          title={t('Phone.background.battery')}
+          value={
+            limited ? (
+              <WarningSummary>{t('Phone.background.battery_limited')}</WarningSummary>
+            ) : (
+              t('Phone.background.battery_free')
+            )
+          }
+          onClick={limited ? askBattery : undefined}
+        />
+      )}
+      <ListRow
+        height={56}
+        title={t('Phone.background.test')}
+        onClick={() =>
+          androidNotificationBridge()?.postMessage(
+            androidNotification({
+              type: 'about',
+              title: t('Phone.background.test_title'),
+              body: t('Phone.background.test_text'),
+            })
+          )
+        }
+      />
+    </>
+  );
+}
 
 type Picking = { kind: 'group'; group: RuleGroup } | { kind: 'keyword'; rule: IPushRule };
 
@@ -213,6 +272,9 @@ export function NotificationSettings() {
             setShowNotifications(on);
           }}
         />
+        {system.permission === 'granted' && showNotifications && hasAndroidBackground() && (
+          <BackgroundRows />
+        )}
         <SwitchRow
           title={t('Phone.settings.sound')}
           subtitle={t('Phone.settings.sound_hint')}

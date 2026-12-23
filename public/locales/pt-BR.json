@@ -1023,6 +1023,29 @@
       "failed": "Não foi possível ler o conteúdo. Compartilhe de novo.",
       "too_large": "Grande demais: seu servidor aceita até {{limit}}",
       "hint": "Nada é enviado até você enviar por lá."
+    },
+    "background": {
+      "title": "Mensagens com o app fechado",
+      "off": "Desligado. Elas só chegam com o rimpo aberto.",
+      "connected": "Ligado. Conectado ao seu servidor.",
+      "polling": "Ligado. Seu servidor é consultado a cada 3 minutos.",
+      "retrying": "Sem conexão. Tentando de novo.",
+      "signed_out": "Sessão encerrada. Entre de novo.",
+      "unavailable": "Não foi possível ler sua sessão. Entre de novo.",
+      "battery": "Uso da bateria",
+      "battery_free": "Sem restrição",
+      "battery_limited": "Limitado pelo Android. As mensagens podem atrasar.",
+      "test": "Enviar notificação de teste",
+      "test_title": "Notificação de teste",
+      "test_text": "As notificações funcionam neste celular.",
+      "ask_title": "Receber mensagens na hora?",
+      "ask_text": "Para economizar bateria, o Android pode pausar o rimpo, e as mensagens atrasam. Permitir que ele continue ligado gasta um pouco mais de bateria.",
+      "allow": "Permitir",
+      "not_now": "Agora não",
+      "running": "Recebendo mensagens",
+      "channel": "Segundo plano",
+      "channel_description": "O aviso silencioso que o Android exige enquanto o rimpo espera mensagens",
+      "sign_in": "Entre de novo para receber mensagens"
     }
   },
   "Time": {

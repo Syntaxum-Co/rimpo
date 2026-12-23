@@ -2,7 +2,16 @@ import { useAtomValue } from 'jotai';
 import React, { ReactNode, useCallback, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { MatrixEvent, MatrixEventEvent, Room, RoomEvent, RoomEventHandlerMap } from 'matrix-js-sdk';
+import {
+  ClientEvent,
+  MatrixClient,
+  MatrixEvent,
+  MatrixEventEvent,
+  Room,
+  RoomEvent,
+  RoomEventHandlerMap,
+  SyncState,
+} from 'matrix-js-sdk';
 import { useRoomNavigate } from '../../hooks/useRoomNavigate';
 import { roomToUnreadAtom } from '../../state/room/roomToUnread';
 import {
@@ -11,6 +20,7 @@ import {
   replyTarget,
   shouldNotify,
 } from '../../utils/notifyDecision';
+import { SyncBacklog } from '../../utils/syncBacklog';
 import { messagePreviewText } from '../../utils/previewText';
 import { notifiesByRules } from '../../features/polls/pollNotify';
 import rimpoLogo from '../../../../public/rimpo.png';
@@ -20,7 +30,6 @@ import rimpoHighlightLogo from '../../../../public/rimpo-icon-highlight.svg';
 import NotificationSound from '../../../../public/sound/notification.ogg';
 import InviteSound from '../../../../public/sound/invite.ogg';
 import {
-  androidMessageLabels,
   androidNotification,
   androidNotificationBridge,
   askAndroidNotificationsOnce,
@@ -31,7 +40,6 @@ import { useSetting } from '../../state/hooks/settings';
 import { mDirectAtom } from '../../state/mDirectList';
 import { settingsAtom } from '../../state/settings';
 import { allInvitesAtom } from '../../state/room-list/inviteList';
-import { usePreviousValue } from '../../hooks/usePreviousValue';
 import { useMatrixClient } from '../../hooks/useMatrixClient';
 import { getInboxInvitesPath, getInboxNotificationsPath } from '../pathUtils';
 import { getMemberDisplayName, getNotificationType, isNotificationEvent } from '../../utils/room';
@@ -45,6 +53,7 @@ import {
   AndroidShortcutsFeature,
   rememberNotifiedThread,
 } from './AndroidRoomFeatures';
+import { AndroidBackgroundFeature } from './AndroidBackgroundFeature';
 import { ShareSheet } from './phone/share/ShareSheet';
 import { NotesRoomFeature } from '../../features/notes/useNotes';
 import { RemindersFeature } from '../../features/reminders/RemindersFeature';
@@ -103,11 +112,19 @@ function FaviconUpdater() {
   return null;
 }
 
+const isSyncing = (mx: MatrixClient) => mx.getSyncState() === SyncState.Syncing;
+
+/** Android plays its own sound for what it shows while the app is out of sight. */
+const pageMakesSound = () => !androidNotificationBridge() || appInForeground();
+
 function InviteNotifications() {
   const audioRef = useRef<HTMLAudioElement>(null);
   const invites = useAtomValue(allInvitesAtom);
-  const perviousInviteLen = usePreviousValue(invites.length, 0);
   const mx = useMatrixClient();
+  const known = useRef<Set<string>>(new Set());
+  // What is there before the first full sync is not news. Later a lost connection is no reason
+  // to say nothing about an invitation.
+  const synced = useRef(isSyncing(mx));
 
   const navigate = useNavigate();
   const [showNotifications] = useSetting(settingsAtom, 'showNotifications');
@@ -140,14 +157,18 @@ function InviteNotifications() {
   }, []);
 
   useEffect(() => {
-    if (invites.length > perviousInviteLen && mx.getSyncState() === 'SYNCING') {
+    const fresh = invites.filter((roomId) => !known.current.has(roomId));
+    known.current = new Set(invites);
+    if (isSyncing(mx)) synced.current = true;
+    if (fresh.length > 0 && synced.current) {
+      const count = fresh.length;
       if (showNotifications) {
         const bridge = androidNotificationBridge();
-        const count = invites.length - perviousInviteLen;
         if (bridge) {
           bridge.postMessage(
             androidNotification({
               type: 'invite',
+              key: fresh[fresh.length - 1],
               title: 'Rimpo',
               body:
                 count > 1
@@ -155,14 +176,14 @@ function InviteNotifications() {
                   : t('Desktop.notifications.invite'),
             })
           );
-        } else if (notificationPermission('granted')) notify(invites.length - perviousInviteLen);
+        } else if (notificationPermission('granted')) notify(count);
       }
 
-      if (notificationSound) {
+      if (notificationSound && pageMakesSound()) {
         playSound();
       }
     }
-  }, [mx, invites, perviousInviteLen, showNotifications, notificationSound, notify, playSound, t]);
+  }, [mx, invites, showNotifications, notificationSound, notify, playSound, t]);
 
   return (
     // eslint-disable-next-line jsx-a11y/media-has-caption
@@ -178,6 +199,7 @@ function MessageNotifications() {
   const notifiedRef = useRef<Set<string>>(new Set());
   const mDirects = useAtomValue(mDirectAtom);
   const mx = useMatrixClient();
+  const backlog = useRef(new SyncBacklog<[MatrixEvent, Room]>(isSyncing(mx)));
   const useAuthentication = useMediaAuthentication();
   const [showNotifications] = useSetting(settingsAtom, 'showNotifications');
   const [notificationSound] = useSetting(settingsAtom, 'isNotificationSounds');
@@ -226,7 +248,13 @@ function MessageNotifications() {
   useEffect(() => {
     const consider = (mEvent: MatrixEvent, room: Room) => {
       if (mEvent.isDecryptionFailure()) return;
-      if (appInForeground() && (selectedRoomId === room.roomId || notificationSelected)) return;
+      if (appInForeground() && (selectedRoomId === room.roomId || notificationSelected)) {
+        const event = mEvent.getId();
+        if (event) {
+          androidNotificationBridge()?.postMessage(androidNotification({ type: 'seen', event }));
+        }
+        return;
+      }
       if (
         !isNotificationEvent(mEvent) ||
         getNotificationType(mx, room.roomId) === NotificationType.Mute
@@ -259,6 +287,8 @@ function MessageNotifications() {
         bridge.postMessage(
           androidNotification({
             type: 'message',
+            event: eventId,
+            time: mEvent.getTs(),
             title: room.name ?? 'Rimpo',
             sender: senderName,
             body:
@@ -277,7 +307,6 @@ function MessageNotifications() {
             room: room.roomId,
             direct: mDirects.has(room.roomId),
             canReply: room.maySendMessage(),
-            labels: androidMessageLabels(t),
           })
         );
       }
@@ -295,21 +324,12 @@ function MessageNotifications() {
         });
       }
 
-      if (notificationSound) {
+      if (notificationSound && pageMakesSound()) {
         playSound();
       }
     };
 
-    const handleTimelineEvent: RoomEventHandlerMap[RoomEvent.Timeline] = (
-      mEvent,
-      room,
-      toStartOfTimeline,
-      removed,
-      data
-    ) => {
-      if (mx.getSyncState() !== 'SYNCING') return;
-      if (!room || !data.liveEvent || room.isSpaceRoom()) return;
-      if (mEvent.getSender() === mx.getUserId()) return;
+    const receive = (mEvent: MatrixEvent, room: Room) => {
       // Encrypted events reach the timeline before they are decrypted: decide once they are.
       if (mEvent.isEncrypted() && mEvent.getClearContent() === null) {
         if (!mEvent.isDecryptionFailure()) {
@@ -320,8 +340,31 @@ function MessageNotifications() {
       consider(mEvent, room);
     };
 
+    const handleTimelineEvent: RoomEventHandlerMap[RoomEvent.Timeline] = (
+      mEvent,
+      room,
+      toStartOfTimeline,
+      removed,
+      data
+    ) => {
+      if (!room || !data.liveEvent || room.isSpaceRoom()) return;
+      if (mEvent.getSender() === mx.getUserId()) return;
+      if (backlog.current.accept([mEvent, room], isSyncing(mx))) receive(mEvent, room);
+    };
+
+    const handleSync = (state: SyncState) => {
+      if (state !== SyncState.Syncing) return;
+      const userId = mx.getSafeUserId();
+      backlog.current.restored().forEach(([mEvent, room]) => {
+        const eventId = mEvent.getId();
+        if (eventId && !room.hasUserReadEvent(userId, eventId)) receive(mEvent, room);
+      });
+    };
+
     mx.on(RoomEvent.Timeline, handleTimelineEvent);
+    mx.on(ClientEvent.Sync, handleSync);
     return () => {
+      mx.removeListener(ClientEvent.Sync, handleSync);
       mx.removeListener(RoomEvent.Timeline, handleTimelineEvent);
     };
   }, [
@@ -411,6 +454,7 @@ export function ClientNonUIFeatures({ children }: ClientNonUIFeaturesProps) {
       <InviteNotifications />
       <MessageNotifications />
       <AndroidNotificationFeature />
+      <AndroidBackgroundFeature />
       <AndroidNotificationActions />
       <AndroidShortcutsFeature />
       <ShareSheet />

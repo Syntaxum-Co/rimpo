@@ -1023,6 +1023,29 @@
       "failed": "Couldn’t read what was shared. Share it again.",
       "too_large": "Too large: your server accepts up to {{limit}}",
       "hint": "Nothing is sent until you send it there."
+    },
+    "background": {
+      "title": "Messages while the app is closed",
+      "off": "Off. They arrive only while rimpo is open.",
+      "connected": "On. Connected to your server.",
+      "polling": "On. Your server is checked every 3 minutes.",
+      "retrying": "No connection. Trying again.",
+      "signed_out": "Signed out. Sign in again.",
+      "unavailable": "Your sign-in couldn’t be read. Sign in again.",
+      "battery": "Battery use",
+      "battery_free": "Unrestricted",
+      "battery_limited": "Limited by Android. Messages may arrive late.",
+      "test": "Send a test notification",
+      "test_title": "Test notification",
+      "test_text": "Notifications work on this phone.",
+      "ask_title": "Receive messages on time?",
+      "ask_text": "To save battery, Android can pause rimpo, and messages arrive late. Allowing it to keep running uses a little more battery.",
+      "allow": "Allow",
+      "not_now": "Not now",
+      "running": "Receiving messages",
+      "channel": "Background",
+      "channel_description": "The quiet notice that Android requires while rimpo waits for messages",
+      "sign_in": "Sign in again to receive messages"
     }
   },
   "Time": {

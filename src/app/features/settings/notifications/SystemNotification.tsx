@@ -10,6 +10,11 @@ import { settingsAtom } from '../../../state/settings';
 import { useEmailNotifications } from '../../../hooks/useEmailNotifications';
 import { AsyncStatus, useAsyncCallback } from '../../../hooks/useAsyncCallback';
 import { useMatrixClient } from '../../../hooks/useMatrixClient';
+import {
+  BACKGROUND_SUMMARIES,
+  hasAndroidBackground,
+  useAndroidBackground,
+} from '../../../plugins/android/background';
 import { useSystemNotificationPermission } from './useSystemNotificationPermission';
 
 function EmailNotification() {
@@ -86,6 +91,41 @@ function EmailNotification() {
   );
 }
 
+/** Android tablets, which have the desktop's settings. */
+function BackgroundNotifications() {
+  const { t } = useTranslation();
+  const [background, setBackground] = useSetting(settingsAtom, 'backgroundNotifications');
+  const { state, askBattery } = useAndroidBackground();
+  const limited = background && !!state && (!state.battery || state.restricted);
+  const summary = BACKGROUND_SUMMARIES[state?.state ?? 'connected'];
+
+  return (
+    <SequenceCard
+      className={SequenceCardStyle}
+      variant="SurfaceVariant"
+      direction="Column"
+      gap="400"
+    >
+      <SettingTile
+        title={t('Phone.background.title')}
+        description={background ? t(summary.text) : t('Phone.background.off')}
+        after={<Switch variant="Primary" value={background} onChange={setBackground} />}
+      />
+      {limited && (
+        <SettingTile
+          title={t('Phone.background.battery')}
+          description={t('Phone.background.battery_limited')}
+          after={
+            <Button size="300" radii="300" onClick={askBattery}>
+              <Text size="B300">{t('Phone.background.allow')}</Text>
+            </Button>
+          }
+        />
+      )}
+    </SequenceCard>
+  );
+}
+
 export function SystemNotification() {
   const { t } = useTranslation();
   const {
@@ -137,6 +177,9 @@ export function SystemNotification() {
           }
         />
       </SequenceCard>
+      {notifPermission === 'granted' && showNotifications && hasAndroidBackground() && (
+        <BackgroundNotifications />
+      )}
       <SequenceCard
         className={SequenceCardStyle}
         variant="SurfaceVariant"

@@ -8,9 +8,12 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.widget.Toast
 import androidx.core.app.NotificationCompat
 import androidx.core.app.RemoteInput
+import java.io.IOException
 import org.json.JSONObject
 
 const val EXTRA_ROOM = "rimpo_room"
@@ -22,7 +25,7 @@ fun roomOf(intent: Intent?): String? =
     intent?.getStringExtra(EXTRA_ROOM)?.takeIf { it.startsWith("!") && it.length <= 255 }
 
 fun roomNotificationId(room: String): Int = room.hashCode().let {
-    if (it == SUMMARY_ID || it == 1 || it == 2) it + 3 else it
+    if (it == SUMMARY_ID || it in 1..3) it + 4 else it
 }
 
 fun openRoomIntent(context: Context, room: String?, requestCode: Int, draft: String? = null): PendingIntent {
@@ -37,21 +40,12 @@ fun openRoomIntent(context: Context, room: String?, requestCode: Int, draft: Str
     )
 }
 
-/** Words of the actions, in the person's language. The page sends them with each message. */
-class ActionWords(json: JSONObject) {
-    val reply = json.optString("reply").take(40)
-    val read = json.optString("read").take(40)
-    val replyFailed = json.optString("replyFailed").take(120)
-    val readFailed = json.optString("readFailed").take(120)
-    val complete = listOf(reply, read, replyFailed, readFailed).none { it.isBlank() }
-}
-
 /**
  * "Reply" and "Mark as read" on a room's notification. The page does the work, so a message is
- * encrypted and sent the way it is from the composer, and this never sees the access token.
+ * encrypted and sent the way it is from the composer.
  *
- * A notification can outlive the page. Then nothing is sent: a typed reply is kept in the
- * notification, and opening it puts the text in the room's composer.
+ * A notification can outlive the page. Then the room is marked as read from here, but a reply is
+ * not sent: it is kept in a notification, and opening that puts the text in the room's composer.
  */
 class NotificationActionReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
@@ -67,9 +61,38 @@ class NotificationActionReceiver : BroadcastReceiver() {
         } ?: false
         if (taken) return
         val failed = intent.getStringExtra(EXTRA_FAILED).orEmpty()
-        if (reply) keepReply(context, room, intent.getStringExtra(EXTRA_TITLE), failed, text.orEmpty())
-        else Toast.makeText(context.applicationContext, failed, Toast.LENGTH_LONG).show()
-        held.finish()
+        if (reply) {
+            keepReply(context, room, intent.getStringExtra(EXTRA_TITLE), failed, text.orEmpty())
+            held.finish()
+            return
+        }
+        val app = context.applicationContext
+        Thread {
+            val done = markAsRead(app, room)
+            Handler(Looper.getMainLooper()).post {
+                if (!done) Toast.makeText(app, failed, Toast.LENGTH_LONG).show()
+                held.finish()
+            }
+        }.start()
+    }
+
+    private fun markAsRead(context: Context, room: String): Boolean {
+        val notifier = Notifier(context)
+        val event = notifier.lastEvent(room) ?: return false
+        val session = SyncService.session(context) ?: return false
+        val hidden = BackgroundStore(context.noBackupFilesDir).config().optBoolean("privateReceipts")
+        val type = if (hidden) "m.read.private" else "m.read"
+        return try {
+            MatrixApi(session).post(
+                "/_matrix/client/v3/rooms/${MatrixApi.segment(room)}/receipt/$type/" +
+                    MatrixApi.segment(event),
+                JSONObject()
+            )
+            notifier.clear(room)
+            true
+        } catch (e: IOException) {
+            false
+        }
     }
 
     private fun keepReply(context: Context, room: String, title: String?, failed: String, text: String) {
@@ -120,7 +143,7 @@ class NotificationActionReceiver : BroadcastReceiver() {
         /** Adds the actions. A locked phone asks for the unlock first (Android 12 and later). */
         fun addTo(
             builder: NotificationCompat.Builder, context: Context,
-            room: String, title: String, words: ActionWords, canReply: Boolean
+            room: String, title: String, words: AlertWords, canReply: Boolean
         ) {
             if (canReply) {
                 builder.addAction(

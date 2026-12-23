@@ -46,7 +46,7 @@ import { useIsNotes } from '../notes/useNotes';
 import { useMatrixClient } from '../../hooks/useMatrixClient';
 import { useVirtualPaginator, ItemRange } from '../../hooks/useVirtualPaginator';
 import { useAlive } from '../../hooks/useAlive';
-import { editableActiveElement, scrollToBottom } from '../../utils/dom';
+import { appInForeground, editableActiveElement, scrollToBottom } from '../../utils/dom';
 import {
   DefaultPlaceholder,
   CompactPlaceholder,
@@ -787,14 +787,14 @@ export function RoomTimeline({
         // otherwise we update timeline without paginating
         // so timeline can be updated with evt like: edits, reactions etc
         if (atBottomRef.current) {
-          if (document.hasFocus() && (!unreadInfo || mEvt.getSender() === mx.getUserId())) {
-            // Check if the document is in focus (user is actively viewing the app),
+          if (appInForeground() && (!unreadInfo || mEvt.getSender() === mx.getUserId())) {
+            // Check if the app is in front (user is actively viewing it),
             // and either there are no unread messages or the latest message is from the current user.
             // If either condition is met, trigger the markAsRead function to send a read receipt.
             requestAnimationFrame(() => markTimelineAsRead());
           }
 
-          if (!document.hasFocus() && !unreadInfo) {
+          if (!appInForeground() && !unreadInfo) {
             setUnreadInfo(getUnreadInfo());
           }
 
@@ -965,7 +965,7 @@ export function RoomTimeline({
         if (targetEntry) debounceSetAtBottom(targetEntry);
         if (targetEntry?.isIntersecting && atLiveEndRef.current) {
           setAtBottom(true);
-          if (document.hasFocus()) {
+          if (appInForeground()) {
             tryAutoMarkAsRead();
           }
         }

@@ -12,7 +12,7 @@ import java.util.concurrent.Executors
 
 /** Called from src/session/android.rs, never from the page. */
 @TauriPlugin
-class SecureSessionPlugin(activity: Activity) : Plugin(activity) {
+class SecureSessionPlugin(private val activity: Activity) : Plugin(activity) {
     private val vault = SessionVault(activity.noBackupFilesDir)
     // The Keystore can take a while; keep it off the main thread, one operation at a time.
     private val executor = Executors.newSingleThreadExecutor()
@@ -25,12 +25,14 @@ class SecureSessionPlugin(activity: Activity) : Plugin(activity) {
     @Command
     fun save(invoke: Invoke) = run(invoke) {
         vault.save(invoke.getArgs().getString("session"))
+        BackgroundSync.refresh(activity, reload = true)
         null
     }
 
     @Command
     fun clear(invoke: Invoke) = run(invoke) {
         vault.clear()
+        BackgroundSync.stop(activity)
         null
     }
 

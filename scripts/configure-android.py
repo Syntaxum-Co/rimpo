@@ -116,6 +116,13 @@ PERMISSIONS = (
     '<uses-permission android:name="android.permission.RECORD_AUDIO" />',
     '<uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />',
     '<uses-feature android:name="android.hardware.camera" android:required="false" />',
+    # Receiving messages while the app is not on screen (SyncService.kt).
+    '<uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />',
+    '<uses-permission android:name="android.permission.FOREGROUND_SERVICE" />',
+    '<uses-permission android:name="android.permission.FOREGROUND_SERVICE_REMOTE_MESSAGING" />',
+    '<uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />',
+    '<uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />',
+    '<uses-permission android:name="android.permission.WAKE_LOCK" />',
 )
 
 
@@ -146,6 +153,44 @@ ACTION_RECEIVER = """
         <receiver
             android:name=".NotificationActionReceiver"
             android:exported="false" />"""
+
+
+# Receives messages without the page (SyncService.kt). In a process of its own, because the page's
+# ends when the app is swiped away; PageWakeService belongs to the page's.
+BACKGROUND_SERVICES = """
+        <service
+            android:name=".SyncService"
+            android:process=":sync"
+            android:foregroundServiceType="remoteMessaging"
+            android:exported="false" />
+        <service
+            android:name=".SyncWatchdog"
+            android:process=":sync"
+            android:permission="android.permission.BIND_JOB_SERVICE"
+            android:exported="false" />
+        <receiver
+            android:name=".SyncStarter"
+            android:process=":sync"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+        <service
+            android:name=".PageWakeService"
+            android:exported="false" />"""
+
+
+def with_background_services(text: str) -> str:
+    """Declares BACKGROUND_SERVICES at the end of the application, once."""
+    if ".SyncService" in text:
+        return text
+    end = text.rfind("</application>")
+    if end < 0:
+        raise SystemExit("Could not locate the end of the Android manifest's application.")
+    start = text[:end].rstrip()
+    return start + BACKGROUND_SERVICES + "\n    " + text[end:]
 
 
 def with_share_and_actions(text: str) -> str:
@@ -209,6 +254,7 @@ def configure(root: Path) -> None:
     (main / "res/values/rimpo_splash.xml").write_text(splash_values(app_theme(text)))
     text = with_splash_theme(text)
     text = with_share_and_actions(text)
+    text = with_background_services(text)
     manifest.write_text(text)
 
     gradle = android / "build.gradle.kts"

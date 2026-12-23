@@ -40,7 +40,18 @@ class SessionVault(directory: File) {
     /** The stored secret, or null when none was saved. Failures throw and delete nothing. */
     fun load(): String? {
         if (!file.baseFile.exists()) return null
-        val stored = file.readFully()
+        return open(file.readFully())
+    }
+
+    fun exists(): Boolean = file.baseFile.exists()
+
+    /**
+     * The same for the app's other process, which only reads. AtomicFile takes a file that is
+     * being written for a leftover and deletes it, so this goes around it.
+     */
+    fun peek(): String? = if (exists()) open(file.baseFile.readBytes()) else null
+
+    private fun open(stored: ByteArray): String {
         if (stored.size <= HEADER || stored[0] != VERSION) {
             throw GeneralSecurityException("Unknown session format")
         }

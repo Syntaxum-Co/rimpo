@@ -1023,6 +1023,29 @@
       "failed": "Jagatud sisu ei õnnestunud lugeda. Jaga seda uuesti.",
       "too_large": "Liiga suur: sinu server lubab kuni {{limit}}",
       "hint": "Midagi ei saadeta enne, kui sa selle seal saadad."
+    },
+    "background": {
+      "title": "Sõnumid suletud rakendusega",
+      "off": "Väljas. Need saabuvad ainult siis, kui rimpo on avatud.",
+      "connected": "Sees. Ühendatud sinu serveriga.",
+      "polling": "Sees. Serverit kontrollitakse iga 3 minuti järel.",
+      "retrying": "Ühendus puudub. Proovitakse uuesti.",
+      "signed_out": "Välja logitud. Logi uuesti sisse.",
+      "unavailable": "Sinu seanssi ei saanud lugeda. Logi uuesti sisse.",
+      "battery": "Akukasutus",
+      "battery_free": "Piiranguteta",
+      "battery_limited": "Android piirab. Sõnumid võivad hilineda.",
+      "test": "Saada testteavitus",
+      "test_title": "Testteavitus",
+      "test_text": "Teavitused töötavad selles telefonis.",
+      "ask_title": "Kas saada sõnumid õigel ajal?",
+      "ask_text": "Aku säästmiseks võib Android rimpo peatada ja sõnumid hilinevad. Kui lubad tal edasi töötada, kulub veidi rohkem akut.",
+      "allow": "Luba",
+      "not_now": "Mitte praegu",
+      "running": "Sõnumite vastuvõtmine",
+      "channel": "Taust",
+      "channel_description": "Vaikne teade, mida Android nõuab, kuni rimpo sõnumeid ootab",
+      "sign_in": "Sõnumite saamiseks logi uuesti sisse"
     }
   },
   "Time": {
