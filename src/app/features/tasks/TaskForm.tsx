@@ -16,17 +16,11 @@ import { mxcUrlToHttp } from '../../utils/matrix';
 import { getMemberAvatarMxc } from '../../utils/room';
 import { getMessageText } from '../room/message/messageActions';
 import * as pickerCss from '../room/forward/ForwardPicker.css';
-import {
-  buildTask,
-  CalendarDate,
-  cleanTitle,
-  MAX_TASK_TITLE,
-  Task,
-  TaskChange,
-} from './taskContent';
+import { CalendarDate, cleanTitle, MAX_TASK_TITLE, Task, TaskChange } from './taskContent';
 import { addDays, calendarDay, dayStartOf, formatDay, nextMonday } from './taskDates';
 import type { TaskEditorTarget } from './taskEditorAtom';
-import { dayLabel, ownerName, taskWords } from './taskWords';
+import { dayLabel, ownerName } from './taskWords';
+import { useCreateTask } from './useCreateTask';
 import { useSendTaskChange } from './useTask';
 import * as css from './TaskForm.css';
 
@@ -37,7 +31,7 @@ const MAX_PEOPLE = 60;
 /** With fewer people than this, looking is faster than typing. */
 const SEARCH_FROM = 8;
 
-function PersonFace({ room, person }: { room: Room; person: Person }) {
+export function PersonFace({ room, person }: { room: Room; person: Person }) {
   const mx = useMatrixClient();
   const authenticated = useMediaAuthentication();
   const mxc = person.avatarMxc ?? getMemberAvatarMxc(room, person.userId);
@@ -49,7 +43,7 @@ function PersonFace({ room, person }: { room: Room; person: Person }) {
   );
 }
 
-function Mark({ on }: { on: boolean }) {
+export function Mark({ on }: { on: boolean }) {
   return (
     <span className={classNames(pickerCss.OptionMark, on && pickerCss.OptionMarkOn)} aria-hidden>
       {on && <Icon size="50" src={Icons.Check} />}
@@ -59,7 +53,7 @@ function Mark({ on }: { on: boolean }) {
 
 type OwnerStepProps = {
   room: Room;
-  selected: string;
+  selected: string | undefined;
   /** Someone likely, right after yourself: who wrote the message. */
   likely?: string;
   onSelect: (userId: string) => void;
@@ -199,7 +193,7 @@ type ChoiceRowProps = {
   value: string;
   onClick: () => void;
 };
-function ChoiceRow({ leading, label, value, onClick }: ChoiceRowProps) {
+export function ChoiceRow({ leading, label, value, onClick }: ChoiceRowProps) {
   return (
     <button type="button" className={css.Row} onClick={onClick}>
       {leading}
@@ -214,7 +208,7 @@ function ChoiceRow({ leading, label, value, onClick }: ChoiceRowProps) {
   );
 }
 
-function RowIcon({ src }: { src: IconSrc }) {
+export function RowIcon({ src }: { src: IconSrc }) {
   return (
     <span className={css.RowIcon}>
       <Icon size="200" src={src} />
@@ -238,17 +232,22 @@ export function TaskForm({ target, step, onStep, onDone }: TaskFormProps) {
   const mx = useMatrixClient();
   const alive = useAlive();
   const sendChange = useSendTaskChange();
+  const createTask = useCreateTask();
   const { room } = target;
   const editing = 'taskId' in target ? target : undefined;
-  const source = 'taskId' in target ? undefined : target.source;
-  const openThread = 'taskId' in target || source ? undefined : target.thread;
+  const proposal = 'draft' in target ? target : undefined;
+  const making = 'taskId' in target || 'draft' in target ? undefined : target;
+  const source = making?.source;
+  const openThread = source ? undefined : making?.thread;
   const me = mx.getSafeUserId();
 
   const [title, setTitle] = useState(() =>
-    cleanTitle((source && getMessageText(room, source)) ?? '')
+    cleanTitle(proposal?.draft.title ?? (source && getMessageText(room, source)) ?? '')
   );
-  const [owner, setOwner] = useState(editing?.state.owner ?? me);
-  const [due, setDue] = useState<CalendarDate | undefined>(editing?.state.due);
+  const [owner, setOwner] = useState(proposal ? proposal.draft.owner : editing?.state.owner ?? me);
+  const [due, setDue] = useState<CalendarDate | undefined>(
+    editing?.state.due ?? proposal?.draft.due
+  );
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   const area = useRef<HTMLTextAreaElement>(null);
@@ -288,26 +287,28 @@ export function TaskForm({ target, step, onStep, onDone }: TaskFormProps) {
     ...(editing && owner !== editing.state.owner && { owner }),
     ...(editing && due !== editing.state.due && { due: due ?? null }),
   };
-  const ready = editing ? Object.keys(change).length > 0 : cleanTitle(title) !== '';
+  const ready = editing ? Object.keys(change).length > 0 : cleanTitle(title) !== '' && !!owner;
 
-  const create = () => {
-    const task: Task = { title: cleanTitle(title), owner, due, source: source?.getId() };
+  const create = async (task: Task) => {
+    if (proposal) {
+      proposal.onDraft(task);
+      return;
+    }
     // A message that starts a thread is in the room itself, and so is the task made from it.
     const isRoot = source?.threadRootId === source?.getId();
     const thread = source && !isRoot ? source.threadRootId : openThread;
-    const words = taskWords(t, i18n.language, room, task);
-    return mx.sendMessage(room.roomId, buildTask(task, words, me, thread) as never);
+    await createTask(room, task, thread);
   };
 
   const submit = async (evt: FormEvent) => {
     evt.preventDefault();
-    if (!ready || busy) return;
+    if (!ready || busy || !owner) return;
     setBusy(true);
     setFailed(false);
     try {
       if (editing) await sendChange(room, editing.taskId, editing.state.title, change);
-      else await create();
-      haptic('confirm');
+      else await create({ title: cleanTitle(title), owner, due, source: source?.getId() });
+      if (!proposal) haptic('confirm');
       if (alive()) onDone();
     } catch {
       if (alive()) setFailed(true);
@@ -316,8 +317,8 @@ export function TaskForm({ target, step, onStep, onDone }: TaskFormProps) {
     }
   };
 
-  const idle = editing ? t('Tasks.save') : t('Tasks.create');
-  const face = { userId: owner, name: ownerName(room, owner) };
+  const idle = making ? t('Tasks.create') : t('Tasks.save');
+  const face = owner && { userId: owner, name: ownerName(room, owner) };
   return (
     <form className={css.Form} onSubmit={submit}>
       {editing ? (
@@ -343,9 +344,9 @@ export function TaskForm({ target, step, onStep, onDone }: TaskFormProps) {
       )}
       <div className={css.Rows}>
         <ChoiceRow
-          leading={<PersonFace room={room} person={face} />}
+          leading={face ? <PersonFace room={room} person={face} /> : <RowIcon src={Icons.User} />}
           label={t('Tasks.owner')}
-          value={owner === me ? t('Tasks.you') : face.name}
+          value={owner === me ? t('Tasks.you') : (face && face.name) || t('Reading.no_owner')}
           onClick={() => onStep('owner')}
         />
         <ChoiceRow

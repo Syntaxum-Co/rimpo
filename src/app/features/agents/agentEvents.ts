@@ -14,6 +14,8 @@ export type RoomAgent = {
   e2ee?: boolean;
   /** Computes over CSV and XLSX files it is asked about (`com.rimpo.agent.file`). */
   files?: boolean;
+  /** Summarizes what someone missed and finds tasks in a transcript (`docs/catch-up.md`). */
+  reads?: boolean;
 };
 
 /** Whether a configured agent entry is well formed (config.json is not trusted to be). */

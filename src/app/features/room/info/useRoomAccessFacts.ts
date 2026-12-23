@@ -3,6 +3,7 @@ import { HistoryVisibility, JoinRule, Room, RoomMember } from 'matrix-js-sdk';
 import { useTranslation } from 'react-i18next';
 import { Icons } from '../../../icons';
 import { StateEvent } from '../../../../types/matrix/room';
+import { useClientConfig } from '../../../hooks/useClientConfig';
 import { useStateEvent } from '../../../hooks/useStateEvent';
 import { useAgentIds } from '../../../pages/client/phone/hooks/useAgentIds';
 import { readInviteFacts } from '../../../utils/roomFacts';
@@ -50,6 +51,7 @@ export const useRoomAccessFacts = (room: Room, members: RoomMember[], personName
   // An agent answers through its AI provider, so "only people" would not be the whole truth.
   const listedIds = useAgentIds();
   const directory = useRoomAgentDirectory();
+  const { agentManager } = useClientConfig();
   const agentIds = [...listedIds, ...directory.map(({ matrixUserId }) => matrixUserId)];
   const agents = members.filter(
     ({ membership, userId }) => membership === 'join' && agentIds.includes(userId)
@@ -107,9 +109,16 @@ export const useRoomAccessFacts = (room: Room, members: RoomMember[], personName
         ? [
             {
               label: t('Room.access.agents'),
-              text: t('Room.access.agents_text', {
-                names: agents.map(({ name }) => name).join(', '),
-              }),
+              text: [
+                t('Room.access.agents_text', {
+                  names: agents.map(({ name }) => name).join(', '),
+                }),
+                agentManager && encrypted && !directory.some(({ reads }) => reads)
+                  ? t('Reading.encrypted')
+                  : '',
+              ]
+                .filter(Boolean)
+                .join(' '),
             },
           ]
         : []),

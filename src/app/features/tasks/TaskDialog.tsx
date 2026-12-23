@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { ReactNode, useRef, useState } from 'react';
 import {
   Box,
   Dialog,
@@ -27,10 +27,20 @@ export const useTaskEditorTitle = (target: TaskEditorTarget | undefined, step: T
   return target && 'taskId' in target ? t('Tasks.change') : t('Tasks.create');
 };
 
-function OpenTaskDialog({ target, onClose }: { target: TaskEditorTarget; onClose: () => void }) {
+type StepDialogProps = {
+  title: string;
+  /** Leaves a step, when there is one to leave; Escape does the same. */
+  onBack?: () => void;
+  onClose: () => void;
+  children: ReactNode;
+};
+
+/** A dialog whose steps take each other's place. */
+export function StepDialog({ title, onBack, onClose, children }: StepDialogProps) {
   const { t } = useTranslation();
-  const [step, setStep] = useState<TaskStep>('task');
-  const title = useTaskEditorTitle(target, step);
+  // The trap keeps the options of its first render.
+  const back = useRef(onBack);
+  back.current = onBack;
 
   return (
     <Overlay open backdrop={<OverlayBackdrop />}>
@@ -40,11 +50,11 @@ function OpenTaskDialog({ target, onClose }: { target: TaskEditorTarget; onClose
             onDeactivate: onClose,
             clickOutsideDeactivates: true,
             // The button that opened a step goes away with the form.
-            fallbackFocus: '[data-task-dialog]',
+            fallbackFocus: '[data-step-dialog]',
             escapeDeactivates: (evt) => {
               evt.stopPropagation();
-              if (step === 'task') return true;
-              setStep('task');
+              if (!back.current) return true;
+              back.current();
               return false;
             },
           }}
@@ -56,26 +66,21 @@ function OpenTaskDialog({ target, onClose }: { target: TaskEditorTarget; onClose
             aria-modal="true"
             aria-label={title}
             tabIndex={-1}
-            data-task-dialog
+            data-step-dialog
             style={{ width: `min(${toRem(440)}, calc(100vw - 2rem))` }}
           >
             <Header
               style={{
                 padding: `0 ${config.space.S200} 0 ${
-                  step === 'task' ? config.space.S400 : config.space.S200
+                  onBack ? config.space.S200 : config.space.S400
                 }`,
               }}
               variant="Surface"
               size="500"
             >
               <Box grow="Yes" alignItems="Center" gap="100">
-                {step !== 'task' && (
-                  <IconButton
-                    size="300"
-                    radii="300"
-                    aria-label={t('Tasks.back')}
-                    onClick={() => setStep('task')}
-                  >
+                {onBack && (
+                  <IconButton size="300" radii="300" aria-label={t('Tasks.back')} onClick={onBack}>
                     <Icon src={Icons.ArrowLeft} />
                   </IconButton>
                 )}
@@ -92,11 +97,25 @@ function OpenTaskDialog({ target, onClose }: { target: TaskEditorTarget; onClose
                 <Icon src={Icons.Cross} />
               </IconButton>
             </Header>
-            <TaskForm target={target} step={step} onStep={setStep} onDone={onClose} />
+            {children}
           </Dialog>
         </FocusTrap>
       </OverlayCenter>
     </Overlay>
+  );
+}
+
+function OpenTaskDialog({ target, onClose }: { target: TaskEditorTarget; onClose: () => void }) {
+  const [step, setStep] = useState<TaskStep>('task');
+  const title = useTaskEditorTitle(target, step);
+  return (
+    <StepDialog
+      title={title}
+      onBack={step === 'task' ? undefined : () => setStep('task')}
+      onClose={onClose}
+    >
+      <TaskForm target={target} step={step} onStep={setStep} onDone={onClose} />
+    </StepDialog>
   );
 }
 

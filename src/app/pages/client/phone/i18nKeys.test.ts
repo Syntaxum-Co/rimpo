@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 
 const ROOT = resolve(__dirname, '../../../../..');
 const PHONE_DIRS = [
+  'src/app/features/agents/reading',
   'src/app/pages/client/phone',
   'src/app/pages/auth',
   'src/app/features/activity',

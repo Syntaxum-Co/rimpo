@@ -9,17 +9,20 @@ import * as css from './DateTimeChoice.css';
 type CalendarProps = {
   /** A time on the day that is chosen. */
   value?: number;
-  /** Called with midnight of a day, today or later, in the person's time zone. */
+  /** Called with midnight of a day, `min` or later, in the person's time zone. */
   onPick: (day: Date) => void;
+  /** The earliest time allowed; today when left out. */
+  min?: number;
   /** The latest time allowed. */
   max?: number;
 };
 
 /** A month to pick a day from, in the person's language and with their first day of the week. */
-export function Calendar({ value, onPick, max = Infinity }: CalendarProps) {
+export function Calendar({ value, onPick, min, max = Infinity }: CalendarProps) {
   const { t, i18n } = useTranslation();
   const today = dayStart(Date.now()).getTime();
-  const [month, setMonth] = useState(Math.max(value ?? today, today));
+  const first = min === undefined ? today : dayStart(min).getTime();
+  const [month, setMonth] = useState(Math.max(value ?? today, first));
   const selected = value === undefined ? undefined : dayStart(value).getTime();
   const weekStart = dayjs().startOf('week').day();
   const monthStart = addMonths(month, 0);
@@ -34,7 +37,7 @@ export function Calendar({ value, onPick, max = Infinity }: CalendarProps) {
           type="button"
           className={css.MonthButton}
           aria-label={t('DateTimeChoice.previous_month')}
-          disabled={monthStart <= today}
+          disabled={monthStart <= first}
           onClick={() => setMonth(addMonths(month, -1))}
         >
           <Icon size="200" src={Icons.ChevronLeft} />
@@ -66,7 +69,7 @@ export function Calendar({ value, onPick, max = Infinity }: CalendarProps) {
               aria-label={new Intl.DateTimeFormat(i18n.language, { dateStyle: 'full' }).format(day)}
               aria-pressed={day.getTime() === selected}
               aria-current={day.getTime() === today ? 'date' : undefined}
-              disabled={day.getTime() < today || day.getTime() > max}
+              disabled={day.getTime() < first || day.getTime() > max}
               onClick={() => onPick(day)}
             >
               {day.getDate()}

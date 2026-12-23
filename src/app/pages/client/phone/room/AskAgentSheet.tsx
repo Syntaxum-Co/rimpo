@@ -4,6 +4,7 @@ import { Room } from 'matrix-js-sdk';
 import { useTranslation } from 'react-i18next';
 import { Icons } from '../../../../icons';
 import { RoomAgent, MAX_AGENT_PROMPT_LENGTH } from '../../../../features/agents/agentEvents';
+import { ReadingChoices } from '../../../../features/agents/reading/ReadingChoices';
 import { sendAgentRequest } from '../../../../features/agents/RoomAgentControl';
 import { PROVIDER_NAMES } from '../../../../features/agents/providers';
 import { haptic } from '../../../../plugins/android/ui';
@@ -70,6 +71,7 @@ export function AskAgentSheet({ room, agents, preferred, open, onClose }: AskAge
 
   return (
     <BottomSheet open={open} onClose={onClose} title={t('Phone.room.ask_agent')}>
+      <ReadingChoices room={room} agents={agents} onChosen={onClose} />
       {agents.length === 1 && (
         <ListRow height={56} title={agents[0].name} subtitle={agents[0].matrixUserId} />
       )}

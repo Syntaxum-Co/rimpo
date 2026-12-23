@@ -26,6 +26,7 @@ import { getStateEvent } from '../../utils/room';
 import { buildAgentMessage, MAX_AGENT_PROMPT_LENGTH, RoomAgent } from './agentEvents';
 
 import { PROVIDER_NAMES } from './providers';
+import { ReadingChoices } from './reading/ReadingChoices';
 
 /**
  * Posts an agent request in the room. Rejects when either side has left, or when the room is
@@ -126,6 +127,10 @@ function AgentRequest({ room, threadRootId, agents, onClose }: AgentRequestProps
               <Text as="h2" size="H4">
                 {t('Room.composer.ask_agent')}
               </Text>
+              {/* Its rows reach from edge to edge. */}
+              <div style={{ margin: `0 -${config.space.S400}` }}>
+                <ReadingChoices room={room} agents={agents} onChosen={onClose} />
+              </div>
               <Box alignItems="Center" justifyContent="SpaceBetween" gap="300">
                 <Text size="L400">{t('Phone.agents.agent')}</Text>
                 {agents.length > 1 ? (

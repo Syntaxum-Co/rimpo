@@ -37,17 +37,16 @@ export const getMessageFile = (content: IContent): MessageFile | undefined => {
   };
 };
 
-const saveMessageFile = async (
+export const fetchMessageFile = async (
   mx: MatrixClient,
-  { name, mimeType, url, encInfo }: MessageFile,
+  { mimeType, url, encInfo }: MessageFile,
   useAuthentication: boolean
-) => {
+): Promise<Blob> => {
   const mediaUrl = mxcUrlToHttp(mx, url, useAuthentication);
   if (!mediaUrl) throw new Error('Invalid media URL');
-  const blob = encInfo
-    ? await downloadEncryptedMedia(mediaUrl, (buffer) => decryptFile(buffer, mimeType, encInfo))
-    : await downloadMedia(mediaUrl);
-  await saveFile(blob, name);
+  return encInfo
+    ? downloadEncryptedMedia(mediaUrl, (buffer) => decryptFile(buffer, mimeType, encInfo))
+    : downloadMedia(mediaUrl);
 };
 
 /** Saves a message's file to the device. `download` tells whether it worked. */
@@ -63,7 +62,7 @@ export const useDownloadMessage = (mEvent: MatrixEvent | undefined) => {
     if (!file) return false;
     setError(undefined);
     try {
-      await saveMessageFile(mx, file, useAuthentication);
+      await saveFile(await fetchMessageFile(mx, file, useAuthentication), file.name);
       return true;
     } catch {
       if (alive()) setError(t('Room.media.file_failed'));

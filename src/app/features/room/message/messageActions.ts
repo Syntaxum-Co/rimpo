@@ -19,6 +19,7 @@ export const MESSAGE_ACTIONS = [
   'save',
   'remind',
   'task',
+  'find_tasks',
   'pin',
   'edit',
   'delete',
@@ -36,6 +37,7 @@ export const MESSAGE_ACTION_ICONS: Record<MessageAction, IconSrc> = {
   save: Icons.Bookmark,
   remind: Icons.Alarm,
   task: Icons.Tasks,
+  find_tasks: Icons.Bot,
   pin: Icons.Pin,
   edit: Icons.Pencil,
   delete: Icons.Delete,
@@ -55,6 +57,7 @@ export const getMessageActionLabels = (
   save: saved ? t('Room.action.unsave') : t('Room.action.save'),
   remind: reminder ? t('Reminders.change') : t('Reminders.action'),
   task: t('Tasks.create'),
+  find_tasks: t('Reading.find_tasks'),
   pin: pinned ? t('Room.action.unpin') : t('Room.action.pin'),
   edit: t('Room.action.edit'),
   delete: t('Room.action.delete'),
@@ -74,6 +77,8 @@ export type MessageActionFacts = {
   forwardable: boolean;
   /** Has words that could be a task, in a room that takes messages. */
   taskable: boolean;
+  /** Holds a transcript, in a room with an agent that reads one. */
+  hasTranscript: boolean;
   canReact: boolean;
   canPin: boolean;
   canEdit: boolean;
@@ -93,6 +98,7 @@ export const getMessageActions = (facts: MessageActionFacts): MessageAction[] =>
     save: live,
     remind: live,
     task: live && facts.taskable,
+    find_tasks: live && facts.hasTranscript,
     pin: live && facts.canPin,
     edit: live && facts.canEdit,
     delete: live && facts.canDelete,

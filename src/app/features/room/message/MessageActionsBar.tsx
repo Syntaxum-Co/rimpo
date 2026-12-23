@@ -33,6 +33,7 @@ import { forwardMessageAtom } from '../forward/forwardMessageAtom';
 import { remindMessageAtom } from '../../reminders/reminderAtoms';
 import { useReminder } from '../../reminders/useReminders';
 import { taskEditorAtom } from '../../tasks/taskEditorAtom';
+import { useFindTasks } from '../../agents/reading/ReadingEntries';
 import { useSaveMessage } from '../saved/useSaveMessage';
 import {
   getEventFacts,
@@ -151,6 +152,7 @@ export function MessageActionsBar({
   const reminder = !!useReminder(room.roomId, eventId);
   const remind = useSetAtom(remindMessageAtom);
   const makeTask = useSetAtom(taskEditorAtom);
+  const findTasks = useFindTasks(room, mEvent, getMessageText(room, mEvent));
   const [copied, setCopied] = useState(false);
   const labels = getMessageActionLabels(t, { saved, pinned, reminder });
   const actions = getMessageActions({
@@ -159,6 +161,7 @@ export function MessageActionsBar({
     canPin: !!canPinEvent,
     canEdit: !!onEditId && canEditEvent(mx, mEvent),
     canDelete: !!canDelete,
+    hasTranscript: !!findTasks,
   });
 
   const closeMenu = () => setMenuAnchor(undefined);
@@ -191,6 +194,7 @@ export function MessageActionsBar({
     save: () => toggleSaved(),
     remind: () => remind({ room_id: room.roomId, event_id: eventId }),
     task: () => makeTask({ room, source: mEvent }),
+    find_tasks: () => findTasks?.(),
     edit: () => onEditId?.(mEvent.getId()),
   };
 

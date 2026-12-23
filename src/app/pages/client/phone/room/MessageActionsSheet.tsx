@@ -14,6 +14,7 @@ import { useDownloadMessage } from '../../../../features/room/message/messageFil
 import { remindMessageAtom } from '../../../../features/reminders/reminderAtoms';
 import { useReminder } from '../../../../features/reminders/useReminders';
 import { taskEditorAtom } from '../../../../features/tasks/taskEditorAtom';
+import { useFindTasks } from '../../../../features/agents/reading/ReadingEntries';
 import { useSaveMessage } from '../../../../features/room/saved/useSaveMessage';
 import {
   getEventFacts,
@@ -104,11 +105,12 @@ export function MessageActionsSheet({
   const { saved, toggleSaved, error: saveError } = useSaveMessage(room.roomId, id ?? '');
   const reminder = !!useReminder(room.roomId, id ?? '');
   const { download, error: downloadError } = useDownloadMessage(mEvent);
+  const text = mEvent && getMessageText(room, mEvent);
+  const findTasks = useFindTasks(room, mEvent, text);
   if (!mEvent || !id) return null;
 
   const pinned = pinnedEvents.includes(id);
   const facts = getEventFacts(room, mEvent, mx.getSafeUserId());
-  const text = getMessageText(room, mEvent);
   // The reactions row is this sheet's "React".
   const actions = getMessageActions({
     ...facts,
@@ -116,6 +118,7 @@ export function MessageActionsSheet({
     canPin: !!canPinEvent,
     canEdit: canEditEvent(mx, mEvent),
     canDelete: !!(canRedact || (canDeleteOwn && facts.own)),
+    hasTranscript: !!findTasks,
   }).filter((action) => action !== 'reply_thread' || onReplyInThread);
   const labels = getMessageActionLabels(t, { saved, pinned, reminder });
 
@@ -176,6 +179,7 @@ export function MessageActionsSheet({
     save: handleSave,
     remind: () => act(() => setRemind({ room_id: room.roomId, event_id: id })),
     task: () => act(() => makeTask({ room, source: mEvent })),
+    find_tasks: () => act(() => findTasks?.()),
     pin: handlePin,
     edit: () => act(() => onEdit(id)),
     delete: () => setConfirm('delete'),

@@ -154,6 +154,8 @@ import { readWorkNotice } from '../work-notices/workNotices';
 import { readEventNotice } from '../work-notices/eventNotice';
 import { EventNoticeCard } from '../work-notices/EventNoticeCard';
 import { useWorkSources } from '../work-notices/useWorkSources';
+import { MissedOffer } from '../agents/reading/ReadingEntries';
+import { useKeepMissedSince } from '../agents/reading/missed';
 import { TaskCard } from '../tasks/TaskCard';
 import { taskOf } from '../tasks/taskContent';
 import { WorkNoticeCard } from '../work-notices/WorkNoticeCard';
@@ -647,6 +649,7 @@ export function RoomTimeline({
   if (unreadInfo) {
     readUptoEventIdRef.current = unreadInfo.readUptoEventId;
   }
+  useKeepMissedSince(room, unreadInfo?.readUptoEventId);
 
   const atBottomAnchorRef = useRef<HTMLElement>(null);
   const [atBottom, setAtBottom] = useState<boolean>(true);
@@ -2296,11 +2299,16 @@ export function RoomTimeline({
       if (dayMark) dayDivider = false;
       row.divider = true;
       const markJSX = (
-        <TimelineMark
-          label={dayMark ? dayLabel(mEvent.getTs()) : undefined}
-          isDay={dayMark}
-          unread={newMark ? t('Room.timeline.new_messages') : undefined}
-        />
+        <>
+          <TimelineMark
+            label={dayMark ? dayLabel(mEvent.getTs()) : undefined}
+            isDay={dayMark}
+            unread={newMark ? t('Room.timeline.new_messages') : undefined}
+          />
+          {newMark && readUptoEventIdRef.current && (
+            <MissedOffer room={room} since={readUptoEventIdRef.current} />
+          )}
+        </>
       );
       row.dividers = markJSX;
 
