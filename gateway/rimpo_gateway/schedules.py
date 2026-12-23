@@ -15,6 +15,7 @@ from .encryption import EncryptionUnavailable, supported
 from .integrations import Matrix
 from .models import MAX_QUEUE_AGE, Agent
 from .schedule_records import NewSchedule, Schedule, ScheduleProblem, ScheduleRecords
+from .schedule_texts import TEXTS
 from .standup import Standups
 from .unattended import Refused, access
 
@@ -128,6 +129,7 @@ class Schedules:
             "sender": f"schedule:{schedule.id}",
             "schedule": schedule.id,
             "schedule_name": schedule.name,
+            "schedule_language": schedule.language,
             "schedule_open": True,
             "event_id": None,
         }
@@ -209,9 +211,12 @@ class Schedules:
             {
                 # Not a notice: those don't notify the person who is mentioned.
                 "msgtype": "m.text",
-                "body": f"{owner}: the schedule “{schedule.name}” was paused after "
-                f"{schedule.failures} failures in a row. The reason is in the settings of "
-                f"{agent.name}, under Schedules, where you can resume it.",
+                "body": TEXTS[schedule.language].paused.format(
+                    owner=owner,
+                    name=schedule.name,
+                    count=schedule.failures,
+                    agent=agent.name,
+                ),
                 "m.mentions": {"user_ids": [owner]},
             },
         )

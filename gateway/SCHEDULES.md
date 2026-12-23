@@ -29,6 +29,7 @@ In the app: Agents → Manage agents → an agent → **Schedules**. Or through 
   "days": ["mon", "tue", "wed", "thu", "fri"],
   "time": "09:00",
   "time_zone": "America/Sao_Paulo",
+  "language": "pt-BR",
   "question": "What did you finish, what comes next, and is anything in your way?",
   "people": [],
   "answer_minutes": 60
@@ -38,6 +39,11 @@ In the app: Agents → Manage agents → an agent → **Schedules**. Or through 
 - `name` (up to 60 characters) is shown in the room.
 - `days` are any of `mon` to `sun`; `time` is `HH:MM`; `time_zone` is an IANA name. There is no cron
   syntax, and at most one run a day per schedule.
+- `language` is one of the app's: `de`, `en` (the default), `es`, `et`, `fr`, `it`, `ja`, `ko`,
+  `pt-BR`, `ru` or `zh-CN`. The app sends the one it is in. It is the language of what the Gateway
+  itself writes in the room: how to answer and where answers go, who answered and who didn't, what
+  started a run, and the message about a pause. What the agent writes follows the instructions, and a
+  summary the language of the answers. The texts are in `rimpo_gateway/schedule_texts.py`.
 - `does` is `run`, with `instructions` (up to 1,000 characters), or `standup`, with a `question` (up
   to 500).
 - For a standup, `people` are the up to 50 who are asked. Empty means everyone in the room.

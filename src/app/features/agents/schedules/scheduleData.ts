@@ -18,6 +18,8 @@ export type NewSchedule = {
   /** `HH:MM` in `time_zone`, an IANA name. */
   time: string;
   time_zone: string;
+  /** Of what the Gateway itself writes in the room: one of the app's. */
+  language: string;
   instructions: string;
   question: string;
   /** Who is asked; nobody named means everyone in the room. */

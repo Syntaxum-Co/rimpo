@@ -827,6 +827,50 @@ async def test_bots_are_neither_asked_nor_missing(office):
 
 
 @pytest.mark.asyncio
+async def test_the_gateway_writes_in_the_language_of_the_schedule(office):
+    assert (await office.create(STANDUP, language="pt-BR"))["language"] == "pt-BR"
+    await office.create(language="de")
+    await office.pass_time(NOON)
+    question = next(body for body in office.bodies if body.startswith("Standup"))
+    assert question == (
+        "Standup\nWhat are you working on?\n\nResponda no tópico desta mensagem até 13:00 "
+        "(UTC). As respostas vão para OpenRouter, um provedor de IA, para escrever um resumo "
+        "para esta sala."
+    )
+    run = next(body for body in office.bodies if body.startswith("Here it is."))
+    assert "\n\nGestartet vom Zeitplan „Morning plan“. AI · OpenRouter" in run
+    [standup] = [run for run in await office.runs() if run["status"] == "collecting"]
+    office.say(ALICE, "Invoices", question=standup["event_id"])
+    await office.pass_time(hours=1)
+    # The names come first and from the Gateway; the model's text keeps its own language.
+    assert office.bodies[-1].startswith(
+        "Standup\nRespondeu (1): Alice\nNão responderam (2): @admin:test, Bob\n\n"
+        "Here it is.\n\n"
+    )
+
+
+@pytest.mark.asyncio
+async def test_the_owner_is_told_in_the_language_of_the_schedule(office):
+    office.gateway.provider.answer = failing
+    await office.create(language="pt-BR")
+    office.clock.now = NOON - timedelta(days=1)
+    await fail(office, 3)
+    [told] = office.bodies
+    assert "“Morning plan” foi pausado depois de 3 falhas seguidas" in told
+
+
+@pytest.mark.asyncio
+async def test_a_schedule_has_one_of_the_languages_of_the_app(office):
+    for language in ("pt", "xx", "", None, "../en"):
+        response = await office.request("POST", json={**RUN, "language": language})
+        assert (response.status_code, response.json()["detail"]) == (
+            422,
+            "invalid schedule",
+        )
+    assert (await office.create())["language"] == "en"
+
+
+@pytest.mark.asyncio
 async def test_who_left_is_not_missing_and_who_came_later_was_not_asked(office):
     await office.create(STANDUP)
     await office.pass_time(NOON)

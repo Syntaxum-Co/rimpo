@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Box, Button, Icon, IconButton, Text } from 'folds';
 import { useTranslation } from 'react-i18next';
 import { Icons } from '../../../icons';
+import { toSupportedLanguage } from '../../../languages';
 import type { AgentManagerConfig } from '../../../hooks/useClientConfig';
 import { useMatrixClient } from '../../../hooks/useMatrixClient';
 import { useSetting } from '../../../state/hooks/settings';
@@ -77,6 +78,7 @@ export function AgentSchedules({ gateway, agent, phone }: SchedulesProps) {
       days: ['mon', 'tue', 'wed', 'thu', 'fri'],
       time: '09:00',
       time_zone: ownTimeZone(),
+      language: toSupportedLanguage(i18n.language),
       instructions: '',
       question: '',
       people: [],

@@ -60,6 +60,7 @@ describe('a schedule', () => {
     days: ['mon'],
     time: '09:00',
     time_zone: 'UTC',
+    language: 'en',
     instructions: 'typed before',
     question: 'What next?',
     people: ['@a:test'],

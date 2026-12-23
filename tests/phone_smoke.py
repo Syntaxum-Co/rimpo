@@ -5996,6 +5996,7 @@ def agent_schedules(browser):
         expect(form).to_have_count(0)
         plan = {"name": "Weekly plan", "room_id": room_id, "agent_id": "scribe", "does": "run",
                 "days": ["mon"], "time": "08:30", "time_zone": "America/Sao_Paulo",
+                "language": "en",
                 "instructions": "Write a short checklist for the start of the week.",
                 "question": "", "people": [], "answer_minutes": 60}
         assert gate["posts"][1] == plan, gate["posts"][1]

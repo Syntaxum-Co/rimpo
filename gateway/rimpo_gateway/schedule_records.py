@@ -15,6 +15,7 @@ from pymongo import ReturnDocument
 
 from .events import one_line
 from .models import AgentId, MatrixId, RoomId
+from .schedule_texts import Language
 from .schedule_times import DAYS, Day, known_zone, next_after
 from .unattended import Problem
 from .visible_text import visible
@@ -62,6 +63,8 @@ class NewSchedule(BaseModel):
     ]
     time: Annotated[str, StringConstraints(pattern=r"^([01][0-9]|2[0-3]):[0-5][0-9]$")]
     time_zone: Annotated[str, AfterValidator(known_zone)]
+    # Of what the Gateway itself writes in the room, not of what the agent writes.
+    language: Language = "en"
     # For a run: what the agent should do.
     instructions: Prose = Field(default="", max_length=1000)
     # For a standup: what is asked, whom (nobody named: everyone in the room), and for how

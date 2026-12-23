@@ -36,6 +36,7 @@ from .issues import Issues
 from .mcp_client import CALL_SECONDS, McpClient
 from .models import MAX_QUEUE_AGE, PROVIDER_NAMES, Agent, Completion, Invocation, Report
 from .present import UI_KEY, draws_surfaces, surface_id
+from .schedule_texts import TEXTS
 from .schedules import Schedules
 from .storage import Store
 from .taps import ACTION_EVENT, REPEAT_SECONDS, published_prompt, read_tap
@@ -1122,7 +1123,12 @@ class Worker:
         if job.get("webhook") and job["event_id"] is None:
             origin = f"Started by the webhook {job['webhook_name']}. "
         if job.get("schedule"):
-            origin = f"Started by the schedule {job['schedule_name']}. "
+            origin = (
+                TEXTS[job["schedule_language"]].started_by.format(
+                    name=job["schedule_name"]
+                )
+                + " "
+            )
         surface = {}
         if completion.present and job.get("surfaces"):
             surface[UI_KEY] = completion.present.surface(surface_id(execution_id))
