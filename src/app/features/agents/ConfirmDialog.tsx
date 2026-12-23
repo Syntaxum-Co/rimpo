@@ -57,7 +57,11 @@ export function ConfirmDialog({
             aria-modal="true"
             aria-label={title}
             variant="Surface"
-            style={{ width: 'min(28rem, calc(100vw - 2rem))' }}
+            style={{
+              width: 'min(28rem, calc(100vw - 2rem))',
+              maxHeight: 'calc(100vh - 2rem)',
+              overflowY: 'auto',
+            }}
           >
             <Box
               as="form"

@@ -10,6 +10,8 @@ Everything here refers to **Hookshot 7.7.0** (17 December 2026), a
 security release: don't run an older one. See [what was run and what was only
 read](#what-was-run-and-what-was-only-read) before you rely on a step.
 
+For a plain notice from any other tool, see [plain notices](webhook-notices-hookshot.md).
+
 ## Two ways in, and what each gives
 
 Hookshot has a connection for each service, and a generic webhook that accepts any JSON.

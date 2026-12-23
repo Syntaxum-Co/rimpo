@@ -121,6 +121,8 @@ As built:
 
 Top app bar "Agents" with search. List of agents the user can call in the current space (from `GET /v1/workspace/directory/agents` when the Gateway is configured, otherwise the static `agents` config, which then shows no description or model): avatar, name with AI tag, one-line description and number of rooms. Below, "Recent activity": the latest agent replies in rooms the user is in ("Scribe replied in #blueteam", provider, relative time); tap opens the message in its room. Tapping an agent opens a detail screen: description, rooms where it's available, provider and model, "Ask in a room" action. Admins (Agent Manager) see an extra "Manage agents" row that opens the existing manager in a full-screen page.
 
+An agent's settings have a "Webhooks" section when the Gateway offers them: one row each (name, room, or the problem in red) and "New webhook". Creating, the webhook itself and its new secret are sheets; the address and secret appear with a copy button, the secret only that once, and revoking asks first. The webhook's sheet offers "Show as cards" when its room doesn't trust the agent's account yet. In the room an event is a card like the work notices': status and source, title, label and value columns, time, and the link with its real host.
+
 ### 7. Activity (tab)
 
 Top app bar "Activity". Segments (chips): All, Mentions, Invites. Rows for mentions and replies (room, sender, excerpt, time) and invites (with Accept and Decline inline). Uses the existing inbox data.

@@ -10,7 +10,6 @@ import {
   Overlay,
   OverlayBackdrop,
   OverlayCenter,
-  Scroll,
   Switch,
   Text,
 } from 'folds';
@@ -78,33 +77,35 @@ function Panel({
             aria-modal="true"
             aria-label={title}
             variant="Surface"
-            style={{ width: 'min(32rem, calc(100vw - 2rem))', maxHeight: 'calc(100vh - 2rem)' }}
+            style={{
+              width: 'min(32rem, calc(100vw - 2rem))',
+              maxHeight: 'calc(100vh - 2rem)',
+              overflowY: 'auto',
+            }}
           >
-            <Scroll size="300" hideTrack visibility="Hover">
-              <Box direction="Column" gap="400" style={{ padding: config.space.S400 }}>
-                <Box alignItems="Center" gap="200">
-                  <Box grow="Yes" style={{ minWidth: 0 }}>
-                    <Text as="h2" size="H4" truncate>
-                      {title}
-                    </Text>
-                  </Box>
-                  <IconButton
-                    type="button"
-                    size="300"
-                    radii="300"
-                    variant="Surface"
-                    aria-label={t('Phone.common.close')}
-                    onClick={onClose}
-                  >
-                    <Icon src={Icons.Cross} />
-                  </IconButton>
+            <Box direction="Column" gap="400" style={{ padding: config.space.S400 }}>
+              <Box alignItems="Center" gap="200">
+                <Box grow="Yes" style={{ minWidth: 0 }}>
+                  <Text as="h2" size="H4" truncate>
+                    {title}
+                  </Text>
                 </Box>
-                <div className={css.stack}>{children}</div>
-                <Box gap="200" justifyContent="End" wrap="Wrap">
-                  {actions}
-                </Box>
+                <IconButton
+                  type="button"
+                  size="300"
+                  radii="300"
+                  variant="Surface"
+                  aria-label={t('Phone.common.close')}
+                  onClick={onClose}
+                >
+                  <Icon src={Icons.Cross} />
+                </IconButton>
               </Box>
-            </Scroll>
+              <div className={css.stack}>{children}</div>
+              <Box gap="200" justifyContent="End" wrap="Wrap">
+                {actions}
+              </Box>
+            </Box>
           </Dialog>
         </FocusTrap>
       </OverlayCenter>

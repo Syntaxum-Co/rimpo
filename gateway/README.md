@@ -121,6 +121,11 @@ connected GitHub repositories and, where it is turned on, create issues there. T
 tools of the MCP servers you list, which stop when a tool's definition changes. The credentials stay
 on the server, and each read, issue and call needs an approval of its own. See [Connected services](CONNECTIONS.md).
 
+## Events from outside services
+
+An administrator can give a service a webhook for one room. Its signed events show as cards or
+start an agent. See [Webhooks](WEBHOOKS.md).
+
 ## Encrypted rooms
 
 With `"encryption": {"enabled": true}` an agent keeps its own Matrix device and also serves
