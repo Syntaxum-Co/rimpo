@@ -1670,6 +1670,81 @@
     "settings": {
       "swipe": "Zum Antworten wischen",
       "swipe_hint": "Wische eine Nachricht nach rechts, um darauf zu antworten"
+    },
+    "extras": {
+      "add": "Hinzufügen"
+    },
+    "schedule": {
+      "title": "Nachricht planen",
+      "list_title": "Geplante Nachrichten",
+      "edit_title": "Geplante Nachricht bearbeiten",
+      "text": "Nachricht",
+      "confirm": "Planen · {{when}}",
+      "hint": "Der Server sendet sie zu dieser Zeit, auch wenn rimpo geschlossen ist.",
+      "hint_limit": "Der Server sendet sie zu dieser Zeit, auch wenn rimpo geschlossen ist. Möglich sind bis zu {{limit}} im Voraus.",
+      "kept": "Dein Text bleibt im Nachrichtenfeld.",
+      "empty": "Schreib zuerst eine Nachricht und wähle dann, wann sie gesendet wird.",
+      "none": "Hier ist nichts geplant.",
+      "encrypted": "In verschlüsselten Räumen lassen sich keine Nachrichten planen. Der Server müsste den Text bis zum Senden unverschlüsselt aufbewahren.",
+      "off": "Das Planen von Nachrichten ist auf diesem Server nicht aktiviert. Die Serveradministration kann es aktivieren.",
+      "too_short": "Dieser Server bewahrt Nachrichten nur {{limit}} auf, zu kurz zum Planen. Die Serveradministration kann mehr erlauben.",
+      "unknown": "Es ließ sich nicht prüfen, ob dieser Server Nachrichten plant.",
+      "retry": "Erneut versuchen",
+      "state_on": "Aktiviert",
+      "state_off": "Auf diesem Server deaktiviert",
+      "state_unknown": "Prüfung fehlgeschlagen",
+      "state_checking": "Wird geprüft …",
+      "note_encrypted": "Nicht in verschlüsselten Räumen",
+      "setting_hint": "Wähle im Menü „Hinzufügen“ des Nachrichtenfelds, wann eine Nachricht gesendet wird.",
+      "setting_off": "Die Serveradministration kann das aktivieren.",
+      "no_files": "Dateien werden nicht geplant, nur der Text.",
+      "thread_only": "Sie geht nur in den Thread, nicht in den Raum.",
+      "in_thread": "In einem Thread",
+      "change_time": "Zeit ändern",
+      "save": "Speichern",
+      "saving": "Wird gespeichert …",
+      "delete": "Löschen",
+      "delete_title": "Diese geplante Nachricht löschen?",
+      "delete_text": "Sie wird dann nicht gesendet.",
+      "keep": "Abbrechen",
+      "stopped_change": "Diese Nachricht ist nicht mehr geplant und wurde nicht gesendet.",
+      "stopped_encrypted": "Dieser Raum ist jetzt verschlüsselt, deshalb wurde die geplante Nachricht abgebrochen.",
+      "discard": "Verwerfen",
+      "put_back": "Zurück ins Textfeld",
+      "error_encrypted": "Dieser Raum ist verschlüsselt, daher lässt sich die Nachricht nicht planen.",
+      "error_off": "Das Planen wurde auf diesem Server deaktiviert. Die Nachricht wurde nicht geplant.",
+      "error_past": "Diese Zeit ist schon vorbei. Wähle eine spätere.",
+      "error_too_late": "So weit im Voraus erlaubt es dieser Server nicht. Wähle eine frühere Zeit.",
+      "error_busy": "Der Server erhält zu viele Anfragen, oder es sind zu viele Nachrichten geplant. Versuche es gleich noch einmal.",
+      "error_gone": "Diese Nachricht wurde schon gesendet oder gelöscht.",
+      "error_failed": "Der Server hat das nicht bestätigt. Versuche es erneut; sie wird nicht doppelt gesendet.",
+      "count_one": "{{count}} geplante Nachricht",
+      "count_other": "{{count}} geplante Nachrichten"
+    },
+    "templates": {
+      "title": "Vorlagen",
+      "new": "Neue Vorlage",
+      "new_from_text": "Neue Vorlage aus deinem Text",
+      "edit": "Vorlage bearbeiten",
+      "edit_named": "Vorlage bearbeiten: {{name}}",
+      "text": "Text",
+      "text_placeholder": "Was du oft schreibst",
+      "name": "Name (optional)",
+      "save": "Speichern",
+      "saving": "Wird gespeichert …",
+      "delete": "Löschen",
+      "delete_title": "Diese Vorlage löschen?",
+      "delete_text": "Sie verschwindet von allen deinen Geräten.",
+      "cancel": "Abbrechen",
+      "search": "Vorlagen suchen",
+      "no_match": "Keine passenden Vorlagen.",
+      "empty_title": "Noch keine Vorlagen",
+      "empty_text": "Speichere Texte, die du oft schreibst, und füge sie mit einem Tippen in eine Nachricht ein.",
+      "privacy": "Nur du siehst sie, auf allen deinen Geräten. Auch dein Server kann sie lesen.",
+      "failed": "Die Vorlage konnte nicht gespeichert werden. Versuche es erneut.",
+      "error_full": "Für weitere Vorlagen ist kein Platz. Lösche zuerst eine.",
+      "error_too_long": "Dieser Text ist zu lang für eine Vorlage.",
+      "error_newer": "Deine Vorlagen wurden mit einer neueren Version von rimpo gespeichert. Aktualisiere diese App, um sie zu nutzen."
     }
   },
   "Reminders": {
@@ -2686,7 +2761,8 @@
     "convert_to_dm": "Diesen Raum in einen Direktchat umwandeln",
     "convert_to_room": "Diesen Direktchat in einen Raum umwandeln",
     "delete": "Nachrichten von Personen löschen",
-    "acl": "Festlegen, welche Server teilnehmen können"
+    "acl": "Festlegen, welche Server teilnehmen können",
+    "template": "Eine Nachrichtenvorlage einfügen"
   },
   "WorkNotices": {
     "title": "Arbeitsmeldungen",
@@ -2783,5 +2859,16 @@
       "reopened": "Wieder offen: {{title}}",
       "changed": "Aufgabe geändert: {{title}}"
     }
+  },
+  "DateTimeChoice": {
+    "in_one_hour": "In 1 Stunde",
+    "this_evening": "Heute Abend",
+    "tomorrow_morning": "Morgen früh",
+    "monday_morning": "Montagmorgen",
+    "pick": "Datum und Uhrzeit wählen",
+    "previous_month": "Vorheriger Monat",
+    "next_month": "Nächster Monat",
+    "time": "Uhrzeit",
+    "back": "Zurück"
   }
 }

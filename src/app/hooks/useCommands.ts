@@ -161,6 +161,7 @@ export enum Command {
   UnFlip = 'unflip',
   Delete = 'delete',
   Acl = 'acl',
+  Template = 'template',
 }
 
 export type CommandContent = {
@@ -191,6 +192,12 @@ export const useCommands = (mx: MatrixClient, room: Room): CommandRecord => {
       [Command.Notice]: {
         name: Command.Notice,
         description: t('Commands.notice'),
+        exe: async () => undefined,
+      },
+      // The composer opens the list itself.
+      [Command.Template]: {
+        name: Command.Template,
+        description: t('Commands.template'),
         exe: async () => undefined,
       },
       [Command.Shrug]: {

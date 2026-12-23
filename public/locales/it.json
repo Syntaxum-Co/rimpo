@@ -1670,6 +1670,81 @@
     "settings": {
       "swipe": "Scorri per rispondere",
       "swipe_hint": "Scorri un messaggio verso destra per rispondere"
+    },
+    "extras": {
+      "add": "Aggiungi"
+    },
+    "schedule": {
+      "title": "Programma messaggio",
+      "list_title": "Messaggi programmati",
+      "edit_title": "Modifica messaggio programmato",
+      "text": "Messaggio",
+      "confirm": "Programma · {{when}}",
+      "hint": "Il server lo invia a quell’ora, anche con rimpo chiuso.",
+      "hint_limit": "Il server lo invia a quell’ora, anche con rimpo chiuso. Accetta fino a {{limit}} di anticipo.",
+      "kept": "Quello che hai scritto resta nel campo del messaggio.",
+      "empty": "Scrivi prima un messaggio, poi scegli quando inviarlo.",
+      "none": "Qui non c’è nulla di programmato.",
+      "encrypted": "Non si possono programmare messaggi nelle stanze crittografate. Il server dovrebbe conservare il testo non crittografato fino all’invio.",
+      "off": "La programmazione dei messaggi non è attiva su questo server. Il suo amministratore può attivarla.",
+      "too_short": "Questo server conserva i messaggi solo per {{limit}}, troppo poco per programmarne uno. Il suo amministratore può aumentare il limite.",
+      "unknown": "Non è stato possibile verificare se questo server programma i messaggi.",
+      "retry": "Riprova",
+      "state_on": "Attivo",
+      "state_off": "Non attivo su questo server",
+      "state_unknown": "Verifica non riuscita",
+      "state_checking": "Verifica in corso…",
+      "note_encrypted": "Non nelle stanze crittografate",
+      "setting_hint": "Scegli quando inviare un messaggio dal menu Aggiungi del campo del messaggio.",
+      "setting_off": "L’amministratore del server può attivarla.",
+      "no_files": "I file non vengono programmati, solo il testo.",
+      "thread_only": "Va solo nel thread, non nella stanza.",
+      "in_thread": "In un thread",
+      "change_time": "Cambia l’ora",
+      "save": "Salva",
+      "saving": "Salvataggio…",
+      "delete": "Elimina",
+      "delete_title": "Eliminare questo messaggio programmato?",
+      "delete_text": "Non verrà inviato.",
+      "keep": "Annulla",
+      "stopped_change": "Questo messaggio non è più programmato e non è stato inviato.",
+      "stopped_encrypted": "Questa stanza ora è crittografata, quindi il messaggio programmato è stato annullato.",
+      "discard": "Scarta",
+      "put_back": "Rimetti nel campo",
+      "error_encrypted": "Questa stanza è crittografata, quindi il messaggio non si può programmare.",
+      "error_off": "La programmazione è stata disattivata su questo server. Il messaggio non è stato programmato.",
+      "error_past": "Quell’ora è già passata. Scegline una successiva.",
+      "error_too_late": "Questo server non accetta un anticipo così lungo. Scegli un’ora più vicina.",
+      "error_busy": "Il server riceve troppe richieste o ci sono troppi messaggi programmati. Riprova tra un momento.",
+      "error_gone": "Questo messaggio è già stato inviato o eliminato.",
+      "error_failed": "Il server non ha confermato. Riprova: non verrà inviato due volte.",
+      "count_one": "{{count}} messaggio programmato",
+      "count_other": "{{count}} messaggi programmati"
+    },
+    "templates": {
+      "title": "Modelli",
+      "new": "Nuovo modello",
+      "new_from_text": "Nuovo modello dal tuo testo",
+      "edit": "Modifica modello",
+      "edit_named": "Modifica modello: {{name}}",
+      "text": "Testo",
+      "text_placeholder": "Quello che scrivi spesso",
+      "name": "Nome (facoltativo)",
+      "save": "Salva",
+      "saving": "Salvataggio…",
+      "delete": "Elimina",
+      "delete_title": "Eliminare questo modello?",
+      "delete_text": "Sparirà da tutti i tuoi dispositivi.",
+      "cancel": "Annulla",
+      "search": "Cerca modelli",
+      "no_match": "Nessun modello corrisponde.",
+      "empty_title": "Ancora nessun modello",
+      "empty_text": "Salva i testi che scrivi spesso e aggiungili a un messaggio con un tocco.",
+      "privacy": "Li vedi solo tu, su tutti i tuoi dispositivi. Anche il tuo server può leggerli.",
+      "failed": "Non è stato possibile salvare il modello. Riprova.",
+      "error_full": "Non c’è spazio per altri modelli. Eliminane prima uno.",
+      "error_too_long": "Questo testo è troppo lungo per un modello.",
+      "error_newer": "I tuoi modelli sono stati salvati da una versione più recente di rimpo. Aggiorna questa app per usarli."
     }
   },
   "Reminders": {
@@ -2686,7 +2761,8 @@
     "convert_to_dm": "Trasforma questa stanza in una chat diretta",
     "convert_to_room": "Trasforma questa chat diretta in una stanza",
     "delete": "Elimina i messaggi di alcune persone",
-    "acl": "Scegli quali server possono partecipare"
+    "acl": "Scegli quali server possono partecipare",
+    "template": "Inserisci un modello di messaggio"
   },
   "WorkNotices": {
     "title": "Avvisi di lavoro",
@@ -2783,5 +2859,16 @@
       "reopened": "Riaperta: {{title}}",
       "changed": "Attività modificata: {{title}}"
     }
+  },
+  "DateTimeChoice": {
+    "in_one_hour": "Tra 1 ora",
+    "this_evening": "Stasera",
+    "tomorrow_morning": "Domani mattina",
+    "monday_morning": "Lunedì mattina",
+    "pick": "Scegli data e ora",
+    "previous_month": "Mese precedente",
+    "next_month": "Mese successivo",
+    "time": "Ora",
+    "back": "Indietro"
   }
 }

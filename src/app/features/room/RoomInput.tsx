@@ -140,8 +140,10 @@ import { maySendPollEvent } from '../polls/usePoll';
 import * as css from './RoomInput.css';
 import * as composerCss from './composer/Composer.css';
 import { ComposerButton } from './composer/ComposerButton';
-import { AttachButton } from './composer/AttachButton';
+import { ComposerAddMenu } from './composer/ComposerAddMenu';
+import type { PanelFrame } from './composer/ComposerDialog';
 import { useComposerDraft } from './composer/useComposerDraft';
+import { ComposerAction, useComposerExtras } from './composer/useComposerExtras';
 import { IconNudge, PopIn } from '../../styles/Motion.css';
 
 /** Opens the system file chooser, or the camera when `capture` is set. */
@@ -152,8 +154,11 @@ export type PhoneComposerOptions = {
   placeholder: string;
   /** Translated names of the field's buttons, and the thread's "also send" choice. */
   labels: { emoji: string; attach: string; send: string; alsoSendToRoom?: string };
-  /** Opens the attach choices; each choice calls `pick`, or `onPoll` where polls can be sent. */
-  onAttach: (pick: PickFiles, onPoll?: () => void) => void;
+  /** Opens the attach choices; each choice calls `pick`, or `onPoll` where polls can be sent.
+   * The other actions come after them. */
+  onAttach: (pick: PickFiles, actions: ComposerAction[], onPoll?: () => void) => void;
+  /** Holds what those actions open. */
+  Sheet: PanelFrame;
   /**
    * Holds the emoji board in a bottom sheet with Emoji and Stickers tabs; system back closes
    * it.
@@ -405,9 +410,8 @@ export const RoomInput = forwardRef<HTMLDivElement, RoomInputProps>(
       });
     };
 
-    const submit = useCallback(() => {
-      uploadBoardHandlers.current?.handleSend();
-
+    /** What is written, as a message. Nothing for a command that does something else. */
+    const buildContent = useCallback((): IContent | undefined => {
       const commandName = getBeginCommand(editor);
       let plainText = toPlainText(editor.children, isMarkdown).trim();
       let customHtml = trimCustomHtml(
@@ -437,17 +441,10 @@ export const RoomInput = forwardRef<HTMLDivElement, RoomInputProps>(
         plainText = `${UNFLIP} ${plainText}`;
         customHtml = `${UNFLIP} ${customHtml}`;
       } else if (commandName) {
-        const commandContent = commands[commandName as Command];
-        if (commandContent) {
-          commandContent.exe(plainText);
-        }
-        resetEditor(editor);
-        resetEditorHistory(editor);
-        sendTypingStatus(false);
-        return;
+        return undefined;
       }
 
-      if (plainText === '') return;
+      if (plainText === '') return undefined;
 
       const body = plainText;
       const formattedBody = customHtml;
@@ -485,13 +482,65 @@ export const RoomInput = forwardRef<HTMLDivElement, RoomInputProps>(
           content['m.relates_to'].is_falling_back = false;
         }
       }
-      const asked = msgType === MsgType.Text ? fileQuestion?.agent : undefined;
-      mx.sendMessage(
-        roomId,
-        (fileQuestion && asked
+      return content;
+    }, [mx, roomId, editor, replyDraft, isMarkdown, threadRootId, getThreadRelation, hasAgents]);
+
+    /** The same, asking an agent about the file it replies to when there is one. */
+    const withFileQuestion = useCallback(
+      (content: IContent): IContent => {
+        const asked = content.msgtype === MsgType.Text ? fileQuestion?.agent : undefined;
+        return fileQuestion && asked
           ? askAboutFile(content, fileQuestion.fileId, asked, fileQuestion.agents, i18n.language)
-          : content) as any
-      );
+          : content;
+      },
+      [fileQuestion, i18n.language]
+    );
+
+    const clearWritten = useCallback(() => {
+      resetEditor(editor);
+      resetEditorHistory(editor);
+      setReplyDraft(undefined);
+      sendTypingStatus(false);
+    }, [editor, setReplyDraft, sendTypingStatus]);
+
+    const scheduleNotes = [
+      selectedFiles.length > 0 && t('Room.schedule.no_files'),
+      threadRootId && alsoSendToRoom && t('Room.schedule.thread_only'),
+    ].filter(Boolean);
+    const extras = useComposerExtras({
+      editor,
+      room,
+      threadRootId,
+      getContent: () => {
+        const content = buildContent();
+        return content && withFileQuestion(content);
+      },
+      scheduleNote: scheduleNotes.join(' '),
+      onScheduled: clearWritten,
+      Sheet: phone?.Sheet,
+    });
+    const { showTemplates } = extras;
+
+    const submit = useCallback(() => {
+      uploadBoardHandlers.current?.handleSend();
+
+      const content = buildContent();
+      if (!content) {
+        const commandName = getBeginCommand(editor);
+        // These two send what comes after them, which is nothing yet.
+        if (!commandName || commandName === Command.Me || commandName === Command.Notice) return;
+        if (commandName === Command.Template) showTemplates();
+        else {
+          commands[commandName as Command]?.exe(
+            trimCommand(commandName, toPlainText(editor.children, isMarkdown).trim())
+          );
+        }
+        resetEditor(editor);
+        resetEditorHistory(editor);
+        sendTypingStatus(false);
+        return;
+      }
+      mx.sendMessage(roomId, withFileQuestion(content) as any);
       if (threadRootId && alsoSendToRoom) {
         // A plain reply to the root in the main timeline, so the room sees it and can open the thread.
         mx.sendMessage(roomId, {
@@ -500,26 +549,21 @@ export const RoomInput = forwardRef<HTMLDivElement, RoomInputProps>(
         } as any);
       }
       if (phone) haptic('confirm');
-      resetEditor(editor);
-      resetEditorHistory(editor);
-      setReplyDraft(undefined);
-      sendTypingStatus(false);
+      clearWritten();
     }, [
       mx,
       roomId,
       editor,
-      replyDraft,
       sendTypingStatus,
-      setReplyDraft,
       isMarkdown,
       commands,
       threadRootId,
       alsoSendToRoom,
-      getThreadRelation,
       phone,
-      hasAgents,
-      fileQuestion,
-      i18n.language,
+      buildContent,
+      withFileQuestion,
+      clearWritten,
+      showTemplates,
     ]);
 
     const handleKeyDown: KeyboardEventHandler = useCallback(
@@ -728,6 +772,7 @@ export const RoomInput = forwardRef<HTMLDivElement, RoomInputProps>(
             requestClose={handleCloseAutocomplete}
           />
         )}
+        {extras.strip}
         <div
           className={classNames(VoiceHost, phone && css.PhoneComposerRow)}
           data-phone-row={phone ? '' : undefined}
@@ -818,7 +863,10 @@ export const RoomInput = forwardRef<HTMLDivElement, RoomInputProps>(
                 <IconButton
                   aria-label={phone.labels.attach}
                   className={css.PhoneComposerIcon}
-                  onClick={() => phone.onAttach(pickFile, openPoll)}
+                  onClick={() => {
+                    extras.onMenuOpen();
+                    phone.onAttach(pickFile, extras.actions, openPoll);
+                  }}
                   variant="SurfaceVariant"
                   size="300"
                   radii="300"
@@ -833,7 +881,12 @@ export const RoomInput = forwardRef<HTMLDivElement, RoomInputProps>(
                   {toolbar && <Toolbar />}
                   <div className={composerCss.ComposerActions}>
                     {/* Things to add. */}
-                    <AttachButton onFile={() => pickFile('*')} onPoll={openPoll} />
+                    <ComposerAddMenu
+                      onAttach={() => pickFile('*')}
+                      onPoll={openPoll}
+                      actions={extras.actions}
+                      onOpen={extras.onMenuOpen}
+                    />
                     <span className={composerCss.ComposerDivider} aria-hidden />
                     {/* Ways to write. */}
                     <UseStateProvider initial={undefined}>
@@ -987,6 +1040,7 @@ export const RoomInput = forwardRef<HTMLDivElement, RoomInputProps>(
             />
           </phone.EmojiSheet>
         )}
+        {extras.panel}
       </div>
     );
   }

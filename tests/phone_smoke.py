@@ -6518,7 +6518,7 @@ def poll_other_forms(phone, desktop, alice, bob, raw, sent, card, option, name):
     shot(phone, "polls-list.png")
 
     # Desktop: the attach button offers a file or a poll.
-    desktop.get_by_role("button", name="Attach", exact=True).click()
+    desktop.get_by_role("button", name="Add", exact=True).click()
     shot(desktop, "polls-desktop-menu.png")
     desktop.get_by_role("button", name="Poll", exact=True).click()
     form = desktop.get_by_role("dialog", name="New poll")
@@ -6753,6 +6753,381 @@ def tasks(browser):
           "to others, listed across rooms, gone with the room.", flush=True)
 
 
+DELAYED = "/org.matrix.msc4140/delayed_events"
+
+
+def waiting_messages(user):
+    """What the server holds for this person to send later."""
+    while True:
+        try:
+            return api(DELAYED, user["access_token"], version="unstable")["delayed_events"]
+        except urllib.error.HTTPError as error:
+            if error.code != 429:  # Synapse allows one a second by default, the app's included
+                raise
+            time.sleep(1)
+
+
+def cancel_waiting(user):
+    for event in waiting_messages(user):
+        api(f"{DELAYED}/{quote(event['delay_id'])}/cancel", user["access_token"], {}, "POST",
+            version="unstable")
+
+
+def room_field(page):
+    return page.locator("[data-editable-name=RoomInput]")
+
+
+def open_plain_room(page, room_id):
+    page.goto(f"{web}/home/{quote(room_id, safe='')}/")
+    expect(room_field(page)).to_be_visible(timeout=60000)
+    page.wait_for_timeout(1000)
+
+
+def composer_action(page, name):
+    """Opens the composer's menu, and in it an entry (which may have a note under its label)."""
+    if page.viewport_size["width"] < 700:
+        page.get_by_role("button", name="Attach", exact=True).click()
+        wait_settled(page.get_by_role("dialog", name="Attach"))
+    else:
+        page.get_by_role("button", name="Add", exact=True).click()
+    page.get_by_role("button", name=re.compile("^" + name)).click()
+    dialog = page.get_by_role("dialog", name=name)
+    expect(dialog).to_be_visible(timeout=15000)
+    wait_settled(dialog)
+    return dialog
+
+
+def scheduled_messages(browser):
+    """Messages the server sends later: whether it can, scheduling, changing, deleting, a change
+    that fails halfway, and never in an encrypted room."""
+    alice, bob = (api_login(*user) for user in users[:2])
+    cancel_waiting(alice)
+    server = alice["user_id"].split(":", 1)[1]
+    rooms = []
+
+    def make_room(name, **extra):
+        room_id = api("/createRoom", alice["access_token"], {
+            "name": f"{name}-{stamp}", "preset": "private_chat", "invite": [bob["user_id"]],
+            **extra})["room_id"]
+        api("/join/" + quote(room_id, safe=""), bob["access_token"], {})
+        rooms.append(room_id)
+        return room_id
+
+    plain = make_room("later")
+    secret = make_room("later-secret", initial_state=[{
+        "type": "m.room.encryption", "state_key": "",
+        "content": {"algorithm": "m.megolm.v1.aes-sha2"}}])
+
+    def events(room_id):
+        """What Bob gets from the server, as it is stored there."""
+        found = api(f"/rooms/{quote(room_id, safe='')}/messages?dir=b&limit=50",
+                    bob["access_token"])["chunk"]
+        return [e for e in found if e["type"] in ("m.room.message", "m.room.encrypted")]
+
+    page = new_page(browser, PHONE, touch=True)
+    login(page, *users[0])
+    open_plain_room(page, plain)
+    field = room_field(page)
+    puts = []
+    page.on("request", lambda request: puts.append(request.url)
+            if request.method == "PUT" and "/delayed_event/" in request.url else None)
+    versions = "**/_matrix/client/versions"
+
+    def without_support(route):
+        original = route.fetch()
+        body = original.json()
+        body["unstable_features"]["org.matrix.msc4140"] = False
+        route.fulfill(response=original, json=body)
+
+    # The server has it off: the entry stays, says so, and what is written stays too. The page
+    # already knows that this server can, so it starts again with that answer.
+    draft = f"See you at nine {stamp}"
+    page.route(versions, without_support)
+    page.reload()
+    expect(field).to_be_visible(timeout=60000)
+    page.wait_for_timeout(1000)
+    field.click()
+    page.keyboard.type(draft)
+    page.get_by_role("button", name="Attach", exact=True).click()
+    expect(page.get_by_role("button", name="Schedule message Off on this server")).to_be_visible()
+    shot(page, "scheduled_off_menu.png")
+    page.keyboard.press("Escape")
+    expect(page.get_by_role("dialog")).to_have_count(0)
+    dialog = composer_action(page, "Schedule message")
+    expect(dialog).to_contain_text("Scheduling isn’t turned on for this server")
+    expect(dialog.get_by_role("button")).to_have_count(0)
+    shot(page, "scheduled_off.png")
+    page.go_back()
+    expect(dialog).to_have_count(0)
+    expect(field).to_contain_text(draft)
+
+    # A check that fails is not a "no", and can be tried again there.
+    page.unroute(versions)
+    page.route(versions, lambda route: route.abort())
+    dialog = composer_action(page, "Schedule message")
+    expect(dialog).to_contain_text("Couldn’t check")
+    expect(dialog).not_to_contain_text("isn’t turned on")
+    shot(page, "scheduled_unknown.png")
+    # Turned on in the meantime: no need to sign in again.
+    page.unroute(versions)
+    dialog.get_by_role("button", name="Try again", exact=True).click()
+    tomorrow = dialog.get_by_role("button", name=re.compile("^Tomorrow morning"))
+    expect(tomorrow).to_be_visible(timeout=15000)
+    assert puts == [], puts
+
+    # A refusal keeps the text.
+    delayed_put = "**/org.matrix.msc4140/rooms/*/delayed_event/**"
+
+    def refuse(errcode, status):
+        return lambda route: route.fulfill(status=status, json={"errcode": errcode, "error": ""})
+
+    page.route(delayed_put, refuse("ORG.MATRIX.MSC4140_DELAY_TOO_LARGE", 400))
+    tomorrow.click()
+    expect(dialog.get_by_role("alert")).to_contain_text("further ahead than this server allows")
+    page.unroute(delayed_put)
+    expect(field).to_contain_text(draft)
+    tomorrow.click()
+    expect(dialog).to_have_count(0, timeout=15000)
+    strip = page.get_by_role("button", name=re.compile("^1 scheduled message"))
+    expect(strip).to_be_visible(timeout=15000)
+    expect(field).not_to_contain_text(draft)
+    held = waiting_messages(alice)
+    assert [e["content"]["body"] for e in held] == [draft], held
+    assert events(plain) == [], "sent instead of scheduled"
+
+    # Another device has the same list, without anything of its own.
+    desktop = new_page(browser, DESKTOP)
+    login(desktop, *users[0])
+    open_plain_room(desktop, plain)
+    desktop.get_by_role("button", name=re.compile("^1 scheduled message")).click(timeout=30000)
+    panel = desktop.get_by_role("dialog", name="Scheduled messages")
+    panel.get_by_role("button", name=re.compile(draft)).click()
+    editing = desktop.get_by_role("dialog", name="Edit scheduled message")
+
+    # Changing it: the second step fails, nothing waits any more, and the new text is still there.
+    changed = f"See you at ten {stamp}"
+    text = editing.locator("[contenteditable=true]")
+    text.click()
+    desktop.keyboard.press("ControlOrMeta+a")
+    desktop.keyboard.type(changed)
+    desktop.route(delayed_put, refuse("M_LIMIT_EXCEEDED", 429))
+    editing.get_by_role("button", name="Save", exact=True).click()
+    expect(editing.get_by_role("alert")).to_contain_text("too many requests")
+    assert waiting_messages(alice) == []
+    expect(text).to_contain_text(changed)
+    desktop.unroute(delayed_put)
+    desktop.keyboard.press("Escape")
+    expect(editing).to_have_count(0)
+    # It survives a reload, and goes back into the message field.
+    desktop.reload()
+    expect(room_field(desktop)).to_be_visible(timeout=60000)
+    stopped = desktop.get_by_role("alert").filter(has_text="no longer scheduled")
+    expect(stopped).to_contain_text(changed, timeout=30000)
+    shot(desktop, "scheduled_stopped.png")
+    stopped.get_by_role("button", name="Put back in the field", exact=True).click()
+    expect(stopped).to_have_count(0)
+    expect(room_field(desktop)).to_contain_text(changed)
+
+    # Scheduled again with formatting and a mention. The delay is cut short on its way, so the
+    # server sends it while this runs.
+    desktop.wait_for_timeout(500)  # the field takes focus once the button is gone
+    room_field(desktop).click()
+    desktop.keyboard.press("ControlOrMeta+a")
+    desktop.keyboard.press("Backspace")
+    expect(room_field(desktop)).not_to_contain_text(changed)
+    desktop.keyboard.type("**Ready** @" + users[1][0])
+    desktop.get_by_role("button", name=re.compile(re.escape(bob["user_id"]))).first.click()
+    desktop.keyboard.type(changed)
+
+    def soon(route):
+        body = route.request.post_data_json
+        route.continue_(post_data=json.dumps({**body, "delay_ms": 8000}))
+
+    desktop.route(delayed_put, soon)
+    dialog = composer_action(desktop, "Schedule message")
+    dialog.get_by_role("button", name=re.compile("^In 1 hour")).click()
+    expect(dialog).to_have_count(0, timeout=15000)
+    desktop.unroute(delayed_put)
+    assert events(plain) == [], "sent at once"
+    # Closed before its time: it is the server that sends it.
+    desktop.context.close()
+    poll_api(lambda: events(plain), "the server did not send the scheduled message")
+    (sent,) = events(plain)
+    assert sent["sender"] == alice["user_id"] and sent["type"] == "m.room.message", sent
+    assert re.match("<strong[^>]*>Ready</strong>", sent["content"]["formatted_body"]), sent
+    assert sent["content"]["m.mentions"] == {"user_ids": [bob["user_id"]]}, sent
+    assert waiting_messages(alice) == []
+
+    # Deleting, after a question.
+    field.click()
+    page.keyboard.type(f"Never {stamp}")
+    dialog = composer_action(page, "Schedule message")
+    dialog.get_by_role("button", name=re.compile("^Tomorrow morning")).click()
+    strip.click()
+    dialog = page.get_by_role("dialog", name="Scheduled messages")
+    dialog.get_by_role("button", name=re.compile("^Never")).click()
+    dialog = page.get_by_role("dialog", name="Edit scheduled message")
+    dialog.get_by_role("button", name="Delete", exact=True).click()
+    expect(dialog).to_contain_text("Delete this scheduled message?")
+    dialog.get_by_role("button", name="Delete", exact=True).click()
+    expect(page.get_by_role("dialog")).to_have_count(0, timeout=15000)
+    expect(strip).to_have_count(0)
+    assert waiting_messages(alice) == []
+
+    # A room that becomes encrypted while a message waits: the server would send it in the clear.
+    waiting = f"Before the lock {stamp}"
+    field.click()
+    page.keyboard.type(waiting)
+    dialog = composer_action(page, "Schedule message")
+    dialog.get_by_role("button", name=re.compile("^Tomorrow morning")).click()
+    expect(strip).to_be_visible(timeout=15000)
+    api(f"/rooms/{quote(plain, safe='')}/state/m.room.encryption/", alice["access_token"],
+        {"algorithm": "m.megolm.v1.aes-sha2"}, "PUT")
+    stopped = page.get_by_role("alert").filter(has_text="now encrypted")
+    expect(stopped).to_contain_text(waiting, timeout=30000)
+    assert waiting_messages(alice) == []
+
+    # In an encrypted room the entry says why, and nothing leaves the device.
+    puts.clear()
+    open_plain_room(page, secret)
+    private = f"Only for us {stamp}"
+    field.click()
+    page.keyboard.type(private)
+    dialog = composer_action(page, "Schedule message")
+    expect(dialog).to_contain_text("can’t be scheduled in encrypted rooms")
+    expect(dialog.get_by_role("button")).to_have_count(0)
+    shot(page, "scheduled_encrypted.png")
+    page.go_back()
+    expect(field).to_contain_text(private)
+    assert puts == [] and waiting_messages(alice) == [], puts
+    page.get_by_role("button", name="Send", exact=True).click()
+    poll_api(lambda: events(secret), "the message was not sent")
+    (sent,) = events(secret)
+    assert sent["type"] == "m.room.encrypted" and private not in json.dumps(sent), sent
+
+    # Settings say the same.
+    page.goto(web + "/settings/appearance/")
+    row = page.get_by_text("Scheduled messages", exact=True).locator("xpath=../..")
+    expect(row.get_by_role("status")).to_have_text("On", timeout=30000)
+
+    page.context.close()
+    for room_id in rooms:
+        leave_and_forget(alice, room_id)
+        leave_and_forget(bob, room_id)
+    print("Scheduled messages: off, unknown and on told apart; scheduled, changed, deleted, sent "
+          f"by {server} with the app closed; none in encrypted rooms.", flush=True)
+
+
+def message_templates(browser):
+    """Text kept to write again: made on a phone, used on a desktop, and never sent by itself."""
+    alice, bob = (api_login(*user) for user in users[:2])
+    data = f"/user/{quote(alice['user_id'])}/account_data/com.rimpo.templates"
+    api(data, alice["access_token"], {}, "PUT")
+    room_id = api("/createRoom", alice["access_token"], {
+        "name": f"templates-{stamp}", "preset": "private_chat"})["room_id"]
+
+    def saved():
+        return api(data, alice["access_token"]).get("items", [])
+
+    def sent():
+        found = api(f"/rooms/{quote(room_id, safe='')}/messages?dir=b&limit=30",
+                    alice["access_token"])["chunk"]
+        return [e for e in found if e["type"] == "m.room.message"]
+
+    # The empty list leads to the first one, which starts with what is written.
+    page = new_page(browser, PHONE, touch=True)
+    login(page, *users[0])
+    open_plain_room(page, room_id)
+    field = room_field(page)
+    field.click()
+    page.keyboard.type("We got your **order**.")
+    dialog = composer_action(page, "Templates")
+    expect(dialog).to_contain_text("No templates yet")
+    expect(dialog).to_contain_text("Your server can read them too")
+    dialog.get_by_role("button", name="New template from your text", exact=True).click()
+    form = page.get_by_role("dialog", name="New template")
+    expect(form.locator("[contenteditable=true]")).to_contain_text("We got your")
+    form.get_by_label("Name (optional)").fill("Order received")
+    form.get_by_role("button", name="Save", exact=True).click()
+    row = page.get_by_role("dialog").get_by_role("button", name=re.compile("^Order received"))
+    expect(row).to_be_visible(timeout=15000)
+    (item,) = saved()
+    assert re.search("<strong[^>]*>order</strong>", item["formatted_body"]), item
+    page.go_back()
+    expect(page.get_by_role("dialog")).to_have_count(0)
+
+    # On the desktop, by the slash command; between what is already written.
+    desktop = new_page(browser, DESKTOP)
+    login(desktop, *users[0])
+    open_plain_room(desktop, room_id)
+    desk_field = room_field(desktop)
+    desk_field.click()
+    desktop.keyboard.type("/templ")
+    expect(desktop.get_by_text("/me", exact=True)).to_have_count(0)
+    expect(desktop.get_by_text("/template", exact=True)).to_be_visible()
+    desktop.keyboard.press("Tab")
+    desktop.keyboard.press("Enter")
+    panel = desktop.get_by_role("dialog", name="Templates")
+    expect(panel).to_be_visible(timeout=15000)
+    desktop.keyboard.press("Escape")
+    expect(panel).to_have_count(0)
+    desk_field.click()
+    desktop.keyboard.type("Hi!  Bye.")
+    for _ in range(5):
+        desktop.keyboard.press("ArrowLeft")
+    panel = composer_action(desktop, "Templates")
+    panel.get_by_role("button", name=re.compile("^Order received")).click()
+    expect(panel).to_have_count(0)
+    expect(desk_field).to_contain_text(re.compile(r"Hi! We got your \W*order\W* Bye\."))
+    desktop.wait_for_timeout(1000)
+    assert sent() == [], "inserting a template sent it"
+    desktop.keyboard.press("Enter")
+    poll_api(sent, "the message was not sent")
+    (message,) = sent()
+    assert re.fullmatch(r"Hi! We got your <strong[^>]*>order</strong>\. Bye\.",
+                        message["content"]["formatted_body"]), message
+
+    # Changed on one device while the other adds one: both stay.
+    panel = composer_action(desktop, "Templates")
+    panel.get_by_role("button", name="Edit template: Order received", exact=True).click()
+    form = desktop.get_by_role("dialog", name="Edit template")
+    form.get_by_label("Name (optional)").fill("Order confirmed")
+    form.get_by_role("button", name="Save", exact=True).click()
+    expect(panel.get_by_role("button", name=re.compile("^Order confirmed"))).to_be_visible(
+        timeout=15000)
+    now = int(time.time() * 1000)
+    items = [{**item, "updated_ts": item["updated_ts"]},
+             {"id": "other", "body": "From another device", "updated_ts": now}]
+    api(data, alice["access_token"], {"version": 1, "items": items}, "PUT")
+    poll_api(lambda: {i.get("name", i["body"]) for i in saved()}
+             == {"Order confirmed", "From another device"}, f"not settled: {saved()}")
+
+    # Many of them get a search, and one can be deleted after a question.
+    items = saved() + [{"id": f"t{i}", "name": f"Reply {i}", "body": f"Text {i}",
+                        "updated_ts": now - i - 1} for i in range(8)]
+    api(data, alice["access_token"], {"version": 1, "items": items}, "PUT")
+    panel.get_by_role("searchbox", name="Search templates").fill("another")
+    expect(panel.get_by_role("button", name=re.compile("^Edit template"))).to_have_count(1)
+    panel.get_by_role("button", name="Edit template: From another device", exact=True).click()
+    form.get_by_role("button", name="Delete", exact=True).click()
+    expect(form).to_contain_text("Delete this template?")
+    form.get_by_role("button", name="Delete", exact=True).click()
+    poll_api(lambda: "other" not in [i["id"] for i in saved()], "not deleted")
+
+    # A list from a newer version is left alone.
+    newer = {"version": 2, "items": [{"something": "else"}]}
+    api(data, alice["access_token"], newer, "PUT")
+    expect(panel).to_contain_text("newer version of rimpo", timeout=15000)
+    assert api(data, alice["access_token"]) == newer
+
+    api(data, alice["access_token"], {}, "PUT")
+    page.context.close()
+    desktop.context.close()
+    leave_and_forget(alice, room_id)
+    print("Message templates: made, inserted at the cursor without sending, changed on two "
+          "devices, searched and deleted.", flush=True)
+
+
 SCENARIOS = [
     shell_tabs, conversations_and_switcher, sign_in_screen, verify_prompt, room_flow,
     thread_flow, visual_v2, agents_tab, agents_manage, agent_approvals, approval_in_room,
@@ -6769,6 +7144,7 @@ SCENARIOS = [
     reminders,
     polls,
     tasks,
+    scheduled_messages, message_templates,
 ]
 
 if __name__ == "__main__":

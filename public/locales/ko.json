@@ -1618,6 +1618,80 @@
     "settings": {
       "swipe": "밀어서 답장",
       "swipe_hint": "메시지를 오른쪽으로 밀어 답장"
+    },
+    "extras": {
+      "add": "추가"
+    },
+    "schedule": {
+      "title": "메시지 예약",
+      "list_title": "예약된 메시지",
+      "edit_title": "예약된 메시지 수정",
+      "text": "메시지",
+      "confirm": "예약 · {{when}}",
+      "hint": "rimpo를 닫아도 서버가 그 시간에 보내요.",
+      "hint_limit": "rimpo를 닫아도 서버가 그 시간에 보내요. 최대 {{limit}} 뒤까지 예약할 수 있어요.",
+      "kept": "작성한 내용은 입력란에 그대로 있어요.",
+      "empty": "먼저 메시지를 쓴 다음 보낼 시간을 선택하세요.",
+      "none": "여기에는 예약된 메시지가 없어요.",
+      "encrypted": "암호화된 채팅방에서는 메시지를 예약할 수 없어요. 보낼 때까지 서버가 내용을 암호화하지 않은 채 보관해야 하기 때문이에요.",
+      "off": "이 서버에는 메시지 예약이 켜져 있지 않아요. 서버 관리자가 켤 수 있어요.",
+      "too_short": "이 서버는 메시지를 {{limit}} 동안만 보관해서 예약하기에는 너무 짧아요. 서버 관리자가 늘릴 수 있어요.",
+      "unknown": "이 서버에서 메시지를 예약할 수 있는지 확인하지 못했어요.",
+      "retry": "다시 시도",
+      "state_on": "켜짐",
+      "state_off": "이 서버에서 꺼짐",
+      "state_unknown": "확인하지 못함",
+      "state_checking": "확인 중…",
+      "note_encrypted": "암호화된 채팅방에서는 불가",
+      "setting_hint": "입력란의 추가 메뉴에서 메시지를 보낼 시간을 선택할 수 있어요.",
+      "setting_off": "서버 관리자가 켤 수 있어요.",
+      "no_files": "파일은 예약되지 않고 글만 예약돼요.",
+      "thread_only": "채팅방이 아닌 스레드에만 보내요.",
+      "in_thread": "스레드에서",
+      "change_time": "시간 변경",
+      "save": "저장",
+      "saving": "저장 중…",
+      "delete": "삭제",
+      "delete_title": "이 예약된 메시지를 삭제할까요?",
+      "delete_text": "메시지를 보내지 않아요.",
+      "keep": "취소",
+      "stopped_change": "이 메시지는 예약이 해제되었고 보내지 않았어요.",
+      "stopped_encrypted": "이제 이 채팅방이 암호화되어 예약된 메시지를 취소했어요.",
+      "discard": "버리기",
+      "put_back": "입력란에 다시 넣기",
+      "error_encrypted": "이 채팅방은 암호화되어 있어 메시지를 예약할 수 없어요.",
+      "error_off": "이 서버에서 예약 기능이 꺼졌어요. 메시지가 예약되지 않았어요.",
+      "error_past": "이미 지난 시간이에요. 더 늦은 시간을 선택하세요.",
+      "error_too_late": "이 서버에서는 그렇게 먼 시간으로 예약할 수 없어요. 더 가까운 시간을 선택하세요.",
+      "error_busy": "서버에 요청이 너무 많거나 예약된 메시지가 너무 많아요. 잠시 후 다시 시도하세요.",
+      "error_gone": "이 메시지는 이미 보냈거나 삭제되었어요.",
+      "error_failed": "서버에서 확인하지 못했어요. 다시 시도하세요. 두 번 보내지는 않아요.",
+      "count_other": "예약된 메시지 {{count}}개"
+    },
+    "templates": {
+      "title": "템플릿",
+      "new": "새 템플릿",
+      "new_from_text": "작성한 글로 새 템플릿",
+      "edit": "템플릿 수정",
+      "edit_named": "템플릿 수정: {{name}}",
+      "text": "내용",
+      "text_placeholder": "자주 쓰는 글",
+      "name": "이름(선택 사항)",
+      "save": "저장",
+      "saving": "저장 중…",
+      "delete": "삭제",
+      "delete_title": "이 템플릿을 삭제할까요?",
+      "delete_text": "모든 기기에서 사라져요.",
+      "cancel": "취소",
+      "search": "템플릿 검색",
+      "no_match": "일치하는 템플릿이 없어요.",
+      "empty_title": "아직 템플릿이 없어요",
+      "empty_text": "자주 쓰는 글을 저장해 두고 한 번에 메시지에 넣어 보세요.",
+      "privacy": "내 모든 기기에서 나만 볼 수 있어요. 내 서버도 읽을 수 있어요.",
+      "failed": "템플릿을 저장하지 못했어요. 다시 시도하세요.",
+      "error_full": "템플릿을 더 저장할 공간이 없어요. 먼저 하나를 삭제하세요.",
+      "error_too_long": "템플릿으로 쓰기에는 글이 너무 길어요.",
+      "error_newer": "템플릿이 더 새로운 버전의 rimpo에서 저장되었어요. 사용하려면 이 앱을 업데이트하세요."
     }
   },
   "Reminders": {
@@ -2614,7 +2688,8 @@
     "convert_to_dm": "이 채팅방을 1:1 채팅으로 전환",
     "convert_to_room": "이 1:1 채팅을 채팅방으로 전환",
     "delete": "특정 사람의 메시지 삭제",
-    "acl": "참여할 수 있는 서버 선택"
+    "acl": "참여할 수 있는 서버 선택",
+    "template": "메시지 템플릿 넣기"
   },
   "WorkNotices": {
     "title": "업무 알림",
@@ -2708,5 +2783,16 @@
       "reopened": "다시 열림: {{title}}",
       "changed": "할 일 변경됨: {{title}}"
     }
+  },
+  "DateTimeChoice": {
+    "in_one_hour": "1시간 후",
+    "this_evening": "오늘 저녁",
+    "tomorrow_morning": "내일 아침",
+    "monday_morning": "월요일 아침",
+    "pick": "날짜와 시간 선택",
+    "previous_month": "이전 달",
+    "next_month": "다음 달",
+    "time": "시간",
+    "back": "뒤로"
   }
 }

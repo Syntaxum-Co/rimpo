@@ -1670,6 +1670,81 @@
     "settings": {
       "swipe": "Swipe to reply",
       "swipe_hint": "Swipe a message to the right to answer it"
+    },
+    "extras": {
+      "add": "Add"
+    },
+    "schedule": {
+      "title": "Schedule message",
+      "list_title": "Scheduled messages",
+      "edit_title": "Edit scheduled message",
+      "text": "Message",
+      "confirm": "Schedule · {{when}}",
+      "hint": "The server sends it at that time, even with rimpo closed.",
+      "hint_limit": "The server sends it at that time, even with rimpo closed. It accepts up to {{limit}} ahead.",
+      "kept": "What you wrote stays in the message field.",
+      "empty": "Write a message first, then choose when to send it.",
+      "none": "Nothing is scheduled here.",
+      "encrypted": "Messages can’t be scheduled in encrypted rooms. The server would have to keep the text unencrypted until it is sent.",
+      "off": "Scheduling isn’t turned on for this server. Its administrator can turn it on.",
+      "too_short": "This server only holds messages for {{limit}}, too short to schedule one. Its administrator can allow more.",
+      "unknown": "Couldn’t check whether this server schedules messages.",
+      "retry": "Try again",
+      "state_on": "On",
+      "state_off": "Off on this server",
+      "state_unknown": "Couldn’t check",
+      "state_checking": "Checking…",
+      "note_encrypted": "Not in encrypted rooms",
+      "setting_hint": "Choose when a message is sent, from the composer’s Add menu.",
+      "setting_off": "The server’s administrator can turn this on.",
+      "no_files": "Files are not scheduled, only the text.",
+      "thread_only": "It goes to the thread only, not to the room.",
+      "in_thread": "In a thread",
+      "change_time": "Change the time",
+      "save": "Save",
+      "saving": "Saving…",
+      "delete": "Delete",
+      "delete_title": "Delete this scheduled message?",
+      "delete_text": "It won’t be sent.",
+      "keep": "Cancel",
+      "stopped_change": "This message is no longer scheduled and wasn’t sent.",
+      "stopped_encrypted": "This room is now encrypted, so its scheduled message was cancelled.",
+      "discard": "Discard",
+      "put_back": "Put back in the field",
+      "error_encrypted": "This room is encrypted, so the message can’t be scheduled.",
+      "error_off": "Scheduling was turned off on this server. The message wasn’t scheduled.",
+      "error_past": "That time has passed. Choose a later one.",
+      "error_too_late": "That is further ahead than this server allows. Choose an earlier time.",
+      "error_busy": "The server is receiving too many requests, or too many messages are scheduled. Try again in a moment.",
+      "error_gone": "This message was already sent or deleted.",
+      "error_failed": "Couldn’t confirm that with the server. Try again; it won’t be sent twice.",
+      "count_one": "{{count}} scheduled message",
+      "count_other": "{{count}} scheduled messages"
+    },
+    "templates": {
+      "title": "Templates",
+      "new": "New template",
+      "new_from_text": "New template from your text",
+      "edit": "Edit template",
+      "edit_named": "Edit template: {{name}}",
+      "text": "Text",
+      "text_placeholder": "What you often write",
+      "name": "Name (optional)",
+      "save": "Save",
+      "saving": "Saving…",
+      "delete": "Delete",
+      "delete_title": "Delete this template?",
+      "delete_text": "It will be gone from all your devices.",
+      "cancel": "Cancel",
+      "search": "Search templates",
+      "no_match": "No templates match.",
+      "empty_title": "No templates yet",
+      "empty_text": "Save text you write often and add it to a message in one tap.",
+      "privacy": "Only you can see them, on all your devices. Your server can read them too.",
+      "failed": "Couldn’t save the template. Try again.",
+      "error_full": "There is no room for more templates. Delete one first.",
+      "error_too_long": "This text is too long for a template.",
+      "error_newer": "Your templates were saved by a newer version of rimpo. Update this app to use them."
     }
   },
   "Reminders": {
@@ -2686,7 +2761,8 @@
     "convert_to_dm": "Turn this room into a direct chat",
     "convert_to_room": "Turn this direct chat into a room",
     "delete": "Delete messages from people",
-    "acl": "Choose which servers can take part"
+    "acl": "Choose which servers can take part",
+    "template": "Insert a message template"
   },
   "WorkNotices": {
     "title": "Work notices",
@@ -2783,5 +2859,16 @@
       "reopened": "Reopened: {{title}}",
       "changed": "Task changed: {{title}}"
     }
+  },
+  "DateTimeChoice": {
+    "in_one_hour": "In 1 hour",
+    "this_evening": "This evening",
+    "tomorrow_morning": "Tomorrow morning",
+    "monday_morning": "Monday morning",
+    "pick": "Pick a date and time",
+    "previous_month": "Previous month",
+    "next_month": "Next month",
+    "time": "Time",
+    "back": "Back"
   }
 }

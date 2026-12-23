@@ -4,7 +4,7 @@ import { useSetAtom } from 'jotai';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { RoomView, RoomViewPhone } from '../../../../features/room/RoomView';
-import type { PhoneComposerOptions, PickFiles } from '../../../../features/room/RoomInput';
+import type { PhoneComposerOptions } from '../../../../features/room/RoomInput';
 import type {
   PhoneMessageActionsProps,
   RoomTimelinePhone,
@@ -13,10 +13,11 @@ import { PowerLevelsContextProvider, usePowerLevels } from '../../../../hooks/us
 import { useIsDirectRoom, useRoom } from '../../../../hooks/useRoom';
 import { useIsNotes } from '../../../../features/notes/useNotes';
 import { useRoomName } from '../../../../hooks/useRoomMeta';
+import { BottomSheet } from '../chrome';
 import { roomInfoPath, roomThreadPath } from '../data/roomInfo';
 import { PhoneRoomHeader } from './PhoneRoomHeader';
 import { MessageActionsSheet } from './MessageActionsSheet';
-import { AttachSheet } from './AttachSheet';
+import { AttachChoices, AttachSheet } from './AttachSheet';
 import { EmojiSheet } from './EmojiSheet';
 import { ReactionSheet } from './ReactionSheet';
 import { PhoneRoomIntro } from './PhoneRoomIntro';
@@ -69,9 +70,9 @@ export const usePhoneComposer = (
   alsoSendToRoom?: string
 ): { composer: PhoneComposerOptions; attachSheet: ReactNode } => {
   const { t } = useTranslation();
-  const [attach, setAttach] = useState<{ pick: PickFiles; onPoll?: () => void }>();
-  const closeAttach = useCallback(() => setAttach(undefined), []);
-  const composer = useMemo(
+  const [choices, setChoices] = useState<AttachChoices>();
+  const closeAttach = useCallback(() => setChoices(undefined), []);
+  const composer = useMemo<PhoneComposerOptions>(
     () => ({
       placeholder,
       labels: {
@@ -80,12 +81,13 @@ export const usePhoneComposer = (
         send: t('Phone.composer.send'),
         alsoSendToRoom,
       },
-      onAttach: (pick: PickFiles, onPoll?: () => void) => setAttach({ pick, onPoll }),
+      onAttach: (pick, actions, onPoll) => setChoices({ pick, actions, onPoll }),
+      Sheet: BottomSheet,
       EmojiSheet,
     }),
     [placeholder, alsoSendToRoom, t]
   );
-  return { composer, attachSheet: <AttachSheet {...attach} onClose={closeAttach} /> };
+  return { composer, attachSheet: <AttachSheet choices={choices} onClose={closeAttach} /> };
 };
 
 /** The phone room screen: app bar, Slack-style timeline, and the composer above the keyboard. */
