@@ -1,7 +1,7 @@
 import classNames from 'classnames';
 import React, { useMemo, useState } from 'react';
 import { Box, Button, Icon, IconButton, Scroll, Text } from 'folds';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { useAtomValue } from 'jotai';
 import { Trans, useTranslation } from 'react-i18next';
 import { Room } from 'matrix-js-sdk';
@@ -35,6 +35,7 @@ import { RIMPO_REPOSITORY_URL } from '../auth/AuthFooter';
 import { AGENTS_DOCS_URL } from './welcome/links';
 import { StartLists } from './welcome/StartLists';
 import { useRoomListReady } from './phone/hooks/useRoomListReady';
+import type { StartPageState } from './PhoneAddresses';
 import * as css from './welcome/WelcomePage.css';
 
 const RELEASES_URL = `${RIMPO_REPOSITORY_URL}/releases`;
@@ -96,7 +97,13 @@ export function WelcomePage() {
   const { agents } = useClientConfig();
   const canManageAgents = useCanManageAgents();
 
-  const [settingsPage, setSettingsPage] = useState<SettingsPages>();
+  const { state } = useLocation();
+  const [settingsPage, setSettingsPage] = useState((state as StartPageState)?.settings);
+  const closeSettings = () => {
+    setSettingsPage(undefined);
+    // Or a reload would open them again.
+    if (state) navigate('.', { replace: true, state: null });
+  };
   // Re-read the profile whenever the settings close: it may have just changed.
   const onboarding = useOnboarding(settingsPage);
   const [joinPrompt, setJoinPrompt] = useState(false);
@@ -315,8 +322,8 @@ export function WelcomePage() {
       </Scroll>
 
       {settingsPage !== undefined && (
-        <Modal500 requestClose={() => setSettingsPage(undefined)}>
-          <Settings initialPage={settingsPage} requestClose={() => setSettingsPage(undefined)} />
+        <Modal500 requestClose={closeSettings}>
+          <Settings initialPage={settingsPage} requestClose={closeSettings} />
         </Modal500>
       )}
       {joinPrompt && (

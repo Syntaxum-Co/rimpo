@@ -1,5 +1,6 @@
 import React from 'react';
 import {
+  Navigate,
   Outlet,
   Route,
   createBrowserRouter,
@@ -64,6 +65,8 @@ import { RouteSpaceProvider } from './client/space/SpaceProvider';
 import { SpaceRouteRoomProvider } from './client/space/RoomProvider';
 import { setAfterLoginRedirectPath } from './afterLoginRedirectPath';
 import { NotFound } from './NotFound';
+import { RoomAddress, SettingsAddress } from './client/PhoneAddresses';
+import { SettingsPages } from '../features/settings';
 import { PageRoot } from '../components/page';
 import { ScreenSize } from '../hooks/useScreenSize';
 import { MobileFriendlyPageNav, MobileFriendlyClientNav } from './MobileFriendly';
@@ -145,6 +148,13 @@ export const createRouter = (clientConfig: ClientConfig, screenSize: ScreenSize)
   const mobile = screenSize === ScreenSize.Mobile;
   // Desktop pages are split out of the entry chunk for phones; fetch them alongside it.
   if (!mobile) preloadDesktopScreens();
+  // Addresses only phones have a screen for lead to the desktop's own place for the same thing.
+  const agentsPage = <Navigate to={AGENTS_PATH} replace />;
+  const roomAddresses = mobile
+    ? null
+    : [_ROOM_INFO_PATH, _ROOM_THREAD_PATH, _ROOM_SETTINGS_PATH, _ROOM_ROLES_PATH].map((path) => (
+        <Route key={path} path={path} element={<RoomAddress />} />
+      ));
 
   const routes = createRoutesFromElements(
     <Route>
@@ -261,6 +271,7 @@ export const createRouter = (clientConfig: ClientConfig, screenSize: ScreenSize)
           />
           <Route path={_JOIN_PATH} loader={() => redirect(getExplorePath())} element={null} />
           <Route path={_SEARCH_PATH} element={mobile ? <PhoneSearch /> : <HomeSearch />} />
+          {roomAddresses}
           {mobile && (
             <Route
               path={_ROOM_INFO_PATH}
@@ -325,6 +336,7 @@ export const createRouter = (clientConfig: ClientConfig, screenSize: ScreenSize)
         >
           {mobile ? null : <Route index element={<DirectHome />} />}
           <Route path={_CREATE_PATH} element={mobile ? <NewMessage /> : <DirectCreate />} />
+          {roomAddresses}
           {mobile && (
             <Route
               path={_ROOM_INFO_PATH}
@@ -404,8 +416,12 @@ export const createRouter = (clientConfig: ClientConfig, screenSize: ScreenSize)
             />
           )}
           <Route path={_LOBBY_PATH} element={mobile ? <SpaceLobby /> : <Lobby />} />
-          {mobile && <Route path={_SPACE_ROLES_PATH} element={<SpaceRoles />} />}
+          <Route
+            path={_SPACE_ROLES_PATH}
+            element={mobile ? <SpaceRoles /> : <Navigate to={`../${_LOBBY_PATH}`} replace />}
+          />
           <Route path={_SEARCH_PATH} element={mobile ? <PhoneSearch /> : <SpaceSearch />} />
+          {roomAddresses}
           {mobile && (
             <Route
               path={_ROOM_INFO_PATH}
@@ -524,13 +540,21 @@ export const createRouter = (clientConfig: ClientConfig, screenSize: ScreenSize)
         <Route path={TASKS_PATH} element={mobile ? <TasksScreen /> : <MyTasks />} />
         <Route path={AGENDA_PATH} element={mobile ? <AgendaScreen /> : <Agenda />} />
         <Route path={AGENTS_PATH} element={mobile ? <AgentsScreen /> : <Agents />} />
-        {mobile && <Route path={AGENTS_MANAGE_PATH} element={<ManageAgents />} />}
-        {mobile && <Route path={AGENTS_MANAGE_NEW_PATH} element={<AgentEditor />} />}
-        {mobile && <Route path={AGENTS_MANAGE_AGENT_PATH} element={<AgentEditor />} />}
-        {mobile && <Route path={AGENT_PATH} element={<AgentDetail />} />}
-        {mobile && <Route path={SETTINGS_PATH} element={<PhoneSettings />} />}
-        {mobile && <Route path={SETTINGS_SECTION_PATH} element={<PhoneSettings />} />}
-        {mobile && <Route path={VERIFY_DEVICE_PATH} element={<ProtectDevice />} />}
+        <Route path={AGENTS_MANAGE_PATH} element={mobile ? <ManageAgents /> : agentsPage} />
+        <Route path={AGENTS_MANAGE_NEW_PATH} element={mobile ? <AgentEditor /> : agentsPage} />
+        <Route path={AGENTS_MANAGE_AGENT_PATH} element={mobile ? <AgentEditor /> : agentsPage} />
+        <Route path={AGENT_PATH} element={mobile ? <AgentDetail /> : agentsPage} />
+        <Route path={SETTINGS_PATH} element={mobile ? <PhoneSettings /> : <SettingsAddress />} />
+        <Route
+          path={SETTINGS_SECTION_PATH}
+          element={mobile ? <PhoneSettings /> : <SettingsAddress />}
+        />
+        <Route
+          path={VERIFY_DEVICE_PATH}
+          element={
+            mobile ? <ProtectDevice /> : <SettingsAddress section={SettingsPages.DevicesPage} />
+          }
+        />
       </Route>
       <Route
         path="/*"
