@@ -21,8 +21,9 @@ from .accounts import CalendarAccounts, CalendarError, Service, Unavailable
 
 GOOGLE = parse_servers("google=https://calendarmcp.googleapis.com/mcp/v1")
 GRAPH = "https://graph.microsoft.com/v1.0/me/calendarView"
-MAX_EVENTS = 100
-MAX_DAYS = 31
+MAX_EVENTS = 250
+# A month as a calendar shows it: six whole weeks.
+MAX_DAYS = 42
 
 
 class Event(BaseModel):

@@ -152,3 +152,5 @@ export const Code = style({
   fontVariantNumeric: 'tabular-nums',
   selectors: { '&::placeholder': { letterSpacing: 0 } },
 });
+
+export const Details = style({ paddingBottom: toRem(12) });

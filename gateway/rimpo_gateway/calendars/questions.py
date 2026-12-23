@@ -25,6 +25,9 @@ from ..reading.service import Refused
 from .accounts import Connected, SignInAgain, Unavailable
 from .events import MAX_EVENTS, Event, in_order
 
+# Of the events on screen, how many go to a provider.
+MAX_SENT = 100
+
 if TYPE_CHECKING:
     from ..worker import Worker
 
@@ -155,6 +158,8 @@ class CalendarQuestions:
             raise Refused(409, "sign in again")
         if not any(calendar.connected for calendar in agenda.calendars):
             raise Refused(404, "calendar not connected")
+        agenda.more = agenda.more or len(agenda.events) > MAX_SENT
+        agenda.events = agenda.events[:MAX_SENT]
         return agenda
 
     @staticmethod

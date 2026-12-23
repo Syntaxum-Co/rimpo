@@ -3120,6 +3120,17 @@
       "changed": "Something changed in the meantime, so nothing was sent. Check it again.",
       "sign_in": "A calendar needs you to sign in again.",
       "failed": "That didn’t work. Try again."
-    }
+    },
+    "view": {
+      "list": "List",
+      "day": "Day",
+      "week": "Week",
+      "month": "Month"
+    },
+    "views": "View",
+    "previous": "Previous",
+    "next": "Next",
+    "event": "Event",
+    "hidden": "{{count}} more"
   }
 }

@@ -3120,6 +3120,17 @@
       "changed": "Algo cambió mientras tanto, así que no se envió nada. Revísalo de nuevo.",
       "sign_in": "Un calendario necesita que vuelvas a iniciar sesión.",
       "failed": "No ha funcionado. Inténtalo de nuevo."
-    }
+    },
+    "view": {
+      "list": "Lista",
+      "day": "Día",
+      "week": "Semana",
+      "month": "Mes"
+    },
+    "views": "Vista",
+    "previous": "Anterior",
+    "next": "Siguiente",
+    "event": "Evento",
+    "hidden": "{{count}} más"
   }
 }

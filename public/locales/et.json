@@ -3120,6 +3120,17 @@
       "changed": "Midagi muutus vahepeal, seega ei saadetud midagi. Kontrolli uuesti.",
       "sign_in": "Üks kalender vajab uuesti sisselogimist.",
       "failed": "See ei õnnestunud. Proovi uuesti."
-    }
+    },
+    "view": {
+      "list": "Loend",
+      "day": "Päev",
+      "week": "Nädal",
+      "month": "Kuu"
+    },
+    "views": "Vaade",
+    "previous": "Eelmine",
+    "next": "Järgmine",
+    "event": "Sündmus",
+    "hidden": "veel {{count}}"
   }
 }

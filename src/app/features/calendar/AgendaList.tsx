@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import classNames from 'classnames';
+import dayjs from 'dayjs';
 import { Icon } from 'folds';
 import { useTranslation } from 'react-i18next';
 import { Icons } from '../../icons';
@@ -7,14 +8,32 @@ import { EmptyState, Notice, SkeletonRows, textButton } from '../../pages/client
 import { useSetting } from '../../state/hooks/settings';
 import { settingsAtom } from '../../state/settings';
 import * as listCss from '../tasks/MyTaskList.css';
+import type { CalendarDate } from '../tasks/taskContent';
+import { addDays, calendarDay } from '../tasks/taskDates';
 import { dayLabel } from '../tasks/taskWords';
 import { AskAgenda } from './AskAgenda';
-import { EventOnDay, groupByDay, isNow, isOver, LONG_AGENDA, SHORT_AGENDA } from './agendaDays';
-import { SERVICE_NAMES } from './calendarApi';
+import {
+  agendaDays,
+  daysIn,
+  EventOnDay,
+  groupByDay,
+  isNow,
+  isOver,
+  LONG_AGENDA,
+  SHORT_AGENDA,
+  stepFocus,
+  viewSpan,
+} from './agendaDays';
+import { AgendaToolbar } from './AgendaToolbar';
+import { CalendarEvent, SERVICE_NAMES } from './calendarApi';
 import { ConnectCalendars } from './ConnectCalendars';
+import { EventDetails } from './EventDetails';
 import { eventTitle, formatTime } from './eventWords';
+import { MonthGrid } from './MonthGrid';
+import { TimeGrid } from './TimeGrid';
 import { useAgenda, useAgendaAgents, useCalendarApi } from './useCalendars';
 import * as css from './Agenda.css';
+import * as gridCss from './CalendarGrid.css';
 
 const MINUTE_MS = 60_000;
 
@@ -88,12 +107,29 @@ type AgendaListProps = {
 export function AgendaList({ managing, onManage }: AgendaListProps) {
   const { t, i18n } = useTranslation();
   const now = useNow();
+  const today = calendarDay(now);
+  const [view, setView] = useSetting(settingsAtom, 'agendaView');
+  const [focus, setFocus] = useState<CalendarDate>();
   const [count, setCount] = useState(SHORT_AGENDA);
-  const { days, answer, calendars, loading, failed, reload } = useAgenda(count);
+  const [opened, setOpened] = useState<CalendarEvent>();
+  const day = focus ?? today;
+  const [first, last] =
+    view === 'list'
+      ? [today, addDays(today, count - 1)]
+      : viewSpan(view, day, dayjs().startOf('week').day());
+  const { answer, calendars, loading, failed, reload } = useAgenda(first, last);
   const available = !!useCalendarApi();
   const agents = useAgendaAgents();
   const [asking, setAsking] = useState(false);
-  const groups = useMemo(() => groupByDay(answer?.events ?? [], days), [answer, days]);
+  const groups = useMemo(
+    () => groupByDay(answer?.events ?? [], { first, last }),
+    [answer, first, last]
+  );
+  const span = useMemo(() => daysIn([first, last]), [first, last]);
+  const openDay = (picked: CalendarDate) => {
+    setFocus(picked);
+    setView('day');
+  };
 
   const connected = calendars.filter((calendar) => calendar.connected);
   const ready = connected.some((calendar) => !calendar.sign_in_again);
@@ -125,7 +161,18 @@ export function AgendaList({ managing, onManage }: AgendaListProps) {
   } else if (answer) {
     content = (
       <>
-        {agents.length > 0 && ready && (
+        {ready && (
+          <AgendaToolbar
+            view={view}
+            onView={setView}
+            focus={day}
+            span={[first, last]}
+            onStep={(step) => view !== 'list' && setFocus(stepFocus(view, day, step))}
+            onToday={() => setFocus(undefined)}
+            onAsk={agents.length > 0 ? () => setAsking(true) : undefined}
+          />
+        )}
+        {view === 'list' && agents.length > 0 && ready && (
           <button type="button" className={css.Ask} onClick={() => setAsking(true)}>
             <Icon size="200" src={Icons.Bot} />
             {t('Calendar.ask')}
@@ -151,11 +198,26 @@ export function AgendaList({ managing, onManage }: AgendaListProps) {
             {t('Calendar.unavailable', { name: SERVICE_NAMES[service] })}
           </Notice>
         ))}
+        {answer.more && <Notice role="status">{t('Calendar.more')}</Notice>}
+        {ready && (view === 'day' || view === 'week') && (
+          <TimeGrid
+            days={span}
+            agenda={groups}
+            now={now}
+            ready={!loading}
+            onEvent={setOpened}
+            onDay={openDay}
+          />
+        )}
+        {ready && view === 'month' && (
+          <MonthGrid days={span} month={day} agenda={groups} now={now} onDay={openDay} />
+        )}
         {ready &&
-          groups.map(({ day, events }) => (
-            <section key={day} aria-labelledby={`agenda-${day}`}>
-              <h2 id={`agenda-${day}`} className={listCss.GroupTitle}>
-                {dayLabel(t, i18n.language, day, now)}
+          view === 'list' &&
+          groups.map(({ day: listed, events }) => (
+            <section key={listed} aria-labelledby={`agenda-${listed}`}>
+              <h2 id={`agenda-${listed}`} className={listCss.GroupTitle}>
+                {dayLabel(t, i18n.language, listed, now)}
               </h2>
               {events.length === 0 ? (
                 <p className={css.Nothing}>{t('Calendar.nothing_today')}</p>
@@ -173,11 +235,12 @@ export function AgendaList({ managing, onManage }: AgendaListProps) {
               )}
             </section>
           ))}
-        {ready && groups.length === 1 && groups[0].events.length === 0 && !answer.more && (
-          <p className={css.Nothing}>{t('Calendar.nothing_else')}</p>
-        )}
-        {answer.more && <Notice role="status">{t('Calendar.more')}</Notice>}
-        {ready && count === SHORT_AGENDA && (
+        {ready &&
+          view === 'list' &&
+          groups.length === 1 &&
+          groups[0].events.length === 0 &&
+          !answer.more && <p className={css.Nothing}>{t('Calendar.nothing_else')}</p>}
+        {ready && view === 'list' && count === SHORT_AGENDA && (
           <div className={css.More}>
             <button
               type="button"
@@ -194,7 +257,11 @@ export function AgendaList({ managing, onManage }: AgendaListProps) {
   }
 
   return (
-    <div className={listCss.List} data-agenda>
+    <div
+      className={ready && view !== 'list' ? gridCss.Fill : listCss.List}
+      aria-busy={loading}
+      data-agenda={view}
+    >
       {failed && <Notice action={retry}>{t('Calendar.failed')}</Notice>}
       {loading && !answer && <SkeletonRows count={4} avatar="person" />}
       {content}
@@ -204,7 +271,13 @@ export function AgendaList({ managing, onManage }: AgendaListProps) {
         onClose={() => onManage(false)}
         onChanged={reload}
       />
-      <AskAgenda open={asking} agents={agents} days={days} onClose={() => setAsking(false)} />
+      <EventDetails event={opened} onClose={() => setOpened(undefined)} />
+      <AskAgenda
+        open={asking}
+        agents={agents}
+        days={agendaDays(first, last)}
+        onClose={() => setAsking(false)}
+      />
     </div>
   );
 }

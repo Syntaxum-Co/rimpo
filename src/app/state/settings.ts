@@ -1,4 +1,5 @@
 import { atom } from 'jotai';
+import type { AgendaView } from '../features/calendar/agendaDays';
 
 const STORAGE_KEY = 'settings';
 export type DateFormat =
@@ -47,6 +48,7 @@ export interface Settings {
   isNotificationSounds: boolean;
 
   hour24Clock: boolean;
+  agendaView: AgendaView;
   dateFormatString: string;
 
   developerTools: boolean;
@@ -93,6 +95,7 @@ const defaultSettings: Settings = {
   isNotificationSounds: true,
 
   hour24Clock: localeUses24HourClock(),
+  agendaView: 'list',
   dateFormatString: 'D MMM YYYY',
 
   developerTools: false,

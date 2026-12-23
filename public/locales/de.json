@@ -3120,6 +3120,17 @@
       "changed": "In der Zwischenzeit hat sich etwas geändert, darum wurde nichts gesendet. Prüfe es noch einmal.",
       "sign_in": "Bei einem Kalender musst du dich neu anmelden.",
       "failed": "Das hat nicht geklappt. Versuche es noch einmal."
-    }
+    },
+    "view": {
+      "list": "Liste",
+      "day": "Tag",
+      "week": "Woche",
+      "month": "Monat"
+    },
+    "views": "Ansicht",
+    "previous": "Zurück",
+    "next": "Weiter",
+    "event": "Termin",
+    "hidden": "{{count}} weitere"
   }
 }

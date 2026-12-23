@@ -3120,6 +3120,17 @@
       "changed": "Quelque chose a changé entre-temps, rien n’a donc été envoyé. Vérifiez à nouveau.",
       "sign_in": "Un agenda vous demande de vous reconnecter.",
       "failed": "Cela n’a pas fonctionné. Réessayez."
-    }
+    },
+    "view": {
+      "list": "Liste",
+      "day": "Jour",
+      "week": "Semaine",
+      "month": "Mois"
+    },
+    "views": "Affichage",
+    "previous": "Précédent",
+    "next": "Suivant",
+    "event": "Événement",
+    "hidden": "{{count}} de plus"
   }
 }

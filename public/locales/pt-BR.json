@@ -3120,6 +3120,17 @@
       "changed": "Algo mudou nesse meio-tempo, então nada foi enviado. Confira de novo.",
       "sign_in": "Uma agenda precisa que você entre de novo.",
       "failed": "Não deu certo. Tente de novo."
-    }
+    },
+    "view": {
+      "list": "Lista",
+      "day": "Dia",
+      "week": "Semana",
+      "month": "Mês"
+    },
+    "views": "Visualização",
+    "previous": "Anterior",
+    "next": "Próximo",
+    "event": "Evento",
+    "hidden": "mais {{count}}"
   }
 }

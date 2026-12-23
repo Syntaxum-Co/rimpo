@@ -395,7 +395,7 @@ async def test_events_of_both_calendars_come_in_order_without_their_details(pers
                 "endTime": "2026-12-25T00:00:00",
                 "timeZone": "America/Sao_Paulo",
                 "orderBy": "startTime",
-                "pageSize": 100,
+                "pageSize": 250,
             },
         }
     ]
@@ -468,7 +468,7 @@ async def test_disconnecting_forgets_and_tells_google(person):
     "changes",
     [
         {"last": "2026-12-22"},
-        {"last": "2027-02-01"},
+        {"last": "2027-02-03"},
         {"zone": "Nowhere/Land"},
         {"zone": "../../etc/passwd"},
         {"extra": 1},
@@ -532,6 +532,18 @@ async def test_a_question_goes_after_confirming_and_comes_back_to_the_person(per
     assert "Planning" not in history and QUESTION not in history
     # Once.
     assert (await person.send(shown["id"])).status_code == 404
+
+
+async def test_a_full_calendar_is_shown_but_not_all_sent(person):
+    await person.connect()
+    person.outside.google_events = [
+        {**GOOGLE_EVENTS[0], "summary": f"Event {n}"} for n in range(300)
+    ]
+    # Six weeks, as a month is shown.
+    agenda = (await person.events(last="2027-02-02")).json()
+    assert len(agenda["events"]) == 250 and agenda["more"]
+    preview = (await person.ask()).json()
+    assert len(preview["events"]) == 100 and preview["more"]
 
 
 async def test_only_what_was_confirmed_is_sent(person):

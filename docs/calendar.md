@@ -89,7 +89,7 @@ Under `/v1/workspace`, with the person's Matrix access token. Unknown fields are
 | `POST /rooms/{room}/calendar/question`  | `first`, `last`, `zone`, `agent` (Matrix ID), `question` | `id`, `provider`, `events`, `more`             |
 | `POST /rooms/{room}/calendar/{id}/send` | `first`, `last`, `zone`, `question`, `language`          | `provider`, `model`, `points`                  |
 
-`service` is `google` or `outlook`. `first` and `last` are days, at most 31 of them, and `zone` is an IANA time zone. An event has `service`, `title`, `place`, `free`, `tentative`, and either `start` and `end`, or `first_day` and `last_day` when it takes whole days. At most 100 are returned; `more` says that there were others. A point is `{"text", "events"}`.
+`service` is `google` or `outlook`. `first` and `last` are days, at most 42 of them, and `zone` is an IANA time zone. An event has `service`, `title`, `place`, `free`, `tentative`, and either `start` and `end`, or `first_day` and `last_day` when it takes whole days. At most 250 are returned, and at most 100 go to a provider; `more` says that there were others. A point is `{"text", "events"}`.
 
 | Status | Meaning                                                                                      |
 | ------ | -------------------------------------------------------------------------------------------- |

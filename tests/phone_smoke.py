@@ -8401,6 +8401,45 @@ def agenda(browser):
             "list => list.scrollWidth <= list.clientWidth"), "a line is cut"
         shot(page, f"agenda-{size}.png")
 
+        # The same days as a calendar: hours of a day or a week, and a month.
+        def view(name):
+            page.get_by_role("radio", name=name, exact=True).click()
+
+        view("Week")
+        hours = page.locator("[data-agenda-hours]")
+        expect(hours.locator("[data-agenda-column]")).to_have_count(7)
+        expect(hours.locator("[data-agenda-now]")).to_be_visible()
+        page.wait_for_timeout(500)
+        assert page.locator("[data-agenda]").evaluate(
+            "view => view.scrollWidth <= view.clientWidth && "
+            "view.parentElement.scrollHeight <= view.parentElement.clientHeight + 1 || "
+            "getComputedStyle(view.parentElement).paddingBottom"), "the week is cut"
+        shot(page, f"agenda-week-{size}.png")
+        hours.get_by_role("button", name=re.compile("^Sprint planning")).first.click()
+        expect(dialog).to_contain_text("Room 2")
+        page.wait_for_timeout(400)
+        shot(page, f"agenda-event-{size}.png")
+        leave()
+        view("Day")
+        expect(hours.locator("[data-agenda-column]")).to_have_count(1)
+        page.wait_for_timeout(300)
+        shot(page, f"agenda-day-{size}.png")
+        page.get_by_role("button", name="Next", exact=True).click()
+        expect(hours.get_by_role("button", name=re.compile("^Design review"))).to_be_visible()
+        view("Month")
+        tomorrow = datetime.now() + timedelta(days=1)
+        month = page.locator("[data-agenda-month]")
+        cell = month.locator(f"[data-agenda-day='{tomorrow:%Y-%m-%d}']")
+        expect(cell).to_have_accessible_name(re.compile("2 events$"))
+        page.wait_for_timeout(300)
+        shot(page, f"agenda-month-{size}.png")
+        cell.click()
+        expect(hours.get_by_role("button", name=re.compile("^Call with the client"))).to_be_visible()
+        # The view is remembered.
+        page.reload()
+        expect(page.get_by_role("radio", name="Day", exact=True)).to_be_checked(timeout=60000)
+        view("List")
+
         # A question: first what would go, then the answer.
         page.get_by_role("button", name="Ask about your agenda").click()
         dialog.get_by_role("textbox", name="Your question").fill(question)

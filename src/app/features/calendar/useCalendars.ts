@@ -7,8 +7,9 @@ import {
   agentManagerAvailable,
   fetchAgentDirectory,
 } from '../agents/agentManagerApi';
+import type { CalendarDate } from '../tasks/taskContent';
 import { agendaDays } from './agendaDays';
-import { AgendaAnswer, AgendaDays, CalendarApi, ConnectedCalendar } from './calendarApi';
+import { AgendaAnswer, CalendarApi, ConnectedCalendar } from './calendarApi';
 
 /** Asked again when the person comes back to the app, but not at every glance. */
 const FRESH_MS = 60_000;
@@ -47,25 +48,27 @@ export const useCalendarsOffered = (): boolean => {
 };
 
 export type Agenda = {
-  days: AgendaDays;
+  /** The last answer: of other days while these are being read. */
   answer?: AgendaAnswer;
   calendars: ConnectedCalendar[];
   loading: boolean;
   failed: boolean;
+  /** Reads again, and forgets the days seen before. */
   reload: () => void;
 };
 
 /** The person's events, only in the memory of this screen. */
-export const useAgenda = (count: number): Agenda => {
+export const useAgenda = (first: CalendarDate, last: CalendarDate): Agenda => {
   const api = useCalendarApi();
-  const [days, setDays] = useState(() => agendaDays(Date.now(), count));
   const [answer, setAnswer] = useState<AgendaAnswer>();
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
   const request = useRef<AbortController>();
   const readAt = useRef(0);
+  // Going back to days just seen shows them at once; they are read again anyway.
+  const seen = useRef(new Map<string, AgendaAnswer>());
 
-  const reload = useCallback(() => {
+  const read = useCallback(() => {
     request.current?.abort();
     if (!api) {
       setLoading(false);
@@ -73,15 +76,17 @@ export const useAgenda = (count: number): Agenda => {
     }
     const current = new AbortController();
     request.current = current;
-    const wanted = agendaDays(Date.now(), count);
+    const key = `${first} ${last}`;
+    const known = seen.current.get(key);
+    if (known) setAnswer(known);
     setLoading(true);
     setFailed(false);
     api
-      .events(wanted, current.signal)
+      .events(agendaDays(first, last), current.signal)
       .then((next) => {
         if (current.signal.aborted) return;
         readAt.current = Date.now();
-        setDays(wanted);
+        seen.current.set(key, next);
         setAnswer(next);
         setLoading(false);
       })
@@ -90,21 +95,26 @@ export const useAgenda = (count: number): Agenda => {
         setFailed(true);
         setLoading(false);
       });
-  }, [api, count]);
+  }, [api, first, last]);
+
+  const reload = useCallback(() => {
+    seen.current.clear();
+    read();
+  }, [read]);
 
   useEffect(() => {
-    reload();
+    read();
     const onFocus = () => {
-      if (Date.now() - readAt.current > FRESH_MS) reload();
+      if (Date.now() - readAt.current > FRESH_MS) read();
     };
     window.addEventListener('focus', onFocus);
     return () => {
       window.removeEventListener('focus', onFocus);
       request.current?.abort();
     };
-  }, [reload]);
+  }, [read]);
 
-  return { days, answer, calendars: answer?.calendars ?? [], loading, failed, reload };
+  return { answer, calendars: answer?.calendars ?? [], loading, failed, reload };
 };
 
 /** An agent the person can call, and a room that allows it. */
