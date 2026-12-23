@@ -100,12 +100,12 @@ Nothing here needs an outside service. Reminders and templates are private to th
 
 Plain notices use Hookshot. The Gateway receives signed events that become cards or start an agent, and treats their content as untrusted. This one mechanism covers signatures, payments, monitoring, forms and automation tools.
 
-- [ ] Post a notice from any tool through a Hookshot webhook, with a guide that covers expiry and leaked addresses.
-- [ ] Accept a signed event for one room, and refuse a wrong signature, an old timestamp or a repeat.
-- [ ] Revoke or rotate a webhook's secret without affecting the others.
-- [ ] Refuse signed events for encrypted rooms.
-- [ ] Draw an event as a card from a fixed set of fields, with the same content as text.
-- [ ] Start an agent from an event, within its budget and unable to approve its own actions.
+- [ ] Post a notice from any tool through a Hookshot webhook, with a guide that covers expiry and leaked addresses. [The guide](docs/webhook-notices-hookshot.md) is written from Hookshot's documentation and source; it still has to be followed on a running Hookshot.
+- [x] Accept a signed event for one room, and refuse a wrong signature, an old timestamp or a repeat. Covered by Gateway tests with MongoDB and Redis. [Webhooks](gateway/WEBHOOKS.md) has the contract. The nginx location is still to be tried on a deployment.
+- [x] Revoke or rotate a webhook's secret without affecting the others. Covered by Gateway tests with MongoDB and Redis. The screens were exercised in Chromium at phone and desktop sizes.
+- [x] Refuse signed events for encrypted rooms. Covered by Gateway tests with MongoDB and Redis.
+- [x] Draw an event as a card from a fixed set of fields, with the same content as text. Exercised in Chromium at phone and desktop sizes on a local Synapse, with events sent through the Gateway.
+- [x] Start an agent from an event, within its budget and unable to approve its own actions. Exercised on a local Synapse and Gateway with a scripted model. Such a run gets no tools, notes or connections, so it only answers.
 
 ## 11. Recurring agents
 
