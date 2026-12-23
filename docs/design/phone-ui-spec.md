@@ -319,3 +319,10 @@ This section wins over everything above it. The names, colors, motion and gradie
 - **Scheduled messages.** One row over the message field says how many wait in this conversation and opens them. A text that is no longer scheduled is shown there too, to put back in the field or discard.
 - **Settings.** Account, Notifications, Appearance, Devices & security and About, as on desktop. Appearance has theme, the colors of the light and dark themes, text size and message spacing. The layout holds at 125% text.
 - **Shared screens.** Loading, connection errors, unknown pages and the start screen look the same on both platforms.
+
+## Reading for one person (2026-12-23)
+
+- "Summarize what I missed" sits under the "New messages" line, when five or more messages were missed and an agent that reads is in the room. The same action and "Find tasks in a transcript" are the first rows of "Ask an agent". A text or subtitle file, and a message of 500 characters or more, has "Find tasks" in its menu. Without such an agent none of these exist.
+- One sheet (a dialog on the desktop) goes from the question to the answer. The question is rows of facts: what and from when to when, the agent, who receives it. A limit is said under the row it limits. The solid button names the provider, and nothing is sent before it.
+- A summary is a list of plain text, each point with its messages under it as links ("Marina, Today, 6:04 PM"). Opening one closes the sheet; the offer in the room then says "Show my summary".
+- Proposed tasks are ticked, except those without an owner: ticking one opens it to choose. Each shows what was said in italics, and the pencil opens the task form. The button counts the tasks it creates.

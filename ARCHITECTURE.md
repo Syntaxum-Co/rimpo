@@ -90,6 +90,10 @@ An answer can also hold tables, figures and charts. The model returns them as on
 
 On the client side, a public directory in `config.json` drives the send dialog and the rendering of reports from known accounts in a room. Authorization still happens in the Gateway. The Web Agent Manager goes through an optional same-origin proxy and uses the current Matrix session: the Gateway calls `whoami` on the configured homeserver and checks an operator-controlled admin list. Agent and provider credentials stay in the Gateway. The same proxy serves a per-room directory to authorized members, so the client can list the active agents the session is allowed to call. Deployments without the proxy can keep declaring the static directory.
 
+### Reading for one person
+
+An agent can summarize what a person missed in a room, or propose tasks from a meeting transcript, for that person alone (`gateway/rimpo_gateway/reading/`, `src/app/features/agents/reading/`). It is a request over the workspace API with the person's Matrix session, not a room message, and the answer is only in the response. Each one takes two calls: the first counts what would be sent and fixes it on the Gateway, the second sends exactly that, once. The checks, the daily limit and the call to the provider are those of an ordinary agent message, without tools. The model names numbered pieces, and the Gateway turns the numbers into messages and passages. Tasks are created by the client, as the person, with the code of [Tasks](docs/tasks.md). [Catching up](docs/catch-up.md) has the contract and its limits.
+
 ### Agents outside the Gateway
 
 A bot that handles end-to-end encryption itself can declare itself in a room with a
