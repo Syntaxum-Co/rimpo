@@ -275,6 +275,10 @@ class ToolCalls:
         automatic: bool = False,
     ) -> Approval:
         """The live request for this exact call. Makes one if there is none."""
+        if not call.requester.startswith("@"):
+            # An event started the run. It can neither ask an administrator for anything
+            # nor use what one allowed.
+            raise CallRefused("not available in a run that no person asked for")
         approval = await self.approvals.current(call, self.approvers())
         if approval is None:
             # Requests count too, so nobody can flood the administrators.

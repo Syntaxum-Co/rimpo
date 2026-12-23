@@ -116,6 +116,9 @@ class AuditEntry(BaseModel):
         "connection.use",
         "approval.request",
         "approval.decide",
+        "webhook.create",
+        "webhook.rotate",
+        "webhook.revoke",
     ]
     outcome: Literal[
         "ok", "approved", "denied", "refused", "started", "failed", "unknown"

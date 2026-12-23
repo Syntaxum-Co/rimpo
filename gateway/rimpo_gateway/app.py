@@ -53,6 +53,9 @@ from .models import (
     WritableAgentId,
 )
 from .storage import Store
+from .webhooks import WebhookSettings
+from .webhooks_api import deliveries as webhook_deliveries
+from .webhooks_api import router as webhooks_router
 from .worker import Worker
 
 
@@ -88,6 +91,7 @@ async def lifespan(app: FastAPI):
         os.environ.get("RIMPO_MCP_SERVERS", ""),
         os.environ.get("RIMPO_MCP_PRIVATE_HOSTS", ""),
     )
+    webhooks = WebhookSettings.from_env()
     app.state.workspace_admins = {
         item.strip()
         for item in os.environ.get("RIMPO_MATRIX_ADMINS", "").split(",")
@@ -123,6 +127,7 @@ async def lifespan(app: FastAPI):
             mcp=McpClient(
                 mcp_servers, Path(connection_keys) if connection_keys else None
             ),
+            webhooks=webhooks,
         )
         app.state.store = store
         app.state.worker = worker
@@ -690,6 +695,8 @@ async def user_agents(
 
 
 agents.include_router(connections_router)
+agents.include_router(webhooks_router)
+app.include_router(webhook_deliveries, prefix="/v1")
 app.include_router(agents, prefix="/v1", dependencies=[Depends(require_admin)])
 app.include_router(
     agents, prefix="/v1/workspace", dependencies=[Depends(require_workspace_admin)]

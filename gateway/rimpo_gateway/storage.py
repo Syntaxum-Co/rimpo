@@ -13,6 +13,7 @@ from .issues import IssueRecords
 from .memory import RoomMemory
 from .models import MAX_QUEUE_AGE, Agent, Invocation
 from .tool_storage import MongoToolRegistry
+from .webhooks import WebhookRecords
 
 # What only a queued request has. Leaving the queue removes it.
 QUEUED_FIELDS = {"prompt": "", "encrypted_event": "", "pending_until": ""}
@@ -38,6 +39,7 @@ class Store:
         self.connections = ConnectionRecords(database)
         self.issues = IssueRecords(database)
         self.encryption = EncryptionRecords(database)
+        self.webhooks = WebhookRecords(database)
 
     async def initialize(self):
         await self.tool_registry.initialize()
@@ -45,6 +47,7 @@ class Store:
         await self.memory.initialize()
         await self.issues.initialize()
         await self.encryption.initialize()
+        await self.webhooks.initialize()
         await self.agents.create_index("matrix_user_id", unique=True)
         await self.jobs.create_index([("status", 1), ("created_at", 1)])
         await self.jobs.create_index([("agent_id", 1), ("created_at", -1)])
@@ -58,13 +61,14 @@ class Store:
         )
 
     async def delete_agent(self, agent_id: str) -> bool:
-        """Removes the agent, its sync cursor, its room notes and its device
+        """Removes the agent, its sync cursor, its room notes, its webhooks and its device
         record. Queued requests are then denied by the worker, which finds no agent; the
         execution history stays for auditing."""
         result = await self.agents.delete_one({"_id": agent_id})
         await self.cursors.delete_one({"_id": agent_id})
         await self.memory.clear(agent_id)
         await self.encryption.forget_agent(agent_id)
+        await self.webhooks.forget_agent(agent_id)
         return result.deleted_count > 0
 
     async def list_agents(self) -> list[Agent]:

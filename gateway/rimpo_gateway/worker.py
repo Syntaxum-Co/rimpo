@@ -39,6 +39,7 @@ from .present import UI_KEY, draws_surfaces, surface_id
 from .storage import Store
 from .taps import ACTION_EVENT, REPEAT_SECONDS, published_prompt, read_tap
 from .tool_calls import ToolCalls
+from .webhooks import Webhooks, WebhookSettings
 
 log = logging.getLogger(__name__)
 
@@ -99,6 +100,10 @@ class Run:
     file: SharedFile | None = None
 
 
+def related(relation: dict) -> dict:
+    return {"m.relates_to": relation} if relation else {}
+
+
 def steps_content(steps: list[dict], relation: dict) -> dict:
     """The notice that lists what was done for an answer; its text is for other clients."""
     marks = {"done": "✓", "failed": "✗"}
@@ -106,7 +111,7 @@ def steps_content(steps: list[dict], relation: dict) -> dict:
         "msgtype": "m.notice",
         "body": "\n".join(f"{marks[step['status']]} {step['label']}" for step in steps),
         "m.mentions": {},
-        "m.relates_to": relation,
+        **related(relation),
         STEPS_KEY: {"version": 1, "state": "done", "steps": steps},
     }
 
@@ -183,7 +188,9 @@ def invocation_from_event(
 
 def answer_relation(job: dict) -> dict:
     """Reply to the request, or to the answer whose button was tapped; inside a thread,
-    keep the answer in that thread."""
+    keep the answer in that thread. Nothing for an event that isn't in the room."""
+    if job["event_id"] is None:
+        return {}
     reply = {"m.in_reply_to": {"event_id": job.get("reply_to_id") or job["event_id"]}}
     thread_root_id = job.get("thread_root_id")
     if not thread_root_id:
@@ -212,6 +219,7 @@ class Worker:
         network: Network | None = None,
         github: GitHub | None = None,
         mcp: McpClient | None = None,
+        webhooks: WebhookSettings | None = None,
     ):
         self.store = store
         self.engine = AutonomousToolEngine(store.tool_registry, network=network)
@@ -231,6 +239,8 @@ class Worker:
         self.redis_prefix = redis_prefix
         self.tool_workspace = tool_workspace
         self.encryption = encryption
+        # Without a key for their secrets, there are no webhooks.
+        self.webhooks = Webhooks(self, webhooks) if webhooks else None
         self.queue_signal = f"{redis_prefix}:executions:available"
 
     def matrix(self, agent_id: str) -> Matrix:
@@ -552,6 +562,8 @@ class Worker:
     async def authorized(
         self, agent: Agent, matrix: Matrix, job: dict, plaintext_only: bool = False
     ) -> bool:
+        if job.get("webhook"):
+            return bool(self.webhooks and await self.webhooks.allows(agent, job))
         policy = agent.rooms.get(job["room_id"])
         if (
             not agent.enabled
@@ -669,7 +681,9 @@ class Worker:
                     }
                 )
 
-        if options is False or not options.enabled:
+        # Nobody is there to approve what a run started by an event would do, so it gets no
+        # tools, notes, connections or other agents: it only answers.
+        if options is False or not options.enabled or run.job.get("webhook"):
             run.budget.turns -= 1
             response = await provider.complete(agent, prompt)
             completion = TurnResult.model_validate(response.model_dump())
@@ -1099,6 +1113,9 @@ class Worker:
             except Exception as error:
                 # The answer matters more, and it checks access again.
                 log.warning("Steps not posted (%s)", type(error).__name__)
+        origin = ""
+        if job.get("webhook") and job["event_id"] is None:
+            origin = f"Started by the webhook {job['webhook_name']}. "
         surface = {}
         if completion.present and job.get("surfaces"):
             surface[UI_KEY] = completion.present.surface(surface_id(execution_id))
@@ -1111,9 +1128,9 @@ class Worker:
                 execution_id,
                 {
                     "msgtype": "m.notice",
-                    "body": f"{completion.text}\n\nAI · {PROVIDER_NAMES[agent.provider]} ({agent.model}).",
+                    "body": f"{completion.text}\n\n{origin}AI · {PROVIDER_NAMES[agent.provider]} ({agent.model}).",
                     "m.mentions": {},
-                    "m.relates_to": answer_relation(job),
+                    **related(answer_relation(job)),
                     **surface,
                 },
             )
