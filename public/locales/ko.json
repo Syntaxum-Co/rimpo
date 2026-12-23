@@ -2717,7 +2717,7 @@
     "open": "{{host}}에서 열기",
     "sources": {
       "title": "신뢰하는 계정",
-      "text": "이 계정이 올린 풀 리퀘스트, 이슈, 빌드, 릴리스는 카드로 표시돼요. Hookshot 같은 브리지의 계정만 추가하세요.",
+      "text": "이 계정이 올린 풀 리퀘스트, 빌드, 외부 서비스 이벤트 같은 알림은 카드로 표시돼요. Hookshot 같은 브리지나 이벤트를 올리는 에이전트의 계정만 추가하세요.",
       "none": "없음",
       "find": "이 채팅방에서 찾기",
       "trust": "신뢰",
@@ -2726,6 +2726,12 @@
       "remove_name": "{{name}} 제거",
       "no_match": "이 채팅방에 일치하는 사람이 더 없어요.",
       "count_other": "계정 {{count}}개"
+    },
+    "event": {
+      "done": "완료",
+      "attention": "확인 필요",
+      "failed": "실패",
+      "waiting": "대기 중"
     }
   },
   "Tasks": {
@@ -2790,5 +2796,72 @@
     "next_month": "다음 달",
     "time": "시간",
     "back": "뒤로"
+  },
+  "Webhooks": {
+    "title": "웹훅",
+    "text": "결제 시스템이나 양식 같은 외부 서비스가 채팅방 한 곳에 서명된 이벤트를 보낼 수 있어요.",
+    "new": "새 웹훅",
+    "does": {
+      "label": "하는 일",
+      "post": "카드 올리기",
+      "post_text": "채팅방 사람들이 이벤트를 볼 수 있어요.",
+      "start": "에이전트 실행",
+      "start_text": "에이전트가 채팅방에 답을 써요. 이벤트 자체는 올라가지 않아요.",
+      "post_and_start": "카드를 올리고 에이전트 실행",
+      "post_and_start_text": "에이전트가 카드에 답해요."
+    },
+    "name": "이름",
+    "name_helper": "누가 보냈는지 알 수 있도록 카드에 표시돼요.",
+    "name_example": "결제",
+    "room": "채팅방",
+    "room_choose": "채팅방 선택",
+    "no_rooms": "에이전트가 나와 함께 있는, 암호화되지 않은 채팅방이 없어요. 먼저 초대하세요.",
+    "no_rooms_start": "에이전트가 답하는, 암호화되지 않은 채팅방이 아직 없어요. 먼저 ‘채팅방’에서 하나를 켜고 저장하세요.",
+    "instructions": "에이전트가 할 일",
+    "instructions_example": "무엇이 실패했고 무엇을 먼저 확인할지 설명하세요.",
+    "instructions_helper": "이벤트는 {{provider}}(으)로 전송돼요. 승인할 사람이 없으므로 에이전트는 답만 쓰고 도구나 연결은 쓸 수 없어요.",
+    "create": "만들기",
+    "secret_title": "서비스 설정하기",
+    "secret_text": "{{name}}에 이 주소와 비밀 키를 입력하세요. 비밀 키는 지금만 표시돼요. 잃어버리면 새로 만드세요.",
+    "address": "주소",
+    "secret": "비밀 키",
+    "copy_address": "주소 복사",
+    "copy_secret": "비밀 키 복사",
+    "copied": "복사됨",
+    "done": "완료",
+    "last_event": "마지막 이벤트: {{time}}",
+    "no_event": "아직 이벤트가 없어요",
+    "last_refused": "마지막 이벤트가 거부됐어요",
+    "previous_until": "이전 비밀 키는 {{time}}까지 쓸 수 있어요.",
+    "rotate": "새 비밀 키",
+    "rotate_title": "{{name}}의 새 비밀 키를 만들까요?",
+    "rotate_text": "주소는 그대로예요.",
+    "keep": "현재 키를 한 시간 더 유지",
+    "keep_text": "이벤트를 놓치지 않고 서비스를 바꿀 시간이 생겨요. 비밀 키가 유출됐다면 끄세요.",
+    "rotate_confirm": "만들기",
+    "revoke": "폐기",
+    "revoke_title": "{{name}} 웹훅을 폐기할까요?",
+    "revoke_text": "주소가 바로 작동을 멈춰요. 되돌릴 수 없어요.",
+    "untrusted": "{{room}}에서 아직 {{account}} 계정을 신뢰하지 않아 이벤트가 일반 텍스트로 표시돼요.",
+    "trust": "카드로 표시",
+    "ask_trust": "채팅방 관리자가 채팅방 설정에서 바꿀 수 있어요.",
+    "load_failed": "웹훅을 불러오지 못했어요.",
+    "problem": {
+      "agent_off": "에이전트가 꺼져 있어요.",
+      "agent_account": "에이전트 계정이 로그인할 수 없어요. 서버 운영자가 토큰을 바꿔야 해요.",
+      "room_not_joined": "에이전트가 채팅방에 없어요. 초대하세요.",
+      "room_encrypted": "암호화된 채팅방이에요. 웹훅은 암호화되지 않은 채팅방에서만 작동해요.",
+      "room_not_allowed": "에이전트가 이 채팅방에서 답하도록 설정되지 않았어요. ‘채팅방’에서 켜세요.",
+      "provider_unavailable": "에이전트의 AI 제공업체가 서버에 설정되지 않았어요.",
+      "send_refused": "에이전트에게 이 채팅방에 글을 올릴 권한이 없어요.",
+      "secret_unreadable": "서버가 비밀 키를 더 이상 읽을 수 없어 모든 이벤트를 거부해요. 새로 만드세요."
+    },
+    "failure": {
+      "forbidden": "서버 관리자만 웹훅을 관리할 수 있어요.",
+      "too_many": "서버에 웹훅이 너무 많아요. 필요 없는 것을 폐기하세요.",
+      "changed": "다른 사람이 방금 이 웹훅을 변경했어요. 닫고 다시 시도하세요.",
+      "unavailable": "실패했어요. 다시 시도하세요.",
+      "incomplete": "먼저 모든 항목을 채우세요."
+    }
   }
 }

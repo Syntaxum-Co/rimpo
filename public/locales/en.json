@@ -2791,7 +2791,7 @@
     "open": "Open on {{host}}",
     "sources": {
       "title": "Trusted accounts",
-      "text": "Pull requests, issues, builds and releases posted by these accounts are shown as cards. Add only the account of a bridge, such as Hookshot.",
+      "text": "Pull requests, builds, events from outside services and similar notices from these accounts are shown as cards. Add only the account of a bridge, such as Hookshot, or of an agent that posts events.",
       "none": "None",
       "find": "Find someone in this room",
       "trust": "Trust",
@@ -2801,6 +2801,12 @@
       "no_match": "No one else in this room matches.",
       "count_one": "{{count}} account",
       "count_other": "{{count}} accounts"
+    },
+    "event": {
+      "done": "Done",
+      "attention": "Needs attention",
+      "failed": "Failed",
+      "waiting": "Waiting"
     }
   },
   "Tasks": {
@@ -2866,5 +2872,72 @@
     "next_month": "Next month",
     "time": "Time",
     "back": "Back"
+  },
+  "Webhooks": {
+    "title": "Webhooks",
+    "text": "Services outside, such as billing or a form, can send signed events to one room.",
+    "new": "New webhook",
+    "does": {
+      "label": "What it does",
+      "post": "Posts a card",
+      "post_text": "People in the room see the event.",
+      "start": "Starts the agent",
+      "start_text": "The agent writes an answer in the room. The event itself isn’t posted.",
+      "post_and_start": "Posts a card and starts the agent",
+      "post_and_start_text": "The agent answers the card."
+    },
+    "name": "Name",
+    "name_helper": "Shown on its cards, so that people know who sends them.",
+    "name_example": "Billing",
+    "room": "Room",
+    "room_choose": "Choose a room",
+    "no_rooms": "The agent isn’t in any room without encryption that you are in too. Invite it to one first.",
+    "no_rooms_start": "The agent doesn’t answer in any room without encryption yet. Turn one on under Rooms and save first.",
+    "instructions": "What the agent should do",
+    "instructions_example": "Explain what failed and what to check first.",
+    "instructions_helper": "The event is sent to {{provider}}. The agent only writes an answer: with nobody to approve, it gets no tools or connections.",
+    "create": "Create",
+    "secret_title": "Set up the service",
+    "secret_text": "Give {{name}} this address and secret. The secret is shown only now. If it gets lost, create a new one.",
+    "address": "Address",
+    "secret": "Secret",
+    "copy_address": "Copy address",
+    "copy_secret": "Copy secret",
+    "copied": "Copied",
+    "done": "Done",
+    "last_event": "Last event {{time}}",
+    "no_event": "No events yet",
+    "last_refused": "The last event was refused",
+    "previous_until": "The previous secret works until {{time}}.",
+    "rotate": "New secret",
+    "rotate_title": "Create a new secret for {{name}}?",
+    "rotate_text": "The address stays the same.",
+    "keep": "Keep the current one for an hour",
+    "keep_text": "Time to update the service without losing events. Turn it off if the secret leaked.",
+    "rotate_confirm": "Create secret",
+    "revoke": "Revoke",
+    "revoke_title": "Revoke {{name}}?",
+    "revoke_text": "Its address stops working at once. This can’t be undone.",
+    "untrusted": "{{room}} doesn’t trust {{account}} yet, so its events show as plain text there.",
+    "trust": "Show as cards",
+    "ask_trust": "Someone who manages the room can trust it in the room’s settings.",
+    "load_failed": "Couldn’t load the webhooks.",
+    "problem": {
+      "agent_off": "The agent is off.",
+      "agent_account": "The agent’s account can’t sign in. The server’s operator has to replace its token.",
+      "room_not_joined": "The agent isn’t in the room. Invite it.",
+      "room_encrypted": "The room is encrypted. Webhooks only work in rooms without encryption.",
+      "room_not_allowed": "The agent isn’t set to answer in this room. Turn the room on under Rooms.",
+      "provider_unavailable": "The agent’s AI provider isn’t set up on the server.",
+      "send_refused": "The agent isn’t allowed to post in the room.",
+      "secret_unreadable": "The server can’t read the secret any more, so it refuses every event. Create a new one."
+    },
+    "failure": {
+      "forbidden": "Only the server’s administrators can manage webhooks.",
+      "too_many": "The server has too many webhooks. Revoke one you no longer need.",
+      "changed": "Someone else just changed this webhook. Close this and try again.",
+      "unavailable": "That didn’t work. Try again.",
+      "incomplete": "Fill in every field first."
+    }
   }
 }

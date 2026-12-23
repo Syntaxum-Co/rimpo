@@ -2791,7 +2791,7 @@
     "open": "Abrir em {{host}}",
     "sources": {
       "title": "Contas confiáveis",
-      "text": "Pull requests, issues, builds e releases publicados por estas contas aparecem como cartões. Adicione só a conta de uma ponte, como o Hookshot.",
+      "text": "Pull requests, builds, eventos de serviços de fora e avisos parecidos destas contas aparecem como cartões. Adicione só a conta de uma ponte, como o Hookshot, ou de um agente que publica eventos.",
       "none": "Nenhuma",
       "find": "Encontrar alguém nesta sala",
       "trust": "Confiar",
@@ -2801,6 +2801,12 @@
       "no_match": "Ninguém mais nesta sala corresponde.",
       "count_one": "{{count}} conta",
       "count_other": "{{count}} contas"
+    },
+    "event": {
+      "done": "Concluído",
+      "attention": "Requer atenção",
+      "failed": "Falhou",
+      "waiting": "Aguardando"
     }
   },
   "Tasks": {
@@ -2866,5 +2872,72 @@
     "next_month": "Próximo mês",
     "time": "Horário",
     "back": "Voltar"
+  },
+  "Webhooks": {
+    "title": "Webhooks",
+    "text": "Serviços de fora, como o de cobrança ou um formulário, podem enviar eventos assinados para uma sala.",
+    "new": "Novo webhook",
+    "does": {
+      "label": "O que ele faz",
+      "post": "Publica um cartão",
+      "post_text": "As pessoas da sala veem o evento.",
+      "start": "Aciona o agente",
+      "start_text": "O agente escreve uma resposta na sala. O evento em si não é publicado.",
+      "post_and_start": "Publica um cartão e aciona o agente",
+      "post_and_start_text": "O agente responde ao cartão."
+    },
+    "name": "Nome",
+    "name_helper": "Aparece nos cartões, para as pessoas saberem quem os envia.",
+    "name_example": "Cobrança",
+    "room": "Sala",
+    "room_choose": "Escolha uma sala",
+    "no_rooms": "O agente não está em nenhuma sala sem criptografia em que você também esteja. Convide-o para uma primeiro.",
+    "no_rooms_start": "O agente ainda não responde em nenhuma sala sem criptografia. Ative uma em Salas e salve primeiro.",
+    "instructions": "O que o agente deve fazer",
+    "instructions_example": "Explique o que falhou e o que verificar primeiro.",
+    "instructions_helper": "O evento é enviado para {{provider}}. O agente só escreve uma resposta: sem ninguém para aprovar, ele não usa ferramentas nem conexões.",
+    "create": "Criar",
+    "secret_title": "Configure o serviço",
+    "secret_text": "Informe este endereço e este segredo em {{name}}. O segredo só aparece agora. Se ele se perder, crie outro.",
+    "address": "Endereço",
+    "secret": "Segredo",
+    "copy_address": "Copiar endereço",
+    "copy_secret": "Copiar segredo",
+    "copied": "Copiado",
+    "done": "Concluir",
+    "last_event": "Último evento: {{time}}",
+    "no_event": "Nenhum evento ainda",
+    "last_refused": "O último evento foi recusado",
+    "previous_until": "O segredo anterior funciona até {{time}}.",
+    "rotate": "Novo segredo",
+    "rotate_title": "Criar um novo segredo para {{name}}?",
+    "rotate_text": "O endereço continua o mesmo.",
+    "keep": "Manter o atual por uma hora",
+    "keep_text": "Tempo para atualizar o serviço sem perder eventos. Desative se o segredo vazou.",
+    "rotate_confirm": "Criar segredo",
+    "revoke": "Revogar",
+    "revoke_title": "Revogar {{name}}?",
+    "revoke_text": "O endereço para de funcionar na hora. Não dá para desfazer.",
+    "untrusted": "A sala {{room}} ainda não confia em {{account}}, então os eventos aparecem lá como texto simples.",
+    "trust": "Mostrar como cartões",
+    "ask_trust": "Quem administra a sala pode confiar nela nas configurações da sala.",
+    "load_failed": "Não foi possível carregar os webhooks.",
+    "problem": {
+      "agent_off": "O agente está desativado.",
+      "agent_account": "A conta do agente não consegue entrar. Quem opera o servidor precisa trocar o token dela.",
+      "room_not_joined": "O agente não está na sala. Convide-o.",
+      "room_encrypted": "A sala é criptografada. Webhooks só funcionam em salas sem criptografia.",
+      "room_not_allowed": "O agente não está configurado para responder nesta sala. Ative-a em Salas.",
+      "provider_unavailable": "O provedor de IA do agente não está configurado no servidor.",
+      "send_refused": "O agente não tem permissão para publicar na sala.",
+      "secret_unreadable": "O servidor não consegue mais ler o segredo e por isso recusa todos os eventos. Crie outro."
+    },
+    "failure": {
+      "forbidden": "Só administradores do servidor podem gerenciar webhooks.",
+      "too_many": "O servidor tem webhooks demais. Revogue um que não seja mais necessário.",
+      "changed": "Outra pessoa acabou de mudar este webhook. Feche e tente de novo.",
+      "unavailable": "Não deu certo. Tente de novo.",
+      "incomplete": "Preencha todos os campos primeiro."
+    }
   }
 }

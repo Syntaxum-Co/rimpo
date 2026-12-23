@@ -2791,7 +2791,7 @@
     "open": "Auf {{host}} öffnen",
     "sources": {
       "title": "Vertrauenswürdige Konten",
-      "text": "Pull Requests, Issues, Builds und Releases, die diese Konten posten, erscheinen als Karten. Füge nur das Konto einer Bridge hinzu, etwa von Hookshot.",
+      "text": "Pull Requests, Builds, Ereignisse externer Dienste und ähnliche Meldungen dieser Konten erscheinen als Karten. Füge nur das Konto einer Bridge hinzu, etwa von Hookshot, oder das eines Agenten, der Ereignisse postet.",
       "none": "Keine",
       "find": "Jemanden in diesem Raum finden",
       "trust": "Vertrauen",
@@ -2801,6 +2801,12 @@
       "no_match": "Sonst passt niemand in diesem Raum.",
       "count_one": "{{count}} Konto",
       "count_other": "{{count}} Konten"
+    },
+    "event": {
+      "done": "Erledigt",
+      "attention": "Braucht Aufmerksamkeit",
+      "failed": "Fehlgeschlagen",
+      "waiting": "Wartet"
     }
   },
   "Tasks": {
@@ -2866,5 +2872,72 @@
     "next_month": "Nächster Monat",
     "time": "Uhrzeit",
     "back": "Zurück"
+  },
+  "Webhooks": {
+    "title": "Webhooks",
+    "text": "Externe Dienste, etwa die Abrechnung oder ein Formular, können signierte Ereignisse an einen Raum senden.",
+    "new": "Neuer Webhook",
+    "does": {
+      "label": "Was er tut",
+      "post": "Postet eine Karte",
+      "post_text": "Alle im Raum sehen das Ereignis.",
+      "start": "Startet den Agenten",
+      "start_text": "Der Agent schreibt eine Antwort in den Raum. Das Ereignis selbst wird nicht gepostet.",
+      "post_and_start": "Postet eine Karte und startet den Agenten",
+      "post_and_start_text": "Der Agent antwortet auf die Karte."
+    },
+    "name": "Name",
+    "name_helper": "Steht auf den Karten, damit alle wissen, wer sie sendet.",
+    "name_example": "Abrechnung",
+    "room": "Raum",
+    "room_choose": "Raum wählen",
+    "no_rooms": "Der Agent ist in keinem unverschlüsselten Raum, in dem du auch bist. Lade ihn zuerst in einen ein.",
+    "no_rooms_start": "Der Agent antwortet noch in keinem unverschlüsselten Raum. Schalte zuerst unter „Räume“ einen ein und speichere.",
+    "instructions": "Was der Agent tun soll",
+    "instructions_example": "Erkläre, was fehlgeschlagen ist und was zuerst zu prüfen ist.",
+    "instructions_helper": "Das Ereignis wird an {{provider}} gesendet. Der Agent schreibt nur eine Antwort: Da niemand etwas genehmigen kann, bekommt er weder Werkzeuge noch Verbindungen.",
+    "create": "Erstellen",
+    "secret_title": "Dienst einrichten",
+    "secret_text": "Trage diese Adresse und dieses Geheimnis bei {{name}} ein. Das Geheimnis wird nur jetzt angezeigt. Geht es verloren, erstelle ein neues.",
+    "address": "Adresse",
+    "secret": "Geheimnis",
+    "copy_address": "Adresse kopieren",
+    "copy_secret": "Geheimnis kopieren",
+    "copied": "Kopiert",
+    "done": "Fertig",
+    "last_event": "Letztes Ereignis: {{time}}",
+    "no_event": "Noch keine Ereignisse",
+    "last_refused": "Das letzte Ereignis wurde abgelehnt",
+    "previous_until": "Das vorherige Geheimnis gilt bis {{time}}.",
+    "rotate": "Neues Geheimnis",
+    "rotate_title": "Neues Geheimnis für {{name}} erstellen?",
+    "rotate_text": "Die Adresse bleibt gleich.",
+    "keep": "Das aktuelle noch eine Stunde behalten",
+    "keep_text": "So kannst du den Dienst umstellen, ohne Ereignisse zu verlieren. Schalte es aus, wenn das Geheimnis bekannt geworden ist.",
+    "rotate_confirm": "Erstellen",
+    "revoke": "Widerrufen",
+    "revoke_title": "{{name}} widerrufen?",
+    "revoke_text": "Die Adresse funktioniert sofort nicht mehr. Das lässt sich nicht rückgängig machen.",
+    "untrusted": "{{room}} vertraut {{account}} noch nicht. Ereignisse erscheinen dort deshalb als einfacher Text.",
+    "trust": "Als Karten zeigen",
+    "ask_trust": "Wer den Raum verwaltet, kann das in den Raumeinstellungen ändern.",
+    "load_failed": "Die Webhooks konnten nicht geladen werden.",
+    "problem": {
+      "agent_off": "Der Agent ist ausgeschaltet.",
+      "agent_account": "Das Konto des Agenten kann sich nicht anmelden. Wer den Server betreibt, muss das Token ersetzen.",
+      "room_not_joined": "Der Agent ist nicht im Raum. Lade ihn ein.",
+      "room_encrypted": "Der Raum ist verschlüsselt. Webhooks funktionieren nur in unverschlüsselten Räumen.",
+      "room_not_allowed": "Der Agent darf in diesem Raum nicht antworten. Schalte den Raum unter „Räume“ ein.",
+      "provider_unavailable": "Der KI-Anbieter des Agenten ist auf dem Server nicht eingerichtet.",
+      "send_refused": "Der Agent darf in dem Raum nichts posten.",
+      "secret_unreadable": "Der Server kann das Geheimnis nicht mehr lesen und lehnt deshalb jedes Ereignis ab. Erstelle ein neues."
+    },
+    "failure": {
+      "forbidden": "Nur Admins des Servers können Webhooks verwalten.",
+      "too_many": "Der Server hat zu viele Webhooks. Widerrufe einen, den du nicht mehr brauchst.",
+      "changed": "Jemand anderes hat diesen Webhook gerade geändert. Schließ das hier und versuch es noch einmal.",
+      "unavailable": "Das hat nicht geklappt. Versuch es noch einmal.",
+      "incomplete": "Fülle zuerst alle Felder aus."
+    }
   }
 }

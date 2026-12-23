@@ -2791,7 +2791,7 @@
     "open": "Ava saidil {{host}}",
     "sources": {
       "title": "Usaldatud kontod",
-      "text": "Nende kontode postitatud pull request’id, teemad, ehitused ja väljalasked kuvatakse kaartidena. Lisa ainult silla, näiteks Hookshoti konto.",
+      "text": "Nende kontode pull request’id, ehitused, väliste teenuste sündmused ja muud sellised teated kuvatakse kaartidena. Lisa ainult silla, näiteks Hookshoti, või sündmusi postitava agendi konto.",
       "none": "Pole",
       "find": "Leia keegi sellest jututoast",
       "trust": "Usalda",
@@ -2801,6 +2801,12 @@
       "no_match": "Keegi teine selles jututoas ei vasta otsingule.",
       "count_one": "{{count}} konto",
       "count_other": "{{count}} kontot"
+    },
+    "event": {
+      "done": "Valmis",
+      "attention": "Vajab tähelepanu",
+      "failed": "Ebaõnnestus",
+      "waiting": "Ootel"
     }
   },
   "Tasks": {
@@ -2866,5 +2872,72 @@
     "next_month": "Järgmine kuu",
     "time": "Kellaaeg",
     "back": "Tagasi"
+  },
+  "Webhooks": {
+    "title": "Webhooks",
+    "text": "Välised teenused, näiteks arveldus või vorm, saavad saata ühte jututuppa allkirjastatud sündmusi.",
+    "new": "Uus webhook",
+    "does": {
+      "label": "Mida see teeb",
+      "post": "Postitab kaardi",
+      "post_text": "Jututoas olijad näevad sündmust.",
+      "start": "Käivitab agendi",
+      "start_text": "Agent kirjutab jututuppa vastuse. Sündmust ennast ei postitata.",
+      "post_and_start": "Postitab kaardi ja käivitab agendi",
+      "post_and_start_text": "Agent vastab kaardile."
+    },
+    "name": "Nimi",
+    "name_helper": "Kuvatakse kaartidel, et inimesed teaksid, kes need saadab.",
+    "name_example": "Arveldus",
+    "room": "Jututuba",
+    "room_choose": "Vali jututuba",
+    "no_rooms": "Agent ei ole üheski krüptimata jututoas, kus oled ka sina. Kutsu ta kõigepealt mõnda.",
+    "no_rooms_start": "Agent ei vasta veel üheski krüptimata jututoas. Lülita kõigepealt mõni jaotises Jututoad sisse ja salvesta.",
+    "instructions": "Mida agent peaks tegema",
+    "instructions_example": "Selgita, mis ebaõnnestus ja mida kõigepealt kontrollida.",
+    "instructions_helper": "Sündmus saadetakse teenusele {{provider}}. Agent kirjutab ainult vastuse: kuna keegi ei saa midagi heaks kiita, ei saa ta tööriistu ega ühendusi.",
+    "create": "Loo",
+    "secret_title": "Seadista teenus",
+    "secret_text": "Sisesta see aadress ja saladus teenusesse {{name}}. Saladust näidatakse ainult praegu. Kui see läheb kaduma, loo uus.",
+    "address": "Aadress",
+    "secret": "Saladus",
+    "copy_address": "Kopeeri aadress",
+    "copy_secret": "Kopeeri saladus",
+    "copied": "Kopeeritud",
+    "done": "Valmis",
+    "last_event": "Viimane sündmus: {{time}}",
+    "no_event": "Sündmusi veel pole",
+    "last_refused": "Viimane sündmus lükati tagasi",
+    "previous_until": "Eelmine saladus kehtib kuni {{time}}.",
+    "rotate": "Uus saladus",
+    "rotate_title": "Kas luua webhookile {{name}} uus saladus?",
+    "rotate_text": "Aadress jääb samaks.",
+    "keep": "Hoia praegune veel tund aega kehtivana",
+    "keep_text": "Nii jõuad teenust uuendada ilma sündmusi kaotamata. Lülita välja, kui saladus lekkis.",
+    "rotate_confirm": "Loo saladus",
+    "revoke": "Tühista",
+    "revoke_title": "Kas tühistada {{name}}?",
+    "revoke_text": "Selle aadress lakkab kohe töötamast. Seda ei saa tagasi võtta.",
+    "untrusted": "{{room}} ei usalda veel kontot {{account}}, seega kuvatakse sündmused seal lihttekstina.",
+    "trust": "Näita kaartidena",
+    "ask_trust": "Jututoa haldaja saab seda muuta jututoa seadetes.",
+    "load_failed": "Webhooke ei õnnestunud laadida.",
+    "problem": {
+      "agent_off": "Agent on välja lülitatud.",
+      "agent_account": "Agendi konto ei saa sisse logida. Serveri haldaja peab selle tokeni välja vahetama.",
+      "room_not_joined": "Agent ei ole jututoas. Kutsu ta sinna.",
+      "room_encrypted": "Jututuba on krüptitud. Webhookid töötavad ainult krüptimata jututubades.",
+      "room_not_allowed": "Agent ei ole seadistatud selles jututoas vastama. Lülita see jaotises Jututoad sisse.",
+      "provider_unavailable": "Agendi tehisaru pakkuja pole serveris seadistatud.",
+      "send_refused": "Agendil pole lubatud jututuppa postitada.",
+      "secret_unreadable": "Server ei saa enam saladust lugeda ja lükkab kõik sündmused tagasi. Loo uus."
+    },
+    "failure": {
+      "forbidden": "Webhooke saavad hallata ainult serveri administraatorid.",
+      "too_many": "Serveris on liiga palju webhooke. Tühista mõni, mida enam vaja pole.",
+      "changed": "Keegi teine muutis just seda webhooki. Sulge see ja proovi uuesti.",
+      "unavailable": "See ei õnnestunud. Proovi uuesti.",
+      "incomplete": "Täida kõigepealt kõik väljad."
+    }
   }
 }

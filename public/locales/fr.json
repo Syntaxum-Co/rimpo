@@ -2791,7 +2791,7 @@
     "open": "Ouvrir sur {{host}}",
     "sources": {
       "title": "Comptes de confiance",
-      "text": "Les pull requests, tickets, builds et versions publiés par ces comptes s’affichent sous forme de cartes. N’ajoutez que le compte d’une passerelle, comme Hookshot.",
+      "text": "Les pull requests, builds, événements de services externes et avis semblables de ces comptes s’affichent sous forme de cartes. N’ajoutez que le compte d’une passerelle, comme Hookshot, ou d’un agent qui publie des événements.",
       "none": "Aucun",
       "find": "Trouver quelqu’un dans ce salon",
       "trust": "Faire confiance",
@@ -2801,6 +2801,12 @@
       "no_match": "Personne d’autre ne correspond dans ce salon.",
       "count_one": "{{count}} compte",
       "count_other": "{{count}} comptes"
+    },
+    "event": {
+      "done": "Terminé",
+      "attention": "Demande votre attention",
+      "failed": "Échec",
+      "waiting": "En attente"
     }
   },
   "Tasks": {
@@ -2866,5 +2872,72 @@
     "next_month": "Mois suivant",
     "time": "Heure",
     "back": "Retour"
+  },
+  "Webhooks": {
+    "title": "Webhooks",
+    "text": "Des services externes, comme la facturation ou un formulaire, peuvent envoyer des événements signés à un salon.",
+    "new": "Nouveau webhook",
+    "does": {
+      "label": "Ce qu’il fait",
+      "post": "Publie une carte",
+      "post_text": "Les membres du salon voient l’événement.",
+      "start": "Lance l’agent",
+      "start_text": "L’agent écrit une réponse dans le salon. L’événement lui-même n’est pas publié.",
+      "post_and_start": "Publie une carte et lance l’agent",
+      "post_and_start_text": "L’agent répond à la carte."
+    },
+    "name": "Nom",
+    "name_helper": "Affiché sur ses cartes, pour que l’on sache qui les envoie.",
+    "name_example": "Facturation",
+    "room": "Salon",
+    "room_choose": "Choisissez un salon",
+    "no_rooms": "L’agent n’est dans aucun salon non chiffré dont vous faites aussi partie. Invitez-le d’abord dans l’un d’eux.",
+    "no_rooms_start": "L’agent ne répond encore dans aucun salon non chiffré. Activez-en d’abord un sous Salons, puis enregistrez.",
+    "instructions": "Ce que l’agent doit faire",
+    "instructions_example": "Explique ce qui a échoué et quoi vérifier en premier.",
+    "instructions_helper": "L’événement est envoyé à {{provider}}. L’agent écrit seulement une réponse : sans personne pour approuver, il n’a ni outils ni connexions.",
+    "create": "Créer",
+    "secret_title": "Configurez le service",
+    "secret_text": "Indiquez cette adresse et ce secret dans {{name}}. Le secret ne s’affiche que maintenant. S’il se perd, créez-en un autre.",
+    "address": "Adresse",
+    "secret": "Secret",
+    "copy_address": "Copier l’adresse",
+    "copy_secret": "Copier le secret",
+    "copied": "Copié",
+    "done": "Terminé",
+    "last_event": "Dernier événement : {{time}}",
+    "no_event": "Aucun événement pour l’instant",
+    "last_refused": "Le dernier événement a été refusé",
+    "previous_until": "Le secret précédent fonctionne jusqu’à {{time}}.",
+    "rotate": "Nouveau secret",
+    "rotate_title": "Créer un nouveau secret pour {{name}} ?",
+    "rotate_text": "L’adresse ne change pas.",
+    "keep": "Garder l’actuel pendant une heure",
+    "keep_text": "Le temps de mettre à jour le service sans perdre d’événements. Désactivez si le secret a fuité.",
+    "rotate_confirm": "Créer le secret",
+    "revoke": "Révoquer",
+    "revoke_title": "Révoquer {{name}} ?",
+    "revoke_text": "Son adresse cesse aussitôt de fonctionner, sans retour possible.",
+    "untrusted": "{{room}} ne fait pas encore confiance à {{account}} : ses événements y apparaissent en texte simple.",
+    "trust": "Afficher en cartes",
+    "ask_trust": "Une personne qui gère le salon peut le changer dans ses paramètres.",
+    "load_failed": "Impossible de charger les webhooks.",
+    "problem": {
+      "agent_off": "L’agent est désactivé.",
+      "agent_account": "Le compte de l’agent ne peut pas se connecter. L’opérateur du serveur doit remplacer son jeton.",
+      "room_not_joined": "L’agent n’est pas dans le salon. Invitez-le.",
+      "room_encrypted": "Le salon est chiffré. Les webhooks ne fonctionnent que dans les salons non chiffrés.",
+      "room_not_allowed": "L’agent n’est pas configuré pour répondre dans ce salon. Activez-le sous Salons.",
+      "provider_unavailable": "Le fournisseur d’IA de l’agent n’est pas configuré sur le serveur.",
+      "send_refused": "L’agent n’a pas le droit de publier dans le salon.",
+      "secret_unreadable": "Le serveur ne peut plus lire le secret et refuse donc chaque événement. Créez-en un autre."
+    },
+    "failure": {
+      "forbidden": "Seuls les admins du serveur peuvent gérer les webhooks.",
+      "too_many": "Le serveur a trop de webhooks. Révoquez-en un devenu inutile.",
+      "changed": "Quelqu’un vient de modifier ce webhook. Fermez et réessayez.",
+      "unavailable": "Cela n’a pas fonctionné. Réessayez.",
+      "incomplete": "Remplissez d’abord tous les champs."
+    }
   }
 }

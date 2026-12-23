@@ -2791,7 +2791,7 @@
     "open": "Apri su {{host}}",
     "sources": {
       "title": "Account attendibili",
-      "text": "Pull request, issue, build e release pubblicate da questi account appaiono come schede. Aggiungi solo l’account di un bridge, come Hookshot.",
+      "text": "Pull request, build, eventi di servizi esterni e avvisi simili di questi account appaiono come schede. Aggiungi solo l’account di un bridge, come Hookshot, o di un agente che pubblica eventi.",
       "none": "Nessuno",
       "find": "Trova qualcuno in questa stanza",
       "trust": "Considera attendibile",
@@ -2801,6 +2801,12 @@
       "no_match": "Nessun altro in questa stanza corrisponde.",
       "count_one": "{{count}} account",
       "count_other": "{{count}} account"
+    },
+    "event": {
+      "done": "Completato",
+      "attention": "Richiede attenzione",
+      "failed": "Non riuscito",
+      "waiting": "In attesa"
     }
   },
   "Tasks": {
@@ -2866,5 +2872,72 @@
     "next_month": "Mese successivo",
     "time": "Ora",
     "back": "Indietro"
+  },
+  "Webhooks": {
+    "title": "Webhooks",
+    "text": "I servizi esterni, come la fatturazione o un modulo, possono inviare eventi firmati a una stanza.",
+    "new": "Nuovo webhook",
+    "does": {
+      "label": "Che cosa fa",
+      "post": "Pubblica una scheda",
+      "post_text": "Le persone nella stanza vedono l’evento.",
+      "start": "Avvia l’agente",
+      "start_text": "L’agente scrive una risposta nella stanza. L’evento in sé non viene pubblicato.",
+      "post_and_start": "Pubblica una scheda e avvia l’agente",
+      "post_and_start_text": "L’agente risponde alla scheda."
+    },
+    "name": "Nome",
+    "name_helper": "Appare sulle schede, così le persone sanno chi le invia.",
+    "name_example": "Fatturazione",
+    "room": "Stanza",
+    "room_choose": "Scegli una stanza",
+    "no_rooms": "L’agente non è in nessuna stanza non crittografata in cui ci sia anche tu. Prima invitalo in una.",
+    "no_rooms_start": "L’agente non risponde ancora in nessuna stanza non crittografata. Prima attivane una in Stanze e salva.",
+    "instructions": "Che cosa deve fare l’agente",
+    "instructions_example": "Spiega che cosa non è riuscito e che cosa controllare per primo.",
+    "instructions_helper": "L’evento viene inviato a {{provider}}. L’agente scrive solo una risposta: senza nessuno che approvi, non ha strumenti né connessioni.",
+    "create": "Crea",
+    "secret_title": "Configura il servizio",
+    "secret_text": "Inserisci questo indirizzo e questo segreto in {{name}}. Il segreto viene mostrato solo ora. Se va perso, creane uno nuovo.",
+    "address": "Indirizzo",
+    "secret": "Segreto",
+    "copy_address": "Copia indirizzo",
+    "copy_secret": "Copia segreto",
+    "copied": "Copiato",
+    "done": "Fine",
+    "last_event": "Ultimo evento: {{time}}",
+    "no_event": "Ancora nessun evento",
+    "last_refused": "L’ultimo evento è stato rifiutato",
+    "previous_until": "Il segreto precedente funziona fino a {{time}}.",
+    "rotate": "Nuovo segreto",
+    "rotate_title": "Creare un nuovo segreto per {{name}}?",
+    "rotate_text": "L’indirizzo resta lo stesso.",
+    "keep": "Mantieni quello attuale per un’ora",
+    "keep_text": "Il tempo di aggiornare il servizio senza perdere eventi. Disattiva se il segreto è trapelato.",
+    "rotate_confirm": "Crea segreto",
+    "revoke": "Revoca",
+    "revoke_title": "Revocare {{name}}?",
+    "revoke_text": "Il suo indirizzo smette subito di funzionare. Non potrai annullare.",
+    "untrusted": "{{room}} non considera ancora attendibile {{account}}, quindi lì gli eventi appaiono come testo semplice.",
+    "trust": "Mostra come schede",
+    "ask_trust": "Chi gestisce la stanza può cambiarlo nelle impostazioni della stanza.",
+    "load_failed": "Impossibile caricare i webhook.",
+    "problem": {
+      "agent_off": "L’agente è disattivato.",
+      "agent_account": "L’account dell’agente non riesce ad accedere. Chi gestisce il server deve sostituire il token.",
+      "room_not_joined": "L’agente non è nella stanza. Invitalo.",
+      "room_encrypted": "La stanza è crittografata. I webhook funzionano solo nelle stanze non crittografate.",
+      "room_not_allowed": "L’agente non è impostato per rispondere in questa stanza. Attivala in Stanze.",
+      "provider_unavailable": "Il provider IA dell’agente non è configurato sul server.",
+      "send_refused": "L’agente non può pubblicare nella stanza.",
+      "secret_unreadable": "Il server non riesce più a leggere il segreto e rifiuta ogni evento. Creane uno nuovo."
+    },
+    "failure": {
+      "forbidden": "Solo gli admin del server possono gestire i webhook.",
+      "too_many": "Il server ha troppi webhook. Revocane uno che non serve più.",
+      "changed": "Qualcun altro ha appena modificato questo webhook. Chiudi e riprova.",
+      "unavailable": "Non ha funzionato. Riprova.",
+      "incomplete": "Prima compila tutti i campi."
+    }
   }
 }

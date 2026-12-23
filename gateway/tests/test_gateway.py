@@ -70,6 +70,8 @@ def encryption_collections():
         ),
         **{name: SimpleNamespace(delete_many=AsyncMock()) for name in names},
         "issue_writes": SimpleNamespace(),
+        "webhooks": SimpleNamespace(delete_many=AsyncMock()),
+        "webhook_deliveries": SimpleNamespace(),
         "encrypted_rooms": SimpleNamespace(),
         "unreadable_notices": SimpleNamespace(),
     }

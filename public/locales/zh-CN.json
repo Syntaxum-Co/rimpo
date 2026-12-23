@@ -2717,7 +2717,7 @@
     "open": "在 {{host}} 打开",
     "sources": {
       "title": "受信任的账号",
-      "text": "这些账号发布的拉取请求、议题、构建和发布会显示为卡片。请只添加桥接账号，例如 Hookshot。",
+      "text": "这些账号发布的拉取请求、构建、外部服务事件和类似通知会显示为卡片。请只添加桥接账号（例如 Hookshot）或发布事件的智能体账号。",
       "none": "无",
       "find": "在此房间中查找成员",
       "trust": "信任",
@@ -2726,6 +2726,12 @@
       "remove_name": "移除 {{name}}",
       "no_match": "此房间中没有其他匹配的成员。",
       "count_other": "{{count}} 个账号"
+    },
+    "event": {
+      "done": "完成",
+      "attention": "需要注意",
+      "failed": "失败",
+      "waiting": "等待中"
     }
   },
   "Tasks": {
@@ -2790,5 +2796,72 @@
     "next_month": "下个月",
     "time": "时间",
     "back": "返回"
+  },
+  "Webhooks": {
+    "title": "Webhook",
+    "text": "外部服务（例如账单系统或表单）可以向一个房间发送已签名的事件。",
+    "new": "新建 Webhook",
+    "does": {
+      "label": "作用",
+      "post": "发布卡片",
+      "post_text": "房间里的人会看到事件。",
+      "start": "启动智能体",
+      "start_text": "智能体会在房间中写下回答，事件本身不会发布。",
+      "post_and_start": "发布卡片并启动智能体",
+      "post_and_start_text": "智能体会回复卡片。"
+    },
+    "name": "名称",
+    "name_helper": "显示在卡片上，让大家知道是谁发送的。",
+    "name_example": "账单",
+    "room": "房间",
+    "room_choose": "选择房间",
+    "no_rooms": "智能体不在任何你也加入的未加密房间中。请先邀请它。",
+    "no_rooms_start": "智能体尚未在任何未加密的房间中回答。请先在“房间”下开启一个并保存。",
+    "instructions": "智能体应该做什么",
+    "instructions_example": "说明哪里失败了，以及应先检查什么。",
+    "instructions_helper": "事件会发送给 {{provider}}。由于没有人可以审批，智能体只写回答，不能使用工具或连接。",
+    "create": "创建",
+    "secret_title": "设置服务",
+    "secret_text": "请在 {{name}} 中填写此地址和密钥。密钥仅显示这一次。如果丢失，请创建新的密钥。",
+    "address": "地址",
+    "secret": "密钥",
+    "copy_address": "复制地址",
+    "copy_secret": "复制密钥",
+    "copied": "已复制",
+    "done": "完成",
+    "last_event": "上次事件：{{time}}",
+    "no_event": "暂无事件",
+    "last_refused": "上次事件被拒绝",
+    "previous_until": "之前的密钥在 {{time}} 前仍有效。",
+    "rotate": "新密钥",
+    "rotate_title": "为 {{name}} 创建新密钥？",
+    "rotate_text": "地址保持不变。",
+    "keep": "将当前密钥再保留一小时",
+    "keep_text": "留出时间更新服务而不丢失事件。如果密钥已泄露，请关闭。",
+    "rotate_confirm": "创建密钥",
+    "revoke": "撤销",
+    "revoke_title": "撤销 {{name}}？",
+    "revoke_text": "其地址会立即停止工作。此操作无法撤销。",
+    "untrusted": "{{room}} 尚未信任 {{account}}，因此其事件在那里显示为纯文本。",
+    "trust": "显示为卡片",
+    "ask_trust": "房间管理者可以在房间设置中信任它。",
+    "load_failed": "无法加载 Webhook。",
+    "problem": {
+      "agent_off": "智能体已关闭。",
+      "agent_account": "智能体的账号无法登录。服务器运维人员需要更换其令牌。",
+      "room_not_joined": "智能体不在房间中。请邀请它。",
+      "room_encrypted": "该房间已加密。Webhook 仅适用于未加密的房间。",
+      "room_not_allowed": "智能体未设置为在此房间回答。请在“房间”下开启它。",
+      "provider_unavailable": "服务器上未设置智能体的 AI 提供商。",
+      "send_refused": "智能体无权在房间中发布消息。",
+      "secret_unreadable": "服务器无法再读取密钥，因此会拒绝所有事件。请创建新的密钥。"
+    },
+    "failure": {
+      "forbidden": "只有服务器管理员可以管理 Webhook。",
+      "too_many": "服务器上的 Webhook 过多。请撤销一个不再需要的。",
+      "changed": "其他人刚刚更改了此 Webhook。请关闭后重试。",
+      "unavailable": "操作失败，请重试。",
+      "incomplete": "请先填写所有字段。"
+    }
   }
 }
