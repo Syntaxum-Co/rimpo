@@ -132,6 +132,10 @@ async fn present(key: u32, title: &str, body: &str) -> zbus::Result<bool> {
             shown.remove(&key);
         }
     }
+    if clicked {
+        // Not every desktop takes it away by itself. It may be gone already.
+        let _ = service.close_notification(id).await;
+    }
     Ok(clicked)
 }
 

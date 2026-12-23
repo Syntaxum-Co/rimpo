@@ -18,7 +18,7 @@ The page decides what to notify of and uses the web's `Notification`. What shows
 
 ## What was exercised
 
-- **Linux:** the built app under Xvfb against a local Synapse, with a stand-in for the notification service: showing, replacing, clicking, reading elsewhere and a reminder. Not yet on a real desktop such as GNOME or KDE.
+- **Linux:** the built app under Xvfb against a local Synapse, with a stand-in for the notification service: showing, replacing, clicking, reading elsewhere and a reminder. Showing and clicking also with dunst. Not yet on GNOME or KDE.
 - **Browser:** a reminder and the click on a message's notification (`reminders` in `tests/phone_smoke.py`), with `Notification` simulated.
 - **macOS:** the code was only type-checked. Asking, showing and clicking need a real Mac.
 - **Windows:** unchanged except for what a click opens; not run.
