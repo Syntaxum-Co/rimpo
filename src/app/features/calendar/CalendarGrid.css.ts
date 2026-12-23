@@ -8,7 +8,7 @@ const line = `${toRem(1)} solid color-mix(in srgb, ${color.Surface.OnContainer} 
   color.Surface.Container
 })`;
 /** Where the names of the hours are. */
-export const GUTTER = toRem(52);
+export const GUTTER = toRem(60);
 /** One hour, tall enough for a title and a time. */
 export const HOUR_PX = 52;
 
@@ -172,7 +172,7 @@ export const DayNumberToday = style({
 });
 
 export const WholeName = style({
-  padding: `${toRem(4)} ${toRem(6)} 0 0`,
+  padding: `${toRem(4)} ${toRem(3)} 0 0`,
   fontSize: toRem(11),
   lineHeight: toRem(14),
   color: muted,
