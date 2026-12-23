@@ -114,5 +114,7 @@ export const getPowerLevelTag = (
   powerLevel: number
 ): MemberPowerTag => {
   const tag: MemberPowerTag | undefined = powerLevelTags[powerLevel];
-  return tag ?? generateFallbackTag(powerLevelTags, powerLevel);
+  // A role nobody has yet, such as Admin where only the creator is above members, isn't in the
+  // tags of the room.
+  return tag ?? DEFAULT_TAGS[powerLevel] ?? generateFallbackTag(powerLevelTags, powerLevel);
 };
