@@ -53,6 +53,21 @@ export const title = style({
   fontWeight: 600,
 });
 
+/** An event's title has no other place where it can be read whole. */
+export const eventTitle = style({ fontWeight: 600 });
+
+/** What an event says about itself: names on the left, as wide as the longest needs. */
+export const facts = style({
+  display: 'grid',
+  gridTemplateColumns: 'fit-content(45%) minmax(0, 1fr)',
+  columnGap: config.space.S300,
+  rowGap: toRem(2),
+  margin: `${toRem(2)} 0`,
+  overflowWrap: 'anywhere',
+});
+
+export const factValue = style({ margin: 0, minWidth: 0 });
+
 /** Kept whole where the line allows it. */
 export const fact = style({
   display: 'inline-block',

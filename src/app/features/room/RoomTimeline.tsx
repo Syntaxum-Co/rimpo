@@ -151,6 +151,8 @@ import { useRoomCreatorsTag } from '../../hooks/useRoomCreatorsTag';
 import { usePowerLevelTags } from '../../hooks/usePowerLevelTags';
 import { useRoomAgentDirectory } from '../agents/RoomAgentDirectory';
 import { readWorkNotice } from '../work-notices/workNotices';
+import { readEventNotice } from '../work-notices/eventNotice';
+import { EventNoticeCard } from '../work-notices/EventNoticeCard';
 import { useWorkSources } from '../work-notices/useWorkSources';
 import { TaskCard } from '../tasks/TaskCard';
 import { taskOf } from '../tasks/taskContent';
@@ -1343,6 +1345,10 @@ export function RoomTimeline({
     if (taskOf(mEvent)) return <TaskCard room={room} mEvent={mEvent} />;
     const notice = getWorkNotice(mEvent, getContent);
     if (notice?.complete) return <WorkNoticeCard notice={notice} />;
+    if (workSources.includes(mEvent.getSender() ?? '')) {
+      const event = readEventNotice(getContent());
+      if (event) return <EventNoticeCard notice={event} />;
+    }
     const agent = roomAgents.find(({ matrixUserId }) => matrixUserId === mEvent.getSender());
     if (!agent) return null;
     const content = getContent() as Record<string, unknown>;
