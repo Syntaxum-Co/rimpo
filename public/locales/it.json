@@ -2939,5 +2939,56 @@
       "unavailable": "Non ha funzionato. Riprova.",
       "incomplete": "Prima compila tutti i campi."
     }
+  },
+  "Schedules": {
+    "title": "Programmazioni",
+    "text": "Nei giorni e all’ora che scegli, l’agente scrive qualcosa in una stanza o ne raccoglie il punto quotidiano.",
+    "new": "Nuova programmazione",
+    "does": {
+      "run": "Scrive qualcosa",
+      "run_text": "L’agente segue le tue istruzioni e pubblica il risultato.",
+      "standup": "Raccoglie il punto quotidiano",
+      "standup_text": "Fa una domanda, aspetta le risposte e pubblica un riepilogo che dice chi non ha risposto."
+    },
+    "name_example": "Piano della settimana",
+    "standup_name": "Punto quotidiano",
+    "instructions_example": "Scrivi un breve elenco per iniziare la settimana.",
+    "instructions_helper": "Inviato a {{provider}} ogni volta. L’agente scrive soltanto: senza nessuno che approvi, non ha strumenti né connessioni.",
+    "question": "Domanda",
+    "question_example": "Che cosa hai finito, che cosa viene dopo e c’è qualcosa che ti blocca?",
+    "question_helper": "Le risposte vanno a {{provider}} per il riepilogo, e la domanda lo dice.",
+    "people": "Chi risponde",
+    "everyone": "Tutti nella stanza",
+    "answer_time": "Tempo per rispondere",
+    "days": "Giorni",
+    "every_day": "Ogni giorno",
+    "time_zone": "Fuso orario",
+    "zone_find": "Cerca un fuso orario",
+    "zone_none": "Nessun fuso orario ha questo nome.",
+    "next": "Prossima volta: {{time}}",
+    "next_own_time": "Prossima volta: {{time}} nella tua ora",
+    "last": "Ultima volta: {{time}}",
+    "last_failed": "L’ultima volta non è riuscita",
+    "last_skipped": "L’ultima volta è stata saltata",
+    "paused": "In pausa dopo vari errori",
+    "collecting": "In attesa di risposte",
+    "resume": "Riprendi",
+    "delete": "Elimina",
+    "delete_title": "Eliminare {{name}}?",
+    "delete_text": "Non verrà più eseguita. Se sta aspettando risposte, non viene pubblicato alcun riepilogo.",
+    "load_failed": "Impossibile caricare le programmazioni.",
+    "problem": {
+      "room_encrypted": "La stanza è crittografata. Le programmazioni funzionano solo nelle stanze non crittografate.",
+      "daily_limit": "Il limite giornaliero dell’agente era esaurito.",
+      "nobody_to_ask": "Nessuno di chi dovrebbe rispondere è nella stanza.",
+      "too_many_people": "La stanza ha più di 50 persone. Crea un’altra programmazione e scegli chi risponde.",
+      "failed": "Il fornitore di IA o il server ha dato un errore.",
+      "missed": "Il server non era in funzione a quell’ora."
+    },
+    "failure": {
+      "forbidden": "Solo gli admin del server possono gestire le programmazioni.",
+      "too_many": "Il server ha troppe programmazioni. Eliminane una che non ti serve più.",
+      "changed": "Qualcun altro ha appena modificato questa programmazione. Chiudi e riprova."
+    }
   }
 }

@@ -2939,5 +2939,56 @@
       "unavailable": "Não deu certo. Tente de novo.",
       "incomplete": "Preencha todos os campos primeiro."
     }
+  },
+  "Schedules": {
+    "title": "Agendamentos",
+    "text": "Nos dias e no horário que você escolher, o agente escreve algo em uma sala ou faz a reunião diária dela por mensagem.",
+    "new": "Novo agendamento",
+    "does": {
+      "run": "Escreve algo",
+      "run_text": "O agente segue suas instruções e publica o resultado.",
+      "standup": "Faz a reunião diária",
+      "standup_text": "Ele faz uma pergunta, espera as respostas e publica um resumo que diz quem não respondeu."
+    },
+    "name_example": "Plano da semana",
+    "standup_name": "Reunião diária",
+    "instructions_example": "Escreva uma lista curta do que fazer no começo da semana.",
+    "instructions_helper": "Enviado para {{provider}} a cada vez. O agente só escreve: sem ninguém para aprovar, ele não usa ferramentas nem conexões.",
+    "question": "Pergunta",
+    "question_example": "O que você terminou, o que vem agora e tem algo atrapalhando?",
+    "question_helper": "As respostas vão para {{provider}} para fazer o resumo, e a pergunta avisa isso.",
+    "people": "Quem responde",
+    "everyone": "Todos da sala",
+    "answer_time": "Tempo para responder",
+    "days": "Dias",
+    "every_day": "Todos os dias",
+    "time_zone": "Fuso horário",
+    "zone_find": "Buscar fuso horário",
+    "zone_none": "Nenhum fuso horário tem esse nome.",
+    "next": "Próxima vez: {{time}}",
+    "next_own_time": "Próxima vez: {{time}} no seu horário",
+    "last": "Última vez: {{time}}",
+    "last_failed": "A última vez falhou",
+    "last_skipped": "A última vez foi pulada",
+    "paused": "Pausado depois de falhar várias vezes",
+    "collecting": "Esperando respostas",
+    "resume": "Retomar",
+    "delete": "Excluir",
+    "delete_title": "Excluir {{name}}?",
+    "delete_text": "Ele deixa de rodar. Se estiver esperando respostas, nenhum resumo é publicado.",
+    "load_failed": "Não foi possível carregar os agendamentos.",
+    "problem": {
+      "room_encrypted": "A sala é criptografada. Agendamentos só funcionam em salas sem criptografia.",
+      "daily_limit": "O limite diário do agente acabou.",
+      "nobody_to_ask": "Ninguém que deveria responder está na sala.",
+      "too_many_people": "A sala tem mais de 50 pessoas. Crie outro agendamento e escolha quem responde.",
+      "failed": "O provedor de IA ou o servidor deu um erro.",
+      "missed": "O servidor não estava funcionando nesse horário."
+    },
+    "failure": {
+      "forbidden": "Só administradores do servidor podem gerenciar agendamentos.",
+      "too_many": "O servidor tem agendamentos demais. Exclua um que não seja mais necessário.",
+      "changed": "Outra pessoa acabou de mudar este agendamento. Feche e tente de novo."
+    }
   }
 }

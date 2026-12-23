@@ -21,6 +21,8 @@ const STATUS_KEYS: Record<string, string> = {
   encryption_unavailable: 'Pages.agentManager.status.encryption_unavailable',
   encryption_failed: 'Pages.agentManager.status.encryption_failed',
   file_refused: 'Agents.files.refused',
+  asking: 'Schedules.collecting',
+  collecting: 'Schedules.collecting',
 };
 
 /** What came of the latest requests to an agent, and what they cost. */

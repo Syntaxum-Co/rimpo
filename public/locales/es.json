@@ -2939,5 +2939,56 @@
       "unavailable": "No funcionó. Inténtalo de nuevo.",
       "incomplete": "Rellena antes todos los campos."
     }
+  },
+  "Schedules": {
+    "title": "Programaciones",
+    "text": "En los días y a la hora que elijas, el agente escribe algo en una sala o hace su reunión diaria por mensajes.",
+    "new": "Nueva programación",
+    "does": {
+      "run": "Escribe algo",
+      "run_text": "El agente sigue tus instrucciones y publica el resultado.",
+      "standup": "Hace la reunión diaria",
+      "standup_text": "Hace una pregunta, espera las respuestas y publica un resumen que dice quién no respondió."
+    },
+    "name_example": "Plan de la semana",
+    "standup_name": "Reunión diaria",
+    "instructions_example": "Escribe una lista breve para empezar la semana.",
+    "instructions_helper": "Se envía a {{provider}} cada vez. El agente solo escribe: sin nadie que apruebe, no usa herramientas ni conexiones.",
+    "question": "Pregunta",
+    "question_example": "¿Qué terminaste, qué sigue y hay algo que te frene?",
+    "question_helper": "Las respuestas van a {{provider}} para hacer el resumen, y la pregunta lo avisa.",
+    "people": "Quién responde",
+    "everyone": "Todos los de la sala",
+    "answer_time": "Tiempo para responder",
+    "days": "Días",
+    "every_day": "Todos los días",
+    "time_zone": "Zona horaria",
+    "zone_find": "Buscar zona horaria",
+    "zone_none": "Ninguna zona horaria tiene ese nombre.",
+    "next": "Próxima vez: {{time}}",
+    "next_own_time": "Próxima vez: {{time}} en tu hora",
+    "last": "Última vez: {{time}}",
+    "last_failed": "La última vez falló",
+    "last_skipped": "La última vez se omitió",
+    "paused": "En pausa tras fallar varias veces",
+    "collecting": "Esperando respuestas",
+    "resume": "Reanudar",
+    "delete": "Eliminar",
+    "delete_title": "¿Eliminar {{name}}?",
+    "delete_text": "Deja de ejecutarse. Si está esperando respuestas, no se publica ningún resumen.",
+    "load_failed": "No se pudieron cargar las programaciones.",
+    "problem": {
+      "room_encrypted": "La sala está cifrada. Las programaciones solo funcionan en salas sin cifrar.",
+      "daily_limit": "Se agotó el límite diario del agente.",
+      "nobody_to_ask": "Nadie de quienes deberían responder está en la sala.",
+      "too_many_people": "La sala tiene más de 50 personas. Crea otra programación y elige quién responde.",
+      "failed": "El proveedor de IA o el servidor dio un error.",
+      "missed": "El servidor no estaba funcionando a esa hora."
+    },
+    "failure": {
+      "forbidden": "Solo la administración del servidor puede gestionar programaciones.",
+      "too_many": "El servidor tiene demasiadas programaciones. Elimina una que ya no necesites.",
+      "changed": "Otra persona acaba de cambiar esta programación. Cierra e inténtalo de nuevo."
+    }
   }
 }
