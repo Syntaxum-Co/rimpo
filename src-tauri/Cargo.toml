@@ -14,7 +14,7 @@ serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 
 # The session's secure storage, one store per platform. Android has its own Kotlin code in
-# android-overlay/SecureSessionPlugin.kt.
+# android-overlay/SessionVault.kt.
 [target.'cfg(not(target_os = "android"))'.dependencies]
 keyring-core = "1.1"
 

@@ -107,10 +107,30 @@ jobs:
       - if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev dbus gnome-keyring
       - run: rustup target add ${{ matrix.target }}
       - run: npm ci
       - run: npm run tauri -- build --ci --target ${{ matrix.target }} --bundles ${{ matrix.bundles }}
+      # Credential Manager, the login keychain or a GNOME Keyring: the machine's real store, under
+      # a service name of the test's own.
+      - name: Test secure storage with the system's own store
+        shell: bash
+        working-directory: src-tauri
+        env:
+          TARGET: ${{ matrix.target }}
+        run: |
+          run_tests() {
+            cargo test --locked --target "$TARGET" -- --include-ignored --skip missing_store
+          }
+          if [[ "$RUNNER_OS" == Linux ]]; then
+            export -f run_tests
+            dbus-run-session -- bash -c \
+              'printf test | gnome-keyring-daemon --unlock --components=secrets > /dev/null && sleep 1 && run_tests'
+            DBUS_SESSION_BUS_ADDRESS=unix:path=/nonexistent \
+              cargo test --locked --target "$TARGET" -- --ignored missing_store
+          else
+            run_tests
+          fi
       - name: Verify each installer format
         shell: bash
         env:
@@ -246,14 +266,43 @@ jobs:
             android-packages/*.apk
             android-packages/*.aab
 
+  android-storage:
+    name: Secure storage on Android
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-provider: basic
+          gradle-version: '8.14.3'
+      - name: Let the emulator use the machine's virtualization
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' |
+            sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Test the vault with the emulator's Keystore
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: default
+          working-directory: src-tauri/android-tests
+          script: gradle --no-daemon connectedDebugAndroidTest
+
   release:
     name: Publish installers to GitHub Releases
     # The desktop builds are checked in the job: GitHub cancels the Apple silicon one when it has no
     # runner to give, and that alone does not hold back the other installers.
     if: >-
       !cancelled() && needs.web.result == 'success' && needs.android.result == 'success' &&
+      needs.android-storage.result == 'success' &&
       github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
-    needs: [web, desktop, android]
+    needs: [web, desktop, android, android-storage]
     runs-on: ubuntu-24.04
     permissions:
       contents: write

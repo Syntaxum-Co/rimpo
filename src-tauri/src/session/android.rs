@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
-//! Android: android-overlay/SecureSessionPlugin.kt encrypts the session with a Keystore key.
+//! Android: android-overlay/SessionVault.kt encrypts the session with a Keystore key.
 //!
 //! The plugin is called from Rust only. The page has no permission for it, and reaches it
 //! through the same three commands as on desktop.

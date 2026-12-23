@@ -24,12 +24,12 @@ The shared UI talks directly to the configured homeserver's Client-Server API. P
 
 The web build keeps the Matrix session (homeserver, user, device and access token) in localStorage, as Cinny does. The native apps keep it in the platform's secure storage:
 
-| Platform | Store                                                    | Implementation                                               |
-| -------- | -------------------------------------------------------- | ------------------------------------------------------------ |
-| Windows  | Credential Manager, local persistence (does not roam)    | `windows-native-keyring-store`                               |
-| macOS    | Login keychain                                           | `apple-native-keyring-store`                                 |
-| Linux    | Secret Service (GNOME Keyring, KWallet, KeePassXC)       | `zbus-secret-service-keyring-store`                          |
-| Android  | File encrypted with an AES-256-GCM key from the Keystore | `src-tauri/android-overlay/SecureSessionPlugin.kt`, no crate |
+| Platform | Store                                                    | Implementation                                        |
+| -------- | -------------------------------------------------------- | ----------------------------------------------------- |
+| Windows  | Credential Manager, local persistence (does not roam)    | `windows-native-keyring-store`                        |
+| macOS    | Login keychain                                           | `apple-native-keyring-store`                          |
+| Linux    | Secret Service (GNOME Keyring, KWallet, KeePassXC)       | `zbus-secret-service-keyring-store`                   |
+| Android  | File encrypted with an AES-256-GCM key from the Keystore | `src-tauri/android-overlay/SessionVault.kt`, no crate |
 
 The desktop crates are the stores behind `keyring`, used directly so that the store is opened per operation: a Secret Service that starts or unlocks late is found on the next try. Android uses about a hundred lines of platform API instead of `android-native-keyring-store`, for three reasons: that crate needs an Android context that the current Tauri runtime does not provide, its files take part in Android backups while their key cannot be restored, and its storage format changed between major versions. `EncryptedSharedPreferences` is deprecated.
 
@@ -38,7 +38,7 @@ The desktop crates are the stores behind `keyring`, used directly so that the st
 `src/app/state/nativeSession.ts` loads the session before React renders and keeps the in-memory copy that synchronous readers use. The rules:
 
 - **Migration.** A session found in localStorage is written to secure storage, read back and compared. Only then is the plaintext deleted. Signing in follows the same steps.
-- **Fallback.** If any step fails or takes over five seconds (no Secret Service, a locked keyring, a session over Credential Manager's 2560 bytes), the session stays in localStorage **unencrypted**, as on the web. The app logs a warning, `getNativeSessionStorage()` returns `plaintext`, and the move is tried again on the next start. The interface does not show this state yet.
+- **Fallback.** If any step fails or takes over five seconds (no Secret Service, a locked keyring, a session over Credential Manager's 2560 bytes), the session stays in localStorage **unencrypted**, as on the web. The app logs a warning, `getNativeSessionStorage()` returns `plaintext`, and the move is tried again on the next start. Devices and security says so, on phones and on desktop.
 - **Unreadable storage.** localStorage keeps a marker with the user and device ID, no secret. When the marker is there and the session cannot be read, the app offers to retry instead of showing the sign-in page. Signing in again from there deletes the local encryption keys and asks first.
 - **Leftovers.** A keychain outlives an uninstall. An entry that the marker does not name is ignored, since its device's encryption keys are gone, and the next sign-in replaces it.
 - **Signing out** empties localStorage and secure storage. If secure storage refuses, the user is still signed out and the entry is removed on the next start.
@@ -46,6 +46,8 @@ The desktop crates are the stores behind `keyring`, used directly so that the st
 Notifications on Android are raised by the page while its process runs; `MainActivity.kt` receives text and room IDs and never reads the token. Reply and Mark as read on a notification (`NotificationActions.kt`) are handed to the page, which sends and encrypts as the composer does and answers whether it worked. If no page is running, nothing is sent: the typed text stays in the notification, and opening it puts the text in that room's composer. On Android 12 and later, both actions ask for the unlock first. A future background sync service would have to read the session through `SessionVault`.
 
 Reminders (`src/app/features/reminders`) are private account data, `com.rimpo.reminders` version 1: at most 100 entries of room ID, event ID, due time and created time. Account data isn't encrypted, so the message's text is never in it; each device reads that from the room. A write starts from the server's copy and checks afterwards that its change is there, because account data has no conditional write and two devices may write at once. A list from a newer version is never overwritten. Due reminders show in Activity on every device. Each device notifies once, and only while the app is open: nothing on the server watches the time.
+
+How it was tried. On Linux, the release app was driven through WebKitWebDriver with a GNOME Keyring and a local Synapse: signing in, closing and opening again, moving a plaintext session of an older version, and signing out. With a locked keyring it was seen to stay on the "Waiting for your keychain" screen. The client builds run the store's own round trip on Windows (Credential Manager), macOS (login keychain) and Linux (GNOME Keyring), and `SessionVault` against the Keystore of an Android emulator (`src-tauri/android-tests`). The app itself, signed in on Windows, macOS or a physical Android phone, has not been tried.
 
 What this does not cover: the token is in the page's memory while the app runs, the Secret Service and an unlocked login keychain are open to other programs of the same user to varying degrees, and WebView databases can keep a deleted plaintext value on disk until they are compacted. Signing out and in again after migrating replaces the old token. The message cache and encryption keys stay in IndexedDB.
 

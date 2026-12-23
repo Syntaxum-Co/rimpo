@@ -10,7 +10,7 @@ A box is checked once the behavior has been exercised, not just when the code la
 - [x] Set up the Tauri 2 wrapper and the GitHub Actions build matrix.
 - [x] Test device verification, key backup recovery and authenticated media in Chromium against Synapse 1.166.0.
 - [ ] Test Tauri 2 startup on WebView2, WebKitGTK, WKWebView and Android System WebView.
-- [ ] Store sessions in the platform's secure storage.
+- [x] Store sessions in the platform's secure storage. The Linux app was exercised with a GNOME Keyring; on Windows, macOS and an Android emulator the builds test the store, not the signed-in app. See [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ## 2. Agents
 
