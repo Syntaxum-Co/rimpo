@@ -1361,6 +1361,28 @@
       "unread": "Rimpo: mensagens não lidas",
       "told_title": "O Rimpo continua aberto",
       "told_text": "As mensagens continuam chegando. Para encerrar, use o ícone perto do relógio."
+    },
+    "menu": {
+      "about": "Sobre o Rimpo",
+      "settings": "Ajustes…",
+      "services": "Serviços",
+      "hide": "Ocultar o Rimpo",
+      "hide_others": "Ocultar outros",
+      "show_all": "Mostrar tudo",
+      "quit": "Encerrar o Rimpo",
+      "edit": "Editar",
+      "undo": "Desfazer",
+      "redo": "Refazer",
+      "cut": "Recortar",
+      "copy": "Copiar",
+      "paste": "Colar",
+      "select_all": "Selecionar tudo",
+      "view": "Visualizar",
+      "fullscreen": "Tela cheia",
+      "window": "Janela",
+      "minimize": "Minimizar",
+      "zoom": "Zoom",
+      "close": "Fechar janela"
     }
   },
   "Timeline": {
@@ -1498,7 +1520,8 @@
       "reporting": "Enviando…",
       "delete_failed": "Não foi possível apagar a mensagem. Tente de novo.",
       "report_failed": "Não foi possível denunciar a mensagem. Tente de novo.",
-      "reported": "Denúncia enviada aos administradores do servidor."
+      "reported": "Denúncia enviada aos administradores do servidor.",
+      "copy_link_address": "Copiar endereço do link"
     },
     "forward": {
       "title": "Encaminhar mensagem",
@@ -2233,7 +2256,8 @@
       "ordered_list": "Lista numerada",
       "list": "Lista com marcadores",
       "quote": "Citação",
-      "code_block": "Bloco de código"
+      "code_block": "Bloco de código",
+      "settings": "Abrir as configurações"
     },
     "create": {
       "room_hint": "Um lugar para conversar e compartilhar arquivos, com quem você escolher.",

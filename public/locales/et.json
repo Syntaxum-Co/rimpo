@@ -1361,6 +1361,28 @@
       "unread": "Rimpo: lugemata sõnumid",
       "told_title": "Rimpo töötab edasi",
       "told_text": "Sõnumid saabuvad edasi. Väljumiseks kasuta kella juures olevat ikooni."
+    },
+    "menu": {
+      "about": "Teave Rimpo kohta",
+      "settings": "Seaded…",
+      "services": "Teenused",
+      "hide": "Peida Rimpo",
+      "hide_others": "Peida teised",
+      "show_all": "Näita kõiki",
+      "quit": "Sulge Rimpo",
+      "edit": "Redigeeri",
+      "undo": "Võta tagasi",
+      "redo": "Tee uuesti",
+      "cut": "Lõika",
+      "copy": "Kopeeri",
+      "paste": "Kleebi",
+      "select_all": "Vali kõik",
+      "view": "Vaade",
+      "fullscreen": "Täisekraan",
+      "window": "Aken",
+      "minimize": "Minimeeri",
+      "zoom": "Suumi",
+      "close": "Sulge aken"
     }
   },
   "Timeline": {
@@ -1498,7 +1520,8 @@
       "reporting": "Teatamine…",
       "delete_failed": "Sõnumit ei õnnestunud kustutada. Proovi uuesti.",
       "report_failed": "Sõnumist ei õnnestunud teatada. Proovi uuesti.",
-      "reported": "Serveri administraatoritele on teatatud."
+      "reported": "Serveri administraatoritele on teatatud.",
+      "copy_link_address": "Kopeeri lingi aadress"
     },
     "forward": {
       "title": "Edasta sõnum",
@@ -2233,7 +2256,8 @@
       "ordered_list": "Nummerdatud loend",
       "list": "Täpploend",
       "quote": "Tsitaat",
-      "code_block": "Koodiplokk"
+      "code_block": "Koodiplokk",
+      "settings": "Ava seaded"
     },
     "create": {
       "room_hint": "Koht, kus vestelda ja faile jagada nendega, kelle ise valid.",

@@ -1,4 +1,5 @@
 import i18n from './i18n';
+import { windowReady } from './plugins/desktopApp';
 
 /**
  * What a native app shows before React, while its secure storage is locked or when it will not
@@ -27,6 +28,7 @@ export const showSessionNotice = async (kind: 'waiting' | 'failed') => {
     'position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;box-sizing:border-box;text-align:center;background:#182C38;color:#fff;font-family:Inter Variable,system-ui,sans-serif';
   // React replaces the root's content when the session arrives after all.
   root.replaceChildren(notice);
+  windowReady();
 
   await i18n.loadLanguages(i18n.resolvedLanguage ?? i18n.language ?? 'en').catch(() => undefined);
   const text = (key: string) => i18n.t(`SecureSession.${key}`);

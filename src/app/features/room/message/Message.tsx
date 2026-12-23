@@ -49,6 +49,7 @@ import { isPendingStatus, useEventStatus } from '../../../hooks/useEventStatus';
 import { SendStatus } from './SendStatus';
 import { isJustSent } from './freshEvent';
 import { MessageReminder } from '../../reminders/MessageReminder';
+import { isDesktopApp } from '../../../plugins/desktopApp';
 import { MessageActionsBar } from './MessageActionsBar';
 import {
   MessageCopyLinkItem,
@@ -163,6 +164,7 @@ export const Message = as<'div', MessageProps>(
     const { hoverProps } = useHover({ onHoverChange: setHover });
     const { focusWithinProps } = useFocusWithin({ onFocusWithinChange: setHover });
     const [menuAnchor, setMenuAnchor] = useState<RectCords>();
+    const [linkAddress, setLinkAddress] = useState<string>();
     const [emojiBoardAnchor, setEmojiBoardAnchor] = useState<RectCords>();
 
     const senderDisplayName =
@@ -326,8 +328,9 @@ export const Message = as<'div', MessageProps>(
       // Phones: the long-press handlers on the message handle it.
       if (phone) return;
       if (evt.altKey || !window.getSelection()?.isCollapsed || edit) return;
-      const tag = (evt.target as any).tagName;
-      if (typeof tag === 'string' && tag.toLowerCase() === 'a') return;
+      const link = (evt.target as Element).closest('a');
+      if (link && !isDesktopApp()) return;
+      setLinkAddress(link?.href || undefined);
       evt.preventDefault();
       setMenuAnchor({
         x: evt.clientX,
@@ -367,6 +370,7 @@ export const Message = as<'div', MessageProps>(
             onReplyClick={onReplyClick}
             onReactionToggle={onReactionToggle}
             onEditId={onEditId}
+            linkAddress={menuAnchor?.width === 0 ? linkAddress : undefined}
             menuAnchor={menuAnchor}
             setMenuAnchor={setMenuAnchor}
             emojiBoardAnchor={emojiBoardAnchor}

@@ -1,4 +1,5 @@
 import FileSaver from 'file-saver';
+import { isDesktopApp, saveWithDesktop } from '../plugins/desktopApp';
 import { canSaveWithAndroid, saveWithAndroid } from '../plugins/android/files';
 
 /** A name from a message, without paths, control characters or direction tricks. */
@@ -16,12 +17,13 @@ export const safeFileName = (name: string): string => {
 };
 
 /**
- * Saves a file on the device: a download in browsers and on desktop, the system's "Save to"
- * screen on Android. False when the person cancelled; rejects when it could not be written.
+ * Saves a file on the device: a download in browsers, the system's own "Save as" screen in the
+ * desktop and Android apps. False when the person cancelled; rejects when it could not be written.
  */
 export const saveFile = async (blob: Blob, name: string): Promise<boolean> => {
   const fileName = safeFileName(name);
   if (canSaveWithAndroid()) return saveWithAndroid(blob, fileName);
+  if (isDesktopApp()) return saveWithDesktop(blob, fileName);
   FileSaver.saveAs(blob, fileName);
   return true;
 };

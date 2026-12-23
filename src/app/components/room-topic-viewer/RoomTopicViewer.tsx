@@ -33,7 +33,7 @@ export const RoomTopicViewer = as<
     </Header>
     <Scroll className={css.ModalScroll} size="300" hideTrack>
       <Box className={css.ModalContent} direction="Column" gap="100">
-        <Text size="T300" className={css.ModalTopic} priority="400">
+        <Text size="T300" className={css.ModalTopic} priority="400" data-selectable="">
           <Linkify options={LINKIFY_OPTS}>{scaleSystemEmoji(topic)}</Linkify>
         </Text>
       </Box>

@@ -279,6 +279,30 @@ export const MessageSourceCodeItem = as<
   );
 });
 
+/** For the link under the pointer, where the browser's own menu is not shown. */
+export const MessageCopyAddressItem = as<'button', { address: string; onClose?: () => void }>(
+  ({ address, onClose, ...props }, ref) => {
+    const { t } = useTranslation();
+    return (
+      <MenuItem
+        size="300"
+        after={<Icon size="100" src={Icons.Globe} />}
+        radii="300"
+        onClick={() => {
+          copyToClipboard(address);
+          onClose?.();
+        }}
+        {...props}
+        ref={ref}
+      >
+        <Text className={css.MessageMenuItemText} as="span" size="T300" truncate>
+          {t('Room.action.copy_link_address')}
+        </Text>
+      </MenuItem>
+    );
+  }
+);
+
 export const MessageCopyLinkItem = as<
   'button',
   {

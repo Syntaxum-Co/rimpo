@@ -1329,6 +1329,28 @@
       "unread": "Rimpo：有未读消息",
       "told_title": "Rimpo 仍在运行",
       "told_text": "消息会继续送达。要退出，请使用时钟旁的图标。"
+    },
+    "menu": {
+      "about": "关于 Rimpo",
+      "settings": "设置…",
+      "services": "服务",
+      "hide": "隐藏 Rimpo",
+      "hide_others": "隐藏其他",
+      "show_all": "全部显示",
+      "quit": "退出 Rimpo",
+      "edit": "编辑",
+      "undo": "撤销",
+      "redo": "重做",
+      "cut": "剪切",
+      "copy": "拷贝",
+      "paste": "粘贴",
+      "select_all": "全选",
+      "view": "显示",
+      "fullscreen": "全屏幕",
+      "window": "窗口",
+      "minimize": "最小化",
+      "zoom": "缩放",
+      "close": "关闭窗口"
     }
   },
   "Timeline": {
@@ -1452,7 +1474,8 @@
       "reporting": "正在举报…",
       "delete_failed": "无法删除消息，请重试。",
       "report_failed": "无法举报消息，请重试。",
-      "reported": "已向服务器管理员举报。"
+      "reported": "已向服务器管理员举报。",
+      "copy_link_address": "复制链接地址"
     },
     "forward": {
       "title": "转发消息",
@@ -2173,7 +2196,8 @@
       "ordered_list": "编号列表",
       "list": "项目符号列表",
       "quote": "引用",
-      "code_block": "代码块"
+      "code_block": "代码块",
+      "settings": "打开设置"
     },
     "create": {
       "room_hint": "与你选择的人聊天和分享文件的地方。",

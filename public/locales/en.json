@@ -1361,6 +1361,28 @@
       "unread": "Rimpo: unread messages",
       "told_title": "Rimpo is still running",
       "told_text": "Messages keep arriving. To quit, use the icon near the clock."
+    },
+    "menu": {
+      "about": "About Rimpo",
+      "settings": "Settings…",
+      "services": "Services",
+      "hide": "Hide Rimpo",
+      "hide_others": "Hide others",
+      "show_all": "Show all",
+      "quit": "Quit Rimpo",
+      "edit": "Edit",
+      "undo": "Undo",
+      "redo": "Redo",
+      "cut": "Cut",
+      "copy": "Copy",
+      "paste": "Paste",
+      "select_all": "Select all",
+      "view": "View",
+      "fullscreen": "Full screen",
+      "window": "Window",
+      "minimize": "Minimize",
+      "zoom": "Zoom",
+      "close": "Close window"
     }
   },
   "Timeline": {
@@ -1498,7 +1520,8 @@
       "reporting": "Reporting…",
       "delete_failed": "Couldn’t delete the message. Try again.",
       "report_failed": "Couldn’t report the message. Try again.",
-      "reported": "Reported to your server’s admins."
+      "reported": "Reported to your server’s admins.",
+      "copy_link_address": "Copy link address"
     },
     "forward": {
       "title": "Forward message",
@@ -2233,7 +2256,8 @@
       "ordered_list": "Numbered list",
       "list": "Bulleted list",
       "quote": "Quote",
-      "code_block": "Code block"
+      "code_block": "Code block",
+      "settings": "Open settings"
     },
     "create": {
       "room_hint": "A place to talk and share files, with whoever you choose.",

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { SidebarItem, SidebarItemTooltip, SidebarAvatar } from '../../../components/sidebar';
 import { UserAvatar } from '../../../components/user-avatar';
@@ -7,6 +7,7 @@ import { getMxIdLocalPart, mxcUrlToHttp } from '../../../utils/matrix';
 import { useMediaAuthentication } from '../../../hooks/useMediaAuthentication';
 import { Settings } from '../../../features/settings';
 import { useUserProfile } from '../../../hooks/useUserProfile';
+import { OPEN_SETTINGS_EVENT } from '../../../plugins/desktopApp';
 import { Modal500 } from '../../../components/Modal500';
 
 export function SettingsTab() {
@@ -25,6 +26,16 @@ export function SettingsTab() {
 
   const openSettings = () => setSettings(true);
   const closeSettings = () => setSettings(false);
+
+  useEffect(() => {
+    const open = (event: Event) => {
+      event.preventDefault();
+      setSettings(true);
+    };
+    // Before the listener for windows without this navigation.
+    window.addEventListener(OPEN_SETTINGS_EVENT, open, { capture: true });
+    return () => window.removeEventListener(OPEN_SETTINGS_EVENT, open, { capture: true });
+  }, []);
 
   return (
     <SidebarItem active={settings}>

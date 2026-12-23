@@ -1,0 +1,19 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "desktop",
+  "description": "Lets the bundled main window say when it is ready to be seen, count messages on the app's icon, name the macOS menus, and save a file where the person chooses.",
+  "platforms": [
+    "linux",
+    "macOS",
+    "windows"
+  ],
+  "windows": [
+    "main"
+  ],
+  "permissions": [
+    "allow-window-ready",
+    "allow-set-badge",
+    "allow-save-file",
+    "allow-set-menu"
+  ]
+}

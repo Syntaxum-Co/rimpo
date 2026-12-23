@@ -2,6 +2,8 @@
 
 use tauri::{webview::PageLoadEvent, Manager};
 
+#[cfg(desktop)]
+mod desktop;
 mod notifications;
 mod running;
 mod session;
@@ -14,6 +16,14 @@ pub fn run() {
     let builder = builder.plugin(tauri_plugin_single_instance::init(|app, _, _| {
         running::show(app)
     }));
+    #[cfg(desktop)]
+    let builder = builder
+        .plugin(desktop::window_state())
+        .manage(desktop::Look::default())
+        .setup(|app| {
+            desktop::setup(app.handle());
+            Ok(())
+        });
     let builder = builder
         .manage(running::Running::default())
         .on_window_event(running::window_event)
@@ -32,7 +42,15 @@ pub fn run() {
             notifications::show_notification,
             notifications::close_notification,
             notifications::show_window,
-            running::keep_running
+            running::keep_running,
+            #[cfg(desktop)]
+            desktop::window_ready,
+            #[cfg(desktop)]
+            desktop::set_badge,
+            #[cfg(desktop)]
+            desktop::save_file,
+            #[cfg(desktop)]
+            desktop::set_menu
         ]);
     #[cfg(target_os = "android")]
     let builder = builder.plugin(session::android::init());

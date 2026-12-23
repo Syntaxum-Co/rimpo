@@ -21,11 +21,13 @@ import './app/i18n';
 import { pushSessionToSW } from './sw-session';
 import { getFallbackSession, loadStoredSession } from './app/state/sessions';
 import { isNativeApp } from './app/state/nativeSession';
+import { installDesktopBehavior } from './app/plugins/desktopApp';
 import { openLinksInBrowser } from './app/plugins/nativeLinks';
 import { installNativeNotifications } from './app/plugins/nativeNotifications';
 
 document.body.classList.add(configClass, varsClass);
 openLinksInBrowser(window);
+installDesktopBehavior(window);
 installNativeNotifications(window);
 
 const sendSessionToSW = () => {

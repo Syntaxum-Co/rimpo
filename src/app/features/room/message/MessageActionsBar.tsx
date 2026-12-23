@@ -46,6 +46,7 @@ import {
 import { useDownloadMessage } from './messageFile';
 import {
   MessageAllReactionItem,
+  MessageCopyAddressItem,
   MessageCopyLinkItem,
   MessageDeleteItem,
   MessagePinItem,
@@ -115,6 +116,8 @@ type MessageActionsBarProps = {
   ) => void;
   onReactionToggle: (targetEventId: string, key: string, shortcode?: string) => void;
   onEditId?: (eventId?: string) => void;
+  /** The link that the menu was opened on. */
+  linkAddress?: string;
   menuAnchor?: RectCords;
   setMenuAnchor: Dispatch<SetStateAction<RectCords | undefined>>;
   emojiBoardAnchor?: RectCords;
@@ -135,6 +138,7 @@ export function MessageActionsBar({
   onReplyClick,
   onReactionToggle,
   onEditId,
+  linkAddress,
   menuAnchor,
   setMenuAnchor,
   emojiBoardAnchor,
@@ -325,6 +329,9 @@ export function MessageActionsBar({
                     )}
                     {!hideReadReceipts && !notes && (
                       <MessageReadReceiptItem room={room} eventId={eventId} onClose={closeMenu} />
+                    )}
+                    {linkAddress && (
+                      <MessageCopyAddressItem address={linkAddress} onClose={closeMenu} />
                     )}
                     <MessageCopyLinkItem room={room} mEvent={mEvent} onClose={closeMenu} />
                     {showDeveloperTools && (

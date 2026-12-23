@@ -10,6 +10,7 @@ import {
 } from '../hooks/useTheme';
 import { useSetting } from '../state/hooks/settings';
 import { settingsAtom } from '../state/settings';
+import { windowReady } from '../plugins/desktopApp';
 
 /** Drops the previous theme's body classes. PhoneShell's `phone-ui` class is not ours to drop. */
 const clearThemeClasses = () => {
@@ -29,6 +30,7 @@ export function UnAuthRouteThemeManager() {
     if (systemThemeKind === ThemeKind.Light) {
       document.body.classList.add(...LightTheme.classNames);
     }
+    windowReady();
   }, [systemThemeKind]);
 
   return null;
@@ -37,6 +39,7 @@ export function UnAuthRouteThemeManager() {
 export function AuthRouteThemeManager({ children }: { children: ReactNode }) {
   const activeTheme = useActiveTheme();
   const [monochromeMode] = useSetting(settingsAtom, 'monochromeMode');
+  const [followsSystem] = useSetting(settingsAtom, 'useSystemTheme');
 
   useEffect(() => {
     clearThemeClasses();
@@ -50,6 +53,10 @@ export function AuthRouteThemeManager({ children }: { children: ReactNode }) {
       document.body.style.filter = '';
     }
   }, [activeTheme, monochromeMode]);
+
+  useEffect(() => {
+    windowReady(followsSystem ? undefined : activeTheme.kind === ThemeKind.Dark);
+  }, [activeTheme, followsSystem]);
 
   return <ThemeContextProvider value={activeTheme}>{children}</ThemeContextProvider>;
 }

@@ -1361,6 +1361,28 @@
       "unread": "Rimpo : messages non lus",
       "told_title": "Rimpo est toujours actif",
       "told_text": "Les messages continuent d’arriver. Pour quitter, utilisez l’icône près de l’horloge."
+    },
+    "menu": {
+      "about": "À propos de Rimpo",
+      "settings": "Réglages…",
+      "services": "Services",
+      "hide": "Masquer Rimpo",
+      "hide_others": "Masquer les autres",
+      "show_all": "Tout afficher",
+      "quit": "Quitter Rimpo",
+      "edit": "Édition",
+      "undo": "Annuler",
+      "redo": "Rétablir",
+      "cut": "Couper",
+      "copy": "Copier",
+      "paste": "Coller",
+      "select_all": "Tout sélectionner",
+      "view": "Présentation",
+      "fullscreen": "Plein écran",
+      "window": "Fenêtre",
+      "minimize": "Placer dans le Dock",
+      "zoom": "Réduire/agrandir",
+      "close": "Fermer la fenêtre"
     }
   },
   "Timeline": {
@@ -1498,7 +1520,8 @@
       "reporting": "Signalement…",
       "delete_failed": "Impossible de supprimer le message. Réessayez.",
       "report_failed": "Impossible de signaler le message. Réessayez.",
-      "reported": "Signalé aux admins de votre serveur."
+      "reported": "Signalé aux admins de votre serveur.",
+      "copy_link_address": "Copier l’adresse du lien"
     },
     "forward": {
       "title": "Transférer le message",
@@ -2233,7 +2256,8 @@
       "ordered_list": "Liste numérotée",
       "list": "Liste à puces",
       "quote": "Citation",
-      "code_block": "Bloc de code"
+      "code_block": "Bloc de code",
+      "settings": "Ouvrir les paramètres"
     },
     "create": {
       "room_hint": "Un lieu pour discuter et partager des fichiers, avec qui vous voulez.",

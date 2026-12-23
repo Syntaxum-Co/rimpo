@@ -1329,6 +1329,28 @@
       "unread": "Rimpo：未読メッセージあり",
       "told_title": "Rimpo は動作中です",
       "told_text": "メッセージは引き続き届きます。終了するには、時計の近くのアイコンを使ってください。"
+    },
+    "menu": {
+      "about": "Rimpoについて",
+      "settings": "設定…",
+      "services": "サービス",
+      "hide": "Rimpoを非表示",
+      "hide_others": "ほかを非表示",
+      "show_all": "すべてを表示",
+      "quit": "Rimpoを終了",
+      "edit": "編集",
+      "undo": "取り消す",
+      "redo": "やり直す",
+      "cut": "カット",
+      "copy": "コピー",
+      "paste": "ペースト",
+      "select_all": "すべてを選択",
+      "view": "表示",
+      "fullscreen": "フルスクリーン",
+      "window": "ウインドウ",
+      "minimize": "しまう",
+      "zoom": "拡大/縮小",
+      "close": "ウインドウを閉じる"
     }
   },
   "Timeline": {
@@ -1452,7 +1474,8 @@
       "reporting": "報告中…",
       "delete_failed": "メッセージを削除できませんでした。もう一度お試しください。",
       "report_failed": "メッセージを報告できませんでした。もう一度お試しください。",
-      "reported": "サーバーの管理者に報告しました。"
+      "reported": "サーバーの管理者に報告しました。",
+      "copy_link_address": "リンクのアドレスをコピー"
     },
     "forward": {
       "title": "メッセージを転送",
@@ -2173,7 +2196,8 @@
       "ordered_list": "番号付きリスト",
       "list": "箇条書き",
       "quote": "引用",
-      "code_block": "コードブロック"
+      "code_block": "コードブロック",
+      "settings": "設定を開く"
     },
     "create": {
       "room_hint": "選んだ人と会話したり、ファイルを共有したりする場所です。",

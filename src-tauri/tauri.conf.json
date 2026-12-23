@@ -16,17 +16,25 @@
         "title": "rimpo",
         "width": 1200,
         "height": 800,
+        "minWidth": 360,
+        "minHeight": 480,
+        "center": true,
+        "visible": false,
+        "backgroundColor": "#182C38",
+        "titleBarStyle": "Transparent",
+        "hiddenTitle": true,
+        "dragDropEnabled": false,
         "useHttpsScheme": true,
         "backgroundThrottling": "disabled"
       }
     ],
     "security": {
-      "capabilities": ["session", "links", "notifications", "running"],
+      "capabilities": ["session", "links", "notifications", "running", "desktop"],
       "csp": {
         "default-src": "'self'",
         "script-src": "'self' 'wasm-unsafe-eval' 'sha256-dT6noyex1I8o5CS9Sx/y8UOqwpZYIridpGz92gcObIM='",
         "style-src": "'self' 'unsafe-inline'",
-        "connect-src": "'self' https: wss: blob:",
+        "connect-src": "'self' ipc: http://ipc.localhost https: wss: blob:",
         "img-src": "'self' https: data: blob:",
         "media-src": "'self' https: blob:",
         "font-src": "'self' data:",

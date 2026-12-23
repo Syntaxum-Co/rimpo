@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Icons } from '../../icons';
 import { Modal500 } from '../../components/Modal500';
 import { useSetting } from '../../state/hooks/settings';
+import { isDesktopApp } from '../../plugins/desktopApp';
 import { settingsAtom } from '../../state/settings';
 import { Keys } from './Kbd';
 import * as css from './search.css';
@@ -52,6 +53,8 @@ function ShortcutSection({ title, items }: { title: string; items: Shortcut[] })
   );
 }
 
+const SETTINGS: Shortcut = { keys: 'mod+,', label: 'Pages.shortcuts.settings' };
+
 export function ShortcutsDialog({ requestClose }: { requestClose: () => void }) {
   const { t } = useTranslation();
   const [enterForNewline] = useSetting(settingsAtom, 'enterForNewline');
@@ -85,7 +88,10 @@ export function ShortcutsDialog({ requestClose }: { requestClose: () => void }) 
             gap="500"
             style={{ padding: config.space.S400, paddingTop: config.space.S200 }}
           >
-            <ShortcutSection title={t('Pages.shortcuts.general')} items={GENERAL} />
+            <ShortcutSection
+              title={t('Pages.shortcuts.general')}
+              items={isDesktopApp() ? [...GENERAL, SETTINGS] : GENERAL}
+            />
             <ShortcutSection
               title={t('Pages.shortcuts.conversation')}
               items={[...sending, ...CONVERSATION]}

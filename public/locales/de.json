@@ -1361,6 +1361,28 @@
       "unread": "Rimpo: ungelesene Nachrichten",
       "told_title": "Rimpo läuft weiter",
       "told_text": "Nachrichten kommen weiter an. Zum Beenden das Symbol neben der Uhr verwenden."
+    },
+    "menu": {
+      "about": "Über Rimpo",
+      "settings": "Einstellungen …",
+      "services": "Dienste",
+      "hide": "Rimpo ausblenden",
+      "hide_others": "Andere ausblenden",
+      "show_all": "Alle einblenden",
+      "quit": "Rimpo beenden",
+      "edit": "Bearbeiten",
+      "undo": "Widerrufen",
+      "redo": "Wiederholen",
+      "cut": "Ausschneiden",
+      "copy": "Kopieren",
+      "paste": "Einsetzen",
+      "select_all": "Alles auswählen",
+      "view": "Darstellung",
+      "fullscreen": "Vollbild",
+      "window": "Fenster",
+      "minimize": "Im Dock ablegen",
+      "zoom": "Zoomen",
+      "close": "Fenster schließen"
     }
   },
   "Timeline": {
@@ -1498,7 +1520,8 @@
       "reporting": "Wird gemeldet…",
       "delete_failed": "Die Nachricht konnte nicht gelöscht werden. Versuch es noch einmal.",
       "report_failed": "Die Nachricht konnte nicht gemeldet werden. Versuch es noch einmal.",
-      "reported": "Den Admins deines Servers gemeldet."
+      "reported": "Den Admins deines Servers gemeldet.",
+      "copy_link_address": "Linkadresse kopieren"
     },
     "forward": {
       "title": "Nachricht weiterleiten",
@@ -2233,7 +2256,8 @@
       "ordered_list": "Nummerierte Liste",
       "list": "Aufzählung",
       "quote": "Zitat",
-      "code_block": "Codeblock"
+      "code_block": "Codeblock",
+      "settings": "Einstellungen öffnen"
     },
     "create": {
       "room_hint": "Ein Ort zum Schreiben und Teilen von Dateien, mit wem du möchtest.",

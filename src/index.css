@@ -215,3 +215,28 @@ html:has(> body.phone-ui),
 .phone-ui :focus:not(:focus-visible) {
   outline: none;
 }
+
+/* The desktop apps (installDesktopBehavior adds .desktop-app to html). Only text that people
+   write is selectable, as in any program: messages, fields, code and what the components allow. */
+.desktop-app body {
+  -webkit-user-select: none;
+  user-select: none;
+}
+.desktop-app
+  :is(input, textarea, [contenteditable='true'], [data-message-body], [data-selectable], pre, code),
+.desktop-app :is([data-message-body], [data-selectable], pre) * {
+  -webkit-user-select: text;
+  user-select: text;
+}
+/* The hand is for links to elsewhere; systems keep the arrow over buttons. */
+.desktop-app
+  :is(button, summary, label, select, [role='button'], [role='tab'], [role='option'], a):not(
+    [data-message-body] a,
+    [target='_blank']
+  ) {
+  cursor: default;
+}
+/* A picture or a menu entry does not come off with the pointer; what can be moved still does. */
+.desktop-app :is(a, img):not([draggable='true']) {
+  -webkit-user-drag: none;
+}

@@ -1329,6 +1329,28 @@
       "unread": "Rimpo: 읽지 않은 메시지",
       "told_title": "Rimpo가 계속 실행 중입니다",
       "told_text": "메시지가 계속 도착합니다. 종료하려면 시계 옆의 아이콘을 사용하세요."
+    },
+    "menu": {
+      "about": "Rimpo에 관하여",
+      "settings": "설정…",
+      "services": "서비스",
+      "hide": "Rimpo 가리기",
+      "hide_others": "기타 가리기",
+      "show_all": "모두 보기",
+      "quit": "Rimpo 종료",
+      "edit": "편집",
+      "undo": "실행 취소",
+      "redo": "실행 복귀",
+      "cut": "오려두기",
+      "copy": "복사하기",
+      "paste": "붙여넣기",
+      "select_all": "모두 선택",
+      "view": "보기",
+      "fullscreen": "전체 화면",
+      "window": "윈도우",
+      "minimize": "최소화",
+      "zoom": "확대/축소",
+      "close": "윈도우 닫기"
     }
   },
   "Timeline": {
@@ -1452,7 +1474,8 @@
       "reporting": "신고 중…",
       "delete_failed": "메시지를 삭제하지 못했어요. 다시 시도하세요.",
       "report_failed": "메시지를 신고하지 못했어요. 다시 시도하세요.",
-      "reported": "서버 관리자에게 신고했어요."
+      "reported": "서버 관리자에게 신고했어요.",
+      "copy_link_address": "링크 주소 복사"
     },
     "forward": {
       "title": "메시지 전달",
@@ -2173,7 +2196,8 @@
       "ordered_list": "번호 목록",
       "list": "글머리 기호 목록",
       "quote": "인용",
-      "code_block": "코드 블록"
+      "code_block": "코드 블록",
+      "settings": "설정 열기"
     },
     "create": {
       "room_hint": "원하는 사람들과 대화하고 파일을 공유하는 곳이에요.",
