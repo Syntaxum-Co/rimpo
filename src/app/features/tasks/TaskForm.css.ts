@@ -97,22 +97,3 @@ export const RowName = style({
 export const RowNote = style({ fontSize: toRem(13), lineHeight: toRem(18), color: muted });
 
 export const Chevron = style({ display: 'flex', flexShrink: 0, color: muted });
-
-/** The browser's own date field, at the end of its row. */
-export const DateField = style({
-  flexShrink: 0,
-  minHeight: toRem(36),
-  padding: `0 ${toRem(4)}`,
-  border: 'none',
-  borderRadius: toRem(8),
-  background: 'none',
-  color: 'inherit',
-  font: 'inherit',
-  fontSize: toRem(15),
-  selectors: {
-    '&:focus-visible': {
-      outline: `${config.borderWidth.B600} solid ${color.Other.FocusRing}`,
-    },
-  },
-  '@media': { [TOUCH]: { minHeight: toRem(48) } },
-});

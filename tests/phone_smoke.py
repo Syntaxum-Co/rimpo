@@ -11,7 +11,7 @@ import time
 import urllib.error
 import urllib.request
 import uuid
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from urllib.parse import quote, unquote
 from playwright.sync_api import expect, sync_playwright
 
@@ -6033,6 +6033,21 @@ window.Notification = class {
 """
 
 
+def clear_activity(user):
+    """Reads every message and declines every invite that earlier scenarios left this person."""
+    token = user["access_token"]
+    rooms = api("/sync?timeout=0", token)["rooms"]
+    for room_id in rooms.get("invite", {}):
+        api(f"/rooms/{quote(room_id, safe='')}/leave", token, {}, method="POST")
+    for room_id, data in rooms.get("join", {}).items():
+        counts = [data.get("unread_notifications", {}),
+                  *data.get("unread_thread_notifications", {}).values()]
+        if any(count.get("notification_count") for count in counts):
+            last = data["timeline"]["events"][-1]["event_id"]
+            api(f"/rooms/{quote(room_id, safe='')}/receipt/m.read/{quote(last, safe='')}",
+                token, {}, method="POST")
+
+
 def reminders(browser):
     """A reminder set on the phone is found in Activity on the desktop, falls due on both, is
     postponed on one and done on the other. Account data holds IDs and times, never text."""
@@ -6105,25 +6120,25 @@ def reminders(browser):
     expect(dialog).to_contain_text("Set for tomorrow")
     shot(desktop, "reminders-desktop-dialog.png")
 
-    # A date and time of one's own: not in the past.
+    # A date and time of one's own: the calendar offers no day that is over.
     dialog.get_by_role("button", name="Pick a date and time").click()
-    set_button = dialog.get_by_role("button", name="Save", exact=True)
-    dialog.get_by_label("Date", exact=True).fill("2020-01-01")
-    expect(dialog.get_by_role("alert")).to_contain_text("That time has passed")
-    expect(set_button).to_have_attribute("aria-disabled", "true")
-    far = datetime.fromtimestamp(time.time() + 60 * 24 * 3600).replace(
-        hour=16, minute=30, second=0, microsecond=0)
-    dialog.get_by_label("Date", exact=True).fill(far.strftime("%Y-%m-%d"))
-    dialog.get_by_label("Time", exact=True).fill("16:30")
-    expect(dialog.get_by_role("alert")).to_have_count(0)
+    expect(dialog.get_by_role("button", name="Previous month")).to_be_disabled()
+    dialog.get_by_role("button", name="Next month").click()
+    dialog.get_by_role("button", name="Next month").click()
+    far = (datetime.now().replace(day=1) + timedelta(days=31)).replace(day=1)
+    far = (far + timedelta(days=31)).replace(day=20)
+    dialog.get_by_role("button", name=re.compile(f"{far.strftime('%B')} 20, {far.year}$")).click()
+    dialog.get_by_label("Hour", exact=True).select_option("16")
+    dialog.get_by_label("Minutes", exact=True).select_option("30")
     shot(desktop, "reminders-desktop-custom.png")
-    set_button.click()
+    dialog.get_by_role("button", name=re.compile("^Save")).click()
     expect(dialog).to_have_count(0)
     # The page's own time zone decides what 16:30 is.
     due = desktop.evaluate("(day) => new Date(day + 'T16:30').getTime()", far.strftime("%Y-%m-%d"))
     assert [item["due_ts"] for item in stored()] == [due], stored()
 
     # It falls due while both are open: in Activity, counted, and notified once on each.
+    clear_activity(alice)
     dot = phone.get_by_role("navigation", name="Primary").locator("[data-activity-dot]")
     phone.goto(web + "/home/")
     desktop.goto(web + "/home/")

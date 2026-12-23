@@ -1,16 +1,16 @@
-import React, { FormEvent, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import React, { FormEvent, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Avatar, Icon, IconSrc, Input } from 'folds';
 import classNames from 'classnames';
 import { Room } from 'matrix-js-sdk';
 import { useTranslation } from 'react-i18next';
 import { Icons } from '../../icons';
+import { Calendar } from '../../components/date-time-choice';
 import { UserAvatar } from '../../components/user-avatar';
 import { useAlive } from '../../hooks/useAlive';
 import { useMatrixClient } from '../../hooks/useMatrixClient';
 import { useMediaAuthentication } from '../../hooks/useMediaAuthentication';
 import { useRoomMembers } from '../../hooks/useRoomMembers';
 import { matchesPerson, Person } from '../../pages/client/phone/data/people';
-import { ThemeKind, useTheme } from '../../hooks/useTheme';
 import { haptic } from '../../plugins/android/ui';
 import { mxcUrlToHttp } from '../../utils/matrix';
 import { getMemberAvatarMxc } from '../../utils/room';
@@ -20,12 +20,11 @@ import {
   buildTask,
   CalendarDate,
   cleanTitle,
-  isCalendarDate,
   MAX_TASK_TITLE,
   Task,
   TaskChange,
 } from './taskContent';
-import { addDays, calendarDay, formatDay, nextMonday } from './taskDates';
+import { addDays, calendarDay, dayStartOf, formatDay, nextMonday } from './taskDates';
 import type { TaskEditorTarget } from './taskEditorAtom';
 import { dayLabel, ownerName, taskWords } from './taskWords';
 import { useSendTaskChange } from './useTask';
@@ -131,8 +130,6 @@ type DueStepProps = {
 };
 function DueStep({ due, onSelect, onDone }: DueStepProps) {
   const { t, i18n } = useTranslation();
-  const dateId = useId();
-  const dark = useTheme().kind === ThemeKind.Dark;
   const today = calendarDay(Date.now());
   const choices: { label: string; day: CalendarDate | undefined }[] = [
     { label: t('Tasks.no_date'), day: undefined },
@@ -140,59 +137,59 @@ function DueStep({ due, onSelect, onDone }: DueStepProps) {
     { label: t('Tasks.tomorrow'), day: addDays(today, 1) },
     { label: t('Tasks.next_week'), day: nextMonday(today) },
   ];
-  const [custom, setCustom] = useState(!choices.some(({ day }) => day === due));
+  const custom = !choices.some(({ day }) => day === due);
+  const [picking, setPicking] = useState(false);
+  const select = (day: CalendarDate | undefined) => {
+    onSelect(day);
+    onDone();
+  };
+  const row = (label: string, day: CalendarDate | undefined) => (
+    <span className={css.RowText}>
+      <span className={css.RowName}>{label}</span>
+      {day && <span className={css.RowNote}>{formatDay(day, i18n.language, today, 'long')}</span>}
+    </span>
+  );
 
+  if (picking) {
+    return (
+      <Calendar
+        value={due ? dayStartOf(due) : undefined}
+        onPick={(day) => select(calendarDay(day.getTime()))}
+      />
+    );
+  }
   return (
-    <>
-      <div className={css.List} role="radiogroup" aria-label={t('Tasks.due_date')}>
-        {choices.map(({ label, day }) => (
-          <button
-            key={label}
-            type="button"
-            role="radio"
-            aria-checked={!custom && day === due}
-            className={css.Row}
-            onClick={() => {
-              onSelect(day);
-              onDone();
-            }}
-          >
-            <span className={css.RowText}>
-              <span className={css.RowName}>{label}</span>
-              {day && (
-                <span className={css.RowNote}>{formatDay(day, i18n.language, today, 'long')}</span>
-              )}
-            </span>
-            <Mark on={!custom && day === due} />
-          </button>
-        ))}
-        <div className={css.Row}>
-          <label htmlFor={dateId} className={classNames(css.RowText, css.RowName)}>
-            {t('Tasks.other_date')}
-          </label>
-          <input
-            id={dateId}
-            type="date"
-            className={css.DateField}
-            // The calendar the browser draws, and its icon.
-            style={{ colorScheme: dark ? 'dark' : 'light' }}
-            min={today}
-            max="9999-12-31"
-            defaultValue={custom ? due : undefined}
-            onChange={(evt) => {
-              const { value } = evt.currentTarget;
-              setCustom(isCalendarDate(value));
-              onSelect(isCalendarDate(value) ? value : undefined);
-            }}
-          />
-        </div>
-      </div>
-      {custom && (
-        <button type="button" className={pickerCss.Send} onClick={onDone}>
-          {t('Tasks.use_date')}
+    <div className={css.List} role="radiogroup" aria-label={t('Tasks.due_date')}>
+      {choices.map(({ label, day }) => (
+        <button
+          key={label}
+          type="button"
+          role="radio"
+          aria-checked={day === due}
+          className={css.Row}
+          onClick={() => select(day)}
+        >
+          {row(label, day)}
+          <Mark on={day === due} />
         </button>
-      )}
-    </>
+      ))}
+      <button
+        type="button"
+        role="radio"
+        aria-checked={custom}
+        className={css.Row}
+        onClick={() => setPicking(true)}
+      >
+        {row(t('Tasks.other_date'), custom ? due : undefined)}
+        {custom ? (
+          <Mark on />
+        ) : (
+          <span className={css.Chevron}>
+            <Icon size="200" src={Icons.ChevronRight} />
+          </span>
+        )}
+      </button>
+    </div>
   );
 }
 

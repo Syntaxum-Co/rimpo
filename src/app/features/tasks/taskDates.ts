@@ -9,6 +9,12 @@ export const calendarDay = (ts: number): CalendarDate => {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 };
 
+/** When a day starts where the reader is. */
+export const dayStartOf = (day: CalendarDate): number => {
+  const [year, month, date] = day.split('-').map(Number);
+  return new Date(year, month - 1, date).getTime();
+};
+
 // Calendar days are counted in UTC, where every day has 24 hours.
 const utc = (day: CalendarDate) => Date.parse(`${day}T00:00:00Z`);
 

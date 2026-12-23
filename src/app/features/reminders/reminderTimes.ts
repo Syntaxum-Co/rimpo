@@ -35,36 +35,7 @@ export const reminderPresets = (nowTs: number): ReminderPreset[] => {
   return presets;
 };
 
-const pad = (value: number) => String(value).padStart(2, '0');
-
-/** A time as the date and time fields hold it, where the person is. */
-export const toFields = (ts: number): { date: string; time: string } => {
-  const at = new Date(ts);
-  return {
-    date: `${String(at.getFullYear()).padStart(4, '0')}-${pad(at.getMonth() + 1)}-${pad(
-      at.getDate()
-    )}`,
-    time: `${pad(at.getHours())}:${pad(at.getMinutes())}`,
-  };
-};
-
-/**
- * The instant the two fields name; undefined until both are complete and real. A time the clock
- * skips (the start of summer time) becomes the one after the change, and one it repeats the first.
- */
-export const fromFields = (date: string, time: string): number | undefined => {
-  const day = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date.trim());
-  const clock = /^(\d{1,2}):(\d{2})(?::\d{2})?$/.exec(time.trim());
-  if (!day || !clock) return undefined;
-  const [year, month, dayOfMonth] = day.slice(1).map(Number);
-  const [hour, minute] = clock.slice(1).map(Number);
-  if (hour > 23 || minute > 59) return undefined;
-  const at = new Date(year, month - 1, dayOfMonth, hour, minute);
-  if (at.getMonth() !== month - 1 || at.getDate() !== dayOfMonth) return undefined;
-  return at.getTime();
-};
-
-/** What the fields start with: the next full hour. */
+/** Where the calendar and clock start: the next full hour. */
 export const nextFullHour = (nowTs: number): number => {
   const now = new Date(nowTs);
   return new Date(now.getFullYear(), now.getMonth(), now.getDate(), now.getHours() + 1).getTime();

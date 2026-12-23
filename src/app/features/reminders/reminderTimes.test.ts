@@ -1,13 +1,11 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { Reminder } from './reminderList';
 import {
-  fromFields,
   nextCheckIn,
   nextFullHour,
   reminderDay,
   reminderPresets,
   splitReminders,
-  toFields,
 } from './reminderTimes';
 
 const HOUR = 60 * 60 * 1000;
@@ -21,11 +19,15 @@ afterAll(() => {
 });
 
 const at = (text: string) => new Date(text).getTime();
+const pad = (value: number) => String(value).padStart(2, '0');
+const local = (ts: number) => {
+  const d = new Date(ts);
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(
+    d.getHours()
+  )}:${pad(d.getMinutes())}`;
+};
 const offered = (now: string) =>
-  reminderPresets(at(now)).map(({ key, ts }) => {
-    const { date, time } = toFields(ts);
-    return `${key} ${date} ${time}`;
-  });
+  reminderPresets(at(now)).map(({ key, ts }) => `${key} ${local(ts)}`);
 
 describe('the offered times', () => {
   it('drops the parts of today that are over or about to start', () => {
@@ -61,36 +63,14 @@ describe('the offered times', () => {
     // The clocks go forward on 14 March 2027 in New York: tomorrow is 23 hours long.
     const now = at('2027-03-13T09:00');
     const tomorrow = reminderPresets(now).find(({ key }) => key === 'tomorrow');
-    expect(toFields(tomorrow?.ts ?? 0)).toEqual({ date: '2027-03-14', time: '09:00' });
+    expect(local(tomorrow?.ts ?? 0)).toBe('2027-03-14 09:00');
     expect((tomorrow?.ts ?? 0) - now).toBe(23 * HOUR);
   });
 });
 
 describe('a date and time of one’s own', () => {
-  it('reads what the fields hold', () => {
-    const ts = at('2027-02-28T17:05');
-    const { date, time } = toFields(ts);
-    expect(fromFields(date, time)).toBe(ts);
-  });
-
-  it('waits for complete, real values', () => {
-    expect(fromFields('', '10:00')).toBeUndefined();
-    expect(fromFields('2027-01-01', '')).toBeUndefined();
-    expect(fromFields('2027-02-30', '10:00')).toBeUndefined();
-    expect(fromFields('2027-01-01', '25:00')).toBeUndefined();
-    expect(fromFields('tomorrow', '10:00')).toBeUndefined();
-  });
-
-  it('moves a time the clock skips to after the change, and takes the first of a repeated one', () => {
-    expect(toFields(fromFields('2027-03-14', '02:30') ?? 0).time).toBe('03:30');
-    expect(fromFields('2027-11-07', '01:30')).toBe(Date.UTC(2027, 10, 7, 5, 30));
-  });
-
   it('starts at the next full hour', () => {
-    expect(toFields(nextFullHour(at('2026-12-31T23:20')))).toEqual({
-      date: '2027-01-01',
-      time: '00:00',
-    });
+    expect(local(nextFullHour(at('2026-12-31T23:20')))).toBe('2027-01-01 00:00');
   });
 });
 
