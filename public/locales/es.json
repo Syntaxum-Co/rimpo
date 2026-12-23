@@ -3132,5 +3132,36 @@
     "next": "Siguiente",
     "event": "Evento",
     "hidden": "{{count}} más"
+  },
+  "Status": {
+    "title": "Estado",
+    "set": "Definir un estado",
+    "words": "¿Qué estás haciendo?",
+    "emoji": "Emoji",
+    "who_sees": "Las personas de tus salas lo ven junto a tu nombre.",
+    "clear_after": "Borrar después de",
+    "save": "Guardar",
+    "clear": "Borrar estado",
+    "failed": "No se pudo guardar tu estado. Inténtalo de nuevo.",
+    "in_call": "En una llamada",
+    "in_event": "En una reunión",
+    "auto_call": "Avisar cuando esté en una llamada",
+    "auto_event": "Avisar cuando esté en una reunión",
+    "auto_event_about": "Según tu calendario. Nadie ve qué evento es.",
+    "calendar_note": "Durante un evento, tu estado dice «En una reunión», sin el título. Puedes desactivarlo en Estado, en los ajustes de la cuenta.",
+    "until": {
+      "always": "No borrar",
+      "half_hour": "30 minutos",
+      "hour": "1 hora",
+      "hours": "4 horas",
+      "today": "Hoy"
+    },
+    "suggest": {
+      "focus": "En concentración",
+      "lunch": "Comiendo",
+      "home": "Trabajando desde casa",
+      "sick": "De baja por enfermedad",
+      "vacation": "De vacaciones"
+    }
   }
 }

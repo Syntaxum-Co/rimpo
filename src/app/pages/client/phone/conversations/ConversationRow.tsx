@@ -3,6 +3,7 @@ import classNames from 'classnames';
 import { Icon } from 'folds';
 import { useTranslation } from 'react-i18next';
 import { Icons } from '../../../../icons';
+import { StatusEmoji } from '../../../../features/status/PersonStatus';
 import { Presence, useUserPresence } from '../../../../hooks/useUserPresence';
 import { ListRow } from '../chrome';
 import { PhoneAvatar, ConversationFace } from '../chrome/PhoneAvatar';
@@ -87,6 +88,7 @@ export const ConversationRow = memo(
           <span className={css.rowLine}>
             <span className={css.rowName}>
               {name}
+              {isDirect && <StatusEmoji userId={dmUserId} />}
               {agent && <span className={css.srOnly}>, {t('Phone.conversations.agent')}</span>}
             </span>
             {time && (

@@ -49,6 +49,7 @@ import { ShareSheet } from './phone/share/ShareSheet';
 import { NotesRoomFeature } from '../../features/notes/useNotes';
 import { RemindersFeature } from '../../features/reminders/RemindersFeature';
 import { ReadingFeature } from '../../features/agents/reading/ReadingFeature';
+import { StatusFeature } from '../../features/status/StatusFeature';
 import { TasksFeature } from '../../features/tasks/TasksFeature';
 import { ScheduledMessagesFeature } from '../../features/room/scheduled/ScheduledMessagesFeature';
 import { ApprovalWatcher } from '../../features/agents/approvals/usePendingApprovals';
@@ -417,6 +418,7 @@ export function ClientNonUIFeatures({ children }: ClientNonUIFeaturesProps) {
       <ApprovalWatcher />
       <RemindersFeature />
       <TasksFeature />
+      <StatusFeature />
       <ReadingFeature />
       <ScheduledMessagesFeature />
       {children}

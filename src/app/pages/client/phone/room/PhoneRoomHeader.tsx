@@ -12,6 +12,7 @@ import { useRoomName } from '../../../../hooks/useRoomMeta';
 import { useRoomMembers } from '../../../../hooks/useRoomMembers';
 import { useRoomNavigate } from '../../../../hooks/useRoomNavigate';
 import { useSpaceOptionally } from '../../../../hooks/useSpace';
+import { usePersonStatus } from '../../../../features/status/usePersonStatus';
 import { Presence, useUserPresence } from '../../../../hooks/useUserPresence';
 import { roomToParentsAtom } from '../../../../state/room/roomToParents';
 import { getCanonicalAliasOrRoomId } from '../../../../utils/matrix';
@@ -53,7 +54,9 @@ const useSubtitle = (): string | undefined => {
   const roomToParents = useAtomValue(roomToParentsAtom);
   const notes = useIsNotes(room.roomId);
   const presence = useUserPresence(direct && !notes ? room.guessDMUserId() : '');
+  const status = usePersonStatus(direct && !notes ? room.guessDMUserId() : undefined);
   if (notes) return t('Notes.only_you');
+  if (direct && status) return status;
   if (direct) return presence?.presence === Presence.Online ? t('Phone.room.online') : undefined;
   const joined = members.filter((member) => member.membership === 'join').length;
   const count = t('Phone.room.members', { count: joined });

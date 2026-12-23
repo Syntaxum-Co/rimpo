@@ -3132,5 +3132,36 @@
     "next": "Järgmine",
     "event": "Sündmus",
     "hidden": "veel {{count}}"
+  },
+  "Status": {
+    "title": "Olek",
+    "set": "Määra olek",
+    "words": "Mida sa teed?",
+    "emoji": "Emoji",
+    "who_sees": "Sinu tubade inimesed näevad seda sinu nime kõrval.",
+    "clear_after": "Eemalda pärast",
+    "save": "Salvesta",
+    "clear": "Eemalda olek",
+    "failed": "Olekut ei õnnestunud salvestada. Proovi uuesti.",
+    "in_call": "Kõnes",
+    "in_event": "Koosolekul",
+    "auto_call": "Näita, kui olen kõnes",
+    "auto_event": "Näita, kui olen koosolekul",
+    "auto_event_about": "Sinu kalendri järgi. Keegi ei näe, mis sündmus see on.",
+    "calendar_note": "Sündmuse ajal on sinu olek „Koosolekul“, ilma pealkirjata. Saad selle välja lülitada konto seadetes oleku all.",
+    "until": {
+      "always": "Ära eemalda",
+      "half_hour": "30 minutit",
+      "hour": "1 tund",
+      "hours": "4 tundi",
+      "today": "Täna"
+    },
+    "suggest": {
+      "focus": "Keskendun",
+      "lunch": "Lõuna",
+      "home": "Töötan kodus",
+      "sick": "Haige",
+      "vacation": "Puhkusel"
+    }
   }
 }

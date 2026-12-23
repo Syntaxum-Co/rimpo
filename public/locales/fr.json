@@ -3132,5 +3132,36 @@
     "next": "Suivant",
     "event": "Événement",
     "hidden": "{{count}} de plus"
+  },
+  "Status": {
+    "title": "Statut",
+    "set": "Définir un statut",
+    "words": "Que faites-vous ?",
+    "emoji": "Émoji",
+    "who_sees": "Les personnes de vos salons le voient à côté de votre nom.",
+    "clear_after": "Effacer après",
+    "save": "Enregistrer",
+    "clear": "Effacer le statut",
+    "failed": "Impossible d’enregistrer votre statut. Réessayez.",
+    "in_call": "En appel",
+    "in_event": "En réunion",
+    "auto_call": "Indiquer quand je suis en appel",
+    "auto_event": "Indiquer quand je suis en réunion",
+    "auto_event_about": "D’après votre agenda. Personne ne voit de quel événement il s’agit.",
+    "calendar_note": "Pendant un événement, votre statut indique « En réunion », sans le titre. Vous pouvez le désactiver dans Statut, dans les paramètres du compte.",
+    "until": {
+      "always": "Ne pas effacer",
+      "half_hour": "30 minutes",
+      "hour": "1 heure",
+      "hours": "4 heures",
+      "today": "Aujourd’hui"
+    },
+    "suggest": {
+      "focus": "En pleine concentration",
+      "lunch": "Pause déjeuner",
+      "home": "En télétravail",
+      "sick": "En arrêt maladie",
+      "vacation": "En vacances"
+    }
   }
 }

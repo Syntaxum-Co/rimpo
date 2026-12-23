@@ -68,6 +68,7 @@ function ConnectStep({ service, onDone }: StepProps) {
     return (
       <>
         <p className={readingCss.Words}>{t('Calendar.connect_about')}</p>
+        <p className={readingCss.Words}>{t('Status.calendar_note')}</p>
         <div className={readingCss.Footer}>
           {error && (
             <p className={pickerCss.Failed} role="alert">

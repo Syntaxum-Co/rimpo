@@ -8325,6 +8325,129 @@ class FakeCalendars:
             route.fulfill(status=403 if path == "/agents" else 200, json=[])
 
 
+def status(browser):
+    """What a person is doing, beside their name: set by hand, in an event of their calendar and
+    in a call. The other person reads it from the server's presence."""
+    (user, password), (other, other_password) = users[0], users[1]
+    config = {"agentManager": {"homeserverUrl": hs, "gatewayUrl": "https://gateway.invalid"}}
+    account, reader = api_login(user, password), api_login(other, other_password)
+    me, them = account["user_id"], reader["user_id"]
+    token, theirs = account["access_token"], reader["access_token"]
+    room_id = api("/createRoom", token, {
+        "is_direct": True, "preset": "trusted_private_chat", "invite": [them]})["room_id"]
+    api(f"/join/{quote(room_id)}", theirs, {})
+    for who, whom, key in ((me, them, token), (them, me, theirs)):
+        path = f"/user/{quote(who)}/account_data/m.direct"
+        try:
+            direct = api(path, key)
+        except urllib.error.HTTPError:
+            direct = {}
+        # Only this room, so that the name leads to one row.
+        api(path, key, {**direct, whom: [room_id]}, "PUT")
+    api(f"/rooms/{quote(room_id)}/send/m.room.message/{stamp}", token,
+        {"msgtype": "m.text", "body": f"Talk later {stamp}"}, "PUT")
+    api(f"/user/{quote(me)}/account_data/com.rimpo.status", token, {}, "PUT")
+
+    def set_elsewhere(**content):
+        for _ in range(60):
+            try:
+                api(f"/presence/{quote(me)}/status", token, {"presence": "online", **content}, "PUT")
+                return
+            except urllib.error.HTTPError as error:
+                if error.code != 429:
+                    raise
+                time.sleep(0.5)
+        raise AssertionError("the server takes no status")
+
+    set_elsewhere()
+    member = f"/rooms/{quote(room_id)}/state/org.matrix.msc3401.call.member/{quote('_' + me + '_TEST_m.call')}"
+
+    def said(expected):
+        # The server takes one change of presence every ten seconds, syncs included.
+        for _ in range(160):
+            found = api(f"/presence/{quote(me)}/status", theirs).get("status_msg")
+            if found == expected:
+                return
+            page.wait_for_timeout(250)
+        raise AssertionError(f"the status is {found!r}, not {expected!r}")
+
+    gateway = FakeCalendars(room_id, "@planner:" + me.split(":", 1)[1], connected=("google",))
+    page = new_page(browser, PHONE, client_config=config, touch=True)
+    page.context.route("**/rimpo-gateway/**", gateway)
+    login(page, user, password)
+    row = page.get_by_role("button", name=re.compile("^Status"))
+    open_past_device_prompt(page, f"{web}/settings/account/", row)
+    said("📅 In a meeting")
+
+    # A status by hand takes its place, with an end that can be chosen.
+    row.click()
+    dialog = page.get_by_role("dialog")
+    expect(dialog.get_by_role("switch", name=re.compile("^Say when I’m in a call"))).to_be_checked()
+    page.wait_for_timeout(400)
+    shot(page, "status-editor-phone.png")
+    dialog.get_by_role("button", name=re.compile("^Lunch")).click()
+    expect(dialog.get_by_role("textbox")).to_have_value("Lunch")
+    dialog.get_by_role("button", name=re.compile("^Clear after")).click()
+    dialog.get_by_role("radio", name="4 hours").click()
+    expect(dialog.get_by_role("button", name=re.compile("4 hours$"))).to_be_visible()
+    dialog.get_by_role("button", name="Emoji").click()
+    page.wait_for_timeout(300)
+    shot(page, "status-emoji-phone.png")
+    dialog.get_by_role("button", name="🎯").click()
+    shot(page, "status-words-phone.png")
+    dialog.get_by_role("button", name="Save").click()
+    expect(dialog).to_have_count(0)
+    said("🎯 Lunch")
+    expect(row).to_contain_text("🎯 Lunch")
+
+    # A call, on any device, comes first; after it the status is back.
+    api(member, token, {"application": "m.call", "call_id": "", "scope": "m.room",
+                        "device_id": "TEST", "expires": 600000}, "PUT")
+    said("☎️ In a call")
+
+    # The other person sees it wherever the name is.
+    for viewport, scheme in ((PHONE, "light"), (DESKTOP, "dark")):
+        phone = viewport is PHONE
+        size = "phone" if phone else "desktop"
+        seen = new_page(browser, viewport, color_scheme=scheme, touch=phone)
+        login(seen, other, other_password)
+        emoji = seen.locator("[data-person-status]").first
+        open_past_device_prompt(seen, f"{web}/direct/", emoji)
+        expect(emoji).to_have_text("☎️")
+        expect(emoji).to_have_accessible_name("In a call")
+        shot(seen, f"status-list-{size}.png")
+        seen.goto(f"{web}/direct/{quote(room_id)}/")
+        message = seen.get_by_text(f"Talk later {stamp}").last
+        expect(message).to_be_visible(timeout=30000)
+        expect(seen.get_by_text("☎️ In a call").first).to_be_visible()
+        seen.wait_for_timeout(500)
+        shot(seen, f"status-room-{size}.png")
+        if not phone:
+            api(member, token, {}, "PUT")
+            expect(seen.get_by_text("🎯 Lunch").first).to_be_visible(timeout=40000)
+        seen.context.close()
+    said("🎯 Lunch")
+
+    # Taking it away leaves the event; turning that off leaves nothing.
+    row.click()
+    dialog.get_by_role("button", name="Clear status").click()
+    expect(dialog).to_have_count(0)
+    said("📅 In a meeting")
+    page.wait_for_timeout(300)
+    row.click()
+    dialog.get_by_role("switch", name=re.compile("^Say when I’m in a meeting")).click()
+    said(None)
+
+    # What another Matrix app set stays when rimpo starts.
+    set_elsewhere(status_msg="Set elsewhere")
+    page.reload()
+    expect(row).to_be_visible(timeout=60000)
+    page.wait_for_timeout(3000)
+    said("Set elsewhere")
+    page.context.close()
+    print("Status: by hand, in an event and in a call, read by another person.")
+
+
 def agenda(browser):
     """The person's own calendars: connecting one with the code of the browser's page, the next
     days, a question that goes only after its events were shown, and disconnecting. The Gateway
@@ -8524,6 +8647,7 @@ SCENARIOS = [
     polls,
     tasks,
     agenda,
+    status,
     scheduled_messages, message_templates,
 ]
 

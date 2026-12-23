@@ -7,6 +7,8 @@ import { UserAvatar } from '../user-avatar';
 import colorMXID from '../../../util/colorMXID';
 import { getMxIdLocalPart } from '../../utils/matrix';
 import { BreakWord, LineClamp3 } from '../../styles/Text.css';
+import { StatusLine } from '../../features/status/PersonStatus';
+import * as statusCss from '../../features/status/Status.css';
 import { UserPresence } from '../../hooks/useUserPresence';
 import { AvatarPresence, PresenceBadge } from '../presence';
 import { ImageViewer } from '../image-viewer';
@@ -106,6 +108,7 @@ export function UserHeroName({ displayName, userId }: UserHeroNameProps) {
           @{username}
         </Text>
       </Box>
+      <StatusLine userId={userId} className={statusCss.Line} />
     </Box>
   );
 }

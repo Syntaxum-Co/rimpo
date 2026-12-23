@@ -3132,5 +3132,36 @@
     "next": "Próximo",
     "event": "Evento",
     "hidden": "mais {{count}}"
+  },
+  "Status": {
+    "title": "Status",
+    "set": "Definir um status",
+    "words": "O que está fazendo?",
+    "emoji": "Emoji",
+    "who_sees": "As pessoas das suas salas veem ao lado do seu nome.",
+    "clear_after": "Limpar depois de",
+    "save": "Salvar",
+    "clear": "Limpar status",
+    "failed": "Não foi possível salvar seu status. Tente de novo.",
+    "in_call": "Em uma ligação",
+    "in_event": "Em uma reunião",
+    "auto_call": "Avisar quando eu estiver em uma ligação",
+    "auto_event": "Avisar quando eu estiver em uma reunião",
+    "auto_event_about": "Pela sua agenda. Ninguém vê qual é o evento.",
+    "calendar_note": "Durante um evento, seu status mostra “Em uma reunião”, sem o título. Você pode desativar isso em Status, nas configurações da conta.",
+    "until": {
+      "always": "Não limpar",
+      "half_hour": "30 minutos",
+      "hour": "1 hora",
+      "hours": "4 horas",
+      "today": "Hoje"
+    },
+    "suggest": {
+      "focus": "Foco",
+      "lunch": "Almoço",
+      "home": "Trabalhando de casa",
+      "sick": "De licença médica",
+      "vacation": "De férias"
+    }
   }
 }

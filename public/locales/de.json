@@ -3132,5 +3132,36 @@
     "next": "Weiter",
     "event": "Termin",
     "hidden": "{{count}} weitere"
+  },
+  "Status": {
+    "title": "Status",
+    "set": "Status festlegen",
+    "words": "Was machst du gerade?",
+    "emoji": "Emoji",
+    "who_sees": "Personen in deinen Räumen sehen ihn neben deinem Namen.",
+    "clear_after": "Löschen nach",
+    "save": "Speichern",
+    "clear": "Status löschen",
+    "failed": "Dein Status konnte nicht gespeichert werden. Versuch es noch einmal.",
+    "in_call": "In einem Anruf",
+    "in_event": "In einer Besprechung",
+    "auto_call": "Anzeigen, wenn ich in einem Anruf bin",
+    "auto_event": "Anzeigen, wenn ich in einer Besprechung bin",
+    "auto_event_about": "Aus deinem Kalender. Niemand sieht, um welchen Termin es geht.",
+    "calendar_note": "Während eines Termins zeigt dein Status „In einer Besprechung“, ohne den Titel. Du kannst das unter Status in den Kontoeinstellungen ausschalten.",
+    "until": {
+      "always": "Nicht löschen",
+      "half_hour": "30 Minuten",
+      "hour": "1 Stunde",
+      "hours": "4 Stunden",
+      "today": "Heute"
+    },
+    "suggest": {
+      "focus": "Konzentriert bei der Arbeit",
+      "lunch": "Mittagspause",
+      "home": "Im Homeoffice",
+      "sick": "Krank",
+      "vacation": "Im Urlaub"
+    }
   }
 }

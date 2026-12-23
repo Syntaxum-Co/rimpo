@@ -69,6 +69,7 @@ import { AsyncStatus, useAsyncCallback } from '../../hooks/useAsyncCallback';
 import { FAVORITE_TAG } from '../../hooks/useFavoriteRooms';
 import { roomIdToMsgDraftAtomFamily } from '../../state/room/roomInputDrafts';
 import { hasDraft } from './draft';
+import { StatusEmoji } from '../status/PersonStatus';
 import * as css from './styles.css';
 
 type RoomNavItemMenuProps = {
@@ -420,6 +421,7 @@ export function RoomNavItem({
                 truncate
               >
                 {roomName}
+                {direct && <StatusEmoji userId={room.guessDMUserId()} />}
               </Text>
             </Box>
             {!optionsVisible && draft && (

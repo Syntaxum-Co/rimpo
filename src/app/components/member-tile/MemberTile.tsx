@@ -3,6 +3,7 @@ import { as, Avatar, Box, Text } from 'folds';
 import { MatrixClient, Room, RoomMember } from 'matrix-js-sdk';
 import { getMemberDisplayName } from '../../utils/room';
 import { getMxIdLocalPart } from '../../utils/matrix';
+import { StatusEmoji } from '../../features/status/PersonStatus';
 import { UserAvatar } from '../user-avatar';
 import * as css from './style.css';
 
@@ -34,6 +35,7 @@ export const MemberTile = as<'button', MemberTileProps>(
         <Box grow="Yes" as="span" direction="Column">
           <Text as="span" size="T300" truncate>
             <b>{name}</b>
+            <StatusEmoji userId={member.userId} />
           </Text>
           <Box alignItems="Center" justifyContent="SpaceBetween" gap="100">
             <Text as="span" size="T200" priority="300" truncate>

@@ -81,7 +81,8 @@ Notices reuse [Hookshot](https://github.com/matrix-org/matrix-hookshot), the exi
 
 - [x] Create an issue from a conversation after a single-use approval that shows the exact content. Exercised with a simulated GitHub.
 - [x] Refine a Gateway agent's result from its buttons, with the Gateway checking who tapped. Exercised with Gateway tests. Answers written after reading outside text or a file have no buttons.
-- [ ] Read a person's calendar with their own authorization, answering only to them. For Google, plan on its Calendar MCP server: check its rules for outside AI agents, announced for February 2027, before starting.
+- [ ] Read a person's Google and Outlook calendars with their own authorization, answering only to them, as a list, a day, a week and a month. Exercised with Gateway tests and in Chromium with simulated services; it still has to be tried with a real Google and Microsoft account. [Calendars](docs/calendar.md) has the contract and the setup.
+- [x] Say beside a person's name that they are in a call or in a meeting, or what they wrote themselves. Exercised in Chromium at phone and desktop sizes on a local Synapse, with two people; the call was simulated by its room event and the calendar by a simulated Gateway. [Status](docs/status.md) has the contract.
 
 ## 9. Everyday work
 

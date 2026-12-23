@@ -29,6 +29,7 @@ import { PageHeader } from '../../components/page';
 import { RoomAvatar, TintedInitials } from '../../components/room-avatar';
 import { UserAvatar } from '../../components/user-avatar';
 import { AvatarPresence, PresenceBadge } from '../../components/presence';
+import { usePersonStatus } from '../status/usePersonStatus';
 import { Presence, useUserPresence } from '../../hooks/useUserPresence';
 import { UseStateProvider } from '../../components/UseStateProvider';
 import { RoomTopicViewer } from '../../components/room-topic-viewer';
@@ -496,10 +497,13 @@ export function RoomViewHeader({ callView }: { callView?: boolean }) {
   const notes = useIsNotes(room.roomId);
   const dmUserId = direct && !notes ? room.guessDMUserId() : undefined;
   const presence = useUserPresence(dmUserId ?? '')?.presence;
+  const status = usePersonStatus(dmUserId);
   // "Offline" also stands for "this server shares no presence", so it is not shown.
   let presenceLabel: string | undefined;
   if (dmUserId && presence === Presence.Online) presenceLabel = t('Room.header.online');
   if (dmUserId && presence === Presence.Unavailable) presenceLabel = t('Room.header.away');
+  // What they are doing says more than being there.
+  if (status) presenceLabel = status;
 
   // The space it was opened from; from Rooms, the one it belongs to.
   const parents = useAtomValue(roomToParentsAtom).get(room.roomId);

@@ -101,3 +101,7 @@ Under `/v1/workspace`, with the person's Matrix access token. Unknown fields are
 | 429    | The agent's daily limit                                                                      |
 | 502    | The calendar, the homeserver or the provider failed                                          |
 | 503    | Too many readings at once                                                                    |
+
+## Status
+
+While an event is on, the person's [status](status.md) says that they are in a meeting, without which one. The person is told before connecting, and can turn it off.

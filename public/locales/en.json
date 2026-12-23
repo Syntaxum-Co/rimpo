@@ -3132,5 +3132,36 @@
     "next": "Next",
     "event": "Event",
     "hidden": "{{count}} more"
+  },
+  "Status": {
+    "title": "Status",
+    "set": "Set a status",
+    "words": "What are you doing?",
+    "emoji": "Emoji",
+    "who_sees": "People in your rooms see it beside your name.",
+    "clear_after": "Clear after",
+    "save": "Save",
+    "clear": "Clear status",
+    "failed": "Couldn’t save your status. Try again.",
+    "in_call": "In a call",
+    "in_event": "In a meeting",
+    "auto_call": "Say when I’m in a call",
+    "auto_event": "Say when I’m in a meeting",
+    "auto_event_about": "From your calendar. Nobody sees which event it is.",
+    "calendar_note": "While an event is on, your status says “In a meeting”, without its title. You can turn this off in Status, in your account settings.",
+    "until": {
+      "always": "Don’t clear",
+      "half_hour": "30 minutes",
+      "hour": "1 hour",
+      "hours": "4 hours",
+      "today": "Today"
+    },
+    "suggest": {
+      "focus": "Focusing",
+      "lunch": "Lunch",
+      "home": "Working from home",
+      "sick": "Out sick",
+      "vacation": "On vacation"
+    }
   }
 }

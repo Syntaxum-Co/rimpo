@@ -3047,5 +3047,36 @@
     "next": "下一页",
     "event": "日程",
     "hidden": "还有 {{count}} 个"
+  },
+  "Status": {
+    "title": "状态",
+    "set": "设置状态",
+    "words": "你在做什么？",
+    "emoji": "表情符号",
+    "who_sees": "你所在房间的成员会在你的名字旁看到它。",
+    "clear_after": "清除时间",
+    "save": "保存",
+    "clear": "清除状态",
+    "failed": "无法保存状态，请重试。",
+    "in_call": "通话中",
+    "in_event": "会议中",
+    "auto_call": "通话时显示",
+    "auto_event": "开会时显示",
+    "auto_event_about": "根据你的日历。没有人会看到是哪个日程。",
+    "calendar_note": "日程进行期间，你的状态会显示“会议中”，不含标题。你可以在账户设置的“状态”中关闭。",
+    "until": {
+      "always": "不清除",
+      "half_hour": "30 分钟",
+      "hour": "1 小时",
+      "hours": "4 小时",
+      "today": "今天"
+    },
+    "suggest": {
+      "focus": "专注中",
+      "lunch": "午餐",
+      "home": "居家办公",
+      "sick": "病假",
+      "vacation": "休假中"
+    }
   }
 }

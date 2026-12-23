@@ -34,6 +34,7 @@ import { getMxIdLocalPart, mxcUrlToHttp } from '../../../utils/matrix';
 import { MessageLayout, MessageSpacing } from '../../../state/settings';
 import { useIsNotes } from '../../notes/useNotes';
 import { useMatrixClient } from '../../../hooks/useMatrixClient';
+import { StatusEmoji } from '../../status/PersonStatus';
 import * as css from './styles.css';
 import { MessageEditor } from './MessageEditor';
 import { UserAvatar } from '../../../components/user-avatar';
@@ -212,6 +213,7 @@ export const Message = as<'div', MessageProps>(
               truncate
             >
               <UsernameBold>{senderDisplayName}</UsernameBold>
+              <StatusEmoji userId={senderId} />
             </Text>
           </Username>
           {tagIconSrc && <PowerIcon size="100" iconSrc={tagIconSrc} />}

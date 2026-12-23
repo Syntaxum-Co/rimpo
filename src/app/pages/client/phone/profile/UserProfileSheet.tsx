@@ -12,6 +12,7 @@ import { useIsNotes } from '../../../../features/notes/useNotes';
 import { useRoomPermissions } from '../../../../hooks/useRoomPermissions';
 import { useMemberPowerCompare } from '../../../../hooks/useMemberPowerCompare';
 import { useMembership } from '../../../../hooks/useMembership';
+import { StatusLine } from '../../../../features/status/PersonStatus';
 import { Presence, useUserPresence } from '../../../../hooks/useUserPresence';
 import { useAllJoinedRoomsSet, useGetRoom } from '../../../../hooks/useGetRoom';
 import {
@@ -209,6 +210,7 @@ function ProfileBody({
           {presence?.presence === Presence.Online && (
             <span className={css.status}>{t('Phone.room.online')}</span>
           )}
+          <StatusLine userId={userId} />
         </div>
       </div>
       {membership === Membership.Ban && (

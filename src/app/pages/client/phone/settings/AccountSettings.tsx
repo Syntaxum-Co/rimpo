@@ -5,6 +5,9 @@ import { Icons } from '../../../../icons';
 import { useMatrixClient } from '../../../../hooks/useMatrixClient';
 import { useCapabilities } from '../../../../hooks/useCapabilities';
 import { copyToClipboard } from '../../../../utils/dom';
+import { setStatus } from '../../../../features/status/statusContent';
+import { StatusEditor } from '../../../../features/status/StatusEditor';
+import { useOwnStatus } from '../../../../features/status/useOwnStatus';
 import { getSettingsPath } from '../../../pathUtils';
 import { FormScreen, ListRow, Section, TextEditSheet, ValueRow } from '../chrome';
 import { usePhoneBack } from '../hooks/usePhoneBack';
@@ -29,10 +32,11 @@ export function AccountSettings() {
   const capabilities = useCapabilities();
   const canSetName = capabilities['m.set_displayname']?.enabled !== false;
   const canSetPhoto = capabilities['m.set_avatar_url']?.enabled !== false;
-  const [sheet, setSheet] = useState<'name'>();
+  const [sheet, setSheet] = useState<'name' | 'status'>();
   const [busy, setBusy] = useState(false);
   const [nameError, setNameError] = useState<string>();
   const [copied, setCopied] = useState(false);
+  const [status] = useOwnStatus();
   const closeSheet = useCallback(() => setSheet(undefined), []);
 
   useEffect(() => {
@@ -92,6 +96,12 @@ export function AccountSettings() {
               : undefined
           }
         />
+        <ValueRow
+          leading={<RowIcon src={Icons.Smile} />}
+          title={t('Status.title')}
+          value={setStatus(status, Date.now()) ?? t('Status.set')}
+          onClick={() => setSheet('status')}
+        />
         <ListRow
           leading={<RowIcon src={Icons.Mention} />}
           title={t('Phone.settings.matrix_id')}
@@ -110,6 +120,7 @@ export function AccountSettings() {
         />
       </Section>
 
+      <StatusEditor open={sheet === 'status'} onClose={closeSheet} />
       <TextEditSheet
         open={sheet === 'name'}
         title={t('Phone.settings.display_name')}

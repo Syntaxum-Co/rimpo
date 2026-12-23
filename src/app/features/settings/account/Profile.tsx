@@ -43,6 +43,9 @@ import { ImageEditor } from '../../../components/image-editor';
 import { ModalWide } from '../../../styles/Modal.css';
 import { createUploadAtom, UploadSuccess } from '../../../state/upload';
 import { CompactUploadCardRenderer } from '../../../components/upload-card';
+import { setStatus } from '../../status/statusContent';
+import { StatusEditor } from '../../status/StatusEditor';
+import { useOwnStatus } from '../../status/useOwnStatus';
 import { useCapabilities } from '../../../hooks/useCapabilities';
 
 type ProfileProps = {
@@ -303,6 +306,38 @@ function ProfileDisplayName({ profile, userId }: ProfileProps) {
   );
 }
 
+function ProfileStatus() {
+  const { t } = useTranslation();
+  const [status] = useOwnStatus();
+  const [open, setOpen] = useState(false);
+  const close = useCallback(() => setOpen(false), []);
+  const current = setStatus(status, Date.now());
+
+  return (
+    <SettingTile
+      title={
+        <Text as="span" size="L400">
+          {t('Status.title')}
+        </Text>
+      }
+      description={current}
+      after={
+        <Button
+          size="300"
+          variant="Secondary"
+          fill="Soft"
+          radii="300"
+          onClick={() => setOpen(true)}
+        >
+          <Text size="B300">{t('Status.set')}</Text>
+        </Button>
+      }
+    >
+      <StatusEditor open={open} onClose={close} />
+    </SettingTile>
+  );
+}
+
 export function Profile() {
   const { t } = useTranslation();
   const mx = useMatrixClient();
@@ -320,6 +355,7 @@ export function Profile() {
       >
         <ProfileAvatar userId={userId} profile={profile} />
         <ProfileDisplayName userId={userId} profile={profile} />
+        <ProfileStatus />
       </SequenceCard>
     </Box>
   );
