@@ -63,10 +63,7 @@ pub async fn close_notification(key: u32) {
 pub async fn show_window<R: Runtime>(window: WebviewWindow<R>) {
     #[cfg(desktop)]
     {
-        // Each may be refused by the window manager; the others are still worth trying.
-        let _ = window.unminimize();
-        let _ = window.show();
-        let _ = window.set_focus();
+        crate::running::show(tauri::Manager::app_handle(&window));
     }
     #[cfg(mobile)]
     let _ = window;

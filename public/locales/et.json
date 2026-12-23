@@ -1345,6 +1345,18 @@
       "me": "Sina",
       "reply_failed": "Vastust ei saadetud. Uuesti proovimiseks ava vestlus.",
       "read_failed": "Loetuks märkimine ei õnnestunud. Ava vestlus."
+    },
+    "closed_window": {
+      "title": "Töötamine pärast akna sulgemist",
+      "on": "Sõnumid ja meeldetuletused saabuvad edasi. Väljumiseks kasuta kella juures olevat ikooni.",
+      "on_dock": "Sõnumid ja meeldetuletused saabuvad edasi. Väljumiseks kasuta Rimpo menüüd.",
+      "off": "Väljas. Akna sulgemine lõpetab Rimpo töö.",
+      "no_place": "Sellel töölaual pole Rimpo ikooni jaoks kohta, seega akna sulgemine lõpetab rakenduse töö.",
+      "open": "Ava Rimpo",
+      "quit": "Välju Rimpost",
+      "unread": "Rimpo: lugemata sõnumid",
+      "told_title": "Rimpo töötab edasi",
+      "told_text": "Sõnumid saabuvad edasi. Väljumiseks kasuta kella juures olevat ikooni."
     }
   },
   "Timeline": {

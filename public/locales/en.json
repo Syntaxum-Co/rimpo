@@ -1345,6 +1345,18 @@
       "me": "You",
       "reply_failed": "Reply not sent. Open the conversation to try again.",
       "read_failed": "Couldn’t mark as read. Open the conversation."
+    },
+    "closed_window": {
+      "title": "Running after closing the window",
+      "on": "Messages and reminders keep arriving. To quit, use the icon near the clock.",
+      "on_dock": "Messages and reminders keep arriving. To quit, use the Rimpo menu.",
+      "off": "Off. Closing the window quits Rimpo.",
+      "no_place": "This desktop has no place for the Rimpo icon, so closing the window quits it.",
+      "open": "Open Rimpo",
+      "quit": "Quit Rimpo",
+      "unread": "Rimpo: unread messages",
+      "told_title": "Rimpo is still running",
+      "told_text": "Messages keep arriving. To quit, use the icon near the clock."
     }
   },
   "Timeline": {

@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "running",
+  "description": "Lets the bundled main window say whether rimpo keeps running once it is closed, and what the icon near the clock shows.",
+  "windows": ["main"],
+  "permissions": ["allow-keep-running"]
+}

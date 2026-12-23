@@ -5113,6 +5113,61 @@ permission.postMessage = (m) => {
 """
 
 
+# Stands in for the desktop app's commands: a session kept, and an icon if there is a place for it.
+FAKE_DESKTOP_APP = """
+window.__kept = [];
+window.__TAURI_INTERNALS__ = { invoke: async (command, args) => {
+  const name = '__session';
+  if (command === 'load_session') return JSON.parse(localStorage.getItem(name));
+  if (command === 'save_session') localStorage.setItem(name, JSON.stringify(args.session));
+  if (command === 'clear_session') localStorage.removeItem(name);
+  if (command === 'notification_permission') return 'granted';
+  if (command === 'keep_running') {
+    window.__kept.push(args);
+    return args.keep && !localStorage.getItem('__noPlace');
+  }
+  return null;
+} };
+"""
+
+
+def closed_window(browser):
+    """What the page tells the desktop apps about running without a window, and its switch, on the
+    desktop and in a narrow window. The icon itself was exercised in the Linux app."""
+    user, password = users[0]
+    page = new_page(browser, DESKTOP)
+    page.add_init_script(FAKE_DESKTOP_APP)
+    login(page, user, password)
+    page.wait_for_function("window.__kept.at(-1)?.keep === true", timeout=30000)
+    told = page.evaluate("window.__kept.at(-1)")
+    assert not told["inCall"] and told["words"]["quit"] == "Quit Rimpo", told
+    page.get_by_role("button", name="Settings", exact=True).click(timeout=60000)
+    page.get_by_role("button", name="Notifications", exact=True).click()
+    title = page.get_by_text("Running after closing the window", exact=True)
+    expect(title).to_be_visible(timeout=30000)
+    expect(page.get_by_text("use the icon near the clock.")).to_be_visible()
+    title.scroll_into_view_if_needed()
+    page.wait_for_timeout(500)
+    shot(page, "closed-window-desktop.png")
+    page.get_by_role("switch", name="Running after closing the window").click()
+    page.wait_for_function("window.__kept.at(-1).keep === false")
+    expect(page.get_by_text("Off. Closing the window quits Rimpo.")).to_be_visible()
+    page.get_by_role("switch", name="Running after closing the window").click()
+    page.wait_for_function("window.__kept.at(-1).keep === true")
+
+    # A desktop without a place for the icon: the switch says what closing does there.
+    page.evaluate("localStorage.setItem('__noPlace', '1')")
+    page.set_viewport_size(PHONE)
+    page.goto(f"{web}/#/settings/notifications/")
+    page.reload()
+    row = page.get_by_role("switch", name=re.compile("^Running after closing the window"))
+    expect(row).to_contain_text("This desktop has no place for the Rimpo icon", timeout=60000)
+    shot(page, "closed-window-narrow.png")
+    page.context.close()
+    print("Closed window: what the desktop app is told, the switch and a desktop without a place "
+          "for the icon verified.", flush=True)
+
+
 def android_background(browser):
     """Messages while the app is closed: what the page tells the Android app, the question about
     the battery, the settings, a message that came while the connection was lost, and nothing
@@ -8876,7 +8931,7 @@ SCENARIOS = [
     system_bar_insets, agent_actions, agent_visual_answers, work_notice_cards, outside_events,
     agent_schedules,
     thread_wide_content, send_status,
-    join_requests, expired_session, android_share_and_actions, android_background, copy_message_text,
+    join_requests, expired_session, android_share_and_actions, android_background, closed_window, copy_message_text,
     csv_preview,
     agent_files, catch_up,
     issue_approval, server_tool_approval,

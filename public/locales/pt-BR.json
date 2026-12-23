@@ -1345,6 +1345,18 @@
       "me": "Você",
       "reply_failed": "Resposta não enviada. Abra a conversa para tentar de novo.",
       "read_failed": "Não foi possível marcar como lida. Abra a conversa."
+    },
+    "closed_window": {
+      "title": "Funcionar depois de fechar a janela",
+      "on": "Mensagens e lembretes continuam chegando. Para encerrar, use o ícone perto do relógio.",
+      "on_dock": "Mensagens e lembretes continuam chegando. Para encerrar, use o menu do Rimpo.",
+      "off": "Desativado. Fechar a janela encerra o Rimpo.",
+      "no_place": "Este sistema não tem lugar para o ícone do Rimpo; fechar a janela encerra o app.",
+      "open": "Abrir o Rimpo",
+      "quit": "Encerrar o Rimpo",
+      "unread": "Rimpo: mensagens não lidas",
+      "told_title": "O Rimpo continua aberto",
+      "told_text": "As mensagens continuam chegando. Para encerrar, use o ícone perto do relógio."
     }
   },
   "Timeline": {

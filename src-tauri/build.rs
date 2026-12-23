@@ -10,6 +10,7 @@ fn main() {
             "show_notification",
             "close_notification",
             "show_window",
+            "keep_running",
         ]),
     ))
     .expect("failed to run the Tauri build script");

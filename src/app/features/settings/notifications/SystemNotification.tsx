@@ -15,6 +15,8 @@ import {
   hasAndroidBackground,
   useAndroidBackground,
 } from '../../../plugins/android/background';
+import { canKeepRunning } from '../../../plugins/closedWindow';
+import { useRunAfterClosing } from './useRunAfterClosing';
 import { useSystemNotificationPermission } from './useSystemNotificationPermission';
 
 function EmailNotification() {
@@ -126,6 +128,24 @@ function BackgroundNotifications() {
   );
 }
 
+function RunAfterClosing() {
+  const { title, hint, on, setOn } = useRunAfterClosing();
+  return (
+    <SequenceCard
+      className={SequenceCardStyle}
+      variant="SurfaceVariant"
+      direction="Column"
+      gap="400"
+    >
+      <SettingTile
+        title={title}
+        description={hint}
+        after={<Switch variant="Primary" value={on} onChange={setOn} />}
+      />
+    </SequenceCard>
+  );
+}
+
 export function SystemNotification() {
   const { t } = useTranslation();
   const {
@@ -180,6 +200,7 @@ export function SystemNotification() {
       {notifPermission === 'granted' && showNotifications && hasAndroidBackground() && (
         <BackgroundNotifications />
       )}
+      {canKeepRunning() && <RunAfterClosing />}
       <SequenceCard
         className={SequenceCardStyle}
         variant="SurfaceVariant"

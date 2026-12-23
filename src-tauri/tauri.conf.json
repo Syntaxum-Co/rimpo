@@ -16,11 +16,12 @@
         "title": "rimpo",
         "width": 1200,
         "height": 800,
-        "useHttpsScheme": true
+        "useHttpsScheme": true,
+        "backgroundThrottling": "disabled"
       }
     ],
     "security": {
-      "capabilities": ["session", "links", "notifications"],
+      "capabilities": ["session", "links", "notifications", "running"],
       "csp": {
         "default-src": "'self'",
         "script-src": "'self' 'wasm-unsafe-eval' 'sha256-dT6noyex1I8o5CS9Sx/y8UOqwpZYIridpGz92gcObIM='",

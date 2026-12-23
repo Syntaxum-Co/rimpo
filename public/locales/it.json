@@ -1345,6 +1345,18 @@
       "me": "Tu",
       "reply_failed": "Risposta non inviata. Apri la conversazione per riprovare.",
       "read_failed": "Impossibile segnare come letto. Apri la conversazione."
+    },
+    "closed_window": {
+      "title": "Attivo dopo la chiusura della finestra",
+      "on": "Messaggi e promemoria continuano ad arrivare. Per uscire, usa l’icona vicino all’orologio.",
+      "on_dock": "Messaggi e promemoria continuano ad arrivare. Per uscire, usa il menu di Rimpo.",
+      "off": "Disattivato. Chiudendo la finestra si esce da Rimpo.",
+      "no_place": "Questo desktop non ha spazio per l’icona di Rimpo: chiudendo la finestra si esce dall’app.",
+      "open": "Apri Rimpo",
+      "quit": "Esci da Rimpo",
+      "unread": "Rimpo: messaggi non letti",
+      "told_title": "Rimpo è ancora attivo",
+      "told_text": "I messaggi continuano ad arrivare. Per uscire, usa l’icona vicino all’orologio."
     }
   },
   "Timeline": {

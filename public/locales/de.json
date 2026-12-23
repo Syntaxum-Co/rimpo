@@ -1345,6 +1345,18 @@
       "me": "Du",
       "reply_failed": "Antwort nicht gesendet. Öffne die Unterhaltung, um es noch einmal zu versuchen.",
       "read_failed": "Konnte nicht als gelesen markiert werden. Öffne die Unterhaltung."
+    },
+    "closed_window": {
+      "title": "Weiterlaufen nach dem Schließen des Fensters",
+      "on": "Nachrichten und Erinnerungen kommen weiter an. Zum Beenden das Symbol neben der Uhr verwenden.",
+      "on_dock": "Nachrichten und Erinnerungen kommen weiter an. Zum Beenden das Rimpo-Menü verwenden.",
+      "off": "Aus. Beim Schließen des Fensters wird Rimpo beendet.",
+      "no_place": "Dieser Desktop hat keinen Platz für das Rimpo-Symbol. Beim Schließen des Fensters wird die App beendet.",
+      "open": "Rimpo öffnen",
+      "quit": "Rimpo beenden",
+      "unread": "Rimpo: ungelesene Nachrichten",
+      "told_title": "Rimpo läuft weiter",
+      "told_text": "Nachrichten kommen weiter an. Zum Beenden das Symbol neben der Uhr verwenden."
     }
   },
   "Timeline": {

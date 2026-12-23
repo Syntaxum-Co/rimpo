@@ -1345,6 +1345,18 @@
       "me": "Tú",
       "reply_failed": "Respuesta no enviada. Abre la conversación para volver a intentarlo.",
       "read_failed": "No se pudo marcar como leído. Abre la conversación."
+    },
+    "closed_window": {
+      "title": "Seguir activo al cerrar la ventana",
+      "on": "Los mensajes y recordatorios siguen llegando. Para salir, usa el icono junto al reloj.",
+      "on_dock": "Los mensajes y recordatorios siguen llegando. Para salir, usa el menú de Rimpo.",
+      "off": "Desactivado. Al cerrar la ventana se cierra Rimpo.",
+      "no_place": "Este escritorio no tiene lugar para el icono de Rimpo; al cerrar la ventana se cierra la aplicación.",
+      "open": "Abrir Rimpo",
+      "quit": "Salir de Rimpo",
+      "unread": "Rimpo: mensajes sin leer",
+      "told_title": "Rimpo sigue activo",
+      "told_text": "Los mensajes siguen llegando. Para salir, usa el icono junto al reloj."
     }
   },
   "Timeline": {

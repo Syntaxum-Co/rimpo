@@ -1345,6 +1345,18 @@
       "me": "Vous",
       "reply_failed": "Réponse non envoyée. Ouvrez la conversation pour réessayer.",
       "read_failed": "Impossible de marquer comme lu. Ouvrez la conversation."
+    },
+    "closed_window": {
+      "title": "Fonctionnement après la fermeture de la fenêtre",
+      "on": "Les messages et rappels continuent d’arriver. Pour quitter, utilisez l’icône près de l’horloge.",
+      "on_dock": "Les messages et rappels continuent d’arriver. Pour quitter, utilisez le menu Rimpo.",
+      "off": "Désactivé. Fermer la fenêtre quitte Rimpo.",
+      "no_place": "Ce bureau n’a pas de place pour l’icône de Rimpo : fermer la fenêtre quitte l’application.",
+      "open": "Ouvrir Rimpo",
+      "quit": "Quitter Rimpo",
+      "unread": "Rimpo : messages non lus",
+      "told_title": "Rimpo est toujours actif",
+      "told_text": "Les messages continuent d’arriver. Pour quitter, utilisez l’icône près de l’horloge."
     }
   },
   "Timeline": {

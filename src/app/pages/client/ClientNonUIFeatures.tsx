@@ -53,6 +53,7 @@ import {
   AndroidShortcutsFeature,
   rememberNotifiedThread,
 } from './AndroidRoomFeatures';
+import { ClosedWindowFeature } from './ClosedWindowFeature';
 import { AndroidBackgroundFeature } from './AndroidBackgroundFeature';
 import { ShareSheet } from './phone/share/ShareSheet';
 import { NotesRoomFeature } from '../../features/notes/useNotes';
@@ -478,6 +479,7 @@ export function ClientNonUIFeatures({ children }: ClientNonUIFeaturesProps) {
       <MessageNotifications />
       <AndroidNotificationFeature />
       <AndroidBackgroundFeature />
+      <ClosedWindowFeature />
       <AndroidNotificationActions />
       <AndroidShortcutsFeature />
       <ShareSheet />

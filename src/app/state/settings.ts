@@ -48,6 +48,8 @@ export interface Settings {
   isNotificationSounds: boolean;
   /** Android: receive messages while the app is not on screen. */
   backgroundNotifications: boolean;
+  /** The desktop apps go on without their window. */
+  runAfterClosing: boolean;
 
   hour24Clock: boolean;
   agendaView: AgendaView;
@@ -96,6 +98,7 @@ const defaultSettings: Settings = {
   showNotifications: true,
   isNotificationSounds: true,
   backgroundNotifications: true,
+  runAfterClosing: true,
 
   hour24Clock: localeUses24HourClock(),
   agendaView: 'list',

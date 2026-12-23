@@ -21,6 +21,8 @@ import {
   androidNotification,
   androidNotificationBridge,
 } from '../../../../utils/androidNotifications';
+import { canKeepRunning } from '../../../../plugins/closedWindow';
+import { useRunAfterClosing } from '../../../../features/settings/notifications/useRunAfterClosing';
 import { useSystemNotificationPermission } from '../../../../features/settings/notifications/useSystemNotificationPermission';
 import { getSettingsPath } from '../../../pathUtils';
 import {
@@ -99,6 +101,12 @@ function BackgroundRows() {
       )}
     </>
   );
+}
+
+/** In a narrow window of the desktop apps. */
+function RunAfterClosingRow() {
+  const { title, hint, on, setOn } = useRunAfterClosing();
+  return <SwitchRow title={title} subtitle={hint} checked={on} onChange={setOn} />;
 }
 
 /** Shows one as the app would, to see that Android lets it through. */
@@ -282,6 +290,7 @@ export function NotificationSettings() {
         {system.permission === 'granted' && showNotifications && hasAndroidBackground() && (
           <BackgroundRows />
         )}
+        {canKeepRunning() && <RunAfterClosingRow />}
         <SwitchRow
           title={t('Phone.settings.sound')}
           subtitle={t('Phone.settings.sound_hint')}
