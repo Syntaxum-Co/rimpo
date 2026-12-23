@@ -116,12 +116,13 @@ pub async fn save_file<R: Runtime>(
     let (sender, mut receiver) = tauri::async_runtime::channel(1);
     // The system's screens belong to the main thread.
     app.run_on_main_thread(move || {
-        let _ = sender.try_send(
-            rfd::AsyncFileDialog::new()
-                .set_parent(&window)
-                .set_file_name(file_name(&name))
-                .save_file(),
-        );
+        let name = file_name(&name);
+        let mut dialog = rfd::AsyncFileDialog::new().set_parent(&window);
+        // Windows leaves the extension off without a type that names it.
+        if let Some(extension) = Path::new(&name).extension().and_then(|kind| kind.to_str()) {
+            dialog = dialog.add_filter(extension.to_uppercase(), &[extension]);
+        }
+        let _ = sender.try_send(dialog.set_file_name(name).save_file());
     })
     .map_err(|_| ())?;
     let Some(chosen) = receiver.recv().await.ok_or(())?.await else {
