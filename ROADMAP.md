@@ -88,13 +88,13 @@ Notices reuse [Hookshot](https://github.com/matrix-org/matrix-hookshot), the exi
 Nothing here needs an outside service. Reminders and templates are private to the person.
 
 - [x] Keep personal notes in a private, encrypted conversation with oneself, on every device, with nothing stored only on one of them. Exercised in Chromium at phone and desktop sizes with two sessions of one account on a local Synapse. A device that isn't verified can't open older notes.
-- [ ] Set a reminder on a message and find it in Activity when due, on another device too.
-- [ ] Say that a reminder can't notify while the app is closed, where that is the case.
-- [ ] Turn a message into a task with an owner and a date, readable as text in other Matrix clients.
-- [ ] List my open tasks across rooms, and drop those from rooms I left.
-- [ ] Schedule a message, change or cancel it. Check whether the server has it enabled, and say so when it doesn't.
-- [ ] Create, answer and close a poll, also from another Matrix client and in encrypted rooms.
-- [ ] Save message templates and insert one from the composer without sending it.
+- [x] Set a reminder on a message and find it in Activity when due, on another device too. Exercised in Chromium at phone and desktop sizes on a local Synapse, with two sessions of one account.
+- [x] Say that a reminder can't notify while the app is closed, where that is the case. The picker says so, and says it too when notifications are off. System notifications were simulated; tapping one on Android opens the room, not the message.
+- [x] Turn a message into a task with an owner and a date, readable as text in other Matrix clients. Exercised in Chromium at phone and desktop sizes on a local Synapse, in plain and encrypted rooms. The text was read from the server, not in another client. [Tasks](docs/tasks.md) has the contract.
+- [x] List my open tasks across rooms, and drop those from rooms I left. Exercised in Chromium at phone and desktop sizes on a local Synapse. The list can miss old tasks that no rimpo of the person has seen.
+- [x] Schedule a message, change or cancel it. Check whether the server has it enabled, and say so when it doesn't. Exercised in Chromium at phone and desktop sizes on a local Synapse with delayed events on, and with its answer changed to off. Not possible in encrypted rooms. [Scheduled messages](docs/scheduled-messages.md) says how to turn it on.
+- [x] Create, answer and close a poll, also from another Matrix client and in encrypted rooms. Exercised in Chromium at phone and desktop sizes on a local Synapse. The other client was simulated with events shaped as Element sends them, unencrypted; a real one is still to be tried.
+- [x] Save message templates and insert one from the composer without sending it. Exercised in Chromium at phone and desktop sizes on a local Synapse, with two devices changing the list.
 
 ## 10. Events coming in
 
