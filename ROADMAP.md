@@ -21,7 +21,7 @@ A box is checked once the behavior has been exercised, not just when the code la
 - [x] Add a send action that warns about external sharing, and render reports from configured accounts.
 - [x] Web Agent Manager: create, edit, view history, authorize through the Matrix session.
 - [x] Serve the per-room agent directory from the Gateway, authorized per user and room.
-- [ ] Agent management in the native apps.
+- [x] Agent management in the native apps, with any homeserver that [announces its Gateway](gateway/README.md#native-apps). An agent was created, changed and deleted from the Linux app against a real Gateway. Android, Windows and macOS run the same code and have not been tried.
 - [x] A durable agent session for encrypted rooms, off by default. Exercised against Synapse, MongoDB and Redis with matrix-js-sdk clients, across restarts and crashes, with a scripted provider.
 - [x] List Gateway agents in encrypted rooms in the client, and manage their encryption from it. Exercised in desktop Chromium against the Gateway, Synapse, MongoDB and Redis with a scripted provider; the phone layout with a simulated Gateway.
 - [ ] Exercise encryption management in the native apps, and the operator states that need a damaged or lost store from the client.

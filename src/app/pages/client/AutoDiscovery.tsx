@@ -1,8 +1,9 @@
-import React, { ReactNode, useCallback, useMemo } from 'react';
+import React, { ReactNode, useEffect, useMemo, useState } from 'react';
 import { AutoDiscoveryInfoProvider } from '../../hooks/useAutoDiscoveryInfo';
-import { AsyncStatus, useAsyncCallbackValue } from '../../hooks/useAsyncCallback';
 import { autoDiscovery, AutoDiscoveryInfo } from '../../cs-api';
 import { getMxIdServer } from '../../utils/matrix';
+import { ClientConfigProvider, useClientConfig } from '../../hooks/useClientConfig';
+import { currentGatewayRuntime, nativeAgentManager } from '../../features/agents/gatewayEndpoint';
 
 type AutoDiscoveryProps = {
   userId: string;
@@ -10,14 +11,39 @@ type AutoDiscoveryProps = {
   children: ReactNode;
 };
 export function AutoDiscovery({ userId, baseUrl, children }: AutoDiscoveryProps) {
-  const [state] = useAsyncCallbackValue(
-    useCallback(async () => {
-      const server = getMxIdServer(userId);
-      return autoDiscovery(fetch, server ?? userId);
-    }, [userId])
-  );
+  const config = useClientConfig();
+  const [info, setInfo] = useState<AutoDiscoveryInfo>();
 
-  const [, info] = state.status === AsyncStatus.Success ? state.data : [];
+  useEffect(() => {
+    let current = true;
+    let announced = false;
+    const discover = async () => {
+      if (announced) return;
+      const [, found] = await autoDiscovery(fetch, getMxIdServer(userId) ?? userId);
+      if (!current || announced || !found) return;
+      // Without a network the answer names a homeserver and nothing else.
+      announced = Object.keys(found).length > 1;
+      setInfo(found);
+    };
+    discover();
+    // An app opened offline looks again once there is a network. What was found stays, so a
+    // network that comes and goes doesn't close what depends on it.
+    window.addEventListener('online', discover);
+    return () => {
+      current = false;
+      window.removeEventListener('online', discover);
+    };
+  }, [userId]);
+
+  const clientConfig = useMemo(() => {
+    const agentManager = nativeAgentManager(
+      config.agentManager,
+      info,
+      baseUrl,
+      currentGatewayRuntime()
+    );
+    return agentManager === config.agentManager ? config : { ...config, agentManager };
+  }, [config, info, baseUrl]);
 
   const fallback: AutoDiscoveryInfo = useMemo(
     () => ({
@@ -28,5 +54,9 @@ export function AutoDiscovery({ userId, baseUrl, children }: AutoDiscoveryProps)
     [baseUrl]
   );
 
-  return <AutoDiscoveryInfoProvider value={info ?? fallback}>{children}</AutoDiscoveryInfoProvider>;
+  return (
+    <AutoDiscoveryInfoProvider value={info ?? fallback}>
+      <ClientConfigProvider value={clientConfig}>{children}</ClientConfigProvider>
+    </AutoDiscoveryInfoProvider>
+  );
 }

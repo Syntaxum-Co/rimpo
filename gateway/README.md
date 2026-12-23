@@ -174,7 +174,7 @@ docker compose -f compose.yaml -f compose.agents.yaml -f compose.workspace.yaml 
 
 Serve the client over HTTPS. The proxy only forwards the `/rimpo-gateway/v1/workspace/` namespace. On Dokploy or any other proxy, forward that namespace to `/v1/workspace/` on the Gateway, keep the `Authorization` header and turn off response caching. The UI uses the current Matrix session; the CLI admin token, provider keys and agent account tokens all stay on the server.
 
-From the UI you can create, edit, enable and disable agents and look at recent runs. To bring an agent online, provision its account and token file as described above. With `agentManager` set, the room button uses the Gateway's authenticated directory. The client refreshes it when a room opens, when the window regains focus and every 30 seconds, and changes made in the Agent Manager show up right away in the same window. The static `agents` option is still there for deployments without the proxy. The phone UI has the same Agent Manager; in the native apps it needs `gatewayUrl`, as [Native apps](#native-apps) explains.
+From the UI you can create, edit, enable and disable agents and look at recent runs. To bring an agent online, provision its account and token file as described above. With `agentManager` set, the room button uses the Gateway's authenticated directory. The client refreshes it when a room opens, when the window regains focus and every 30 seconds, and changes made in the Agent Manager show up right away in the same window. The static `agents` option is still there for deployments without the proxy. The phone UI has the same Agent Manager; in the native apps the homeserver has to announce the Gateway, as [Native apps](#native-apps) explains.
 
 The dynamic directory checks the Matrix session, the current membership of both the user and the agent account in the room, the sender policy and the encryption state. It only returns the name and Matrix ID, plus `"e2ee": true` for an agent that is ready to serve encrypted rooms. If an account isn't listed, its reports still show up through the regular Matrix fallback messages. Gateway authorization is checked again when the run actually executes.
 
@@ -184,7 +184,16 @@ The Android and desktop apps call the workspace API from a WebView, so the brows
 
 Only `/v1/workspace/` gets CORS headers, for those origins only, and credentials are never allowed because the session travels in the `Authorization` header. The CLI admin routes under `/v1/agents` never send CORS headers.
 
-In production the apps reach the Gateway through the web host's proxy, so set `agentManager.gatewayUrl` in `config.json` to the public proxy base, for example `https://chat.example.com/rimpo-gateway`. The bundled nginx config (`deploy/workspace-gateway.nginx.conf`) already passes `OPTIONS` and the `Origin` header through to the Gateway, so no proxy change is needed.
+In production the apps reach the Gateway through the web host's proxy. The published installers work with any homeserver, so the homeserver announces where its Gateway is. Add this to its `/.well-known/matrix/client`:
+
+```json
+{
+  "m.homeserver": { "base_url": "https://matrix.example.com" },
+  "com.rimpo.gateway": { "base_url": "https://chat.example.com/rimpo-gateway" }
+}
+```
+
+The file is served on the domain of the users' Matrix IDs, with `Access-Control-Allow-Origin: *`. The apps send the person's Matrix access token to that address, so they only accept `https`, and only when `m.homeserver` is the server the person is signed in to. A build of your own can set `agentManager.gatewayUrl` in `config.json` instead, and that comes first. The bundled nginx config (`deploy/workspace-gateway.nginx.conf`) already passes `OPTIONS` and the `Origin` header through to the Gateway, so no proxy change is needed.
 
 ## Upgrading older deployments
 
