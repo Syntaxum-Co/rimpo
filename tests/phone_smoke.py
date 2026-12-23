@@ -132,6 +132,22 @@ def login(page, user, password, locale="en-US"):
     page.wait_for_url("**/home/", timeout=60000)
 
 
+def open_past_device_prompt(page, url, landmark):
+    """Opens `url` right after a sign-in and waits for `landmark`. An account that already uses
+    encryption is first asked to protect the new device, before or after the page shows."""
+    skip = page.get_by_role("button", name="Skip for now", exact=True)
+    page.goto(url)
+    page.wait_for_timeout(3000)
+    expect(skip.or_(landmark).first).to_be_visible(timeout=60000)
+    if skip.count():
+        skip.click()
+        page.get_by_role("dialog", name="Skip verification?").get_by_role(
+            "button", name="Skip", exact=True).click()
+        page.wait_for_url(lambda current: "/verify/" not in current)
+        page.goto(url)
+    expect(landmark).to_be_visible(timeout=60000)
+
+
 def history_index(page):
     return page.evaluate("window.history.state && window.history.state.idx")
 
@@ -7992,9 +8008,8 @@ def room_photos(browser):
             (space_id, lobby, "Photo space", "Space photo", ((38, 110, 116), (240, 190, 90))),
             (room_id, settings, "Room settings", "Room photo", ((90, 120, 190), (60, 140, 90)))):
         for screen in (page, viewer):
-            screen.goto(url)
-            expect(screen.get_by_role("banner").get_by_role(
-                "heading", name=title, exact=True)).to_be_visible(timeout=60000)
+            open_past_device_prompt(screen, url, screen.get_by_role("banner").get_by_role(
+                "heading", name=title, exact=True))
         picture = "img"  # initials are text, so one more picture is the photo
         change = page.get_by_role("button", name="Change photo", exact=True)
         expect(change).to_be_visible(timeout=30000)
@@ -8056,10 +8071,9 @@ def call_button(browser):
             body=answer, content_type="application/json",
             headers={"Access-Control-Allow-Origin": "*"}))
         login(page, user, password)
-        page.goto(f"{web}/home/{room}/")
         bar = page.get_by_role("banner")
         more = bar.get_by_role("button", name="More options", exact=True)
-        expect(more).to_be_visible(timeout=60000)
+        open_past_device_prompt(page, f"{web}/home/{room}/", more)
         start = bar.get_by_role("button", name="Start a call", exact=True)
         if announced:
             expect(start).to_be_visible(timeout=30000)
@@ -8118,8 +8132,8 @@ def roles_permissions(browser):
 
     page = new_page(browser, PHONE)
     login(page, user, password)
-    page.goto(f"{web}/home/{room}/settings/")
-    row(page, "Roles and permissions").click(timeout=60000)
+    open_past_device_prompt(page, f"{web}/home/{room}/settings/", row(page, "Roles and permissions"))
+    row(page, "Roles and permissions").click()
     page.wait_for_url("**/settings/roles/")
     heading = page.get_by_role("banner").get_by_role("heading", name="Roles and permissions")
     expect(heading).to_be_visible(timeout=30000)
@@ -8198,18 +8212,8 @@ def roles_permissions(browser):
     # Without the level everything is there to read and nothing to change.
     viewer = new_page(browser, PHONE)
     login(viewer, other, other_password)
-    viewer.goto(f"{web}/home/{room}/settings/roles/")
-    # Bob may use encryption by now, and then the app asks to protect a new device first.
-    skip = viewer.get_by_role("button", name="Skip for now", exact=True)
-    permission = viewer.get_by_text("Ban people", exact=True)
-    expect(skip.or_(permission)).to_be_visible(timeout=60000)
-    if skip.count():
-        skip.click()
-        viewer.get_by_role("dialog", name="Skip verification?").get_by_role(
-            "button", name="Skip", exact=True).click()
-        viewer.wait_for_url(lambda url: "/verify/" not in url)
-        viewer.goto(f"{web}/home/{room}/settings/roles/")
-    expect(permission).to_be_visible(timeout=60000)
+    open_past_device_prompt(viewer, f"{web}/home/{room}/settings/roles/",
+                            viewer.get_by_text("Ban people", exact=True))
     expect(row(viewer, "Ban people")).to_have_count(0)
     expect(row(viewer, "Reset permissions")).to_have_count(0)
     row(viewer, "Moderator").click()
