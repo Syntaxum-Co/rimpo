@@ -383,6 +383,7 @@ export function PickerSheet<T extends string>({
   selected,
   onSelect,
   onClose,
+  before,
   children,
 }: {
   open: boolean;
@@ -391,11 +392,14 @@ export function PickerSheet<T extends string>({
   selected?: T;
   onSelect: (value: T) => void;
   onClose: () => void;
+  /** Above the choices, such as a search among them. */
+  before?: ReactNode;
   /** More actions under the choices (e.g. "Remove keyword"). */
   children?: ReactNode;
 }) {
   return (
     <BottomSheet open={open} onClose={onClose} title={title}>
+      {before}
       <div role="radiogroup" aria-label={title}>
         {options.map((option) => (
           <RadioOption

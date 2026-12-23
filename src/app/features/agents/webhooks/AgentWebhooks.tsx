@@ -1,18 +1,5 @@
-import React, { ReactNode, useState } from 'react';
-import FocusTrap from 'focus-trap-react';
-import {
-  Box,
-  Button,
-  config,
-  Dialog,
-  Icon,
-  IconButton,
-  Overlay,
-  OverlayBackdrop,
-  OverlayCenter,
-  Switch,
-  Text,
-} from 'folds';
+import React, { useState } from 'react';
+import { Box, Button, Icon, IconButton, Switch, Text } from 'folds';
 import { useTranslation } from 'react-i18next';
 import { Icons } from '../../../icons';
 import type { AgentManagerConfig } from '../../../hooks/useClientConfig';
@@ -30,10 +17,10 @@ import { sheetActionButton } from '../../../pages/client/phone/chrome/chrome.css
 import * as formCss from '../../../pages/client/phone/chrome/forms.css';
 import { useRoomLabel } from '../../../pages/client/phone/hooks/useRoomLabel';
 import { sheetIcon } from '../../../pages/client/phone/conversations/conversations.css';
-import { stopPropagation } from '../../../utils/keyboard';
 import { SequenceCardStyle } from '../../settings/styles.css';
 import type { ManagedAgent } from '../agentManagerApi';
 import { ConfirmDialog } from '../ConfirmDialog';
+import { DetailsDialog } from '../DetailsDialog';
 import { useWebhooks } from './useWebhooks';
 import {
   DOES,
@@ -47,71 +34,6 @@ import {
 import { WebhookFields } from './WebhookFields';
 import { Copyable, SecretFields, TrustNote } from './WebhookParts';
 import * as css from './Webhooks.css';
-
-/** Desktop's face of the phone's sheet, for something to read rather than answer. */
-function Panel({
-  title,
-  actions,
-  children,
-  onClose,
-}: {
-  title: string;
-  actions: ReactNode;
-  children: ReactNode;
-  onClose: () => void;
-}) {
-  const { t } = useTranslation();
-  return (
-    <Overlay open backdrop={<OverlayBackdrop />}>
-      <OverlayCenter>
-        <FocusTrap
-          focusTrapOptions={{
-            initialFocus: false,
-            onDeactivate: onClose,
-            clickOutsideDeactivates: true,
-            escapeDeactivates: stopPropagation,
-          }}
-        >
-          <Dialog
-            role="dialog"
-            aria-modal="true"
-            aria-label={title}
-            variant="Surface"
-            style={{
-              width: 'min(32rem, calc(100vw - 2rem))',
-              maxHeight: 'calc(100vh - 2rem)',
-              overflowY: 'auto',
-            }}
-          >
-            <Box direction="Column" gap="400" style={{ padding: config.space.S400 }}>
-              <Box alignItems="Center" gap="200">
-                <Box grow="Yes" style={{ minWidth: 0 }}>
-                  <Text as="h2" size="H4" truncate>
-                    {title}
-                  </Text>
-                </Box>
-                <IconButton
-                  type="button"
-                  size="300"
-                  radii="300"
-                  variant="Surface"
-                  aria-label={t('Pages.settings.close')}
-                  onClick={onClose}
-                >
-                  <Icon src={Icons.Cross} />
-                </IconButton>
-              </Box>
-              <div className={css.stack}>{children}</div>
-              <Box gap="200" justifyContent="End" wrap="Wrap">
-                {actions}
-              </Box>
-            </Box>
-          </Dialog>
-        </FocusTrap>
-      </OverlayCenter>
-    </Overlay>
-  );
-}
 
 type WebhooksProps = {
   gateway: AgentManagerConfig;
@@ -504,7 +426,7 @@ export function AgentWebhooks({ gateway, agent, phone }: WebhooksProps) {
         />
       )}
       {detailsOpen && current && (
-        <Panel
+        <DetailsDialog
           title={current.name}
           onClose={() => setDetailsOpen(false)}
           actions={
@@ -531,10 +453,10 @@ export function AgentWebhooks({ gateway, agent, phone }: WebhooksProps) {
           }
         >
           {details}
-        </Panel>
+        </DetailsDialog>
       )}
       {issued && (
-        <Panel
+        <DetailsDialog
           title={t('Webhooks.secret_title')}
           onClose={() => setIssued(undefined)}
           actions={
@@ -544,7 +466,7 @@ export function AgentWebhooks({ gateway, agent, phone }: WebhooksProps) {
           }
         >
           <SecretFields issued={issued} />
-        </Panel>
+        </DetailsDialog>
       )}
     </Box>
   );
