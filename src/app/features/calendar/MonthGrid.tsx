@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { ScreenSize, useScreenSizeContext } from '../../hooks/useScreenSize';
 import type { CalendarDate } from '../tasks/taskContent';
 import { calendarDay, dayStartOf } from '../tasks/taskDates';
-import type { AgendaDay } from './agendaDays';
+import { AgendaDay, eventKey } from './agendaDays';
 import { eventTitle } from './eventWords';
 import * as css from './CalendarGrid.css';
 
@@ -71,7 +71,7 @@ export function MonthGrid({ days, month, agenda, now, onDay }: MonthGridProps) {
                 <span className={css.Dots}>
                   {events.slice(0, MAX_DOTS).map(({ event }) => (
                     <span
-                      key={`${event.service} ${event.start} ${event.title}`}
+                      key={eventKey(event)}
                       className={classNames(css.Dot, event.free && css.DotFree)}
                     />
                   ))}
@@ -80,7 +80,7 @@ export function MonthGrid({ days, month, agenda, now, onDay }: MonthGridProps) {
               {!phone &&
                 events.slice(0, chips).map(({ event }) => (
                   <span
-                    key={`${event.service} ${event.start} ${event.title}`}
+                    key={eventKey(event)}
                     className={classNames(css.Chip, event.free && css.ChipFree)}
                   >
                     {eventTitle(t, event)}

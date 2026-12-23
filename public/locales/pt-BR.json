@@ -206,7 +206,8 @@
       "chats": "Salas",
       "agents": "Agentes",
       "activity": "Atividade",
-      "direct": "Diretas"
+      "direct": "Diretas",
+      "day": "Meu dia"
     },
     "nav": {
       "label": "Principal",
@@ -1518,8 +1519,6 @@
       "close": "Fechar"
     },
     "saved": {
-      "title": "Mensagens salvas",
-      "open": "Abrir mensagem de {{name}}",
       "remove": "Remover das salvas",
       "empty_title": "Nada salvo ainda",
       "empty_text": "Salve uma mensagem para achá-la aqui depois. Só você vê esta lista.",
@@ -1836,8 +1835,7 @@
     "message_from": "Mensagem de {{name}}",
     "done": "Feito",
     "postpone": "Adiar",
-    "upcoming": "Próximos lembretes ({{count}})",
-    "full": "Você pode ter até {{count}} lembretes. Remova um em Atividade primeiro.",
+    "full": "Você pode ter até {{count}} lembretes. Remova um em Meu dia primeiro.",
     "outdated": "Uma versão mais nova do Rimpo mudou seus lembretes. Atualize este app para alterá-los aqui.",
     "failed": "Não foi possível atualizar seus lembretes. Tente de novo."
   },
@@ -1845,7 +1843,6 @@
     "title": "Notas",
     "only_you": "Só você",
     "readers": "Só você pode ler estas notas",
-    "row_text": "Para você, em todos os seus dispositivos",
     "intro": "Guarde aqui ideias, links, fotos e arquivos, ou encaminhe mensagens para você. Só você pode ler, em todos os dispositivos em que entrou na sua conta.",
     "placeholder": "Escreva uma nota",
     "opening": "Abrindo as Notas…",
@@ -2187,8 +2184,7 @@
       "cinny_support": "Apoiar o Cinny",
       "name_colors_hint": "Se desativado, cada pessoa mantém a cor do próprio avatar",
       "plain_session": "Sua sessão está guardada sem criptografia",
-      "plain_session_hint": "O armazenamento seguro deste dispositivo não a aceitou, então alguém com acesso aos seus arquivos poderia usá-la. O rimpo tenta de novo cada vez que abre.",
-      "saved_summary": "Mensagens para rever depois"
+      "plain_session_hint": "O armazenamento seguro deste dispositivo não a aceitou, então alguém com acesso aos seus arquivos poderia usá-la. O rimpo tenta de novo cada vez que abre."
     },
     "switcher": {
       "title": "Busca rápida",
@@ -2877,7 +2873,6 @@
     "tab": "Tarefas",
     "task": "Tarefa",
     "mine": "Minhas tarefas",
-    "mine_summary": "Tarefas abertas de todas as salas",
     "create": "Criar tarefa",
     "change": "Alterar tarefa",
     "save": "Salvar",
@@ -2908,7 +2903,6 @@
       "later": "Mais tarde"
     },
     "empty_title": "Nada a fazer",
-    "empty_text": "As tarefas que derem a você em qualquer sala aparecem aqui.",
     "gaps": "Falta procurar tarefas nas mensagens mais antigas de {{rooms}}.",
     "look_further": "Procurar mais atrás",
     "looking": "Procurando…",
@@ -3109,7 +3103,6 @@
   },
   "Calendar": {
     "title": "Agenda",
-    "summary": "Seus próximos dias, das suas próprias agendas",
     "manage": "Agendas conectadas",
     "connected": "Conectada",
     "not_connected": "Não conectada",
@@ -3136,7 +3129,6 @@
     "tentative": "Não confirmado",
     "no_title": "Evento sem título",
     "nothing_today": "Nada marcado para hoje.",
-    "nothing_else": "Nem nos próximos dias.",
     "start_title": "Veja seus próximos dias aqui",
     "start_text": "Conecte sua agenda do Google ou do Outlook. Só você vê seus eventos.",
     "start_action": "Conectar uma agenda",
@@ -3146,8 +3138,6 @@
     "expired_notice": "{{name}} precisa que você entre de novo. Os eventos dessa agenda não aparecem aqui.",
     "sign_in": "Entrar",
     "failed": "Não foi possível carregar sua agenda.",
-    "not_offered_title": "Nenhuma agenda por aqui",
-    "not_offered_text": "Seu espaço de trabalho não configurou o Google Calendar nem o Outlook.",
     "ask": "Perguntar sobre sua agenda",
     "question": "Sua pergunta",
     "question_example": "Quando estou livre amanhã à tarde?",
@@ -3206,6 +3196,167 @@
       "home": "Trabalhando de casa",
       "sick": "De licença médica",
       "vacation": "De férias"
+    }
+  },
+  "Day": {
+    "tabs": {
+      "saved": "Salvas"
+    },
+    "views": "Partes do Meu dia",
+    "line": "Seu dia hora a hora",
+    "beside": "Tarefas e notas",
+    "undo": "Desfazer",
+    "failed": "Não deu certo. Tente de novo.",
+    "join": "Entrar",
+    "open_conversation": "Abrir conversa",
+    "open_in_conversation": "Abrir na conversa",
+    "open_place": "Abrir {{place}}",
+    "more_about": "Mais sobre {{title}}",
+    "in_time": "Em {{time}}",
+    "free_for": "Livre por {{time}}",
+    "reserve": "Reservar",
+    "reserve_at": "Reservar tempo às {{time}}",
+    "reserve_title": "Reservar para uma tarefa",
+    "reserve_text": "Livre das {{from}} às {{to}}. A tarefa ocupa até uma hora, e só você vê.",
+    "reserve_none": "Crie uma tarefa e volte aqui.",
+    "earlier": "Mais cedo: {{count}}",
+    "nothing_left": "Nada mais por hoje.",
+    "see_day": "Ver o dia",
+    "tomorrow_nothing": "Nada marcado.",
+    "tomorrow_whole": "Dia todo: {{title}}.",
+    "tomorrow_count_one": "{{count}} item marcado.",
+    "tomorrow_count_other": "{{count}} itens marcados.",
+    "tomorrow_first": "Primeiro: {{title}}, {{time}}.",
+    "tasks_today": "Tarefas de hoje",
+    "tasks_due": "Para hoje: {{count}}",
+    "bring_late_one": "Trazer a atrasada para hoje",
+    "bring_late_other": "Trazer as {{count}} atrasadas para hoje",
+    "brought_one": "{{count}} tarefa trazida para hoje",
+    "brought_other": "{{count}} tarefas trazidas para hoje",
+    "all_done": "Tudo feito por hoje",
+    "no_tasks_today": "Nenhuma tarefa para hoje",
+    "no_tasks_text": "O que vem depois está em Tarefas.",
+    "done_today": "Concluídas hoje: {{count}}",
+    "done": "Tarefa concluída",
+    "reopened": "Tarefa reaberta",
+    "added": "Tarefa criada",
+    "added_for": "Tarefa criada: {{day}}",
+    "scheduled": "Mensagem programada",
+    "scheduled_for": "Será enviada para {{place}}",
+    "scheduled_cancelled": "Mensagem programada excluída",
+    "reminder_from": "Lembrete: {{name}}, {{place}}",
+    "reminder_removed": "Lembrete removido",
+    "duration": {
+      "minutes": "{{m}} min",
+      "hours": "{{h}} h",
+      "both": "{{h}} h {{m}}"
+    },
+    "summary": {
+      "ahead": "Pela frente: {{things}}.",
+      "appointments_one": "{{count}} compromisso",
+      "appointments_other": "{{count}} compromissos",
+      "tasks_one": "{{count}} tarefa",
+      "tasks_other": "{{count}} tarefas",
+      "nothing": "Nada mais para hoje.",
+      "longest": "Seu maior tempo livre é das {{from}} às {{to}}."
+    },
+    "create": {
+      "title": "Criar",
+      "task": "Tarefa",
+      "appointment": "Compromisso",
+      "note": "Nota"
+    },
+    "quick": {
+      "label": "Adicionar tarefa",
+      "add": "Adicionar",
+      "hint": "Dá para pôr o dia e a sala: “ligar para a gráfica amanhã #design”"
+    },
+    "tasks": {
+      "new": "Nova tarefa",
+      "done_today": "Concluídas hoje",
+      "empty_text": "Escreva uma acima ou use “Criar tarefa” em qualquer mensagem."
+    },
+    "task": {
+      "open": "Abrir tarefa",
+      "finish": "Concluir",
+      "reopen": "Reabrir",
+      "source": "De {{place}}",
+      "given": "Agora é com {{name}}",
+      "due_changed": "Prazo: {{day}}",
+      "gone": "Esta tarefa não está mais na sua lista."
+    },
+    "slot": {
+      "title": "Tempo reservado",
+      "choose": "Reservar tempo hoje",
+      "none": "Nenhum",
+      "at": "{{day}}, das {{from}} às {{to}}",
+      "for_task": "Tempo reservado para a tarefa",
+      "no_time": "Não há mais tempo livre até as 18h.",
+      "reserved": "Reservado às {{time}}",
+      "release": "Tirar a reserva",
+      "released": "Reserva retirada",
+      "full": "Há reservas demais. Tire uma primeiro."
+    },
+    "appointment": {
+      "new": "Novo compromisso",
+      "edit": "Editar compromisso",
+      "delete": "Excluir compromisso",
+      "deleted": "Compromisso excluído",
+      "created": "Compromisso criado",
+      "changed": "Compromisso alterado",
+      "create": "Criar",
+      "save": "Salvar",
+      "name": "Nome",
+      "day": "Dia",
+      "starts": "Começa",
+      "ends": "Termina",
+      "room": "Sala",
+      "no_room": "Nenhuma sala",
+      "private": "Só você vê. As pessoas da sala não são convidadas.",
+      "full": "Você tem compromissos demais pela frente. Exclua um primeiro.",
+      "body": "Compromisso: {{title}}",
+      "unreadable": "Compromisso que não pode ser lido neste aparelho"
+    },
+    "agenda": {
+      "tasks_one": "{{count}} tarefa",
+      "tasks_other": "{{count}} tarefas",
+      "previous_week": "Semana anterior",
+      "next_week": "Próxima semana"
+    },
+    "saved": {
+      "removed": "Removida das salvas"
+    },
+    "notes": {
+      "new": "Nova nota",
+      "recent": "Notas recentes",
+      "pages": "Suas notas",
+      "title": "Título",
+      "text": "Texto da nota",
+      "placeholder": "Escreva aqui",
+      "untitled": "Sem título",
+      "empty": "Nota vazia",
+      "only_you": "Só você lê",
+      "saved_at": "Só você lê. Salva às {{time}}",
+      "saving": "Salvando…",
+      "failed": "Ainda não foi salva. Vamos tentar de novo.",
+      "too_long": "Longa demais para salvar. Passe uma parte para outra nota.",
+      "full": "Você tem notas demais. Exclua uma para salvar esta.",
+      "copied": "Outro aparelho mudou esta nota, então seu texto virou uma nova. As duas estão na lista.",
+      "delete": "Excluir nota",
+      "deleted": "Nota excluída",
+      "missing": "Essa nota não está mais aqui.",
+      "unread_one": "{{count}} nota não pode ser lida neste aparelho agora.",
+      "unread_other": "{{count}} notas não podem ser lidas neste aparelho agora.",
+      "none_title": "Nenhuma nota ainda",
+      "none_text": "O que você escrever fica na sua conta, em todos os seus aparelhos.",
+      "kept": "Mensagens para você",
+      "kept_text": "Links, fotos e arquivos que você mandou para si",
+      "tools": "Estilo do texto",
+      "heading": "Título",
+      "bold": "Negrito",
+      "italic": "Itálico",
+      "list": "Lista",
+      "check": "Item para marcar"
     }
   }
 }

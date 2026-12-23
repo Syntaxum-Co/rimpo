@@ -3,6 +3,8 @@ import {
   AGENTS_MANAGE_PATH,
   AGENTS_PATH,
   CREATE_PATH,
+  DAY_NOTE_PATH,
+  DAY_PATH,
   DIRECT_PATH,
   EXPLORE_PATH,
   HOME_PATH,
@@ -16,9 +18,9 @@ import {
   VERIFY_DEVICE_PATH,
 } from '../../paths';
 
-export type PhoneTab = 'conversations' | 'direct' | 'activity';
+export type PhoneTab = 'conversations' | 'direct' | 'activity' | 'day';
 
-const TABS: readonly PhoneTab[] = ['conversations', 'direct', 'activity'];
+const TABS: readonly PhoneTab[] = ['conversations', 'direct', 'activity', 'day'];
 
 /** Where a path sits in the phone UI: its tab, and whether it is that tab's root screen. */
 export type PhoneLocation = { tab: PhoneTab; root: boolean };
@@ -38,6 +40,7 @@ const NOT_A_SPACE = [
   SPACES_PATH,
   EXPLORE_PATH,
   CREATE_PATH,
+  DAY_PATH,
   SAVED_PATH,
   TASKS_PATH,
   AGENDA_PATH,
@@ -68,6 +71,8 @@ export const phoneLocation = (pathname: string, state?: unknown): PhoneLocation 
   }
   if (is(INBOX_PATH, pathname, false)) return { tab: 'activity', root: is(INBOX_PATH, pathname) };
   if (is(DIRECT_PATH, pathname, false)) return { tab: 'direct', root: is(DIRECT_PATH, pathname) };
+  // The views of My day are all its root; a page is pushed over them.
+  if (is(DAY_PATH, pathname, false)) return { tab: 'day', root: !is(DAY_NOTE_PATH, pathname) };
   // Room lists (home, a space) are the Conversations root; everything else is a pushed screen.
   const root =
     is(HOME_PATH, pathname) ||
@@ -79,6 +84,16 @@ const TAB_ROOTS: Record<PhoneTab, string> = {
   conversations: HOME_PATH,
   direct: DIRECT_PATH,
   activity: INBOX_PATH,
+  day: DAY_PATH,
+};
+
+/**
+ * What stays on screen while the path changes: the views of My day under one header, and a new
+ * page that gets its address once it is saved.
+ */
+export const screenKey = (pathname: string): string => {
+  if (is(DAY_NOTE_PATH, pathname)) return DAY_NOTE_PATH;
+  return is(DAY_PATH, pathname, false) ? DAY_PATH : pathname;
 };
 
 /**

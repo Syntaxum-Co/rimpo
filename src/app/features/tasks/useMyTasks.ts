@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useReducer, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useMemo, useReducer, useSyncExternalStore } from 'react';
+import { atom, useAtom } from 'jotai';
 import { useQueries } from '@tanstack/react-query';
 import { ClientEvent, Room, RoomEvent } from 'matrix-js-sdk';
 import { useAccountData } from '../../hooks/useAccountData';
@@ -22,6 +23,9 @@ export type MyTask = {
 };
 
 const NO_GAPS: string[] = [];
+/** Marked done here today: they stay in reach, so a slip can be undone. */
+const keptTasksAtom = atom<{ day: string; refs: TaskRef[] }>({ day: '', refs: [] });
+const NONE_KEPT: TaskRef[] = [];
 const nothing = () => () => undefined;
 
 /** The person's open tasks in the rooms they are in, by date. */
@@ -31,8 +35,8 @@ export const useMyTasks = () => {
   const today = calendarDay(useMinuteNow());
   const event = useAccountData(MY_TASKS_EVENT);
   const listed = useMemo(() => parseMyTasks(event?.getContent()), [event]);
-  // Marked done here: they stay until the screen closes, so a slip can be undone where it was.
-  const [kept, setKept] = useState<TaskRef[]>([]);
+  const [keptOn, setKept] = useAtom(keptTasksAtom);
+  const kept = keptOn.day === today ? keptOn.refs : NONE_KEPT;
   useTaskUpdates();
   // A room that was left takes its tasks with it; one that syncs later brings them.
   const [, update] = useReducer((count: number) => count + 1, 0);
@@ -73,12 +77,19 @@ export const useMyTasks = () => {
   tasks.sort((a, b) => (a.state.due ?? '').localeCompare(b.state.due ?? '') || b.ts - a.ts);
   const groups: { group: TaskGroup; tasks: MyTask[] }[] = TASK_GROUPS.map((group) => ({
     group,
-    tasks: tasks.filter(({ state }) => taskGroup(state.due, today) === group),
+    tasks: tasks.filter(({ state }) => !state.done && taskGroup(state.due, today) === group),
   })).filter((group) => group.tasks.length > 0);
 
   const keep = useCallback(
-    (ref: TaskRef) => setKept((all) => [...all.filter((o) => taskKey(o) !== taskKey(ref)), ref]),
-    []
+    (ref: TaskRef) =>
+      setKept(({ day, refs: before }) => ({
+        day: today,
+        refs: [
+          ...(day === today ? before : []).filter((other) => taskKey(other) !== taskKey(ref)),
+          ref,
+        ],
+      })),
+    [setKept, today]
   );
   const retry = () => {
     answers.forEach(({ refetch, isError, data }) => {
@@ -93,6 +104,8 @@ export const useMyTasks = () => {
   );
   return {
     groups,
+    /** Marked done on this device today. */
+    done: tasks.filter(({ state }) => state.done),
     loading,
     /** Tasks this device couldn't get or read. */
     unread,

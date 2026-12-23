@@ -206,7 +206,8 @@
       "chats": "Stanze",
       "agents": "Agenti",
       "activity": "Attività",
-      "direct": "Diretti"
+      "direct": "Diretti",
+      "day": "Giornata"
     },
     "nav": {
       "label": "Principale",
@@ -1518,8 +1519,6 @@
       "close": "Chiudi"
     },
     "saved": {
-      "title": "Messaggi salvati",
-      "open": "Apri il messaggio di {{name}}",
       "remove": "Rimuovi dai salvati",
       "empty_title": "Ancora nessun messaggio salvato",
       "empty_text": "Salva un messaggio per ritrovarlo qui. Solo tu puoi vedere questo elenco.",
@@ -1836,8 +1835,7 @@
     "message_from": "Messaggio da {{name}}",
     "done": "Fatto",
     "postpone": "Posticipa",
-    "upcoming": "Prossimi promemoria ({{count}})",
-    "full": "Puoi avere fino a {{count}} promemoria. Prima rimuovine uno in Attività.",
+    "full": "Puoi avere fino a {{count}} promemoria. Prima rimuovine uno in Giornata.",
     "outdated": "Una versione più recente di Rimpo ha modificato i tuoi promemoria. Aggiorna questa app per modificarli qui.",
     "failed": "Impossibile aggiornare i promemoria. Riprova."
   },
@@ -1845,7 +1843,6 @@
     "title": "Note",
     "only_you": "Solo tu",
     "readers": "Solo tu puoi leggere queste note",
-    "row_text": "Per te, su tutti i tuoi dispositivi",
     "intro": "Conserva qui idee, link, foto e file, o inoltrati dei messaggi. Solo tu puoi leggerli, su ogni dispositivo in cui hai effettuato l’accesso.",
     "placeholder": "Scrivi una nota",
     "opening": "Apertura delle Note…",
@@ -2187,8 +2184,7 @@
       "cinny_support": "Sostieni Cinny",
       "name_colors_hint": "Altrimenti ogni persona mantiene il colore del suo avatar",
       "plain_session": "Il tuo accesso è salvato senza crittografia",
-      "plain_session_hint": "L’archivio sicuro di questo dispositivo non l’ha accettato, quindi chi può accedere ai tuoi file potrebbe usarlo. rimpo riprova a ogni apertura.",
-      "saved_summary": "I messaggi che hai tenuto per dopo"
+      "plain_session_hint": "L’archivio sicuro di questo dispositivo non l’ha accettato, quindi chi può accedere ai tuoi file potrebbe usarlo. rimpo riprova a ogni apertura."
     },
     "switcher": {
       "title": "Vai o esegui",
@@ -2877,7 +2873,6 @@
     "tab": "Attività",
     "task": "Attività",
     "mine": "Le mie attività",
-    "mine_summary": "Da fare, da tutte le stanze",
     "create": "Crea attività",
     "change": "Modifica attività",
     "save": "Salva",
@@ -2908,7 +2903,6 @@
       "later": "Più avanti"
     },
     "empty_title": "Niente da fare",
-    "empty_text": "Le attività che ti vengono assegnate in una stanza appaiono qui.",
     "gaps": "Restano da controllare i messaggi meno recenti di {{rooms}}.",
     "look_further": "Cerca più indietro",
     "looking": "Ricerca…",
@@ -3109,7 +3103,6 @@
   },
   "Calendar": {
     "title": "Agenda",
-    "summary": "I tuoi prossimi giorni, dai tuoi calendari",
     "manage": "Calendari",
     "connected": "Collegato",
     "not_connected": "Non collegato",
@@ -3136,7 +3129,6 @@
     "tentative": "Non confermato",
     "no_title": "Evento senza titolo",
     "nothing_today": "Niente in programma per oggi.",
-    "nothing_else": "Neanche nei giorni seguenti.",
     "start_title": "Vedi qui i tuoi prossimi giorni",
     "start_text": "Collega il tuo calendario Google o Outlook. Solo tu vedi i tuoi eventi.",
     "start_action": "Collega un calendario",
@@ -3146,8 +3138,6 @@
     "expired_notice": "{{name}} richiede di accedere di nuovo. Qui mancano i suoi eventi.",
     "sign_in": "Accedi",
     "failed": "Impossibile caricare la tua agenda.",
-    "not_offered_title": "Nessun calendario qui",
-    "not_offered_text": "Il tuo spazio di lavoro non ha configurato Google Calendar né Outlook.",
     "ask": "Chiedi qualcosa sulla tua agenda",
     "question": "La tua domanda",
     "question_example": "Quando ho tempo domani pomeriggio?",
@@ -3206,6 +3196,167 @@
       "home": "Lavoro da casa",
       "sick": "In malattia",
       "vacation": "In vacanza"
+    }
+  },
+  "Day": {
+    "tabs": {
+      "saved": "Salvati"
+    },
+    "views": "Sezioni di Giornata",
+    "line": "La tua giornata ora per ora",
+    "beside": "Attività e note",
+    "undo": "Annulla",
+    "failed": "Non ha funzionato. Riprova.",
+    "join": "Partecipa",
+    "open_conversation": "Apri conversazione",
+    "open_in_conversation": "Apri nella conversazione",
+    "open_place": "Apri {{place}}",
+    "more_about": "Altro su {{title}}",
+    "in_time": "Tra {{time}}",
+    "free_for": "Libero per {{time}}",
+    "reserve": "Riserva",
+    "reserve_at": "Riserva tempo alle {{time}}",
+    "reserve_title": "Riserva per un’attività",
+    "reserve_text": "Libero dalle {{from}} alle {{to}}. L’attività occupa al massimo un’ora e la vedi solo tu.",
+    "reserve_none": "Crea un’attività e torna qui.",
+    "earlier": "Prima: {{count}}",
+    "nothing_left": "Nient’altro per oggi.",
+    "see_day": "Vedi il giorno",
+    "tomorrow_nothing": "Niente in programma.",
+    "tomorrow_whole": "Tutto il giorno: {{title}}.",
+    "tomorrow_count_one": "{{count}} impegno in programma.",
+    "tomorrow_count_other": "{{count}} impegni in programma.",
+    "tomorrow_first": "Per primo: {{title}}, {{time}}.",
+    "tasks_today": "Attività di oggi",
+    "tasks_due": "In scadenza entro oggi: {{count}}",
+    "bring_late_one": "Sposta quella in ritardo a oggi",
+    "bring_late_other": "Sposta le {{count}} in ritardo a oggi",
+    "brought_one": "{{count}} attività spostata a oggi",
+    "brought_other": "{{count}} attività spostate a oggi",
+    "all_done": "Tutto fatto per oggi",
+    "no_tasks_today": "Nessuna attività per oggi",
+    "no_tasks_text": "Quello che viene dopo è in Attività.",
+    "done_today": "Completate oggi: {{count}}",
+    "done": "Attività completata",
+    "reopened": "Attività riaperta",
+    "added": "Attività creata",
+    "added_for": "Attività creata: {{day}}",
+    "scheduled": "Messaggio programmato",
+    "scheduled_for": "Sarà inviato a {{place}}",
+    "scheduled_cancelled": "Messaggio programmato eliminato",
+    "reminder_from": "Promemoria: {{name}}, {{place}}",
+    "reminder_removed": "Promemoria rimosso",
+    "duration": {
+      "minutes": "{{m}} min",
+      "hours": "{{h}} h",
+      "both": "{{h}} h {{m}}"
+    },
+    "summary": {
+      "ahead": "Ti aspettano: {{things}}.",
+      "appointments_one": "{{count}} appuntamento",
+      "appointments_other": "{{count}} appuntamenti",
+      "tasks_one": "{{count}} attività",
+      "tasks_other": "{{count}} attività",
+      "nothing": "Nient’altro per oggi.",
+      "longest": "Il tuo momento libero più lungo è dalle {{from}} alle {{to}}."
+    },
+    "create": {
+      "title": "Crea",
+      "task": "Attività",
+      "appointment": "Appuntamento",
+      "note": "Nota"
+    },
+    "quick": {
+      "label": "Aggiungi un’attività",
+      "add": "Aggiungi",
+      "hint": "Puoi aggiungere il giorno e la stanza: “chiamare la tipografia domani #design”"
+    },
+    "tasks": {
+      "new": "Nuova attività",
+      "done_today": "Completate oggi",
+      "empty_text": "Scrivine una qui sopra o usa “Crea attività” su un messaggio."
+    },
+    "task": {
+      "open": "Apri attività",
+      "finish": "Segna come completata",
+      "reopen": "Riapri",
+      "source": "Da {{place}}",
+      "given": "Ora è di {{name}}",
+      "due_changed": "Scadenza: {{day}}",
+      "gone": "Questa attività non è più nel tuo elenco."
+    },
+    "slot": {
+      "title": "Tempo riservato",
+      "choose": "Riserva tempo oggi",
+      "none": "Nessuno",
+      "at": "{{day}}, dalle {{from}} alle {{to}}",
+      "for_task": "Tempo riservato all’attività",
+      "no_time": "Non c’è più tempo libero fino alle 18.",
+      "reserved": "Riservato alle {{time}}",
+      "release": "Libera questo tempo",
+      "released": "Tempo liberato",
+      "full": "Troppi tempi riservati. Prima liberane uno."
+    },
+    "appointment": {
+      "new": "Nuovo appuntamento",
+      "edit": "Modifica appuntamento",
+      "delete": "Elimina appuntamento",
+      "deleted": "Appuntamento eliminato",
+      "created": "Appuntamento creato",
+      "changed": "Appuntamento modificato",
+      "create": "Crea",
+      "save": "Salva",
+      "name": "Nome",
+      "day": "Giorno",
+      "starts": "Inizia",
+      "ends": "Finisce",
+      "room": "Stanza",
+      "no_room": "Nessuna stanza",
+      "private": "Lo vedi solo tu. Le persone della stanza non vengono invitate.",
+      "full": "Hai troppi appuntamenti in programma. Prima eliminane uno.",
+      "body": "Appuntamento: {{title}}",
+      "unreadable": "Appuntamento non leggibile su questo dispositivo"
+    },
+    "agenda": {
+      "tasks_one": "{{count}} attività",
+      "tasks_other": "{{count}} attività",
+      "previous_week": "Settimana precedente",
+      "next_week": "Settimana successiva"
+    },
+    "saved": {
+      "removed": "Rimosso dai salvati"
+    },
+    "notes": {
+      "new": "Nuova nota",
+      "recent": "Note recenti",
+      "pages": "Le tue note",
+      "title": "Titolo",
+      "text": "Testo della nota",
+      "placeholder": "Scrivi qui",
+      "untitled": "Senza titolo",
+      "empty": "Nota vuota",
+      "only_you": "Puoi leggerla solo tu",
+      "saved_at": "Puoi leggerla solo tu. Salvata alle {{time}}",
+      "saving": "Salvataggio…",
+      "failed": "Non ancora salvata. Verrà riprovato.",
+      "too_long": "Troppo lunga da salvare. Spostane una parte in un’altra nota.",
+      "full": "Hai troppe note. Eliminane una per salvare questa.",
+      "copied": "Un altro dispositivo ha modificato questa nota, quindi il tuo testo ne è diventato una nuova. Sono entrambe nell’elenco.",
+      "delete": "Elimina nota",
+      "deleted": "Nota eliminata",
+      "missing": "Quella nota non è più qui.",
+      "unread_one": "{{count}} nota non è leggibile su questo dispositivo al momento.",
+      "unread_other": "{{count}} note non sono leggibili su questo dispositivo al momento.",
+      "none_title": "Ancora nessuna nota",
+      "none_text": "Quello che scrivi resta nel tuo account, su tutti i tuoi dispositivi.",
+      "kept": "Messaggi per te",
+      "kept_text": "Link, foto e file che ti sei inviato",
+      "tools": "Stile del testo",
+      "heading": "Titolo",
+      "bold": "Grassetto",
+      "italic": "Corsivo",
+      "list": "Elenco",
+      "check": "Voce da spuntare"
     }
   }
 }

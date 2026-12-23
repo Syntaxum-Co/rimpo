@@ -201,7 +201,8 @@
       "chats": "ルーム",
       "agents": "エージェント",
       "activity": "アクティビティ",
-      "direct": "ダイレクト"
+      "direct": "ダイレクト",
+      "day": "マイデイ"
     },
     "nav": {
       "label": "メイン",
@@ -1472,8 +1473,6 @@
       "close": "閉じる"
     },
     "saved": {
-      "title": "保存済みメッセージ",
-      "open": "{{name}}さんのメッセージを開く",
       "remove": "保存済みから削除",
       "empty_title": "保存済みメッセージはまだありません",
       "empty_text": "メッセージを保存すると、ここですぐに見つけられます。この一覧は自分だけに表示されます。",
@@ -1783,8 +1782,7 @@
     "message_from": "{{name}}さんからのメッセージ",
     "done": "完了",
     "postpone": "延期",
-    "upcoming": "今後のリマインダー ({{count}})",
-    "full": "リマインダーは{{count}}件までです。先にアクティビティで1件削除してください。",
+    "full": "リマインダーは{{count}}件までです。先にマイデイで1件削除してください。",
     "outdated": "新しいバージョンのRimpoでリマインダーが変更されました。ここで変更するには、このアプリを更新してください。",
     "failed": "リマインダーを更新できませんでした。もう一度お試しください。"
   },
@@ -1792,7 +1790,6 @@
     "title": "メモ",
     "only_you": "自分だけ",
     "readers": "このメモを読めるのは自分だけです",
-    "row_text": "自分用。すべてのデバイスで見られます",
     "intro": "アイデア、リンク、写真、ファイルをここに残したり、メッセージを自分に転送したりできます。読めるのは自分だけで、サインインしているすべてのデバイスで見られます。",
     "placeholder": "メモを書く",
     "opening": "メモを開いています…",
@@ -2127,8 +2124,7 @@
       "cinny_support": "Cinnyを支援",
       "name_colors_hint": "オフの場合は、各自のアバターの色で表示します",
       "plain_session": "サインイン情報が暗号化されずに保存されています",
-      "plain_session_hint": "このデバイスの安全なストレージに保存できなかったため、ファイルにアクセスできる人に使われるおそれがあります。rimpoは起動するたびに保存を再試行します。",
-      "saved_summary": "あとで見返すために保存したメッセージ"
+      "plain_session_hint": "このデバイスの安全なストレージに保存できなかったため、ファイルにアクセスできる人に使われるおそれがあります。rimpoは起動するたびに保存を再試行します。"
     },
     "switcher": {
       "title": "移動または操作",
@@ -2802,7 +2798,6 @@
     "tab": "タスク",
     "task": "タスク",
     "mine": "自分のタスク",
-    "mine_summary": "すべてのルームの未完了のタスク",
     "create": "タスクを作成",
     "change": "タスクを変更",
     "save": "保存",
@@ -2833,7 +2828,6 @@
       "later": "それ以降"
     },
     "empty_title": "やることはありません",
-    "empty_text": "どのルームでも、自分に割り当てられたタスクはここに表示されます。",
     "gaps": "{{rooms}} の古いメッセージには、まだタスクを確認していないものがあります。",
     "look_further": "さらに前を確認",
     "looking": "確認中…",
@@ -3025,7 +3019,6 @@
   },
   "Calendar": {
     "title": "予定",
-    "summary": "自分のカレンダーから、これからの予定を表示",
     "manage": "カレンダー",
     "connected": "接続済み",
     "not_connected": "未接続",
@@ -3052,7 +3045,6 @@
     "tentative": "未確定",
     "no_title": "タイトルなしの予定",
     "nothing_today": "今日の予定はありません。",
-    "nothing_else": "その後の日にも予定はありません。",
     "start_title": "これからの予定をここで確認",
     "start_text": "Google か Outlook のカレンダーを接続しましょう。予定が見えるのは自分だけです。",
     "start_action": "カレンダーを接続",
@@ -3062,8 +3054,6 @@
     "expired_notice": "{{name}} にもう一度サインインする必要があります。その予定はここに表示されていません。",
     "sign_in": "サインイン",
     "failed": "予定を読み込めませんでした。",
-    "not_offered_title": "カレンダーはありません",
-    "not_offered_text": "このワークスペースでは Google Calendar も Outlook も設定されていません。",
     "ask": "予定について質問",
     "question": "質問",
     "question_example": "明日の午後はいつ空いている？",
@@ -3121,6 +3111,160 @@
       "home": "在宅勤務",
       "sick": "病欠",
       "vacation": "休暇中"
+    }
+  },
+  "Day": {
+    "tabs": {
+      "saved": "保存済み"
+    },
+    "views": "マイデイの項目",
+    "line": "1日の時間の流れ",
+    "beside": "タスクとメモ",
+    "undo": "元に戻す",
+    "failed": "うまくいきませんでした。もう一度お試しください。",
+    "join": "参加",
+    "open_conversation": "会話を開く",
+    "open_in_conversation": "会話で開く",
+    "open_place": "{{place}}を開く",
+    "more_about": "{{title}}の詳細",
+    "in_time": "{{time}}後",
+    "free_for": "{{time}}の空き",
+    "reserve": "確保",
+    "reserve_at": "{{time}}からの時間を確保",
+    "reserve_title": "タスクのために確保",
+    "reserve_text": "{{from}}から{{to}}まで空いています。タスクには最大1時間を使い、自分だけに表示されます。",
+    "reserve_none": "タスクを作成してから、もう一度開いてください。",
+    "earlier": "これまで: {{count}}件",
+    "nothing_left": "今日の予定はもうありません。",
+    "see_day": "この日を見る",
+    "tomorrow_nothing": "予定はありません。",
+    "tomorrow_whole": "終日: {{title}}",
+    "tomorrow_count_other": "予定は{{count}}件。",
+    "tomorrow_first": "最初は{{time}}の「{{title}}」。",
+    "tasks_today": "今日のタスク",
+    "tasks_due": "今日まで: {{count}}件",
+    "bring_late_other": "期限切れの{{count}}件を今日に移す",
+    "brought_other": "{{count}}件のタスクを今日に移しました",
+    "all_done": "今日の分はすべて完了",
+    "no_tasks_today": "今日のタスクはありません",
+    "no_tasks_text": "この先の分は「タスク」にあります。",
+    "done_today": "今日完了: {{count}}件",
+    "done": "タスクを完了しました",
+    "reopened": "タスクを再開しました",
+    "added": "タスクを作成しました",
+    "added_for": "タスクを作成しました: {{day}}",
+    "scheduled": "予約メッセージ",
+    "scheduled_for": "{{place}}に送信予定",
+    "scheduled_cancelled": "予約メッセージを削除しました",
+    "reminder_from": "リマインダー: {{name}}、{{place}}",
+    "reminder_removed": "リマインダーを削除しました",
+    "duration": {
+      "minutes": "{{m}}分",
+      "hours": "{{h}}時間",
+      "both": "{{h}}時間{{m}}分"
+    },
+    "summary": {
+      "ahead": "このあと: {{things}}。",
+      "appointments_other": "予定{{count}}件",
+      "tasks_other": "タスク{{count}}件",
+      "nothing": "今日の残りはありません。",
+      "longest": "いちばん長い空き時間は{{from}}から{{to}}までです。"
+    },
+    "create": {
+      "title": "作成",
+      "task": "タスク",
+      "appointment": "予定",
+      "note": "メモ"
+    },
+    "quick": {
+      "label": "タスクを追加",
+      "add": "追加",
+      "hint": "日付とルームも書けます: 「印刷所に電話 明日 #デザイン」"
+    },
+    "tasks": {
+      "new": "新しいタスク",
+      "done_today": "今日完了",
+      "empty_text": "上に入力するか、メッセージの「タスクを作成」を使ってください。"
+    },
+    "task": {
+      "open": "タスクを開く",
+      "finish": "完了にする",
+      "reopen": "再開",
+      "source": "{{place}}から",
+      "given": "担当を{{name}}に変えました",
+      "due_changed": "期限: {{day}}",
+      "gone": "このタスクはもうリストにありません。"
+    },
+    "slot": {
+      "title": "確保した時間",
+      "choose": "今日の時間を確保",
+      "none": "なし",
+      "at": "{{day}} {{from}}～{{to}}",
+      "for_task": "タスクのために確保した時間",
+      "no_time": "18時までに空き時間はありません。",
+      "reserved": "{{time}}から確保しました",
+      "release": "この時間を空ける",
+      "released": "時間を空けました",
+      "full": "確保した時間が多すぎます。先に1つ空けてください。"
+    },
+    "appointment": {
+      "new": "新しい予定",
+      "edit": "予定を編集",
+      "delete": "予定を削除",
+      "deleted": "予定を削除しました",
+      "created": "予定を作成しました",
+      "changed": "予定を変更しました",
+      "create": "作成",
+      "save": "保存",
+      "name": "名前",
+      "day": "日付",
+      "starts": "開始",
+      "ends": "終了",
+      "room": "ルーム",
+      "no_room": "ルームなし",
+      "private": "自分だけに表示されます。ルームの人は招待されません。",
+      "full": "今後の予定が多すぎます。先に1件削除してください。",
+      "body": "予定: {{title}}",
+      "unreadable": "この端末では読めない予定"
+    },
+    "agenda": {
+      "tasks_other": "タスク{{count}}件",
+      "previous_week": "前の週",
+      "next_week": "次の週"
+    },
+    "saved": {
+      "removed": "保存済みから削除しました"
+    },
+    "notes": {
+      "new": "新しいメモ",
+      "recent": "最近のメモ",
+      "pages": "自分のメモ",
+      "title": "タイトル",
+      "text": "メモの本文",
+      "placeholder": "ここに書く",
+      "untitled": "無題",
+      "empty": "空のメモ",
+      "only_you": "自分だけが読めます",
+      "saved_at": "自分だけが読めます。{{time}}に保存",
+      "saving": "保存中…",
+      "failed": "まだ保存されていません。もう一度試します。",
+      "too_long": "長すぎて保存できません。一部を別のメモに移してください。",
+      "full": "メモが多すぎます。1件削除すると、これを保存できます。",
+      "copied": "別の端末でこのメモが変更されたため、入力した内容は新しいメモになりました。どちらもリストにあります。",
+      "delete": "メモを削除",
+      "deleted": "メモを削除しました",
+      "missing": "そのメモはもうありません。",
+      "unread_other": "現在この端末で読めないメモが{{count}}件あります。",
+      "none_title": "メモはまだありません",
+      "none_text": "書いた内容はアカウントに保存され、すべての端末で見られます。",
+      "kept": "自分宛てのメッセージ",
+      "kept_text": "自分に送ったリンク、写真、ファイル",
+      "tools": "文字のスタイル",
+      "heading": "見出し",
+      "bold": "太字",
+      "italic": "斜体",
+      "list": "リスト",
+      "check": "チェック項目"
     }
   }
 }

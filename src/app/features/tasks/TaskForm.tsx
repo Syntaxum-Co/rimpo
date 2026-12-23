@@ -58,7 +58,7 @@ type OwnerStepProps = {
   likely?: string;
   onSelect: (userId: string) => void;
 };
-function OwnerStep({ room, selected, likely, onSelect }: OwnerStepProps) {
+export function OwnerStep({ room, selected, likely, onSelect }: OwnerStepProps) {
   const { t } = useTranslation();
   const mx = useMatrixClient();
   const members = useRoomMembers(mx, room.roomId);
@@ -122,7 +122,7 @@ type DueStepProps = {
   onSelect: (due: CalendarDate | undefined) => void;
   onDone: () => void;
 };
-function DueStep({ due, onSelect, onDone }: DueStepProps) {
+export function DueStep({ due, onSelect, onDone }: DueStepProps) {
   const { t, i18n } = useTranslation();
   const today = calendarDay(Date.now());
   const choices: { label: string; day: CalendarDate | undefined }[] = [

@@ -88,16 +88,19 @@ export const useToggleTask = (room: Room, taskId: string, state: TaskState | und
   const [wanted, setWanted] = useState<boolean>();
   const [failed, setFailed] = useState(false);
 
-  const toggle = async () => {
-    if (!state || wanted !== undefined) return;
+  /** Tells whether it worked. */
+  const toggle = async (): Promise<boolean> => {
+    if (!state || wanted !== undefined) return false;
     const done = !state.done;
     haptic(done ? 'confirm' : 'tick');
     setFailed(false);
     setWanted(done);
     try {
       await send(room, taskId, state.title, { done });
+      return true;
     } catch {
       if (alive()) setFailed(true);
+      return false;
     } finally {
       if (alive()) setWanted(undefined);
     }

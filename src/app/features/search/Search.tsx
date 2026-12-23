@@ -41,6 +41,10 @@ import {
   getExplorePath,
   getHomeSearchPath,
   getInboxPath,
+  getDayAgendaPath,
+  getDayNotePath,
+  getDayPath,
+  getDayTasksPath,
 } from '../../pages/pathUtils';
 import { Settings } from '../settings';
 import {
@@ -166,6 +170,10 @@ const ACTION_ICONS: Record<SwitcherAction, IconSrc> = {
   message: Icons.SquarePen,
   room: Icons.Hash,
   space: Icons.Space,
+  note: Icons.Notes,
+  day: Icons.Day,
+  tasks: Icons.Tasks,
+  agenda: Icons.Calendar,
   activity: Icons.Bell,
   explore: Icons.Explore,
   messages: Icons.Search,
@@ -261,6 +269,10 @@ export function Search({ requestClose, onDialog }: SearchProps) {
     if (action === 'message') navigate(getDirectCreatePath());
     if (action === 'room') openCreateRoom();
     if (action === 'space') openCreateSpace();
+    if (action === 'note') navigate(getDayNotePath('new'));
+    if (action === 'day') navigate(getDayPath());
+    if (action === 'tasks') navigate(getDayTasksPath());
+    if (action === 'agenda') navigate(getDayAgendaPath());
     if (action === 'activity') navigate(getInboxPath());
     if (action === 'explore') navigate(getExplorePath());
     if (action === 'messages') navigate(getHomeSearchPath());

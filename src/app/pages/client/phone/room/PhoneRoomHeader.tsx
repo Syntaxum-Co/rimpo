@@ -19,13 +19,7 @@ import { getCanonicalAliasOrRoomId } from '../../../../utils/matrix';
 import { getDirectRoomAvatarUrl, getRoomAvatarUrl } from '../../../../utils/room';
 import { useRoomAgentDirectory } from '../../../../features/agents/RoomAgentDirectory';
 import { useCallableRoomAgents } from '../../../../features/agents/RoomAgentControl';
-import {
-  getHomeSearchPath,
-  getSavedPath,
-  getTasksPath,
-  getSpaceSearchPath,
-  withSearchParam,
-} from '../../../pathUtils';
+import { getHomeSearchPath, getSpaceSearchPath, withSearchParam } from '../../../pathUtils';
 import { _SearchPathSearchParams } from '../../../paths';
 import { afterLayersClose, BottomSheet, ListRow, TopAppBar, TopAppBarAction } from '../chrome';
 import { ActionRow } from '../conversations/RoomActionsSheet';
@@ -227,22 +221,6 @@ export function PhoneRoomHeader({
           icon={Icons.Pin}
           label={t('Phone.room.pinned')}
           onClick={() => setSheet('pinned')}
-        />
-        <ActionRow
-          icon={Icons.Bookmark}
-          label={t('Room.header.saved')}
-          onClick={() => {
-            setSheet(undefined);
-            navigate(getSavedPath(), { replace: true });
-          }}
-        />
-        <ActionRow
-          icon={Icons.Tasks}
-          label={t('Tasks.mine')}
-          onClick={() => {
-            setSheet(undefined);
-            navigate(getTasksPath(), { replace: true });
-          }}
         />
         {!notes && (
           <ActionRow

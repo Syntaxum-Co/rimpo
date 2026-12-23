@@ -57,11 +57,14 @@ function ScreenPage({
  * its DOM, taken in the commit that removes it. Reduced motion drops every transition.
  */
 export function PhoneScreen({
+  screen,
   children,
   fade,
   root,
   overlay,
 }: {
+  /** What this screen is; paths with the same one are the same screen. The path by default. */
+  screen?: string;
   children: ReactNode;
   /** Crossfade this path change whatever the navigation type (e.g. tab switches). */
   fade?: boolean;
@@ -70,7 +73,8 @@ export function PhoneScreen({
   /** Floats over the screen without animating with it (the bottom bar). */
   overlay?: ReactNode;
 }) {
-  const { pathname } = useLocation();
+  const location = useLocation();
+  const pathname = screen ?? location.pathname;
   const navigationType = useNavigationType();
   const frameRef = useRef<HTMLDivElement>(null);
   // The motion is picked once per path: re-renders and same-path updates (search params,

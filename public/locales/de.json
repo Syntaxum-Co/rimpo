@@ -206,7 +206,8 @@
       "chats": "Räume",
       "agents": "Agenten",
       "activity": "Aktivität",
-      "direct": "Direkt"
+      "direct": "Direkt",
+      "day": "Mein Tag"
     },
     "nav": {
       "label": "Hauptnavigation",
@@ -1518,8 +1519,6 @@
       "close": "Schließen"
     },
     "saved": {
-      "title": "Gemerkte Nachrichten",
-      "open": "Nachricht von {{name}} öffnen",
       "remove": "Nicht mehr merken",
       "empty_title": "Noch nichts gemerkt",
       "empty_text": "Merke dir eine Nachricht, um sie hier wiederzufinden. Nur du siehst diese Liste.",
@@ -1836,8 +1835,7 @@
     "message_from": "Nachricht von {{name}}",
     "done": "Erledigt",
     "postpone": "Verschieben",
-    "upcoming": "Anstehende Erinnerungen ({{count}})",
-    "full": "Du kannst bis zu {{count}} Erinnerungen haben. Entferne zuerst eine unter „Aktivität“.",
+    "full": "Du kannst bis zu {{count}} Erinnerungen haben. Entferne zuerst eine unter „Mein Tag“.",
     "outdated": "Eine neuere Version von Rimpo hat deine Erinnerungen geändert. Aktualisiere diese App, um sie hier zu ändern.",
     "failed": "Deine Erinnerungen konnten nicht geändert werden. Versuch es noch einmal."
   },
@@ -1845,7 +1843,6 @@
     "title": "Notizen",
     "only_you": "Nur du",
     "readers": "Nur du kannst diese Notizen lesen",
-    "row_text": "Für dich, auf allen deinen Geräten",
     "intro": "Sammle hier Ideen, Links, Fotos und Dateien oder leite dir Nachrichten weiter. Nur du kannst sie lesen, auf jedem Gerät, auf dem du angemeldet bist.",
     "placeholder": "Notiz schreiben",
     "opening": "Notizen werden geöffnet…",
@@ -2187,8 +2184,7 @@
       "cinny_support": "Cinny unterstützen",
       "name_colors_hint": "Sonst behält jede Person die Farbe ihres Profilbilds",
       "plain_session": "Deine Anmeldung ist unverschlüsselt gespeichert",
-      "plain_session_hint": "Der sichere Speicher dieses Geräts hat sie nicht angenommen. Wer Zugriff auf deine Dateien hat, könnte sie nutzen. rimpo versucht es bei jedem Öffnen erneut.",
-      "saved_summary": "Nachrichten für später"
+      "plain_session_hint": "Der sichere Speicher dieses Geräts hat sie nicht angenommen. Wer Zugriff auf deine Dateien hat, könnte sie nutzen. rimpo versucht es bei jedem Öffnen erneut."
     },
     "switcher": {
       "title": "Springen und ausführen",
@@ -2877,7 +2873,6 @@
     "tab": "Aufgaben",
     "task": "Aufgabe",
     "mine": "Meine Aufgaben",
-    "mine_summary": "Offen, aus allen Räumen",
     "create": "Aufgabe erstellen",
     "change": "Aufgabe ändern",
     "save": "Speichern",
@@ -2908,7 +2903,6 @@
       "later": "Später"
     },
     "empty_title": "Nichts zu tun",
-    "empty_text": "Aufgaben, die dir in einem Raum gegeben werden, erscheinen hier.",
     "gaps": "Ältere Nachrichten in {{rooms}} wurden noch nicht nach Aufgaben durchsucht.",
     "look_further": "Weiter zurück suchen",
     "looking": "Wird gesucht…",
@@ -3109,7 +3103,6 @@
   },
   "Calendar": {
     "title": "Agenda",
-    "summary": "Deine nächsten Tage, aus deinen eigenen Kalendern",
     "manage": "Kalender",
     "connected": "Verbunden",
     "not_connected": "Nicht verbunden",
@@ -3136,7 +3129,6 @@
     "tentative": "Nicht bestätigt",
     "no_title": "Termin ohne Titel",
     "nothing_today": "Heute steht nichts an.",
-    "nothing_else": "Auch nicht an den Tagen danach.",
     "start_title": "Hier siehst du deine nächsten Tage",
     "start_text": "Verbinde deinen Google- oder Outlook-Kalender. Nur du siehst deine Termine.",
     "start_action": "Kalender verbinden",
@@ -3146,8 +3138,6 @@
     "expired_notice": "Bei {{name}} musst du dich neu anmelden. Diese Termine fehlen hier.",
     "sign_in": "Anmelden",
     "failed": "Deine Agenda konnte nicht geladen werden.",
-    "not_offered_title": "Hier gibt es keine Kalender",
-    "not_offered_text": "Dein Arbeitsbereich hat weder Google Calendar noch Outlook eingerichtet.",
     "ask": "Etwas zu deiner Agenda fragen",
     "question": "Deine Frage",
     "question_example": "Wann habe ich morgen Nachmittag Zeit?",
@@ -3206,6 +3196,167 @@
       "home": "Im Homeoffice",
       "sick": "Krank",
       "vacation": "Im Urlaub"
+    }
+  },
+  "Day": {
+    "tabs": {
+      "saved": "Gemerkt"
+    },
+    "views": "Bereiche von „Mein Tag“",
+    "line": "Dein Tag nach Stunden",
+    "beside": "Aufgaben und Notizen",
+    "undo": "Rückgängig",
+    "failed": "Das hat nicht geklappt. Versuche es noch einmal.",
+    "join": "Beitreten",
+    "open_conversation": "Unterhaltung öffnen",
+    "open_in_conversation": "In Unterhaltung öffnen",
+    "open_place": "{{place}} öffnen",
+    "more_about": "Mehr zu {{title}}",
+    "in_time": "In {{time}}",
+    "free_for": "{{time}} frei",
+    "reserve": "Freihalten",
+    "reserve_at": "Zeit um {{time}} freihalten",
+    "reserve_title": "Für eine Aufgabe freihalten",
+    "reserve_text": "Frei von {{from}} bis {{to}}. Die Aufgabe bekommt bis zu eine Stunde, und nur du siehst das.",
+    "reserve_none": "Erstelle eine Aufgabe und komm hierher zurück.",
+    "earlier": "Früher: {{count}}",
+    "nothing_left": "Heute steht nichts mehr an.",
+    "see_day": "Tag ansehen",
+    "tomorrow_nothing": "Nichts geplant.",
+    "tomorrow_whole": "Ganztägig: {{title}}.",
+    "tomorrow_count_one": "{{count}} Sache geplant.",
+    "tomorrow_count_other": "{{count}} Sachen geplant.",
+    "tomorrow_first": "Zuerst: {{title}}, {{time}}.",
+    "tasks_today": "Aufgaben für heute",
+    "tasks_due": "Bis heute fällig: {{count}}",
+    "bring_late_one": "Überfällige auf heute verschieben",
+    "bring_late_other": "{{count}} überfällige auf heute verschieben",
+    "brought_one": "{{count}} Aufgabe auf heute verschoben",
+    "brought_other": "{{count}} Aufgaben auf heute verschoben",
+    "all_done": "Für heute alles erledigt",
+    "no_tasks_today": "Keine Aufgaben für heute",
+    "no_tasks_text": "Alles Spätere steht unter „Aufgaben“.",
+    "done_today": "Heute erledigt: {{count}}",
+    "done": "Aufgabe erledigt",
+    "reopened": "Aufgabe wieder offen",
+    "added": "Aufgabe erstellt",
+    "added_for": "Aufgabe erstellt: {{day}}",
+    "scheduled": "Geplante Nachricht",
+    "scheduled_for": "Wird gesendet an {{place}}",
+    "scheduled_cancelled": "Geplante Nachricht gelöscht",
+    "reminder_from": "Erinnerung: {{name}}, {{place}}",
+    "reminder_removed": "Erinnerung entfernt",
+    "duration": {
+      "minutes": "{{m}} Min.",
+      "hours": "{{h}} Std.",
+      "both": "{{h}} Std. {{m}}"
+    },
+    "summary": {
+      "ahead": "Vor dir: {{things}}.",
+      "appointments_one": "{{count}} Termin",
+      "appointments_other": "{{count}} Termine",
+      "tasks_one": "{{count}} Aufgabe",
+      "tasks_other": "{{count}} Aufgaben",
+      "nothing": "Für heute steht nichts mehr an.",
+      "longest": "Deine längste freie Zeit ist von {{from}} bis {{to}}."
+    },
+    "create": {
+      "title": "Erstellen",
+      "task": "Aufgabe",
+      "appointment": "Termin",
+      "note": "Notiz"
+    },
+    "quick": {
+      "label": "Aufgabe hinzufügen",
+      "add": "Hinzufügen",
+      "hint": "Tag und Raum kannst du dazuschreiben: „Druckerei anrufen morgen #design“"
+    },
+    "tasks": {
+      "new": "Neue Aufgabe",
+      "done_today": "Heute erledigt",
+      "empty_text": "Schreib oben eine auf oder nutze „Aufgabe erstellen“ bei einer Nachricht."
+    },
+    "task": {
+      "open": "Aufgabe öffnen",
+      "finish": "Als erledigt markieren",
+      "reopen": "Wieder öffnen",
+      "source": "Aus {{place}}",
+      "given": "Jetzt bei {{name}}",
+      "due_changed": "Fällig: {{day}}",
+      "gone": "Diese Aufgabe steht nicht mehr auf deiner Liste."
+    },
+    "slot": {
+      "title": "Freigehaltene Zeit",
+      "choose": "Heute Zeit freihalten",
+      "none": "Keine",
+      "at": "{{day}}, {{from}} bis {{to}}",
+      "for_task": "Für die Aufgabe freigehalten",
+      "no_time": "Bis 18 Uhr ist nichts mehr frei.",
+      "reserved": "Freigehalten um {{time}}",
+      "release": "Zeit wieder freigeben",
+      "released": "Zeit freigegeben",
+      "full": "Zu viele freigehaltene Zeiten. Gib zuerst eine frei."
+    },
+    "appointment": {
+      "new": "Neuer Termin",
+      "edit": "Termin bearbeiten",
+      "delete": "Termin löschen",
+      "deleted": "Termin gelöscht",
+      "created": "Termin erstellt",
+      "changed": "Termin geändert",
+      "create": "Erstellen",
+      "save": "Speichern",
+      "name": "Name",
+      "day": "Tag",
+      "starts": "Beginnt",
+      "ends": "Endet",
+      "room": "Raum",
+      "no_room": "Kein Raum",
+      "private": "Nur du siehst ihn. Die Leute im Raum werden nicht eingeladen.",
+      "full": "Du hast zu viele anstehende Termine. Lösche zuerst einen.",
+      "body": "Termin: {{title}}",
+      "unreadable": "Termin, der auf diesem Gerät nicht lesbar ist"
+    },
+    "agenda": {
+      "tasks_one": "{{count}} Aufgabe",
+      "tasks_other": "{{count}} Aufgaben",
+      "previous_week": "Vorige Woche",
+      "next_week": "Nächste Woche"
+    },
+    "saved": {
+      "removed": "Nicht mehr gemerkt"
+    },
+    "notes": {
+      "new": "Neue Notiz",
+      "recent": "Letzte Notizen",
+      "pages": "Deine Notizen",
+      "title": "Titel",
+      "text": "Text der Notiz",
+      "placeholder": "Hier schreiben",
+      "untitled": "Ohne Titel",
+      "empty": "Leere Notiz",
+      "only_you": "Nur du kannst sie lesen",
+      "saved_at": "Nur du kannst sie lesen. Gespeichert um {{time}}",
+      "saving": "Wird gespeichert…",
+      "failed": "Noch nicht gespeichert. Es wird erneut versucht.",
+      "too_long": "Zu lang zum Speichern. Verschiebe einen Teil in eine andere Notiz.",
+      "full": "Du hast zu viele Notizen. Lösche eine, um diese zu speichern.",
+      "copied": "Ein anderes Gerät hat diese Notiz geändert, deshalb wurde dein Text eine neue. Beide stehen in der Liste.",
+      "delete": "Notiz löschen",
+      "deleted": "Notiz gelöscht",
+      "missing": "Diese Notiz gibt es nicht mehr.",
+      "unread_one": "{{count}} Notiz kann auf diesem Gerät gerade nicht gelesen werden.",
+      "unread_other": "{{count}} Notizen können auf diesem Gerät gerade nicht gelesen werden.",
+      "none_title": "Noch keine Notizen",
+      "none_text": "Was du schreibst, bleibt in deinem Konto, auf allen deinen Geräten.",
+      "kept": "Aufbewahrte Nachrichten",
+      "kept_text": "Links, Fotos und Dateien, die du dir geschickt hast",
+      "tools": "Textstil",
+      "heading": "Überschrift",
+      "bold": "Fett",
+      "italic": "Kursiv",
+      "list": "Liste",
+      "check": "Punkt zum Abhaken"
     }
   }
 }

@@ -263,15 +263,15 @@ This section changes the earlier visual rules after main moved to a new palette,
 
 ### App chrome
 
-- **Tab-root header.** The tab-root screens are Rooms, Direct and Activity.
+- **Tab-root header.** The tab-root screens are Rooms, Direct, Activity and My day.
   - The header has a 26 sp large title with the workspace name and a chevron under it. Tapping either opens the space switcher.
   - The workspace tile sits on the left. The user avatar sits on the right and opens Settings.
   - Under the title is a full-width search pill, 46 dp tall and fully rounded, that opens Search.
   - The header is flat, in both themes. A barely visible petrol-on-petrol depth would be allowed; mint or any second hue is not.
 - **Filter chips.** Chips are 34 dp tall, fully rounded and filled with no outline. The selected chip uses a mint tint. A chip count uses the coral badge only for "Unread" when it contains mentions; otherwise the badge is mint.
 - **Bottom navigation.** It replaces the full-width Material bar.
-  - It is a floating pill holding the three tabs: 64 dp tall, radius 32, padding 6. Each tab is up to 76 dp wide, narrower when large text needs the room, with its icon above its label. The active tab gets a mint-tinted pill behind it.
-  - It is centered, with the FAB beside it as a separate 64 × 64 dp button with radius 22, mint in the dark theme and `#287D67` in the light theme. The FAB uses `PenSquare` (new message) on Rooms and Direct, and is hidden on Activity.
+  - It is a floating pill holding the four tabs: 64 dp tall, radius 32, padding 6. It is up to 328 dp wide, and with the FAB fits a screen of 360 dp. A tab with a longer word is wider than one with a short word. Each has its icon above its label. The active tab gets a mint-tinted pill behind it.
+  - It is centered, with the FAB beside it as a separate 64 × 64 dp button with radius 22, mint in the dark theme and `#287D67` in the light theme. The FAB uses `PenSquare` (new message) on Rooms and Direct, and is hidden on Activity. On My day it is a plus sign that creates what the view holds, or asks which on Today.
   - A fade from transparent to the background, behind the bar, keeps list content readable as it scrolls under.
   - The bar sits above `--phone-bottom`, and it hides on pushed screens.
 - **Lists.**
@@ -333,13 +333,15 @@ This section changes the earlier visual rules after main moved to a new palette,
 
 This section wins over everything above it. The names, colors, motion and gradient rules are in the [design guide](rimpo-design-guide.md) and hold for both platforms.
 
-- **Names.** The tabs are Rooms, Direct and Activity. Where this document says Chats, Conversations, session or Matrix ID, the app says Rooms, device and address. `Sparkles` is not used; agents have the `Bot` icon.
-- **Rooms.** Beside the All and Unread chips, a Mentions chip opens Activity on its mentions. It is the only shortcut there, because threads across rooms and saved messages have no list to lead to.
-- **Direct.** A person without a picture has the color of their messages. Notes, the conversation with oneself, is always the first row, with its own icon and the last note under its name.
-- **Activity.** "Needs you", "Updates" and "Earlier", the same as on desktop. The chips are All, Mentions and Invites. An invite says who sent it and what it is for, and is answered in the row. A due reminder comes first under "Needs you", with Done and Postpone; those to come wait behind one row, "Upcoming reminders".
+- **Names.** The tabs are Rooms, Direct, Activity and My day. Where this document says Chats, Conversations, session or Matrix ID, the app says Rooms, device and address. `Sparkles` is not used; agents have the `Bot` icon.
+- **Rooms.** Beside the All and Unread chips, a Mentions chip opens Activity on its mentions. It is the only shortcut there, because threads across rooms have no list to lead to.
+- **Direct.** A person without a picture has the color of their messages.
+- **Activity.** "Needs you", "Updates" and "Earlier", the same as on desktop. The chips are All, Mentions and Invites. An invite says who sent it and what it is for, and is answered in the row. A due reminder comes first under "Needs you", with Done and Postpone; those to come are in My day.
 - **Explore.** A phone screen: a search field, All, Rooms and Spaces chips, the server it looks at (tap to change it), and rows that open a preview before joining.
-- **My tasks.** Open tasks from every room, grouped as Overdue, Today, Next 7 days, Later and No date. It is not a tab: it opens from Settings and from a room's menu, next to Saved messages, and on desktop from Tasks in the rail. A task finished there stays in place until the screen closes.
-- **Agenda.** List, Day, Week and Month in one control that is remembered; the list is the first. Day and Week are a grid of hours that starts an hour before now, with a line at the current time, events of whole days above it and events at the same time side by side. A month has a dot for each event on a phone and up to three titles on the desktop. A day opens from its number in the week and from anywhere in the month; an event opens its details.
+- **My day.** Five views under one header: Today, Tasks, Agenda, Notes and Saved. The row of views is 48 dp tall, with a 3 dp line under the open one, and scrolls sideways where the words are long. Changing the view adds no step back. A page of notes is a screen of its own over the tab. What was created, finished or removed is confirmed at the bottom for a few seconds, with Undo.
+- **Today.** The hours of the day: what is over is folded in one line, the current time is a red line, and what is next is larger with its actions. Free time of 45 minutes or more offers to be kept for a task. Below are tomorrow in a sentence, today's tasks and the latest notes.
+- **Tasks.** One line to add a task, then Overdue, Today, Next 7 days, Later, No date and Done today. A task opens in a sheet, or beside the list on the desktop.
+- **Agenda.** A view of My day. Its days also have the person's appointments, reminders, scheduled messages and time kept for tasks, with or without a connected calendar. On a phone the week is above the hours of a day. List, Day, Week and Month in one control that is remembered; the list is the first. Day and Week are a grid of hours that starts an hour before now, with a line at the current time, events of whole days above it and events at the same time side by side. A month has a dot for each event on a phone and up to three titles on the desktop. A day opens from its number in the week and from anywhere in the month; an event opens its details.
 - **Status.** The emoji of a person's status is beside their name in Direct, messages and members; the whole status is under the name in a direct chat and in the profile, in place of "Online". It is set in Settings, Account, where the automatic ones can be turned off.
 - **Attach.** Photo & video, Camera, File, Poll and Task; under a line, Templates and Schedule message. Where a message can't be scheduled the entry stays and says why under its name. On desktop the plus button opens the same list, without the entries only a phone needs.
 - **Scheduled messages.** One row over the message field says how many wait in this conversation and opens them. A text that is no longer scheduled is shown there too, to put back in the field or discard.

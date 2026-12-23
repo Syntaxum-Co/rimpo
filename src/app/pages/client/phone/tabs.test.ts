@@ -4,9 +4,19 @@ import {
   keepOpener,
   openedFrom,
   phoneLocation,
+  screenKey,
   tabRootPath,
   tabSwitch,
 } from './tabs';
+
+describe('screenKey', () => {
+  it('is one for the views of My day, one for its notes, and the path elsewhere', () => {
+    expect(screenKey('/day/')).toBe(screenKey('/day/agenda/'));
+    expect(screenKey('/day/notes/new/')).toBe(screenKey('/day/notes/%24page/'));
+    expect(screenKey('/day/notes/')).not.toBe(screenKey('/day/notes/new/'));
+    expect(screenKey('/home/')).toBe('/home/');
+  });
+});
 
 describe('phoneLocation', () => {
   it.each([
@@ -14,6 +24,11 @@ describe('phoneLocation', () => {
     ['/!space:server/', 'conversations'],
     ['/direct/', 'direct'],
     ['/inbox/', 'activity'],
+    ['/day/', 'day'],
+    ['/day/tasks/', 'day'],
+    ['/day/agenda/', 'day'],
+    ['/day/notes/', 'day'],
+    ['/day/saved/', 'day'],
   ])('treats %s as the %s root', (pathname, tab) => {
     expect(phoneLocation(pathname)).toEqual({ tab, root: true });
   });
@@ -35,6 +50,8 @@ describe('phoneLocation', () => {
     ['/direct/create/', 'direct'],
     ['/inbox/notifications/', 'activity'],
     ['/inbox/invites/', 'activity'],
+    ['/day/notes/new/', 'day'],
+    ['/day/notes/%24page/', 'day'],
   ])('treats %s as a pushed screen of %s', (pathname, tab) => {
     expect(phoneLocation(pathname)).toEqual({ tab, root: false });
   });

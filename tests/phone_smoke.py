@@ -198,7 +198,7 @@ def shell_tabs(browser):
     login(page, user, password)
     expect(page.locator("body")).to_have_class(re.compile(r"\bphone-ui\b"))
     nav = page.get_by_role("navigation", name="Primary")
-    for label in ("Rooms", "Direct", "Activity"):
+    for label in ("Rooms", "Direct", "Activity", "My day"):
         # A tab with unread rooms is named "<label>, <n> unread".
         expect(nav.get_by_role("link", name=re.compile("^" + label))).to_be_visible()
         expect(nav.get_by_text(label, exact=True)).to_be_visible()
@@ -3503,8 +3503,8 @@ def app_feel(browser):
     pointer = new_page(browser, PHONE)
     login(pointer, user, password)
     links = pointer.get_by_role("navigation", name="Primary").get_by_role("link")
-    expect(links).to_have_count(3, timeout=60000)
-    for index in range(3):
+    expect(links).to_have_count(4, timeout=60000)
+    for index in range(4):
         links.nth(index).hover()
         assert_nav_not_link_styled(pointer, f"hovering tab {index}")
     pointer.context.close()
@@ -3741,8 +3741,8 @@ def direct_and_people(browser):
     nav = page.get_by_role("navigation", name="Primary")
     bar = page.get_by_role("banner")
     expect(nav).to_be_visible(timeout=60000)
-    expect(nav.get_by_role("link")).to_have_count(3)
-    for index, label in enumerate(("Rooms", "Direct", "Activity")):
+    expect(nav.get_by_role("link")).to_have_count(4)
+    for index, label in enumerate(("Rooms", "Direct", "Activity", "My day")):
         expect(nav.get_by_role("link").nth(index).get_by_text(label, exact=True)).to_be_visible()
 
     # Rooms shows the space; its badge counts only that entry's rooms, none of them unread.
@@ -6968,13 +6968,13 @@ def personal_notes(browser):
 
     for page in (phone, desktop):
         page.route("**/_matrix/client/v3/createRoom", hold)
-        page.goto(web + "/direct/")
-    row = phone.get_by_role("button", name=re.compile("^Notes"))
-    nav = desktop.get_by_role("button", name="Notes", exact=True)
+        page.goto(web + "/day/notes/")
+    row = phone.get_by_role("button", name=re.compile("^Kept messages"))
+    nav = desktop.get_by_role("button", name=re.compile("^Kept messages"))
     expect(row).to_be_visible(timeout=30000)
     expect(nav).to_be_visible(timeout=30000)
-    shot(phone, "notes-phone-direct-new.png")
-    shot(desktop, "notes-desktop-direct-new.png")
+    shot(phone, "notes-phone-list-new.png")
+    shot(desktop, "notes-desktop-list-new.png")
     row.click()
     nav.click()
     expect(composer(phone)).to_be_visible(timeout=30000)
@@ -7022,13 +7022,10 @@ def personal_notes(browser):
     assert not [event for event in sent if event["type"] == "m.room.message"], sent
     assert stamp not in json.dumps(sent), "a note reached the server unencrypted"
 
-    # The list shows the last note, with no unread mark.
-    phone.goto(web + "/direct/")
-    row = phone.get_by_role("button", name=re.compile("^Notes"))
-    expect(row).to_contain_text(f"Call the plumber {stamp}", timeout=30000)
-    expect(row).not_to_contain_text("You:")
-    expect(row).to_have_count(1)
-    shot(phone, "notes-phone-direct.png")
+    # Reached again from My day.
+    phone.goto(web + "/day/notes/")
+    row = phone.get_by_role("button", name=re.compile("^Kept messages"))
+    expect(row).to_be_visible(timeout=30000)
 
     # A message forwarded there: Notes come first in the list.
     source = shared_room(alice, bob, f"notes-source-{stamp}", f"Trip {stamp}")
@@ -7048,8 +7045,8 @@ def personal_notes(browser):
     shot(desktop, "notes-desktop-forward.png")
     dialog.get_by_role("button", name="Forward", exact=True).click()
     expect(dialog).to_have_count(0)
-    desktop.goto(web + "/direct/")
-    desktop.get_by_role("link", name="Notes", exact=True).click()
+    desktop.goto(web + "/day/notes/")
+    nav.click()
     expect(desktop.get_by_text(f"Train at nine {stamp}").last).to_be_visible(timeout=30000)
     shot(desktop, "notes-desktop.png")
     row.click()
@@ -7063,8 +7060,8 @@ def personal_notes(browser):
         page.wait_for_url(re.compile("/home/"), timeout=30000)
         expect(composer(page)).to_have_count(0)
         expect(page.get_by_text(f"Buy coffee {stamp}").last).to_be_visible(timeout=30000)
-    desktop.goto(web + "/direct/")
-    nav.click()  # a button again: opening it starts new notes
+    desktop.goto(web + "/day/notes/")
+    nav.click()  # opening it starts new notes
     expect(composer(desktop)).to_be_visible(timeout=30000)
     # Commands that would bring someone in, or lose the notes, are not offered.
     composer(desktop).click()
@@ -7087,8 +7084,8 @@ def personal_notes(browser):
     backed_up = new_page(browser, DESKTOP)
     login(backed_up, *users[1])
     set_up_secure_messaging(backed_up, users[1][1])
-    backed_up.goto(web + "/direct/")
-    backed_up.get_by_role("button", name="Notes", exact=True).click()
+    backed_up.goto(web + "/day/notes/")
+    backed_up.get_by_role("button", name=re.compile("^Kept messages")).click()
     expect(composer(backed_up)).to_be_visible(timeout=30000)
     backed_up.wait_for_timeout(5000)
     expect(backed_up.get_by_role("region", name="Your notes may not open")).to_have_count(0)
@@ -7188,15 +7185,13 @@ def reminders(browser):
     assert set(item) == {"room_id", "event_id", "due_ts", "created_ts"}, item
     assert (item["room_id"], item["event_id"]) == (room_id, event_id), item
 
-    # The other device has it: in Activity among those to come, and in the message's menu.
-    desktop.goto(web + "/inbox/notifications/")
-    panel = desktop.get_by_role("region", name="Activity", exact=True)
-    panel.get_by_role("button", name="Upcoming reminders (1)").click(timeout=60000)
-    upcoming = panel.locator("[data-reminder=upcoming]")
-    expect(upcoming).to_contain_text(text, timeout=30000)
-    expect(upcoming).to_contain_text("tomorrow")
+    # The other device has it: on its day in the agenda, and in the message's menu.
+    desktop.goto(web + "/day/agenda/")
+    upcoming = desktop.locator("[data-agenda-event=reminder]")
+    expect(upcoming).to_contain_text(text, timeout=60000)
     shot(desktop, "reminders-desktop-upcoming.png")
-    upcoming.locator("[data-activity-row]").click()
+    upcoming.click()
+    desktop.get_by_role("dialog").get_by_role("button", name="Open conversation").click()
     message = desktop.locator("[data-message-id]").get_by_text(text)
     message.click(button="right", timeout=30000)
     desktop.get_by_role("button", name="Change reminder", exact=True).last.click()
@@ -7238,6 +7233,7 @@ def reminders(browser):
         assert page.evaluate("window.__notifications") == [
             {"title": "Reminder in Purchasing", "body": f"Message from {bob_name}"}]
     desktop.goto(web + "/inbox/notifications/")
+    panel = desktop.get_by_role("region", name="Activity", exact=True)
     due_row = "[data-reminder=due]"
     expect(panel.locator(due_row)).to_contain_text(text, timeout=60000)
     expect(panel.get_by_role("heading", name="Needs you", exact=True)).to_be_visible()
@@ -7277,7 +7273,7 @@ def reminders(browser):
     expect(desktop.get_by_text("The new prices are in").last).to_be_visible(timeout=30000)
     desktop.evaluate("delete document.hasFocus")
     desktop.goto(web + "/inbox/notifications/")
-    expect(panel.get_by_role("button", name="Upcoming reminders (1)")).to_be_visible(timeout=60000)
+    expect(panel).to_be_visible(timeout=60000)
 
     # Done on the desktop clears the phone. A deleted message says so, and can be cleared too.
     gone_id = send(f"Old draft {stamp}")
@@ -7761,7 +7757,7 @@ def tasks_in(browser, alice, bob, alice_page, bob_page, encrypted):
         assert content["com.rimpo.task"]["owner"] == bob["user_id"], content
 
     # On Bob's list, by date, and done from there; Alice sees it.
-    bob_page.get_by_role("link", name="Tasks", exact=True).click()
+    bob_page.goto(web + "/day/tasks/")
     row = bob_page.get_by_role("listitem").filter(has_text=ask)
     expect(row).to_be_visible(timeout=30000)
     expect(row).to_contain_text(f"#{name}")
@@ -7769,10 +7765,13 @@ def tasks_in(browser, alice, bob, alice_page, bob_page, encrypted):
     row.get_by_role("checkbox").click()
     expect(row.get_by_role("checkbox")).to_be_checked()
     expect(card.get_by_role("checkbox")).to_be_checked(timeout=30000)
-    # Finished here, it stays until the screen closes, so that a slip can be undone.
-    row.get_by_role("checkbox").click()
+    # Finished here, it stays under Done today, so that a slip can be undone.
+    done = bob_page.get_by_role("region", name="Done today")
+    done.get_by_role("listitem").filter(has_text=ask).get_by_role("checkbox").click(timeout=30000)
     expect(card.get_by_role("checkbox")).not_to_be_checked(timeout=30000)
-    row.get_by_role("button").click()
+    row.get_by_role("button", name=re.compile(re.escape(ask))).click()
+    bob_page.get_by_role("complementary", name="Task", exact=True).get_by_role(
+        "button", name=f"Open #{name}").click()
     expect(bob_page.get_by_role("group", name=f"Task: {ask}")).to_be_visible(timeout=30000)
 
     if not encrypted:
@@ -7830,7 +7829,7 @@ def tasks(browser):
     secret, secret_ask = tasks_in(browser, alice, bob, alice_page, bob_page, True)
 
     # Both rooms on one list. The account holds IDs only, as it isn't encrypted.
-    bob_page.get_by_role("link", name="Tasks", exact=True).click()
+    bob_page.goto(web + "/day/tasks/")
     for ask in (plain_ask, secret_ask):
         expect(bob_page.get_by_role("listitem").filter(has_text=ask)).to_be_visible(timeout=30000)
     shot(bob_page, "tasks-mine-desktop.png")
@@ -7841,7 +7840,7 @@ def tasks(browser):
     # without a word.
     phone = new_page(browser, PHONE, touch=True)
     login(phone, *users[1])
-    phone.goto(web + "/tasks/")
+    phone.goto(web + "/tasks/")  # the address it had before My day
     # Bob may have a key backup by now, and then the app asks to protect a new device first.
     skip = phone.get_by_role("button", name="Skip for now", exact=True)
     rows = phone.get_by_role("listitem").filter(has_text=plain_ask)
@@ -8741,6 +8740,142 @@ def status(browser):
     print("Status: by hand, in an event and in a call, read by another person.")
 
 
+def my_day(browser):
+    """The person's day: a task and an appointment made there, time kept for the task, a page of
+    notes read on another device, and saved messages. Nothing of it is readable in the account."""
+    user, password = users[0]
+    account = api_login(user, password)
+    token, me = account["access_token"], quote(account["user_id"], safe="")
+    lists = ("my_tasks", "task_slots", "appointments", "note_pages", "saved_messages")
+
+    def stored(kind):
+        try:
+            return api(f"/user/{me}/account_data/com.rimpo.{kind}", token).get("items", [])
+        except urllib.error.HTTPError:
+            return []
+
+    def clear():
+        for kind in lists:
+            api(f"/user/{me}/account_data/com.rimpo.{kind}", token, {}, "PUT")
+
+    clear()
+    forget_notes(account)
+    room_id = api("/createRoom", token, {"name": f"Fair {stamp}"})["room_id"]
+    told = f"The stand is number 12 {stamp}"
+    event_id = api(f"/rooms/{quote(room_id)}/send/m.room.message/{uuid.uuid4().hex}", token,
+                   {"msgtype": "m.text", "body": told}, "PUT")["event_id"]
+    api(f"/user/{me}/account_data/com.rimpo.saved_messages", token, {"version": 1, "items": [
+        {"room_id": room_id, "event_id": event_id, "saved_ts": int(time.time() * 1000)}]}, "PUT")
+
+    # Morning on both devices, so that there is free time today whenever this runs.
+    morning = datetime.now().replace(hour=9, minute=5, second=0, microsecond=0)
+    phone = new_page(browser, PHONE, touch=True)
+    desktop = new_page(browser, DESKTOP)
+    for page in (phone, desktop):
+        page.clock.install(time=morning)
+        login(page, user, password)
+
+    # The fourth tab. Its views share one header, and going between them adds no steps back.
+    parts = phone.get_by_role("navigation", name="Parts of My day")
+    open_past_device_prompt(phone, f"{web}/home/", phone.get_by_role("navigation", name="Primary"))
+    phone.get_by_role("navigation", name="Primary").get_by_role(
+        "link", name="My day", exact=True).click()
+    expect(phone.get_by_role("heading", name="My day", exact=True)).to_be_visible(timeout=30000)
+    here = history_index(phone)
+    for name in ("Tasks", "Agenda", "Notes", "Saved", "Today"):
+        link = parts.get_by_role("link", name=name, exact=True)
+        assert_touch_target(phone, link)
+        link.click()
+        expect(link).to_have_attribute("aria-current", "page")
+    assert history_index(phone) == here, "a view added a step back"
+
+    # A task in one line, with its day and room.
+    quick = f"Print the badges {stamp}"
+    open_past_device_prompt(desktop, f"{web}/day/tasks/",
+                            desktop.get_by_role("textbox", name="Add a task"))
+    desktop.get_by_role("textbox", name="Add a task").fill(f"{quick} today #fair {stamp}")
+    desktop.keyboard.press("Enter")
+    row = desktop.get_by_role("region", name="Today", exact=True).get_by_role(
+        "listitem").filter(has_text=quick)
+    expect(row).to_contain_text(f"#Fair {stamp}", timeout=30000)
+    poll_api(lambda: len(stored("my_tasks")) == 1, "the task is not on the list")
+
+    # Time kept for it, from the day itself.
+    phone.goto(web + "/day/")
+    phone.get_by_role("button", name=re.compile("^Reserve")).first.click(timeout=60000)
+    sheet = phone.get_by_role("dialog", name="Reserve for a task")
+    sheet.get_by_role("button", name=re.compile(re.escape(quick))).click(timeout=30000)
+    line = phone.get_by_role("region", name="Your day by the hour")
+    expect(line).to_contain_text("Time reserved for the task", timeout=30000)
+    poll_api(lambda: len(stored("task_slots")) == 1, "the time is not kept")
+    [slot] = stored("task_slots")
+    assert slot["end_ts"] - slot["start_ts"] == 3600_000, slot
+    shots_light_and_dark(phone, "my-day-phone-today")
+
+    # An appointment, on the other device too, and its undoing.
+    desktop.goto(web + "/day/agenda/")
+    desktop.get_by_role("button", name="New appointment").click(timeout=60000)
+    dialog = desktop.get_by_role("dialog", name="New appointment")
+    meeting = f"Dentist {stamp}"
+    dialog.get_by_label("Name", exact=True).fill(meeting)
+    dialog.get_by_role("button", name="Create", exact=True).click()
+    expect(desktop.locator("[data-agenda-event=appointment]")).to_contain_text(meeting,
+                                                                              timeout=30000)
+    expect(line).to_contain_text(meeting, timeout=30000)
+    desktop.goto(web + "/day/")
+    expect(desktop.get_by_role("heading", level=1)).to_contain_text(f"{morning:%B} {morning.day}")
+    expect(desktop.get_by_role("region", name="Your day by the hour")).to_contain_text(
+        meeting, timeout=60000)
+    shots_light_and_dark(desktop, "my-day-desktop-today")
+
+    # A page of notes saves itself, and the other device reads it and what changes later.
+    title, item = f"Fair checklist {stamp}", f"Book the van {stamp}"
+    desktop.get_by_role("button", name="New note").first.click()
+    desktop.get_by_role("textbox", name="Title").fill(title, timeout=30000)
+    desktop.get_by_role("textbox", name="Note text").click()
+    desktop.keyboard.type(f"[] {item}")
+    expect(desktop.locator("[data-note-editor]")).to_contain_text("Saved at", timeout=30000)
+    poll_api(lambda: len(stored("note_pages")) == 1, "the page is not listed")
+    phone.goto(web + "/day/notes/")
+    phone.get_by_role("button", name=re.compile(re.escape(title))).or_(
+        phone.get_by_role("link", name=re.compile(re.escape(title)))).first.click(timeout=60000)
+    editor = phone.locator("[data-note-editor]")
+    expect(editor).to_contain_text(item, timeout=30000)
+    check = editor.get_by_role("checkbox")
+    check.click()
+    expect(desktop.locator("[data-note-editor]").get_by_role("checkbox")).to_be_checked(
+        timeout=30000)
+    shots_light_and_dark(phone, "my-day-phone-note")
+    phone.go_back()
+    expect(parts).to_be_visible(timeout=30000)
+    assert set(stored("note_pages")[0]) == {"room_id", "event_id"}, stored("note_pages")
+
+    # Saved messages open where they were said.
+    parts.get_by_role("link", name="Saved", exact=True).click()
+    expect(phone.locator("[data-day=saved]").get_by_text(told)).to_be_visible(timeout=30000)
+    phone.get_by_role("button", name="Open in conversation").click()
+    phone.wait_for_url(re.compile("/" + re.escape(quote(event_id, safe="")) + "/?$"))
+    phone.go_back()
+    expect(parts.get_by_role("link", name="Saved", exact=True)).to_have_attribute(
+        "aria-current", "page", timeout=30000)
+
+    # The account's lists hold IDs and times, and the notes room is encrypted.
+    kept = json.dumps([stored(kind) for kind in lists])
+    for text in (quick, meeting, title, item, told):
+        assert text not in kept, f"readable in the account: {text}"
+    _, notes = notes_rooms(account)
+    chunk = api(f"/rooms/{quote(notes)}/messages?dir=b&limit=50", token)["chunk"]
+    assert stamp not in json.dumps(chunk), "a note or appointment reached the server unencrypted"
+
+    for page in (phone, desktop):
+        page.context.close()
+    clear()
+    forget_notes(account)
+    leave_and_forget(account, room_id)
+    print("My day: a task with its day and room, time kept for it, an appointment and a page of "
+          "notes on two devices, and saved messages.", flush=True)
+
+
 def agenda(browser):
     """The person's own calendars: connecting one with the code of the browser's page, the next
     days, a question that goes only after its events were shown, and disconnecting. The Gateway
@@ -8765,13 +8900,9 @@ def agenda(browser):
             expect(page.get_by_role("dialog")).to_have_count(0)
             page.wait_for_timeout(300)  # a sheet also goes back in the history
 
-        if phone:
-            entry = page.locator("[data-phone-settings]").get_by_role(
-                "button", name=re.compile("^Agenda"))
-            open_past_device_prompt(page, f"{web}/settings/", entry)
-        else:
-            entry = page.get_by_role("link", name="Agenda", exact=True)
-            expect(entry).to_be_visible(timeout=60000)
+        entry = page.get_by_role("navigation", name="Parts of My day").get_by_role(
+            "link", name="Agenda", exact=True)
+        open_past_device_prompt(page, f"{web}/day/", entry)
         entry.click()
         expect(page.get_by_role("heading", name="See your next days here")).to_be_visible(
             timeout=30000)
@@ -8840,7 +8971,10 @@ def agenda(browser):
         expect(hours.locator("[data-agenda-column]")).to_have_count(1)
         page.wait_for_timeout(300)
         shot(page, f"agenda-day-{size}.png")
-        page.get_by_role("button", name="Next", exact=True).click()
+        if phone:  # the days of the week are over the hours
+            page.goto(f"{web}/day/agenda/?on={datetime.now() + timedelta(days=1):%Y-%m-%d}")
+        else:
+            page.get_by_role("button", name="Next", exact=True).click()
         expect(hours.get_by_role("button", name=re.compile("^Design review"))).to_be_visible()
         view("Month")
         tomorrow = datetime.now() + timedelta(days=1)
@@ -8910,12 +9044,13 @@ def agenda(browser):
     messages = api(f"/rooms/{quote(room_id)}/messages?dir=b&limit=50", account["access_token"])
     assert not [e for e in messages["chunk"] if e["type"] == "m.room.message"], messages
     page = new_page(browser, PHONE, client_config=config)
-    page.context.route("**/rimpo-gateway/**", lambda route: route.fulfill(json=[]))
+    page.context.route("**/rimpo-gateway/**", lambda route: route.fulfill(
+        json={"version": 1, "events": [], "more": False, "unavailable": [], "calendars": []}
+        if "/calendars/events" in route.request.url else []))
     login(page, user, password)
-    open_past_device_prompt(page, f"{web}/settings/",
-                            page.get_by_role("button", name=re.compile("^My tasks")))
-    expect(page.locator("[data-phone-settings]").get_by_role(
-        "button", name=re.compile("^Agenda"))).to_have_count(0)
+    open_past_device_prompt(page, f"{web}/day/agenda/", page.locator("[data-agenda]"))
+    page.wait_for_timeout(1000)
+    expect(page.get_by_role("button", name="Connect a calendar")).to_have_count(0)
     page.context.close()
     print("Agenda: a calendar connected by code, the next days, a confirmed question and "
           "disconnecting, on a phone and the desktop.", flush=True)
@@ -9197,6 +9332,7 @@ SCENARIOS = [
     reminders,
     polls,
     tasks,
+    my_day,
     agenda,
     status,
     scheduled_messages, message_templates,

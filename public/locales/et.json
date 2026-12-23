@@ -206,7 +206,8 @@
       "chats": "Jututoad",
       "agents": "Agendid",
       "activity": "Tegevus",
-      "direct": "Vestlused"
+      "direct": "Vestlused",
+      "day": "Minu päev"
     },
     "nav": {
       "label": "Põhimenüü",
@@ -1518,8 +1519,6 @@
       "close": "Sulge"
     },
     "saved": {
-      "title": "Salvestatud sõnumid",
-      "open": "Ava sõnum kasutajalt {{name}}",
       "remove": "Eemalda salvestatutest",
       "empty_title": "Midagi pole veel salvestatud",
       "empty_text": "Salvesta sõnum, et see siit hiljem üles leida. Seda loendit näed ainult sina.",
@@ -1836,8 +1835,7 @@
     "message_from": "Sõnum kasutajalt {{name}}",
     "done": "Tehtud",
     "postpone": "Lükka edasi",
-    "upcoming": "Tulevased meeldetuletused ({{count}})",
-    "full": "Sul võib olla kuni {{count}} meeldetuletust. Eemalda kõigepealt mõni Tegevuse alt.",
+    "full": "Sul võib olla kuni {{count}} meeldetuletust. Eemalda kõigepealt mõni Minu päeva alt.",
     "outdated": "Rimpo uuem versioon muutis sinu meeldetuletusi. Uuenda seda rakendust, et neid siin muuta.",
     "failed": "Meeldetuletusi ei õnnestunud muuta. Proovi uuesti."
   },
@@ -1845,7 +1843,6 @@
     "title": "Märkmed",
     "only_you": "Ainult sina",
     "readers": "Neid märkmeid saad lugeda ainult sina",
-    "row_text": "Sulle endale, kõigis sinu seadmetes",
     "intro": "Hoia siin mõtteid, linke, fotosid ja faile või edasta sõnumeid iseendale. Neid saad lugeda ainult sina, igas seadmes, kuhu oled sisse loginud.",
     "placeholder": "Kirjuta märge",
     "opening": "Märkmete avamine…",
@@ -2187,8 +2184,7 @@
       "cinny_support": "Toeta Cinnyt",
       "name_colors_hint": "Muidu on igaühe nimi tema avatari värvi",
       "plain_session": "Sinu sisselogimisandmed on krüptimata",
-      "plain_session_hint": "Selle seadme turvaline hoidla ei võtnud neid vastu, seega võib neid kasutada igaüks, kes pääseb ligi sinu failidele. rimpo proovib igal avamisel uuesti.",
-      "saved_summary": "Sõnumid, mille juurde tahad naasta"
+      "plain_session_hint": "Selle seadme turvaline hoidla ei võtnud neid vastu, seega võib neid kasutada igaüks, kes pääseb ligi sinu failidele. rimpo proovib igal avamisel uuesti."
     },
     "switcher": {
       "title": "Mine või tee",
@@ -2877,7 +2873,6 @@
     "tab": "Ülesanded",
     "task": "Ülesanne",
     "mine": "Minu ülesanded",
-    "mine_summary": "Tegemata, kõigist jututubadest",
     "create": "Loo ülesanne",
     "change": "Muuda ülesannet",
     "save": "Salvesta",
@@ -2908,7 +2903,6 @@
       "later": "Hiljem"
     },
     "empty_title": "Midagi pole teha",
-    "empty_text": "Siia ilmuvad ülesanded, mis sulle mõnes jututoas antakse.",
     "gaps": "Vanematest sõnumitest pole veel ülesandeid otsitud: {{rooms}}.",
     "look_further": "Otsi kaugemalt",
     "looking": "Otsin…",
@@ -3109,7 +3103,6 @@
   },
   "Calendar": {
     "title": "Päevakava",
-    "summary": "Sinu järgmised päevad sinu enda kalendritest",
     "manage": "Kalendrid",
     "connected": "Ühendatud",
     "not_connected": "Ühendamata",
@@ -3136,7 +3129,6 @@
     "tentative": "Kinnitamata",
     "no_title": "Pealkirjata sündmus",
     "nothing_today": "Tänaseks pole midagi plaanis.",
-    "nothing_else": "Ka järgmisteks päevadeks mitte.",
     "start_title": "Vaata siin oma järgmisi päevi",
     "start_text": "Ühenda oma Google’i või Outlooki kalender. Sinu sündmusi näed ainult sina.",
     "start_action": "Ühenda kalender",
@@ -3146,8 +3138,6 @@
     "expired_notice": "{{name}} vajab uuesti sisselogimist. Selle sündmused on siit puudu.",
     "sign_in": "Logi sisse",
     "failed": "Päevakava ei saanud laadida.",
-    "not_offered_title": "Siin pole kalendreid",
-    "not_offered_text": "Sinu tööruum pole seadistanud ei Google Calendarit ega Outlooki.",
     "ask": "Küsi oma päevakava kohta",
     "question": "Sinu küsimus",
     "question_example": "Millal olen homme pärastlõunal vaba?",
@@ -3206,6 +3196,167 @@
       "home": "Töötan kodus",
       "sick": "Haige",
       "vacation": "Puhkusel"
+    }
+  },
+  "Day": {
+    "tabs": {
+      "saved": "Salvestatud"
+    },
+    "views": "Minu päeva osad",
+    "line": "Sinu päev tundide kaupa",
+    "beside": "Ülesanded ja märkmed",
+    "undo": "Võta tagasi",
+    "failed": "See ei õnnestunud. Proovi uuesti.",
+    "join": "Liitu",
+    "open_conversation": "Ava vestlus",
+    "open_in_conversation": "Ava vestluses",
+    "open_place": "Ava {{place}}",
+    "more_about": "Rohkem: {{title}}",
+    "in_time": "{{time}} pärast",
+    "free_for": "Vaba {{time}}",
+    "reserve": "Broneeri",
+    "reserve_at": "Broneeri aeg kell {{time}}",
+    "reserve_title": "Broneeri ülesandele",
+    "reserve_text": "Vaba {{from}}–{{to}}. Ülesanne saab kuni tunni ja seda näed ainult sina.",
+    "reserve_none": "Loo ülesanne ja tule siia tagasi.",
+    "earlier": "Varem: {{count}}",
+    "nothing_left": "Täna pole enam midagi.",
+    "see_day": "Vaata päeva",
+    "tomorrow_nothing": "Midagi pole plaanis.",
+    "tomorrow_whole": "Kogu päev: {{title}}.",
+    "tomorrow_count_one": "Plaanis {{count}} asi.",
+    "tomorrow_count_other": "Plaanis {{count}} asja.",
+    "tomorrow_first": "Esimene: {{title}}, {{time}}.",
+    "tasks_today": "Tänased ülesanded",
+    "tasks_due": "Tänaseks: {{count}}",
+    "bring_late_one": "Too hilinenud tänasesse",
+    "bring_late_other": "Too {{count}} hilinenud tänasesse",
+    "brought_one": "{{count}} ülesanne toodud tänasesse",
+    "brought_other": "{{count}} ülesannet toodud tänasesse",
+    "all_done": "Tänaseks kõik tehtud",
+    "no_tasks_today": "Tänaseks pole ülesandeid",
+    "no_tasks_text": "Hilisemad leiad Ülesannete alt.",
+    "done_today": "Täna tehtud: {{count}}",
+    "done": "Ülesanne tehtud",
+    "reopened": "Ülesanne taasavatud",
+    "added": "Ülesanne loodud",
+    "added_for": "Ülesanne loodud: {{day}}",
+    "scheduled": "Ajastatud sõnum",
+    "scheduled_for": "Saadetakse: {{place}}",
+    "scheduled_cancelled": "Ajastatud sõnum kustutatud",
+    "reminder_from": "Meeldetuletus: {{name}}, {{place}}",
+    "reminder_removed": "Meeldetuletus eemaldatud",
+    "duration": {
+      "minutes": "{{m}} min",
+      "hours": "{{h}} h",
+      "both": "{{h}} h {{m}}"
+    },
+    "summary": {
+      "ahead": "Ees: {{things}}.",
+      "appointments_one": "{{count}} kohtumine",
+      "appointments_other": "{{count}} kohtumist",
+      "tasks_one": "{{count}} ülesanne",
+      "tasks_other": "{{count}} ülesannet",
+      "nothing": "Tänaseks pole enam midagi.",
+      "longest": "Pikim vaba aeg on {{from}}–{{to}}."
+    },
+    "create": {
+      "title": "Loo",
+      "task": "Ülesanne",
+      "appointment": "Kohtumine",
+      "note": "Märge"
+    },
+    "quick": {
+      "label": "Lisa ülesanne",
+      "add": "Lisa",
+      "hint": "Võid lisada päeva ja jututoa: „helista trükikotta homme #disain“"
+    },
+    "tasks": {
+      "new": "Uus ülesanne",
+      "done_today": "Täna tehtud",
+      "empty_text": "Kirjuta üles või vali sõnumi juures „Loo ülesanne“."
+    },
+    "task": {
+      "open": "Ava ülesanne",
+      "finish": "Märgi tehtuks",
+      "reopen": "Ava uuesti",
+      "source": "Allikas: {{place}}",
+      "given": "Nüüd vastutab {{name}}",
+      "due_changed": "Tähtaeg: {{day}}",
+      "gone": "Seda ülesannet pole enam sinu loendis."
+    },
+    "slot": {
+      "title": "Broneeritud aeg",
+      "choose": "Broneeri täna aega",
+      "none": "Puudub",
+      "at": "{{day}}, {{from}}–{{to}}",
+      "for_task": "Ülesandele broneeritud aeg",
+      "no_time": "Kuni kella 18-ni pole enam vaba aega.",
+      "reserved": "Broneeritud kell {{time}}",
+      "release": "Vabasta aeg",
+      "released": "Aeg vabastatud",
+      "full": "Liiga palju broneeringuid. Vabasta enne mõni."
+    },
+    "appointment": {
+      "new": "Uus kohtumine",
+      "edit": "Muuda kohtumist",
+      "delete": "Kustuta kohtumine",
+      "deleted": "Kohtumine kustutatud",
+      "created": "Kohtumine loodud",
+      "changed": "Kohtumine muudetud",
+      "create": "Loo",
+      "save": "Salvesta",
+      "name": "Nimi",
+      "day": "Päev",
+      "starts": "Algab",
+      "ends": "Lõpeb",
+      "room": "Jututuba",
+      "no_room": "Jututuba pole",
+      "private": "Seda näed ainult sina. Jututoa inimesi ei kutsuta.",
+      "full": "Sul on ees liiga palju kohtumisi. Kustuta enne mõni.",
+      "body": "Kohtumine: {{title}}",
+      "unreadable": "Kohtumine, mida selles seadmes lugeda ei saa"
+    },
+    "agenda": {
+      "tasks_one": "{{count}} ülesanne",
+      "tasks_other": "{{count}} ülesannet",
+      "previous_week": "Eelmine nädal",
+      "next_week": "Järgmine nädal"
+    },
+    "saved": {
+      "removed": "Eemaldatud salvestatutest"
+    },
+    "notes": {
+      "new": "Uus märge",
+      "recent": "Viimased märkmed",
+      "pages": "Sinu märkmed",
+      "title": "Pealkiri",
+      "text": "Märkme tekst",
+      "placeholder": "Kirjuta siia",
+      "untitled": "Pealkirjata",
+      "empty": "Tühi märge",
+      "only_you": "Seda saad lugeda ainult sina",
+      "saved_at": "Seda saad lugeda ainult sina. Salvestatud {{time}}",
+      "saving": "Salvestan…",
+      "failed": "Pole veel salvestatud. Proovitakse uuesti.",
+      "too_long": "Salvestamiseks liiga pikk. Vii osa teise märkmesse.",
+      "full": "Sul on liiga palju märkmeid. Selle salvestamiseks kustuta mõni.",
+      "copied": "Teine seade muutis seda märget, seega sai sinu tekstist uus. Mõlemad on loendis.",
+      "delete": "Kustuta märge",
+      "deleted": "Märge kustutatud",
+      "missing": "Seda märget pole enam siin.",
+      "unread_one": "{{count}} märget ei saa praegu selles seadmes lugeda.",
+      "unread_other": "{{count}} märget ei saa praegu selles seadmes lugeda.",
+      "none_title": "Märkmeid veel pole",
+      "none_text": "Mida kirjutad, jääb sinu kontole, kõikidesse seadmetesse.",
+      "kept": "Endale saadetud",
+      "kept_text": "Lingid, fotod ja failid, mille endale saatsid",
+      "tools": "Teksti stiil",
+      "heading": "Pealkiri",
+      "bold": "Paks",
+      "italic": "Kaldkiri",
+      "list": "Loend",
+      "check": "Märgitav punkt"
     }
   }
 }

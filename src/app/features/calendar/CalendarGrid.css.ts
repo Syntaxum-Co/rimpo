@@ -20,6 +20,16 @@ export const Fill = style({
   minHeight: 0,
 });
 
+/** The list scrolls as a whole, over the phone's floating bar. */
+export const ListFill = style({
+  boxSizing: 'border-box',
+  width: '100%',
+  height: '100%',
+  overflowY: 'auto',
+  // Lines of a readable width beside the edge, and the scroll bar at the other one.
+  padding: `0 max(0px, calc(100% - ${toRem(720)})) max(${toRem(24)}, var(--day-end, 0px)) 0`,
+});
+
 export const Toolbar = style({
   display: 'flex',
   flexWrap: 'wrap',
@@ -35,7 +45,10 @@ export const Views = style({
   padding: toRem(3),
   borderRadius: toRem(10),
   backgroundColor: color.SurfaceVariant.Container,
-  '@media': { [TOUCH]: { width: '100%', borderRadius: toRem(24) } },
+  '@media': {
+    // Beside one button on a phone.
+    [TOUCH]: { flex: '1 1 0', minWidth: `calc(100% - ${toRem(56)})`, borderRadius: toRem(24) },
+  },
 });
 
 export const View = style([
@@ -71,6 +84,7 @@ export const Range = style({
   alignItems: 'center',
   minWidth: 0,
   gap: toRem(4),
+  '@media': { [TOUCH]: { flexBasis: '100%' } },
 });
 
 export const RangeName = style({
@@ -120,6 +134,8 @@ export const Heads = style({
   display: 'grid',
   backgroundColor: color.Surface.Container,
   borderBottom: line,
+  // The phone's screens have the background's color.
+  '@media': { [TOUCH]: { backgroundColor: color.Background.Container } },
 });
 
 export const Columns = style({
@@ -211,6 +227,9 @@ export const Column = style({
   backgroundSize: `100% ${toRem(HOUR_PX)}`,
 });
 
+/** An empty place makes an appointment. */
+export const ColumnOpen = style({ cursor: 'cell' });
+
 export const NowLine = style({
   position: 'absolute',
   left: 0,
@@ -271,6 +290,16 @@ export const BlockFree = style({
   color: color.SurfaceVariant.OnContainer,
   selectors: { '&:hover': { backgroundColor: color.SurfaceVariant.ContainerHover } },
 });
+
+/** The day's tasks, which have no hour. */
+export const BlockTasks = style({
+  borderLeftColor: 'transparent',
+  backgroundColor: color.SurfaceVariant.Container,
+  color: color.SurfaceVariant.OnContainer,
+  selectors: { '&:hover': { backgroundColor: color.SurfaceVariant.ContainerHover } },
+});
+
+export const BlockIcon = style({ marginInlineEnd: toRem(4), verticalAlign: toRem(-3) });
 
 export const BlockTentative = style({ borderLeftStyle: 'dashed' });
 

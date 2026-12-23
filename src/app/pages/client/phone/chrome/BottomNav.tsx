@@ -36,7 +36,7 @@ function BottomNavLink({
   onSelect?: BottomNavSelect;
 }) {
   const { t } = useTranslation();
-  const { ref, onPointerDown } = useRipple<HTMLAnchorElement>();
+  const { ref, onPointerDown } = useRipple<HTMLSpanElement>();
   const badge = item.badge && item.badge > 0 ? badgeText(item.badge) : undefined;
   const [moving, setMoving] = useState(false);
   const waiting = item.waiting ?? 0;
@@ -51,11 +51,10 @@ function BottomNavLink({
 
   return (
     <Link
-      ref={ref}
       to={item.to}
       // By default tab switches replace the entry, so back does not walk through tabs.
       replace
-      className={classNames(css.bottomNavItem, css.rippleHost)}
+      className={css.bottomNavItem}
       aria-current={active ? 'page' : undefined}
       aria-label={name}
       onPointerDown={onPointerDown}
@@ -64,6 +63,8 @@ function BottomNavLink({
         onSelect?.(item.key, event);
       }}
     >
+      {/* Cuts the ripple to the tab's shape, and not the badge, which may reach past it. */}
+      <span ref={ref} className={classNames(css.bottomNavRipple, css.rippleHost)} aria-hidden />
       <span
         className={classNames(
           css.bottomNavIcon,

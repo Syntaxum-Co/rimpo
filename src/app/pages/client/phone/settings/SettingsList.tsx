@@ -8,15 +8,8 @@ import { useSetting } from '../../../../state/hooks/settings';
 import { settingsAtom } from '../../../../state/settings';
 import { clientVersion } from '../../../../clientVersion';
 import { logoutClient } from '../../../../../client/initMatrix';
-import { useCalendarsOffered } from '../../../../features/calendar/useCalendars';
 import { useCanManageAgents } from '../../welcome/useCanManageAgents';
-import {
-  getAgendaPath,
-  getAgentsManagePath,
-  getSavedPath,
-  getSettingsSectionPath,
-  getTasksPath,
-} from '../../../pathUtils';
+import { getAgentsManagePath, getSettingsSectionPath } from '../../../pathUtils';
 import { ConfirmSheet, FormScreen, Section, useRipple, WarningNote } from '../chrome';
 import { usePhoneBack } from '../hooks/usePhoneBack';
 import { useThisDeviceVerification } from '../hooks/useThisDeviceVerification';
@@ -111,7 +104,6 @@ export function SettingsList() {
   const back = usePhoneBack();
   const profile = useOwnProfile();
   const canManageAgents = useCanManageAgents();
-  const calendars = useCalendarsOffered();
   const security = thisDeviceSecurity(useThisDeviceVerification());
   const [useSystemTheme] = useSetting(settingsAtom, 'useSystemTheme');
   const [themeId] = useSetting(settingsAtom, 'themeId');
@@ -143,28 +135,6 @@ export function SettingsList() {
             <Icon src={Icons.ChevronRight} size="200" />
           </span>
         </button>
-      </Section>
-      <Section>
-        <SettingsRow
-          icon={Icons.Bookmark}
-          title={t('Room.header.saved')}
-          summary={t('Pages.settings.saved_summary')}
-          onClick={() => navigate(getSavedPath())}
-        />
-        <SettingsRow
-          icon={Icons.Tasks}
-          title={t('Tasks.mine')}
-          summary={t('Tasks.mine_summary')}
-          onClick={() => navigate(getTasksPath())}
-        />
-        {calendars && (
-          <SettingsRow
-            icon={Icons.Calendar}
-            title={t('Calendar.title')}
-            summary={t('Calendar.summary')}
-            onClick={() => navigate(getAgendaPath())}
-          />
-        )}
       </Section>
       <Section>
         <SettingsRow

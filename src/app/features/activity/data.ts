@@ -168,15 +168,12 @@ export type ActivityItem =
   | { kind: 'request'; key: string }
   | { kind: 'invite'; roomId: string; spam?: true }
   | { kind: 'spam'; count: number; open: boolean }
-  | { kind: 'reminder'; key: string; upcoming?: true }
-  | { kind: 'upcoming'; count: number; open: boolean }
+  | { kind: 'reminder'; key: string }
   | UpdateItem;
 
 export type ActivityGroups = {
   /** Reminders of your own that are due. */
   reminders?: readonly string[];
-  /** Reminders to come, behind one collapsed row. */
-  upcoming?: { keys: readonly string[]; open: boolean };
   /** People asking to join a room where you may let them in. */
   requests?: readonly string[];
   /** Rooms you are invited to, likely spam left out. */
@@ -196,7 +193,7 @@ export type ActivityGroups = {
  */
 export const activityItems = (
   filter: ActivityFilter,
-  { reminders = [], upcoming, requests = [], invites, mentions, updates, spam }: ActivityGroups
+  { reminders = [], requests = [], invites, mentions, updates, spam }: ActivityGroups
 ): ActivityItem[] => {
   const needs: ActivityItem[] = [];
   if (filter === 'all') reminders.forEach((key) => needs.push({ kind: 'reminder', key }));
@@ -216,19 +213,11 @@ export const activityItems = (
   }
   if (filter === 'invites') return [...needs, ...suspects];
 
-  const waiting: ActivityItem[] = [];
-  if (filter === 'all' && upcoming && upcoming.keys.length > 0) {
-    waiting.push({ kind: 'upcoming', count: upcoming.keys.length, open: upcoming.open });
-    if (upcoming.open) {
-      upcoming.keys.forEach((key) => waiting.push({ kind: 'reminder', key, upcoming: true }));
-    }
-  }
   const later = updates.length > 0;
   if (needs.length > 0) needs.unshift({ kind: 'section', section: 'needs_you' });
-  else if (later || waiting.length > 0)
-    needs.push({ kind: 'section', section: 'needs_you' }, { kind: 'clear' });
+  else if (later) needs.push({ kind: 'section', section: 'needs_you' }, { kind: 'clear' });
   if (later) suspects.push({ kind: 'section', section: 'updates' }, ...updates);
-  return [...needs, ...waiting, ...suspects];
+  return [...needs, ...suspects];
 };
 
 type NotificationLike = { event: { event_id: string }; read: boolean };

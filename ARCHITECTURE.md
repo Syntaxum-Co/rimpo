@@ -53,6 +53,10 @@ What this does not cover: the token is in the page's memory while the app runs, 
 
 When the server ends a session with `soft_logout`, the client drops the access token and keeps the sync and encryption databases. `src/app/state/expiredSession.ts` remembers the server, user and device ID, and the next sign-in asks for the same device. If someone else signs in, or the device ID differs, the old data is deleted first. Any other logout deletes everything, as before.
 
+### My day
+
+My day (`src/app/features/day`) puts the person's tasks, agenda, reminders, notes and saved messages in one place. It adds three lists to private account data, with IDs and times only, and keeps the words of notes and appointments as encrypted messages in the Notes room. [My day](docs/my-day.md) has the contracts.
+
 ### Personal notes
 
 Notes is a conversation with oneself, so it uses the ordinary room screen, sync and encryption (`src/app/features/notes/`). It is an encrypted, unfederated room, by invitation only, with history for members only, whose one member is its owner. It is created the first time it is opened or something is sent there, never by signing in, and other Matrix clients show it as a room called "Notes" in the language it was created in.

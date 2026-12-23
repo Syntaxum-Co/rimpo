@@ -50,6 +50,9 @@ type AgendaToolbarProps = {
   onStep: (step: 1 | -1) => void;
   onToday: () => void;
   onAsk?: () => void;
+  onManage?: () => void;
+  /** The arrows go a week at a time, over the days of one. */
+  byWeek?: boolean;
 };
 
 /** Chooses the view, and which days it shows. The list always starts today. */
@@ -61,6 +64,8 @@ export function AgendaToolbar({
   onStep,
   onToday,
   onAsk,
+  onManage,
+  byWeek,
 }: AgendaToolbarProps) {
   const { t, i18n } = useTranslation();
 
@@ -97,6 +102,16 @@ export function AgendaToolbar({
           </button>
         ))}
       </div>
+      {onManage && (
+        <button
+          type="button"
+          className={css.Tool}
+          aria-label={t('Calendar.manage')}
+          onClick={onManage}
+        >
+          <Icon size="200" src={Icons.Setting} />
+        </button>
+      )}
       {view !== 'list' && (
         <div className={css.Range}>
           <h2 className={css.RangeName} aria-live="polite">
@@ -118,7 +133,7 @@ export function AgendaToolbar({
           <button
             type="button"
             className={css.Tool}
-            aria-label={t('Calendar.previous')}
+            aria-label={t(byWeek ? 'Day.agenda.previous_week' : 'Calendar.previous')}
             onClick={() => onStep(-1)}
           >
             <Icon size="200" src={Icons.ChevronLeft} />
@@ -126,7 +141,7 @@ export function AgendaToolbar({
           <button
             type="button"
             className={css.Tool}
-            aria-label={t('Calendar.next')}
+            aria-label={t(byWeek ? 'Day.agenda.next_week' : 'Calendar.next')}
             onClick={() => onStep(1)}
           >
             <Icon size="200" src={Icons.ChevronRight} />

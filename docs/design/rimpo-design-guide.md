@@ -41,7 +41,7 @@ Typography: Inter, and JetBrains Mono for code. Body 14–15 px, section headers
 
 One word for one thing, on every platform and in every language. The full glossary, with the Portuguese words, is in [Matrix for teams and people](matrix-for-teams-and-people.md).
 
-- Places: Rooms, Direct, Activity, Agents, Explore, Search, Settings.
+- Places: Rooms, Direct, Activity, My day, Agents, Explore, Search, Settings.
 - Actions: Sign in, Sign out, Forgot password?, New message, Create room, Create space, Leave room, Leave space, Mark as read.
 - Things: a person or a room has an **address** (not a Matrix ID or user ID), a sign-in is a **device** (not a session), and the homeserver is the **server** (not a workspace). The people who run it are the server's administrators.
 - Sentence case everywhere. An address is never used as a title when there is a name.
@@ -49,10 +49,11 @@ One word for one thing, on every platform and in every language. The full glossa
 
 ## Desktop layout
 
-- **Icon rail.** Petrol, with labels under the icons: Rooms, Direct, Activity, Agents, Explore and Search, then the spaces, and your account at the bottom.
+- **Icon rail.** Petrol, with labels under the icons: Rooms, Direct, Activity, My day, Agents, Explore and Search, then the spaces, and your account at the bottom.
 - **List.** Beside the rail: the rooms of a space, the people, the servers in Explore, or the Activity items. All use the same surface, header height and hairline.
 - **Content.** The conversation, or the page that was opened. Details of a room open in a panel at its right and can be closed; they are never needed to read the conversation.
 - **Activity.** The list stays while an item is read and answered beside it. "Needs you" holds invites, mentions and replies; "Updates" holds the rest; what was read moves to "Earlier". Each item has one line above it that says why it is there.
+- **My day.** The person's own things in one place, instead of an entry in the rail for each: Today, Tasks, Agenda, Notes and Saved messages, with a small month under them. Work that belongs to a conversation always has a way back to it.
 - **Switcher (Ctrl+K).** Goes to a room, a person or a space, and does things such as New message and Create room. It looks at names; Search looks inside messages. The keyboard shortcuts dialog lists only shortcuts that work.
 - **Settings.** Account, Notifications, Appearance, Devices & security and About are the same on desktop and phone, with the same names and choices. Agents shows for those who can manage them. Messages, Emojis & stickers and Developer tools are desktop only.
 - **Forms.** The name comes first, and what few people change is under "Advanced options". Creating a room asks the same things in the same order on desktop and phone.
@@ -83,7 +84,7 @@ How screens behave (lines, sheets, confirmations, choices, settings, targets) is
 
 - Web and desktop (Windows/macOS/Linux) use the same layout and design tokens.
 - Tablet: collapse the inspector into a right drawer, keep a narrower room sidebar.
-- Phones and Android (up to 750 px wide) use the dedicated phone UI described in the [Android and phone redesign spec](phone-ui-spec.md): bottom navigation with Rooms, Direct and Activity, Agents from the header, settings from the avatar, native screens and bottom sheets instead of desktop dialogs. Keep system back navigation and minimum touch targets of 48dp.
+- Phones and Android (up to 750 px wide) use the dedicated phone UI described in the [Android and phone redesign spec](phone-ui-spec.md): bottom navigation with Rooms, Direct, Activity and My day, Agents from the header, settings from the avatar, native screens and bottom sheets instead of desktop dialogs. Keep system back navigation and minimum touch targets of 48dp.
 - Preserve system light/dark preferences and offer an explicit override. Provide keyboard navigation, screen-reader names, reduced-motion support, scalable fonts and visible focus.
 
 ## Implementation principles

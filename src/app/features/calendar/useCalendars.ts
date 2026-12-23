@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { Room } from 'matrix-js-sdk';
 import { useClientConfig } from '../../hooks/useClientConfig';
 import { useMatrixClient } from '../../hooks/useMatrixClient';
@@ -6,6 +7,7 @@ import {
   AgentDirectoryEntry,
   agentManagerAvailable,
   fetchAgentDirectory,
+  GatewayRequestError,
 } from '../agents/agentManagerApi';
 import type { CalendarDate } from '../tasks/taskContent';
 import { agendaDays } from './agendaDays';
@@ -13,6 +15,13 @@ import { AgendaAnswer, CalendarApi, ConnectedCalendar } from './calendarApi';
 
 /** Asked again when the person comes back to the app, but not at every glance. */
 const FRESH_MS = 60_000;
+const NO_CALENDARS: ConnectedCalendar[] = [];
+const NO_ANSWER: AgendaAnswer = {
+  events: [],
+  more: false,
+  unavailable: [],
+  calendars: NO_CALENDARS,
+};
 
 export const useCalendarApi = (): CalendarApi | undefined => {
   const mx = useMatrixClient();
@@ -57,64 +66,40 @@ export type Agenda = {
   reload: () => void;
 };
 
-/** The person's events, only in the memory of this screen. */
+const AGENDA_KEY = 'rimpo-agenda';
+
+/** The person's events. They stay in memory, and only a few minutes after the last screen closes. */
 export const useAgenda = (first: CalendarDate, last: CalendarDate): Agenda => {
+  const mx = useMatrixClient();
+  const client = useQueryClient();
   const api = useCalendarApi();
-  const [answer, setAnswer] = useState<AgendaAnswer>();
-  const [loading, setLoading] = useState(true);
-  const [failed, setFailed] = useState(false);
-  const request = useRef<AbortController>();
-  const readAt = useRef(0);
-  // Going back to days just seen shows them at once; they are read again anyway.
-  const seen = useRef(new Map<string, AgendaAnswer>());
-
-  const read = useCallback(() => {
-    request.current?.abort();
-    if (!api) {
-      setLoading(false);
-      return;
-    }
-    const current = new AbortController();
-    request.current = current;
-    const key = `${first} ${last}`;
-    const known = seen.current.get(key);
-    if (known) setAnswer(known);
-    setLoading(true);
-    setFailed(false);
-    api
-      .events(agendaDays(first, last), current.signal)
-      .then((next) => {
-        if (current.signal.aborted) return;
-        readAt.current = Date.now();
-        seen.current.set(key, next);
-        setAnswer(next);
-        setLoading(false);
-      })
-      .catch(() => {
-        if (current.signal.aborted) return;
-        setFailed(true);
-        setLoading(false);
-      });
-  }, [api, first, last]);
-
+  const { data, isFetching, isError } = useQuery({
+    queryKey: [AGENDA_KEY, mx.getUserId(), first, last],
+    queryFn: ({ signal }) =>
+      (api as CalendarApi).events(agendaDays(first, last), signal).catch((error) => {
+        // A Gateway from before calendars has none, which is no failure.
+        if (error instanceof GatewayRequestError && error.status === 404) return NO_ANSWER;
+        throw error;
+      }),
+    enabled: !!api,
+    staleTime: FRESH_MS,
+    gcTime: 5 * FRESH_MS,
+    retry: false,
+    refetchOnWindowFocus: true,
+    // Going from one week to the next keeps the page still while it is read.
+    placeholderData: keepPreviousData,
+  });
   const reload = useCallback(() => {
-    seen.current.clear();
-    read();
-  }, [read]);
+    client.invalidateQueries({ queryKey: [AGENDA_KEY] });
+  }, [client]);
 
-  useEffect(() => {
-    read();
-    const onFocus = () => {
-      if (Date.now() - readAt.current > FRESH_MS) read();
-    };
-    window.addEventListener('focus', onFocus);
-    return () => {
-      window.removeEventListener('focus', onFocus);
-      request.current?.abort();
-    };
-  }, [read]);
-
-  return { answer, calendars: answer?.calendars ?? [], loading, failed, reload };
+  return {
+    answer: data,
+    calendars: data?.calendars ?? NO_CALENDARS,
+    loading: isFetching,
+    failed: isError && !isFetching,
+    reload,
+  };
 };
 
 /** An agent the person can call, and a room that allows it. */

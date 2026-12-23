@@ -26,7 +26,7 @@ import {
   mentionedRooms,
   sortInvites,
 } from './data';
-import { dueRemindersAtom, upcomingRemindersAtom } from '../reminders/reminderAtoms';
+import { dueRemindersAtom } from '../reminders/reminderAtoms';
 import { Reminder, reminderKey } from '../reminders/reminderList';
 import { markRoomsRead } from './markRoomsRead';
 import { useActivityFeed } from './useActivityFeed';
@@ -156,7 +156,6 @@ export type Activity = {
   mentionedRoomIds: string[];
   spamOpen: boolean;
   toggleSpam: () => void;
-  toggleUpcoming: () => void;
 };
 
 /**
@@ -181,8 +180,6 @@ export const useActivity = (filter: ActivityFilter, held?: string): Activity => 
   const { invites, pendingCount, settle } = useInvites(held);
   const { requests, pendingCount: requestCount, settle: settleRequest } = useRequests();
   const dueReminders = useAtomValue(dueRemindersAtom);
-  const upcomingReminders = useAtomValue(upcomingRemindersAtom);
-  const [upcomingOpen, setUpcomingOpen] = useState(false);
   const [spamOpen, setSpamOpen] = useState(false);
   const [atTop, setAtTopState] = useState(true);
   const [seenMentions, setSeenMentions] = useState(0);
@@ -238,7 +235,6 @@ export const useActivity = (filter: ActivityFilter, held?: string): Activity => 
   return {
     items: activityItems(filter, {
       reminders: dueReminders.map(reminderKey),
-      upcoming: { keys: upcomingReminders.map(reminderKey), open: upcomingOpen },
       requests: Array.from(requests.keys()),
       invites: roomIds(false),
       mentions: needsYou,
@@ -248,8 +244,7 @@ export const useActivity = (filter: ActivityFilter, held?: string): Activity => 
     notification: (eventId) => byEventId.get(eventId),
     invite: (roomId) => byRoomId.get(roomId),
     request: (key) => requests.get(key),
-    reminder: (key) =>
-      [...dueReminders, ...upcomingReminders].find((item) => reminderKey(item) === key),
+    reminder: (key) => dueReminders.find((item) => reminderKey(item) === key),
     isUnread,
     inviteCount: pendingCount + requestCount,
     status: filter === 'invites' ? 'ready' : feed.status,
@@ -269,6 +264,5 @@ export const useActivity = (filter: ActivityFilter, held?: string): Activity => 
     mentionedRoomIds,
     spamOpen,
     toggleSpam: () => setSpamOpen((open) => !open),
-    toggleUpcoming: () => setUpcomingOpen((open) => !open),
   };
 };

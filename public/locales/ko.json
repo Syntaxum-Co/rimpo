@@ -201,7 +201,8 @@
       "chats": "채팅방",
       "agents": "에이전트",
       "activity": "활동",
-      "direct": "1:1 채팅"
+      "direct": "1:1 채팅",
+      "day": "나의 하루"
     },
     "nav": {
       "label": "기본 메뉴",
@@ -1472,8 +1473,6 @@
       "close": "닫기"
     },
     "saved": {
-      "title": "저장한 메시지",
-      "open": "{{name}}님의 메시지 열기",
       "remove": "저장 취소",
       "empty_title": "아직 저장한 메시지가 없어요",
       "empty_text": "메시지를 저장하면 여기서 다시 찾을 수 있어요. 이 목록은 나만 볼 수 있어요.",
@@ -1783,8 +1782,7 @@
     "message_from": "{{name}}님의 메시지",
     "done": "완료",
     "postpone": "미루기",
-    "upcoming": "예정된 알림 ({{count}})",
-    "full": "알림은 {{count}}개까지 설정할 수 있어요. 먼저 활동에서 하나를 삭제하세요.",
+    "full": "알림은 {{count}}개까지 설정할 수 있어요. 먼저 나의 하루에서 하나를 삭제하세요.",
     "outdated": "최신 버전의 Rimpo에서 알림이 변경됐어요. 여기서 변경하려면 이 앱을 업데이트하세요.",
     "failed": "알림을 변경하지 못했어요. 다시 시도하세요."
   },
@@ -1792,7 +1790,6 @@
     "title": "메모",
     "only_you": "나만",
     "readers": "이 메모는 나만 읽을 수 있습니다",
-    "row_text": "내 모든 기기에서 보는 나만의 메모",
     "intro": "아이디어, 링크, 사진, 파일을 여기에 보관하거나 메시지를 나에게 전달하세요. 로그인한 모든 기기에서 나만 읽을 수 있습니다.",
     "placeholder": "메모 쓰기",
     "opening": "메모 여는 중…",
@@ -2127,8 +2124,7 @@
       "cinny_support": "Cinny 후원",
       "name_colors_hint": "끄면 각자의 아바타 색상을 사용해요",
       "plain_session": "로그인 정보가 암호화되지 않은 채 저장돼 있어요",
-      "plain_session_hint": "이 기기의 보안 저장소에 저장하지 못했어요. 내 파일에 접근할 수 있는 사람이 로그인 정보를 사용할 수 있어요. rimpo를 열 때마다 다시 시도해요.",
-      "saved_summary": "다시 보려고 보관한 메시지"
+      "plain_session_hint": "이 기기의 보안 저장소에 저장하지 못했어요. 내 파일에 접근할 수 있는 사람이 로그인 정보를 사용할 수 있어요. rimpo를 열 때마다 다시 시도해요."
     },
     "switcher": {
       "title": "이동 또는 실행",
@@ -2802,7 +2798,6 @@
     "tab": "할 일",
     "task": "할 일",
     "mine": "내 할 일",
-    "mine_summary": "모든 방의 끝내지 않은 일",
     "create": "할 일 만들기",
     "change": "할 일 변경",
     "save": "저장",
@@ -2833,7 +2828,6 @@
       "later": "나중에"
     },
     "empty_title": "할 일이 없습니다",
-    "empty_text": "어느 방에서든 나에게 맡겨진 할 일이 여기에 표시됩니다.",
     "gaps": "{{rooms}}의 이전 메시지 중 할 일을 아직 확인하지 않은 것이 있습니다.",
     "look_further": "더 이전까지 찾기",
     "looking": "찾는 중…",
@@ -3025,7 +3019,6 @@
   },
   "Calendar": {
     "title": "일정",
-    "summary": "내 캘린더에서 가져온 앞으로의 일정",
     "manage": "캘린더",
     "connected": "연결됨",
     "not_connected": "연결 안 됨",
@@ -3052,7 +3045,6 @@
     "tentative": "미확정",
     "no_title": "제목 없는 일정",
     "nothing_today": "오늘은 일정이 없습니다.",
-    "nothing_else": "이후 며칠도 일정이 없습니다.",
     "start_title": "앞으로의 일정을 여기에서 보세요",
     "start_text": "Google 또는 Outlook 캘린더를 연결하세요. 일정은 나만 볼 수 있습니다.",
     "start_action": "캘린더 연결",
@@ -3062,8 +3054,6 @@
     "expired_notice": "{{name}}에 다시 로그인해야 합니다. 해당 일정은 여기에 없습니다.",
     "sign_in": "로그인",
     "failed": "일정을 불러오지 못했습니다.",
-    "not_offered_title": "캘린더가 없습니다",
-    "not_offered_text": "이 워크스페이스에는 Google Calendar나 Outlook이 설정되어 있지 않습니다.",
     "ask": "내 일정에 대해 질문하기",
     "question": "질문",
     "question_example": "내일 오후에 언제 비어 있어?",
@@ -3121,6 +3111,160 @@
       "home": "재택근무",
       "sick": "병가",
       "vacation": "휴가 중"
+    }
+  },
+  "Day": {
+    "tabs": {
+      "saved": "저장됨"
+    },
+    "views": "나의 하루 항목",
+    "line": "시간순 하루",
+    "beside": "할 일과 메모",
+    "undo": "실행 취소",
+    "failed": "잘 되지 않았습니다. 다시 시도하세요.",
+    "join": "참여",
+    "open_conversation": "대화 열기",
+    "open_in_conversation": "대화에서 열기",
+    "open_place": "{{place}} 열기",
+    "more_about": "{{title}} 자세히",
+    "in_time": "{{time}} 후",
+    "free_for": "{{time}} 비어 있음",
+    "reserve": "비워 두기",
+    "reserve_at": "{{time}}에 시간 비워 두기",
+    "reserve_title": "할 일을 위해 비워 두기",
+    "reserve_text": "{{from}}부터 {{to}}까지 비어 있습니다. 할 일에 최대 1시간을 쓰며 나만 볼 수 있습니다.",
+    "reserve_none": "할 일을 만든 뒤 다시 돌아오세요.",
+    "earlier": "지난 일정: {{count}}",
+    "nothing_left": "오늘은 더 없습니다.",
+    "see_day": "하루 보기",
+    "tomorrow_nothing": "예정된 것이 없습니다.",
+    "tomorrow_whole": "하루 종일: {{title}}",
+    "tomorrow_count_other": "예정 {{count}}개.",
+    "tomorrow_first": "첫 번째: {{time}} {{title}}.",
+    "tasks_today": "오늘 할 일",
+    "tasks_due": "오늘까지: {{count}}",
+    "bring_late_other": "늦은 {{count}}개를 오늘로 옮기기",
+    "brought_other": "할 일 {{count}}개를 오늘로 옮겼습니다",
+    "all_done": "오늘 할 일을 모두 마쳤습니다",
+    "no_tasks_today": "오늘 할 일이 없습니다",
+    "no_tasks_text": "이후의 할 일은 할 일 탭에 있습니다.",
+    "done_today": "오늘 완료: {{count}}",
+    "done": "할 일을 완료했습니다",
+    "reopened": "할 일을 다시 열었습니다",
+    "added": "할 일을 만들었습니다",
+    "added_for": "할 일을 만들었습니다: {{day}}",
+    "scheduled": "예약 메시지",
+    "scheduled_for": "{{place}}에 보낼 예정",
+    "scheduled_cancelled": "예약 메시지를 삭제했습니다",
+    "reminder_from": "알림: {{name}}, {{place}}",
+    "reminder_removed": "알림을 삭제했습니다",
+    "duration": {
+      "minutes": "{{m}}분",
+      "hours": "{{h}}시간",
+      "both": "{{h}}시간 {{m}}분"
+    },
+    "summary": {
+      "ahead": "남은 일: {{things}}.",
+      "appointments_other": "일정 {{count}}개",
+      "tasks_other": "할 일 {{count}}개",
+      "nothing": "오늘 남은 일이 없습니다.",
+      "longest": "가장 긴 빈 시간은 {{from}}부터 {{to}}까지입니다."
+    },
+    "create": {
+      "title": "만들기",
+      "task": "할 일",
+      "appointment": "일정",
+      "note": "메모"
+    },
+    "quick": {
+      "label": "할 일 추가",
+      "add": "추가",
+      "hint": "날짜와 채팅방도 쓸 수 있습니다: “인쇄소에 전화 내일 #디자인”"
+    },
+    "tasks": {
+      "new": "새 할 일",
+      "done_today": "오늘 완료",
+      "empty_text": "위에 쓰거나 메시지에서 “할 일 만들기”를 사용하세요."
+    },
+    "task": {
+      "open": "할 일 열기",
+      "finish": "완료로 표시",
+      "reopen": "다시 열기",
+      "source": "{{place}}에서",
+      "given": "담당자: {{name}}",
+      "due_changed": "기한: {{day}}",
+      "gone": "이 할 일은 더 이상 목록에 없습니다."
+    },
+    "slot": {
+      "title": "비워 둔 시간",
+      "choose": "오늘 시간 비워 두기",
+      "none": "없음",
+      "at": "{{day}} {{from}}~{{to}}",
+      "for_task": "할 일을 위해 비워 둔 시간",
+      "no_time": "오후 6시까지 빈 시간이 없습니다.",
+      "reserved": "{{time}}에 비워 두었습니다",
+      "release": "이 시간 비우기 취소",
+      "released": "시간을 되돌렸습니다",
+      "full": "비워 둔 시간이 너무 많습니다. 먼저 하나를 취소하세요."
+    },
+    "appointment": {
+      "new": "새 일정",
+      "edit": "일정 수정",
+      "delete": "일정 삭제",
+      "deleted": "일정을 삭제했습니다",
+      "created": "일정을 만들었습니다",
+      "changed": "일정을 수정했습니다",
+      "create": "만들기",
+      "save": "저장",
+      "name": "이름",
+      "day": "날짜",
+      "starts": "시작",
+      "ends": "종료",
+      "room": "채팅방",
+      "no_room": "채팅방 없음",
+      "private": "나만 볼 수 있습니다. 채팅방 사람들은 초대되지 않습니다.",
+      "full": "앞으로의 일정이 너무 많습니다. 먼저 하나를 삭제하세요.",
+      "body": "일정: {{title}}",
+      "unreadable": "이 기기에서 읽을 수 없는 일정"
+    },
+    "agenda": {
+      "tasks_other": "할 일 {{count}}개",
+      "previous_week": "이전 주",
+      "next_week": "다음 주"
+    },
+    "saved": {
+      "removed": "저장을 취소했습니다"
+    },
+    "notes": {
+      "new": "새 메모",
+      "recent": "최근 메모",
+      "pages": "내 메모",
+      "title": "제목",
+      "text": "메모 내용",
+      "placeholder": "여기에 쓰세요",
+      "untitled": "제목 없음",
+      "empty": "빈 메모",
+      "only_you": "나만 읽을 수 있습니다",
+      "saved_at": "나만 읽을 수 있습니다. {{time}} 저장됨",
+      "saving": "저장 중…",
+      "failed": "아직 저장되지 않았습니다. 다시 시도합니다.",
+      "too_long": "너무 길어 저장할 수 없습니다. 일부를 다른 메모로 옮기세요.",
+      "full": "메모가 너무 많습니다. 하나를 삭제하면 이 메모를 저장할 수 있습니다.",
+      "copied": "다른 기기에서 이 메모를 변경해 작성한 내용이 새 메모가 되었습니다. 둘 다 목록에 있습니다.",
+      "delete": "메모 삭제",
+      "deleted": "메모를 삭제했습니다",
+      "missing": "그 메모는 더 이상 없습니다.",
+      "unread_other": "지금 이 기기에서 읽을 수 없는 메모가 {{count}}개 있습니다.",
+      "none_title": "아직 메모가 없습니다",
+      "none_text": "작성한 내용은 계정에 저장되어 모든 기기에서 볼 수 있습니다.",
+      "kept": "나에게 보낸 메시지",
+      "kept_text": "나에게 보낸 링크, 사진, 파일",
+      "tools": "글자 스타일",
+      "heading": "제목",
+      "bold": "굵게",
+      "italic": "기울임",
+      "list": "목록",
+      "check": "체크 항목"
     }
   }
 }

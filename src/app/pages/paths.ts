@@ -95,11 +95,22 @@ export type InboxNotificationsPathSearchParams = {
 export const INBOX_NOTIFICATIONS_PATH = `/inbox/${_NOTIFICATIONS_PATH}`;
 export const INBOX_INVITES_PATH = `/inbox/${_INVITES_PATH}`;
 
-/** Messages the account saved for later, on desktop and phones. */
+/** My day: what the person has for today, and each kind of it on its own. */
+export const DAY_PATH = '/day/';
+export const DAY_TASKS_PATH = '/day/tasks/';
+export type DayAgendaPathSearchParams = {
+  /** The day to show, `2026-12-24`. */
+  on?: string;
+};
+export const DAY_AGENDA_PATH = '/day/agenda/';
+export const DAY_NOTES_PATH = '/day/notes/';
+/** `new`, or the event ID of the page. */
+export const DAY_NOTE_PATH = '/day/notes/:noteId/';
+export const DAY_SAVED_PATH = '/day/saved/';
+
+/** Where saved messages, tasks and the calendar were before My day. They lead to it. */
 export const SAVED_PATH = '/saved/';
-/** The account's open tasks in every room, on desktop and phones. */
 export const TASKS_PATH = '/tasks/';
-/** The person's own calendars, on desktop and phones. */
 export const AGENDA_PATH = '/agenda/';
 
 /** The agents you can call, on the phone and on desktop. */

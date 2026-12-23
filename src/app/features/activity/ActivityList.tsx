@@ -220,23 +220,6 @@ export function ActivityList({
                 </button>
               );
             }
-            if (item.kind === 'upcoming') {
-              return (
-                <button
-                  key="upcoming"
-                  type="button"
-                  className={css.spamRow}
-                  aria-expanded={item.open}
-                  onClick={activity.toggleUpcoming}
-                >
-                  <Icon src={Icons.Alarm} size="100" />
-                  <span className={css.spamLabel}>
-                    {t('Reminders.upcoming', { count: item.count })}
-                  </span>
-                  <Icon src={item.open ? Icons.ChevronTop : Icons.ChevronBottom} size="100" />
-                </button>
-              );
-            }
             if (item.kind === 'reminder') {
               const reminder = activity.reminder(item.key);
               if (!reminder) return null;
@@ -244,7 +227,6 @@ export function ActivityList({
                 <ReminderRow
                   key={item.key}
                   reminder={reminder}
-                  upcoming={item.upcoming}
                   now={now}
                   selected={selected === reminder.event_id}
                   onOpen={onOpen}

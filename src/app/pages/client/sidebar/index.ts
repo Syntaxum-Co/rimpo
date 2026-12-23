@@ -9,6 +9,4 @@ export * from './SearchTab';
 export * from './SpacesTab';
 export * from './AgentsTab';
 export * from './CreateTab';
-export * from './SavedTab';
-export * from './TasksTab';
-export * from './AgendaTab';
+export * from './DayTab';

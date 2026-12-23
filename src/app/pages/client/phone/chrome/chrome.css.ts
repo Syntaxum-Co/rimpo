@@ -343,7 +343,7 @@ export const navDock = style({
   alignItems: 'center',
   justifyContent: 'center',
   gap: toRem(12),
-  padding: `${toRem(28)} ${toRem(20)} calc(${toRem(14)} + var(--phone-bottom))`,
+  padding: `${toRem(28)} ${toRem(14)} calc(${toRem(14)} + var(--phone-bottom))`,
   // Taps beside the bar and the FAB go through to the rows.
   pointerEvents: 'none',
 });
@@ -364,6 +364,9 @@ export const bottomNav = style({
   pointerEvents: 'auto',
   display: 'flex',
   gap: toRem(4),
+  // With the FAB beside it, it fits a 360 dp screen.
+  width: `min(${toRem(328)}, calc(100vw - ${toRem(96)}))`,
+  boxSizing: 'border-box',
   height: toRem(64),
   padding: toRem(6),
   borderRadius: toRem(32),
@@ -376,8 +379,9 @@ export const bottomNav = style({
 
 export const bottomNavItem = style({
   position: 'relative',
-  // Narrower only when a large text size needs the room.
-  width: `min(${toRem(76)}, 20vw)`,
+  // The bar's width is shared by need, so a long word has room beside a short one.
+  flex: '1 1 auto',
+  minWidth: 48,
   display: 'flex',
   flexDirection: 'column',
   alignItems: 'center',
@@ -395,6 +399,13 @@ export const bottomNavItem = style({
       color: phoneSelectedOn,
     },
   },
+});
+
+export const bottomNavRipple = style({
+  position: 'absolute',
+  inset: 0,
+  borderRadius: 'inherit',
+  pointerEvents: 'none',
 });
 
 export const bottomNavIcon = style({

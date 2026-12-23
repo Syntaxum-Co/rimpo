@@ -21,10 +21,17 @@ import { mDirectAtom } from '../../../state/mDirectList';
 import { joinRequestsAtom } from '../../../state/joinRequests';
 import { allInvitesAtom } from '../../../state/room-list/inviteList';
 import { roomToUnreadAtom } from '../../../state/room/roomToUnread';
-import { getDirectPath, getHomePath, getInboxPath } from '../../pathUtils';
+import { getDayPath, getDirectPath, getHomePath, getInboxPath } from '../../pathUtils';
 import { BottomNav, BottomNavItem, Fab, PhoneScreen } from './chrome';
 import { navDock, phoneHeaderTop } from './chrome/chrome.css';
-import { cameFromConversations, PhoneTab, PhoneTabState, phoneLocation, tabSwitch } from './tabs';
+import {
+  cameFromConversations,
+  PhoneTab,
+  PhoneTabState,
+  phoneLocation,
+  screenKey,
+  tabSwitch,
+} from './tabs';
 import { tabBadges } from './data/conversations';
 import { dueRemindersAtom } from '../../../features/reminders/reminderAtoms';
 import { hasNewActivity } from '../../../features/activity/data';
@@ -62,6 +69,13 @@ const TABS: Array<BottomNavItem & { key: PhoneTab }> = [
     icon: Icons.Bell,
     gesture: 'ring',
     to: getInboxPath(),
+  },
+  {
+    key: 'day',
+    label: 'Phone.tabs.day',
+    icon: Icons.Day,
+    gesture: 'lift',
+    to: getDayPath(),
   },
 ];
 
@@ -235,7 +249,7 @@ export function PhoneShell({ children }: { children: ReactNode }) {
             direction="Column"
             style={callBar ? { ['--phone-top' as string]: '0px' } : undefined}
           >
-            <PhoneScreen fade={fade} root={root} overlay={dock}>
+            <PhoneScreen screen={screenKey(pathname)} fade={fade} root={root} overlay={dock}>
               {children}
             </PhoneScreen>
           </Box>

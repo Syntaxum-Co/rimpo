@@ -35,12 +35,23 @@ export const Ask = style([
 
 export const Events = style({ listStyle: 'none', margin: 0, padding: `0 ${EDGE}` });
 
-export const Event = style({
-  display: 'grid',
-  gridTemplateColumns: `${toRem(72)} minmax(0, 1fr)`,
-  columnGap: toRem(12),
-  padding: `${toRem(8)} 0`,
-});
+export const Event = style([
+  DefaultReset,
+  FocusOutline,
+  {
+    display: 'grid',
+    gridTemplateColumns: `${toRem(72)} minmax(0, 1fr)`,
+    columnGap: toRem(12),
+    width: `calc(100% + ${toRem(16)})`,
+    margin: `0 ${toRem(-8)}`,
+    padding: toRem(8),
+    borderRadius: toRem(8),
+    color: 'inherit',
+    textAlign: 'start',
+    cursor: 'pointer',
+    selectors: { '&:hover': { backgroundColor: color.Surface.ContainerHover } },
+  },
+]);
 
 export const EventOver = style({ color: muted });
 

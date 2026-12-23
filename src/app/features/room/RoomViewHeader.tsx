@@ -41,7 +41,6 @@ import { settingsAtom } from '../../state/settings';
 import { useSpaceOptionally } from '../../hooks/useSpace';
 import {
   getHomeSearchPath,
-  getSavedPath,
   getSpaceLobbyPath,
   getSpaceSearchPath,
   withSearchParam,
@@ -108,7 +107,6 @@ const RoomMenu = forwardRef<HTMLDivElement, RoomMenuProps>(({ room, requestClose
   const notificationPreferences = useRoomsNotificationPreferencesContext();
   const notificationMode = getRoomNotificationMode(notificationPreferences, room.roomId);
   const { navigateRoom } = useRoomNavigate();
-  const navigate = useNavigate();
 
   const makeTask = useSetAtom(taskEditorAtom);
   const [invitePrompt, setInvitePrompt] = useState(false);
@@ -184,19 +182,6 @@ const RoomMenu = forwardRef<HTMLDivElement, RoomMenuProps>(({ room, requestClose
             </RoomNotificationModeSwitcher>
           </>
         )}
-        <MenuItem
-          onClick={() => {
-            navigate(getSavedPath());
-            requestClose();
-          }}
-          size="300"
-          after={<Icon size="100" src={Icons.Bookmark} />}
-          radii="300"
-        >
-          <Text style={{ flexGrow: 1 }} as="span" size="T300" truncate>
-            {t('Room.header.saved')}
-          </Text>
-        </MenuItem>
         {room.maySendMessage() && (
           <MenuItem
             onClick={() => {

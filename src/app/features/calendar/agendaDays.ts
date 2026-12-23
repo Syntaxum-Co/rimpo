@@ -12,6 +12,13 @@ export const agendaDays = (first: CalendarDate, last: CalendarDate): AgendaDays 
   zone: Intl.DateTimeFormat().resolvedOptions().timeZone,
 });
 
+/** Tells an event from the others of its days. */
+export const eventKey = ({ own, service, start, first_day: day, title }: CalendarEvent): string => {
+  if (!own) return `${service} ${start ?? day} ${title}`;
+  if (own.kind === 'scheduled') return `scheduled ${own.id}`;
+  return `${own.kind} ${own.ref.event_id} ${start}`;
+};
+
 /** The first and last day an event is on. One that ends at midnight isn't on the next day. */
 const eventDays = (event: CalendarEvent): [CalendarDate, CalendarDate] | undefined => {
   if (event.first_day) return [event.first_day, event.last_day ?? event.first_day];

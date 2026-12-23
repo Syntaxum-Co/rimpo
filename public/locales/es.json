@@ -206,7 +206,8 @@
       "chats": "Salas",
       "agents": "Agentes",
       "activity": "Actividad",
-      "direct": "Directos"
+      "direct": "Directos",
+      "day": "Mi día"
     },
     "nav": {
       "label": "Principal",
@@ -1518,8 +1519,6 @@
       "close": "Cerrar"
     },
     "saved": {
-      "title": "Mensajes guardados",
-      "open": "Abrir mensaje de {{name}}",
       "remove": "Quitar de guardados",
       "empty_title": "Aún no has guardado nada",
       "empty_text": "Guarda un mensaje para volver a encontrarlo aquí. Solo tú puedes ver esta lista.",
@@ -1836,8 +1835,7 @@
     "message_from": "Mensaje de {{name}}",
     "done": "Hecho",
     "postpone": "Posponer",
-    "upcoming": "Próximos recordatorios ({{count}})",
-    "full": "Puedes tener hasta {{count}} recordatorios. Quita antes uno en Actividad.",
+    "full": "Puedes tener hasta {{count}} recordatorios. Quita antes uno en Mi día.",
     "outdated": "Una versión más reciente de Rimpo cambió tus recordatorios. Actualiza esta app para cambiarlos aquí.",
     "failed": "No se pudieron actualizar tus recordatorios. Inténtalo de nuevo."
   },
@@ -1845,7 +1843,6 @@
     "title": "Notas",
     "only_you": "Solo tú",
     "readers": "Solo tú puedes leer estas notas",
-    "row_text": "Para ti, en todos tus dispositivos",
     "intro": "Guarda aquí ideas, enlaces, fotos y archivos, o reenvíate mensajes. Solo tú puedes leerlos, en todos los dispositivos donde hayas iniciado sesión.",
     "placeholder": "Escribe una nota",
     "opening": "Abriendo Notas…",
@@ -2187,8 +2184,7 @@
       "cinny_support": "Apoyar a Cinny",
       "name_colors_hint": "Si no, cada persona conserva el color de su avatar",
       "plain_session": "Tu inicio de sesión se guarda sin cifrar",
-      "plain_session_hint": "El almacenamiento seguro de este dispositivo no lo aceptó, así que alguien con acceso a tus archivos podría usarlo. rimpo lo intenta de nuevo cada vez que se abre.",
-      "saved_summary": "Mensajes para ver más tarde"
+      "plain_session_hint": "El almacenamiento seguro de este dispositivo no lo aceptó, así que alguien con acceso a tus archivos podría usarlo. rimpo lo intenta de nuevo cada vez que se abre."
     },
     "switcher": {
       "title": "Búsqueda rápida",
@@ -2877,7 +2873,6 @@
     "tab": "Tareas",
     "task": "Tarea",
     "mine": "Mis tareas",
-    "mine_summary": "Pendientes de todas las salas",
     "create": "Crear tarea",
     "change": "Cambiar tarea",
     "save": "Guardar",
@@ -2908,7 +2903,6 @@
       "later": "Más adelante"
     },
     "empty_title": "Nada que hacer",
-    "empty_text": "Las tareas que te asignen en cualquier sala aparecen aquí.",
     "gaps": "Falta buscar tareas en los mensajes más antiguos de {{rooms}}.",
     "look_further": "Buscar más atrás",
     "looking": "Buscando…",
@@ -3109,7 +3103,6 @@
   },
   "Calendar": {
     "title": "Agenda",
-    "summary": "Tus próximos días, de tus propios calendarios",
     "manage": "Calendarios",
     "connected": "Conectado",
     "not_connected": "No conectado",
@@ -3136,7 +3129,6 @@
     "tentative": "Sin confirmar",
     "no_title": "Evento sin título",
     "nothing_today": "No hay nada previsto para hoy.",
-    "nothing_else": "Tampoco en los días siguientes.",
     "start_title": "Mira aquí tus próximos días",
     "start_text": "Conecta tu calendario de Google u Outlook. Solo tú ves tus eventos.",
     "start_action": "Conectar un calendario",
@@ -3146,8 +3138,6 @@
     "expired_notice": "{{name}} necesita que vuelvas a iniciar sesión. Faltan aquí sus eventos.",
     "sign_in": "Iniciar sesión",
     "failed": "No se pudo cargar tu agenda.",
-    "not_offered_title": "Aquí no hay calendarios",
-    "not_offered_text": "Tu espacio de trabajo no ha configurado Google Calendar ni Outlook.",
     "ask": "Preguntar sobre tu agenda",
     "question": "Tu pregunta",
     "question_example": "¿Cuándo estoy libre mañana por la tarde?",
@@ -3206,6 +3196,167 @@
       "home": "Trabajando desde casa",
       "sick": "De baja por enfermedad",
       "vacation": "De vacaciones"
+    }
+  },
+  "Day": {
+    "tabs": {
+      "saved": "Guardados"
+    },
+    "views": "Partes de Mi día",
+    "line": "Tu día por horas",
+    "beside": "Tareas y notas",
+    "undo": "Deshacer",
+    "failed": "No ha funcionado. Inténtalo de nuevo.",
+    "join": "Unirse",
+    "open_conversation": "Abrir conversación",
+    "open_in_conversation": "Abrir en la conversación",
+    "open_place": "Abrir {{place}}",
+    "more_about": "Más sobre {{title}}",
+    "in_time": "En {{time}}",
+    "free_for": "Libre {{time}}",
+    "reserve": "Reservar",
+    "reserve_at": "Reservar tiempo a las {{time}}",
+    "reserve_title": "Reservar para una tarea",
+    "reserve_text": "Libre de {{from}} a {{to}}. La tarea ocupa hasta una hora y solo tú lo ves.",
+    "reserve_none": "Crea una tarea y vuelve aquí.",
+    "earlier": "Antes: {{count}}",
+    "nothing_left": "No hay nada más hoy.",
+    "see_day": "Ver el día",
+    "tomorrow_nothing": "Nada previsto.",
+    "tomorrow_whole": "Todo el día: {{title}}.",
+    "tomorrow_count_one": "{{count}} cosa prevista.",
+    "tomorrow_count_other": "{{count}} cosas previstas.",
+    "tomorrow_first": "Primero: {{title}}, {{time}}.",
+    "tasks_today": "Tareas de hoy",
+    "tasks_due": "Para hoy: {{count}}",
+    "bring_late_one": "Pasar la atrasada a hoy",
+    "bring_late_other": "Pasar las {{count}} atrasadas a hoy",
+    "brought_one": "{{count}} tarea pasada a hoy",
+    "brought_other": "{{count}} tareas pasadas a hoy",
+    "all_done": "Todo hecho por hoy",
+    "no_tasks_today": "Sin tareas para hoy",
+    "no_tasks_text": "Lo que viene después está en Tareas.",
+    "done_today": "Hechas hoy: {{count}}",
+    "done": "Tarea hecha",
+    "reopened": "Tarea reabierta",
+    "added": "Tarea creada",
+    "added_for": "Tarea creada: {{day}}",
+    "scheduled": "Mensaje programado",
+    "scheduled_for": "Se enviará a {{place}}",
+    "scheduled_cancelled": "Mensaje programado eliminado",
+    "reminder_from": "Recordatorio: {{name}}, {{place}}",
+    "reminder_removed": "Recordatorio quitado",
+    "duration": {
+      "minutes": "{{m}} min",
+      "hours": "{{h}} h",
+      "both": "{{h}} h {{m}}"
+    },
+    "summary": {
+      "ahead": "Por delante: {{things}}.",
+      "appointments_one": "{{count}} cita",
+      "appointments_other": "{{count}} citas",
+      "tasks_one": "{{count}} tarea",
+      "tasks_other": "{{count}} tareas",
+      "nothing": "Nada más para hoy.",
+      "longest": "Tu mayor rato libre es de {{from}} a {{to}}."
+    },
+    "create": {
+      "title": "Crear",
+      "task": "Tarea",
+      "appointment": "Cita",
+      "note": "Nota"
+    },
+    "quick": {
+      "label": "Añadir una tarea",
+      "add": "Añadir",
+      "hint": "Puedes añadir el día y la sala: «llamar a la imprenta mañana #diseño»"
+    },
+    "tasks": {
+      "new": "Nueva tarea",
+      "done_today": "Hechas hoy",
+      "empty_text": "Escribe una arriba o usa «Crear tarea» en cualquier mensaje."
+    },
+    "task": {
+      "open": "Abrir tarea",
+      "finish": "Marcar como hecha",
+      "reopen": "Reabrir",
+      "source": "De {{place}}",
+      "given": "Ahora la tiene {{name}}",
+      "due_changed": "Fecha límite: {{day}}",
+      "gone": "Esta tarea ya no está en tu lista."
+    },
+    "slot": {
+      "title": "Tiempo reservado",
+      "choose": "Reservar tiempo hoy",
+      "none": "Ninguno",
+      "at": "{{day}}, de {{from}} a {{to}}",
+      "for_task": "Tiempo reservado para la tarea",
+      "no_time": "No queda tiempo libre hasta las 18:00.",
+      "reserved": "Reservado a las {{time}}",
+      "release": "Liberar este tiempo",
+      "released": "Tiempo liberado",
+      "full": "Hay demasiadas reservas. Libera una antes."
+    },
+    "appointment": {
+      "new": "Nueva cita",
+      "edit": "Editar cita",
+      "delete": "Eliminar cita",
+      "deleted": "Cita eliminada",
+      "created": "Cita creada",
+      "changed": "Cita modificada",
+      "create": "Crear",
+      "save": "Guardar",
+      "name": "Nombre",
+      "day": "Día",
+      "starts": "Empieza",
+      "ends": "Termina",
+      "room": "Sala",
+      "no_room": "Ninguna sala",
+      "private": "Solo tú la ves. No se invita a las personas de la sala.",
+      "full": "Tienes demasiadas citas pendientes. Elimina una antes.",
+      "body": "Cita: {{title}}",
+      "unreadable": "Cita que no se puede leer en este dispositivo"
+    },
+    "agenda": {
+      "tasks_one": "{{count}} tarea",
+      "tasks_other": "{{count}} tareas",
+      "previous_week": "Semana anterior",
+      "next_week": "Semana siguiente"
+    },
+    "saved": {
+      "removed": "Quitado de guardados"
+    },
+    "notes": {
+      "new": "Nueva nota",
+      "recent": "Notas recientes",
+      "pages": "Tus notas",
+      "title": "Título",
+      "text": "Texto de la nota",
+      "placeholder": "Escribe aquí",
+      "untitled": "Sin título",
+      "empty": "Nota vacía",
+      "only_you": "Solo tú puedes leerla",
+      "saved_at": "Solo tú puedes leerla. Guardada a las {{time}}",
+      "saving": "Guardando…",
+      "failed": "Aún no se ha guardado. Se volverá a intentar.",
+      "too_long": "Demasiado larga para guardarla. Pasa una parte a otra nota.",
+      "full": "Tienes demasiadas notas. Elimina una para guardar esta.",
+      "copied": "Otro dispositivo cambió esta nota, así que tu texto pasó a ser una nueva. Las dos están en la lista.",
+      "delete": "Eliminar nota",
+      "deleted": "Nota eliminada",
+      "missing": "Esa nota ya no está aquí.",
+      "unread_one": "{{count}} nota no se puede leer ahora en este dispositivo.",
+      "unread_other": "{{count}} notas no se pueden leer ahora en este dispositivo.",
+      "none_title": "Aún no hay notas",
+      "none_text": "Lo que escribas queda en tu cuenta, en todos tus dispositivos.",
+      "kept": "Mensajes para ti",
+      "kept_text": "Enlaces, fotos y archivos que te enviaste",
+      "tools": "Estilo del texto",
+      "heading": "Encabezado",
+      "bold": "Negrita",
+      "italic": "Cursiva",
+      "list": "Lista",
+      "check": "Elemento para marcar"
     }
   }
 }

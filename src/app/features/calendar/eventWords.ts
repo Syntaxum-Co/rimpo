@@ -1,4 +1,6 @@
 import type { TFunction } from 'i18next';
+import type { IconSrc } from 'folds';
+import { Icons } from '../../icons';
 import { calendarDay, formatDay } from '../tasks/taskDates';
 import type { CalendarEvent } from './calendarApi';
 
@@ -11,6 +13,14 @@ export const formatTime = (ts: number, language: string, hour24Clock: boolean): 
 
 export const eventTitle = (t: TFunction, event: CalendarEvent): string =>
   event.title || t('Calendar.no_title');
+
+/** What tells apart the things that aren't meetings. */
+export const eventIcon = ({ own }: CalendarEvent): IconSrc | undefined => {
+  if (own?.kind === 'reminder') return Icons.Alarm;
+  if (own?.kind === 'scheduled') return Icons.Schedule;
+  if (own?.kind === 'slot') return Icons.Tasks;
+  return undefined;
+};
 
 /** When an event is, on one line and with its day. */
 export const eventWhen = (

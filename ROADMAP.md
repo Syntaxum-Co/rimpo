@@ -99,6 +99,7 @@ Nothing here needs an outside service. Reminders and templates are private to th
 - [x] Schedule a message, change or cancel it. Check whether the server has it enabled, and say so when it doesn't. Exercised in Chromium at phone and desktop sizes on a local Synapse with delayed events on, and with its answer changed to off. Not possible in encrypted rooms. [Scheduled messages](docs/scheduled-messages.md) says how to turn it on.
 - [x] Create, answer and close a poll, also from another Matrix client and in encrypted rooms. Exercised in Chromium at phone and desktop sizes on a local Synapse. The other client was simulated with events shaped as Element sends them, unencrypted; a real one is still to be tried.
 - [x] Save message templates and insert one from the composer without sending it. Exercised in Chromium at phone and desktop sizes on a local Synapse, with two devices changing the list.
+- [x] Bring tasks, the agenda, notes and saved messages together in My day, with time kept for tasks, one's own appointments and pages of notes. Exercised in Chromium at phone and desktop sizes on a local Synapse, with two sessions of one account and simulated calendars. No physical phone was used. [My day](docs/my-day.md) has the details.
 
 ## 10. Events coming in
 

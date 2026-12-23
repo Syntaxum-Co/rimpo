@@ -2,6 +2,7 @@ import type { MatrixClient } from 'matrix-js-sdk';
 import type { AgentManagerConfig } from '../../hooks/useClientConfig';
 import { GatewayRequestError, requestWorkspaceGateway } from '../agents/agentManagerApi';
 import type { ProviderId } from '../agents/providers';
+import type { OwnEvent } from '../day/ownEvent';
 import type { CalendarDate } from '../tasks/taskContent';
 
 /* The contract is docs/calendar.md. */
@@ -20,7 +21,9 @@ export type ConnectedCalendar = {
 };
 
 export type CalendarEvent = {
-  service: CalendarService;
+  /** The calendar it comes from. Without one it is the person's own, in `own`. */
+  service?: CalendarService;
+  own?: OwnEvent;
   title: string;
   place: string;
   free: boolean;

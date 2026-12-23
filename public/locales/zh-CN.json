@@ -201,7 +201,8 @@
       "chats": "房间",
       "agents": "智能体",
       "activity": "动态",
-      "direct": "私聊"
+      "direct": "私聊",
+      "day": "我的一天"
     },
     "nav": {
       "label": "主导航",
@@ -1472,8 +1473,6 @@
       "close": "关闭"
     },
     "saved": {
-      "title": "已保存的消息",
-      "open": "打开来自 {{name}} 的消息",
       "remove": "取消保存",
       "empty_title": "还没有保存的消息",
       "empty_text": "保存消息后，可以在这里再次找到它。此列表只有你能看到。",
@@ -1783,8 +1782,7 @@
     "message_from": "来自 {{name}} 的消息",
     "done": "完成",
     "postpone": "推迟",
-    "upcoming": "即将到来的提醒 ({{count}})",
-    "full": "最多可以设置 {{count}} 个提醒。请先在“动态”中移除一个。",
+    "full": "最多可以设置 {{count}} 个提醒。请先在“我的一天”中移除一个。",
     "outdated": "新版 Rimpo 更改了你的提醒。请更新此应用，以便在这里更改。",
     "failed": "无法更新提醒，请重试。"
   },
@@ -1792,7 +1790,6 @@
     "title": "笔记",
     "only_you": "仅自己",
     "readers": "只有你能阅读这些笔记",
-    "row_text": "写给自己，在你的所有设备上可见",
     "intro": "在这里保存想法、链接、照片和文件，或把消息转发给自己。只有你能阅读，在你登录的每台设备上都能看到。",
     "placeholder": "写笔记",
     "opening": "正在打开笔记…",
@@ -2127,8 +2124,7 @@
       "cinny_support": "支持 Cinny",
       "name_colors_hint": "关闭时，每个人的名称使用其头像的颜色",
       "plain_session": "你的登录信息未加密存储",
-      "plain_session_hint": "此设备的安全存储未能保存登录信息，因此能访问你文件的人可能会使用它。rimpo 每次打开时都会重试。",
-      "saved_summary": "你留待日后查看的消息"
+      "plain_session_hint": "此设备的安全存储未能保存登录信息，因此能访问你文件的人可能会使用它。rimpo 每次打开时都会重试。"
     },
     "switcher": {
       "title": "前往或执行",
@@ -2802,7 +2798,6 @@
     "tab": "任务",
     "task": "任务",
     "mine": "我的任务",
-    "mine_summary": "所有房间中未完成的任务",
     "create": "创建任务",
     "change": "更改任务",
     "save": "保存",
@@ -2833,7 +2828,6 @@
       "later": "以后"
     },
     "empty_title": "没有待办任务",
-    "empty_text": "任何房间里分配给你的任务都会显示在这里。",
     "gaps": "{{rooms}} 中较早的消息尚未检查是否有任务。",
     "look_further": "继续往前查找",
     "looking": "正在查找…",
@@ -3025,7 +3019,6 @@
   },
   "Calendar": {
     "title": "日程",
-    "summary": "来自你自己日历的近期安排",
     "manage": "日历",
     "connected": "已连接",
     "not_connected": "未连接",
@@ -3052,7 +3045,6 @@
     "tentative": "未确认",
     "no_title": "无标题日程",
     "nothing_today": "今天没有安排。",
-    "nothing_else": "之后几天也没有安排。",
     "start_title": "在这里查看近期安排",
     "start_text": "连接你的 Google 或 Outlook 日历。只有你能看到你的日程。",
     "start_action": "连接日历",
@@ -3062,8 +3054,6 @@
     "expired_notice": "{{name}} 需要你重新登录，这里缺少其中的日程。",
     "sign_in": "登录",
     "failed": "无法加载你的日程。",
-    "not_offered_title": "这里没有日历",
-    "not_offered_text": "你的工作区尚未设置 Google Calendar 或 Outlook。",
     "ask": "询问你的日程",
     "question": "你的问题",
     "question_example": "我明天下午什么时候有空？",
@@ -3121,6 +3111,160 @@
       "home": "居家办公",
       "sick": "病假",
       "vacation": "休假中"
+    }
+  },
+  "Day": {
+    "tabs": {
+      "saved": "已保存"
+    },
+    "views": "“我的一天”的各部分",
+    "line": "按小时查看你的一天",
+    "beside": "任务和笔记",
+    "undo": "撤销",
+    "failed": "操作未成功，请重试。",
+    "join": "加入",
+    "open_conversation": "打开对话",
+    "open_in_conversation": "在对话中打开",
+    "open_place": "打开 {{place}}",
+    "more_about": "更多：{{title}}",
+    "in_time": "{{time}}后",
+    "free_for": "空闲 {{time}}",
+    "reserve": "预留",
+    "reserve_at": "预留 {{time}} 的时间",
+    "reserve_title": "为任务预留",
+    "reserve_text": "{{from}} 至 {{to}} 空闲。任务最多占用一小时，仅你可见。",
+    "reserve_none": "请先创建任务，再回到这里。",
+    "earlier": "早些时候：{{count}}",
+    "nothing_left": "今天没有其他安排了。",
+    "see_day": "查看当天",
+    "tomorrow_nothing": "暂无安排。",
+    "tomorrow_whole": "全天：{{title}}",
+    "tomorrow_count_other": "共 {{count}} 项安排。",
+    "tomorrow_first": "首项：{{time}} {{title}}。",
+    "tasks_today": "今天的任务",
+    "tasks_due": "今天到期：{{count}}",
+    "bring_late_other": "将 {{count}} 项逾期任务移到今天",
+    "brought_other": "已将 {{count}} 项任务移到今天",
+    "all_done": "今天的都完成了",
+    "no_tasks_today": "今天没有任务",
+    "no_tasks_text": "之后的任务在“任务”中。",
+    "done_today": "今天已完成：{{count}}",
+    "done": "任务已完成",
+    "reopened": "任务已重新打开",
+    "added": "任务已创建",
+    "added_for": "任务已创建：{{day}}",
+    "scheduled": "定时消息",
+    "scheduled_for": "将发送至 {{place}}",
+    "scheduled_cancelled": "定时消息已删除",
+    "reminder_from": "提醒：{{name}}，{{place}}",
+    "reminder_removed": "提醒已移除",
+    "duration": {
+      "minutes": "{{m}} 分钟",
+      "hours": "{{h}} 小时",
+      "both": "{{h}} 小时 {{m}} 分"
+    },
+    "summary": {
+      "ahead": "接下来：{{things}}。",
+      "appointments_other": "{{count}} 个日程",
+      "tasks_other": "{{count}} 项任务",
+      "nothing": "今天没有其他事项。",
+      "longest": "最长的空闲时间是 {{from}} 至 {{to}}。"
+    },
+    "create": {
+      "title": "创建",
+      "task": "任务",
+      "appointment": "日程",
+      "note": "笔记"
+    },
+    "quick": {
+      "label": "添加任务",
+      "add": "添加",
+      "hint": "可以写上日期和房间：“给印刷厂打电话 明天 #设计”"
+    },
+    "tasks": {
+      "new": "新任务",
+      "done_today": "今天已完成",
+      "empty_text": "在上方输入，或在任意消息上使用“创建任务”。"
+    },
+    "task": {
+      "open": "打开任务",
+      "finish": "标记为完成",
+      "reopen": "重新打开",
+      "source": "来自 {{place}}",
+      "given": "现由 {{name}} 负责",
+      "due_changed": "截止日期：{{day}}",
+      "gone": "此任务已不在你的列表中。"
+    },
+    "slot": {
+      "title": "预留时间",
+      "choose": "预留今天的时间",
+      "none": "无",
+      "at": "{{day}} {{from}} 至 {{to}}",
+      "for_task": "为任务预留的时间",
+      "no_time": "18 点前没有空闲时间了。",
+      "reserved": "已预留 {{time}}",
+      "release": "取消预留",
+      "released": "已取消预留",
+      "full": "预留时间过多，请先取消一个。"
+    },
+    "appointment": {
+      "new": "新日程",
+      "edit": "编辑日程",
+      "delete": "删除日程",
+      "deleted": "日程已删除",
+      "created": "日程已创建",
+      "changed": "日程已更改",
+      "create": "创建",
+      "save": "保存",
+      "name": "名称",
+      "day": "日期",
+      "starts": "开始",
+      "ends": "结束",
+      "room": "房间",
+      "no_room": "无房间",
+      "private": "仅你可见，不会邀请房间里的人。",
+      "full": "未来的日程过多，请先删除一个。",
+      "body": "日程：{{title}}",
+      "unreadable": "无法在此设备上阅读的日程"
+    },
+    "agenda": {
+      "tasks_other": "{{count}} 项任务",
+      "previous_week": "上一周",
+      "next_week": "下一周"
+    },
+    "saved": {
+      "removed": "已取消保存"
+    },
+    "notes": {
+      "new": "新笔记",
+      "recent": "最近的笔记",
+      "pages": "你的笔记",
+      "title": "标题",
+      "text": "笔记正文",
+      "placeholder": "在此书写",
+      "untitled": "无标题",
+      "empty": "空笔记",
+      "only_you": "仅你可以阅读",
+      "saved_at": "仅你可以阅读。保存于 {{time}}",
+      "saving": "正在保存…",
+      "failed": "尚未保存，将会重试。",
+      "too_long": "内容过长，无法保存。请将一部分移到其他笔记。",
+      "full": "笔记过多。请删除一个以保存此笔记。",
+      "copied": "其他设备更改了此笔记，因此你的内容已成为新笔记。两者都在列表中。",
+      "delete": "删除笔记",
+      "deleted": "笔记已删除",
+      "missing": "该笔记已不存在。",
+      "unread_other": "目前有 {{count}} 条笔记无法在此设备上阅读。",
+      "none_title": "还没有笔记",
+      "none_text": "你写的内容会保存在你的账号中，可在所有设备上查看。",
+      "kept": "发给自己的消息",
+      "kept_text": "你发给自己的链接、照片和文件",
+      "tools": "文字样式",
+      "heading": "标题",
+      "bold": "粗体",
+      "italic": "斜体",
+      "list": "列表",
+      "check": "勾选项"
     }
   }
 }

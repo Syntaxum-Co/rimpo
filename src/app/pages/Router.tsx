@@ -41,6 +41,8 @@ import {
   AGENTS_MANAGE_NEW_PATH,
   AGENTS_MANAGE_AGENT_PATH,
   AGENT_PATH,
+  DAY_NOTE_PATH,
+  DAY_PATH,
   SAVED_PATH,
   TASKS_PATH,
   AGENDA_PATH,
@@ -54,6 +56,9 @@ import {
   getExplorePath,
   getHomePath,
   getInboxNotificationsPath,
+  getDayAgendaPath,
+  getDaySavedPath,
+  getDayTasksPath,
   getLoginPath,
   getOriginBaseUrl,
   getSpaceLobbyPath,
@@ -102,9 +107,7 @@ import {
   RoomSettings,
   RoomRoles,
   SpaceRoles,
-  SavedScreen,
-  TasksScreen,
-  AgendaScreen,
+  DayScreen,
   SpaceLobby,
 } from './client/phone/lazyScreens';
 import {
@@ -125,9 +128,7 @@ import {
   ActivityStart,
   Inbox,
   Lobby,
-  SavedMessages,
-  MyTasks,
-  Agenda,
+  MyDay,
   preloadDesktopScreens,
   PublicRooms,
   Room,
@@ -539,9 +540,16 @@ export const createRouter = (clientConfig: ClientConfig, screenSize: ScreenSize)
             ))}
           </Route>
         )}
-        <Route path={SAVED_PATH} element={mobile ? <SavedScreen /> : <SavedMessages />} />
-        <Route path={TASKS_PATH} element={mobile ? <TasksScreen /> : <MyTasks />} />
-        <Route path={AGENDA_PATH} element={mobile ? <AgendaScreen /> : <Agenda />} />
+        {/* One route, so going from one view of the day to another keeps what is around them. */}
+        <Route path={DAY_PATH} element={mobile ? <DayScreen /> : <MyDay />}>
+          <Route index element={null} />
+          {/* Named, as the splat alone ranks below the address of a room. */}
+          <Route path={DAY_NOTE_PATH} element={null} />
+          <Route path="*" element={null} />
+        </Route>
+        <Route path={SAVED_PATH} loader={() => redirect(getDaySavedPath())} element={null} />
+        <Route path={TASKS_PATH} loader={() => redirect(getDayTasksPath())} element={null} />
+        <Route path={AGENDA_PATH} loader={() => redirect(getDayAgendaPath())} element={null} />
         <Route path={AGENTS_PATH} element={mobile ? <AgentsScreen /> : <Agents />} />
         <Route path={AGENTS_MANAGE_PATH} element={mobile ? <ManageAgents /> : agentsPage} />
         <Route path={AGENTS_MANAGE_NEW_PATH} element={mobile ? <AgentEditor /> : agentsPage} />

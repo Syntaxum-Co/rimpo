@@ -206,7 +206,8 @@
       "chats": "Salons",
       "agents": "Agents",
       "activity": "Activité",
-      "direct": "Directs"
+      "direct": "Directs",
+      "day": "Ma journée"
     },
     "nav": {
       "label": "Principale",
@@ -1518,8 +1519,6 @@
       "close": "Fermer"
     },
     "saved": {
-      "title": "Messages enregistrés",
-      "open": "Ouvrir le message de {{name}}",
       "remove": "Retirer des enregistrés",
       "empty_title": "Aucun message enregistré",
       "empty_text": "Enregistrez un message pour le retrouver ici. Cette liste n’est visible que par vous.",
@@ -1836,8 +1835,7 @@
     "message_from": "Message de {{name}}",
     "done": "Fait",
     "postpone": "Reporter",
-    "upcoming": "Rappels à venir ({{count}})",
-    "full": "Vous pouvez avoir jusqu’à {{count}} rappels. Supprimez-en d’abord un dans Activité.",
+    "full": "Vous pouvez avoir jusqu’à {{count}} rappels. Supprimez-en d’abord un dans Ma journée.",
     "outdated": "Une version plus récente de Rimpo a modifié vos rappels. Mettez cette application à jour pour les modifier ici.",
     "failed": "Impossible de mettre à jour vos rappels. Réessayez."
   },
@@ -1845,7 +1843,6 @@
     "title": "Notes",
     "only_you": "Vous seul",
     "readers": "Vous seul pouvez lire ces notes",
-    "row_text": "Pour vous, sur tous vos appareils",
     "intro": "Gardez ici des idées, des liens, des photos et des fichiers, ou transférez-vous des messages. Vous seul pouvez les lire, sur tous les appareils de votre compte.",
     "placeholder": "Écrire une note",
     "opening": "Ouverture des Notes…",
@@ -2187,8 +2184,7 @@
       "cinny_support": "Soutenir Cinny",
       "name_colors_hint": "Sinon, chaque personne garde la couleur de son avatar",
       "plain_session": "Votre connexion est stockée sans chiffrement",
-      "plain_session_hint": "Le stockage sécurisé de cet appareil ne l’a pas acceptée : une personne ayant accès à vos fichiers pourrait donc l’utiliser. rimpo réessaie à chaque ouverture.",
-      "saved_summary": "Messages gardés pour y revenir"
+      "plain_session_hint": "Le stockage sécurisé de cet appareil ne l’a pas acceptée : une personne ayant accès à vos fichiers pourrait donc l’utiliser. rimpo réessaie à chaque ouverture."
     },
     "switcher": {
       "title": "Navigation et actions",
@@ -2877,7 +2873,6 @@
     "tab": "Tâches",
     "task": "Tâche",
     "mine": "Mes tâches",
-    "mine_summary": "À faire, dans tous les salons",
     "create": "Créer une tâche",
     "change": "Modifier la tâche",
     "save": "Enregistrer",
@@ -2908,7 +2903,6 @@
       "later": "Plus tard"
     },
     "empty_title": "Rien à faire",
-    "empty_text": "Les tâches qu’on vous confie dans un salon apparaissent ici.",
     "gaps": "Il reste des messages plus anciens où chercher des tâches : {{rooms}}.",
     "look_further": "Chercher plus loin",
     "looking": "Recherche…",
@@ -3109,7 +3103,6 @@
   },
   "Calendar": {
     "title": "Agenda",
-    "summary": "Vos prochains jours, depuis vos propres agendas",
     "manage": "Agendas connectés",
     "connected": "Connecté",
     "not_connected": "Non connecté",
@@ -3136,7 +3129,6 @@
     "tentative": "Non confirmé",
     "no_title": "Événement sans titre",
     "nothing_today": "Rien de prévu aujourd’hui.",
-    "nothing_else": "Rien non plus les jours suivants.",
     "start_title": "Retrouvez ici vos prochains jours",
     "start_text": "Connectez votre agenda Google ou Outlook. Personne d’autre ne voit vos événements.",
     "start_action": "Connecter un agenda",
@@ -3146,8 +3138,6 @@
     "expired_notice": "{{name}} vous demande de vous reconnecter. Ses événements manquent ici.",
     "sign_in": "Se connecter",
     "failed": "Impossible de charger votre agenda.",
-    "not_offered_title": "Aucun agenda ici",
-    "not_offered_text": "Votre espace de travail n’a pas configuré Google Calendar ni Outlook.",
     "ask": "Poser une question sur votre agenda",
     "question": "Votre question",
     "question_example": "Quand suis-je libre demain après-midi ?",
@@ -3206,6 +3196,167 @@
       "home": "En télétravail",
       "sick": "En arrêt maladie",
       "vacation": "En vacances"
+    }
+  },
+  "Day": {
+    "tabs": {
+      "saved": "Enregistrés"
+    },
+    "views": "Parties de Ma journée",
+    "line": "Votre journée heure par heure",
+    "beside": "Tâches et notes",
+    "undo": "Annuler",
+    "failed": "Cela n’a pas fonctionné. Réessayez.",
+    "join": "Rejoindre",
+    "open_conversation": "Ouvrir la conversation",
+    "open_in_conversation": "Ouvrir dans la conversation",
+    "open_place": "Ouvrir {{place}}",
+    "more_about": "Plus d’options : {{title}}",
+    "in_time": "Dans {{time}}",
+    "free_for": "Libre pendant {{time}}",
+    "reserve": "Réserver",
+    "reserve_at": "Réserver du temps à {{time}}",
+    "reserve_title": "Réserver pour une tâche",
+    "reserve_text": "Libre de {{from}} à {{to}}. La tâche prend une heure au plus, et vous seul le voyez.",
+    "reserve_none": "Créez une tâche et revenez ici.",
+    "earlier": "Plus tôt : {{count}}",
+    "nothing_left": "Rien d’autre aujourd’hui.",
+    "see_day": "Voir la journée",
+    "tomorrow_nothing": "Rien de prévu.",
+    "tomorrow_whole": "Toute la journée : {{title}}.",
+    "tomorrow_count_one": "{{count}} élément prévu.",
+    "tomorrow_count_other": "{{count}} éléments prévus.",
+    "tomorrow_first": "D’abord : {{title}}, {{time}}.",
+    "tasks_today": "Tâches du jour",
+    "tasks_due": "À faire d’ici ce soir : {{count}}",
+    "bring_late_one": "Reporter la tâche en retard à aujourd’hui",
+    "bring_late_other": "Reporter les {{count}} en retard à aujourd’hui",
+    "brought_one": "{{count}} tâche reportée à aujourd’hui",
+    "brought_other": "{{count}} tâches reportées à aujourd’hui",
+    "all_done": "Tout est fait pour aujourd’hui",
+    "no_tasks_today": "Aucune tâche pour aujourd’hui",
+    "no_tasks_text": "La suite se trouve dans Tâches.",
+    "done_today": "Terminées aujourd’hui : {{count}}",
+    "done": "Tâche terminée",
+    "reopened": "Tâche rouverte",
+    "added": "Tâche créée",
+    "added_for": "Tâche créée : {{day}}",
+    "scheduled": "Message programmé",
+    "scheduled_for": "Sera envoyé à {{place}}",
+    "scheduled_cancelled": "Message programmé supprimé",
+    "reminder_from": "Rappel : {{name}}, {{place}}",
+    "reminder_removed": "Rappel supprimé",
+    "duration": {
+      "minutes": "{{m}} min",
+      "hours": "{{h}} h",
+      "both": "{{h}} h {{m}}"
+    },
+    "summary": {
+      "ahead": "À venir : {{things}}.",
+      "appointments_one": "{{count}} rendez-vous",
+      "appointments_other": "{{count}} rendez-vous",
+      "tasks_one": "{{count}} tâche",
+      "tasks_other": "{{count}} tâches",
+      "nothing": "Plus rien pour aujourd’hui.",
+      "longest": "Votre plus long moment libre : de {{from}} à {{to}}."
+    },
+    "create": {
+      "title": "Créer",
+      "task": "Tâche",
+      "appointment": "Rendez-vous",
+      "note": "Note"
+    },
+    "quick": {
+      "label": "Ajouter une tâche",
+      "add": "Ajouter",
+      "hint": "Vous pouvez ajouter le jour et le salon : « appeler l’imprimeur demain #design »"
+    },
+    "tasks": {
+      "new": "Nouvelle tâche",
+      "done_today": "Terminées aujourd’hui",
+      "empty_text": "Écrivez-en une ci-dessus ou utilisez « Créer une tâche » sur un message."
+    },
+    "task": {
+      "open": "Ouvrir la tâche",
+      "finish": "Marquer comme terminée",
+      "reopen": "Rouvrir",
+      "source": "Depuis {{place}}",
+      "given": "Maintenant confiée à {{name}}",
+      "due_changed": "Échéance : {{day}}",
+      "gone": "Cette tâche n’est plus dans votre liste."
+    },
+    "slot": {
+      "title": "Temps réservé",
+      "choose": "Réserver du temps aujourd’hui",
+      "none": "Aucun",
+      "at": "{{day}}, de {{from}} à {{to}}",
+      "for_task": "Temps réservé pour la tâche",
+      "no_time": "Plus de temps libre avant 18 h.",
+      "reserved": "Réservé à {{time}}",
+      "release": "Libérer ce temps",
+      "released": "Temps libéré",
+      "full": "Trop de temps réservés. Libérez-en un d’abord."
+    },
+    "appointment": {
+      "new": "Nouveau rendez-vous",
+      "edit": "Modifier le rendez-vous",
+      "delete": "Supprimer le rendez-vous",
+      "deleted": "Rendez-vous supprimé",
+      "created": "Rendez-vous créé",
+      "changed": "Rendez-vous modifié",
+      "create": "Créer",
+      "save": "Enregistrer",
+      "name": "Nom",
+      "day": "Jour",
+      "starts": "Début",
+      "ends": "Fin",
+      "room": "Salon",
+      "no_room": "Aucun salon",
+      "private": "Vous seul le voyez. Les personnes du salon ne sont pas invitées.",
+      "full": "Vous avez trop de rendez-vous à venir. Supprimez-en un d’abord.",
+      "body": "Rendez-vous : {{title}}",
+      "unreadable": "Rendez-vous illisible sur cet appareil"
+    },
+    "agenda": {
+      "tasks_one": "{{count}} tâche",
+      "tasks_other": "{{count}} tâches",
+      "previous_week": "Semaine précédente",
+      "next_week": "Semaine suivante"
+    },
+    "saved": {
+      "removed": "Retiré des enregistrés"
+    },
+    "notes": {
+      "new": "Nouvelle note",
+      "recent": "Notes récentes",
+      "pages": "Vos notes",
+      "title": "Titre",
+      "text": "Texte de la note",
+      "placeholder": "Écrivez ici",
+      "untitled": "Sans titre",
+      "empty": "Note vide",
+      "only_you": "Vous seul pouvez la lire",
+      "saved_at": "Vous seul pouvez la lire. Enregistrée à {{time}}",
+      "saving": "Enregistrement…",
+      "failed": "Pas encore enregistrée. Un nouvel essai va suivre.",
+      "too_long": "Trop longue pour être enregistrée. Déplacez-en une partie dans une autre note.",
+      "full": "Vous avez trop de notes. Supprimez-en une pour enregistrer celle-ci.",
+      "copied": "Un autre appareil a modifié cette note ; votre texte en est devenu une nouvelle. Les deux sont dans la liste.",
+      "delete": "Supprimer la note",
+      "deleted": "Note supprimée",
+      "missing": "Cette note n’est plus ici.",
+      "unread_one": "{{count}} note est illisible sur cet appareil pour le moment.",
+      "unread_other": "{{count}} notes sont illisibles sur cet appareil pour le moment.",
+      "none_title": "Aucune note pour l’instant",
+      "none_text": "Ce que vous écrivez reste dans votre compte, sur tous vos appareils.",
+      "kept": "Messages gardés",
+      "kept_text": "Liens, photos et fichiers que vous vous êtes envoyés",
+      "tools": "Style du texte",
+      "heading": "Titre",
+      "bold": "Gras",
+      "italic": "Italique",
+      "list": "Liste",
+      "check": "Élément à cocher"
     }
   }
 }

@@ -17,12 +17,7 @@ export const Explore = lazyNamed(() => import('./explore/Explore'), 'Explore');
 export const FeaturedRooms = lazyNamed(() => import('./explore/Featured'), 'FeaturedRooms');
 export const PublicRooms = lazyNamed(() => import('./explore/Server'), 'PublicRooms');
 export const Inbox = lazyNamed(() => import('./inbox/Inbox'), 'Inbox');
-export const MyTasks = lazyNamed(() => import('../../features/tasks/MyTasks'), 'MyTasks');
-export const Agenda = lazyNamed(() => import('../../features/calendar/Agenda'), 'Agenda');
-export const SavedMessages = lazyNamed(
-  () => import('../../features/room/saved/SavedMessages'),
-  'SavedMessages'
-);
+export const MyDay = lazyNamed(() => import('../../features/day/MyDay'), 'MyDay');
 export const ActivityPane = lazyNamed(() => import('./inbox/ActivityPane'), 'ActivityPane');
 export const ActivityStart = lazyNamed(() => import('./inbox/ActivityPane'), 'ActivityStart');
 export const Create = lazyNamed(() => import('./create/Create'), 'Create');
@@ -75,9 +70,7 @@ const screens = [
   FeaturedRooms,
   PublicRooms,
   Inbox,
-  SavedMessages,
-  MyTasks,
-  Agenda,
+  MyDay,
   ActivityPane,
   ActivityStart,
   Create,

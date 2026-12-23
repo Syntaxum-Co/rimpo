@@ -62,6 +62,7 @@ import { useOpenReminder } from '../../features/reminders/useOpenReminder';
 import { RemindersFeature } from '../../features/reminders/RemindersFeature';
 import { ReadingFeature } from '../../features/agents/reading/ReadingFeature';
 import { StatusFeature } from '../../features/status/StatusFeature';
+import { DayFeature } from '../../features/day/DayFeature';
 import { TasksFeature } from '../../features/tasks/TasksFeature';
 import { ScheduledMessagesFeature } from '../../features/room/scheduled/ScheduledMessagesFeature';
 import { ApprovalWatcher } from '../../features/agents/approvals/usePendingApprovals';
@@ -487,6 +488,7 @@ export function ClientNonUIFeatures({ children }: ClientNonUIFeaturesProps) {
       <ApprovalWatcher />
       <RemindersFeature />
       <TasksFeature />
+      <DayFeature />
       <StatusFeature />
       <ReadingFeature />
       <ScheduledMessagesFeature />

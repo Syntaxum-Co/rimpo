@@ -65,7 +65,7 @@ Changes show in the conversation as a line of text, in rimpo as in other apps, s
 
 ## My tasks
 
-"My tasks" lists open tasks whose owner is the person, in rooms they are in. Leaving a room takes its tasks off the list at once; joining it again brings back those still on record.
+The list is a view of [My day](my-day.md). It has open tasks whose owner is the person, in rooms they are in. Leaving a room takes its tasks off the list at once; joining it again brings back those still on record.
 
 The server can't search encrypted rooms, so each device reads what it receives and keeps the result in private account data, `com.rimpo.my_tasks`:
 

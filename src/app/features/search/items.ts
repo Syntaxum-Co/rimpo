@@ -2,6 +2,10 @@ export type SwitcherAction =
   | 'message'
   | 'room'
   | 'space'
+  | 'note'
+  | 'day'
+  | 'tasks'
+  | 'agenda'
   | 'activity'
   | 'explore'
   | 'messages'
@@ -13,6 +17,10 @@ export const SWITCHER_ACTIONS: ReadonlyArray<{ key: SwitcherAction; label: strin
   { key: 'message', label: 'Pages.switcher.new_message' },
   { key: 'room', label: 'Pages.switcher.create_room' },
   { key: 'space', label: 'Pages.switcher.create_space' },
+  { key: 'note', label: 'Day.notes.new' },
+  { key: 'day', label: 'Phone.tabs.day' },
+  { key: 'tasks', label: 'Tasks.mine' },
+  { key: 'agenda', label: 'Calendar.title' },
   { key: 'activity', label: 'Pages.switcher.open_activity' },
   { key: 'explore', label: 'Pages.switcher.explore' },
   { key: 'messages', label: 'Pages.switcher.search_messages' },

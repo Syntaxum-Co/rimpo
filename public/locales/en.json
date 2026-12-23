@@ -206,7 +206,8 @@
       "chats": "Rooms",
       "agents": "Agents",
       "activity": "Activity",
-      "direct": "Direct"
+      "direct": "Direct",
+      "day": "My day"
     },
     "nav": {
       "label": "Primary",
@@ -1518,8 +1519,6 @@
       "close": "Close"
     },
     "saved": {
-      "title": "Saved messages",
-      "open": "Open message from {{name}}",
       "remove": "Remove from saved",
       "empty_title": "Nothing saved yet",
       "empty_text": "Save a message to find it again here. Only you can see this list.",
@@ -1836,8 +1835,7 @@
     "message_from": "Message from {{name}}",
     "done": "Done",
     "postpone": "Postpone",
-    "upcoming": "Upcoming reminders ({{count}})",
-    "full": "You can have up to {{count}} reminders. Remove one in Activity first.",
+    "full": "You can have up to {{count}} reminders. Remove one in My day first.",
     "outdated": "A newer version of Rimpo changed your reminders. Update this app to change them here.",
     "failed": "Couldn’t update your reminders. Try again."
   },
@@ -1845,7 +1843,6 @@
     "title": "Notes",
     "only_you": "Only you",
     "readers": "Only you can read these notes",
-    "row_text": "For yourself, on all your devices",
     "intro": "Keep ideas, links, photos and files here, or forward messages to yourself. Only you can read them, on every device where you are signed in.",
     "placeholder": "Write a note",
     "opening": "Opening Notes…",
@@ -2187,8 +2184,7 @@
       "cinny_support": "Support Cinny",
       "name_colors_hint": "Otherwise each person keeps the color of their avatar",
       "plain_session": "Your sign-in is stored without encryption",
-      "plain_session_hint": "This device’s secure storage didn’t take it, so someone with access to your files could use it. rimpo tries again each time it opens.",
-      "saved_summary": "Messages you kept to come back to"
+      "plain_session_hint": "This device’s secure storage didn’t take it, so someone with access to your files could use it. rimpo tries again each time it opens."
     },
     "switcher": {
       "title": "Go to or do",
@@ -2877,7 +2873,6 @@
     "tab": "Tasks",
     "task": "Task",
     "mine": "My tasks",
-    "mine_summary": "Open tasks from every room",
     "create": "Create task",
     "change": "Change task",
     "save": "Save",
@@ -2908,7 +2903,6 @@
       "later": "Later"
     },
     "empty_title": "Nothing to do",
-    "empty_text": "Tasks given to you in any room appear here.",
     "gaps": "Older messages in {{rooms}} haven’t been checked for tasks.",
     "look_further": "Look further back",
     "looking": "Looking…",
@@ -3109,7 +3103,6 @@
   },
   "Calendar": {
     "title": "Agenda",
-    "summary": "Your next days, from your own calendars",
     "manage": "Calendars",
     "connected": "Connected",
     "not_connected": "Not connected",
@@ -3136,7 +3129,6 @@
     "tentative": "Not confirmed",
     "no_title": "Untitled event",
     "nothing_today": "Nothing scheduled today.",
-    "nothing_else": "Nothing in the days after, either.",
     "start_title": "See your next days here",
     "start_text": "Connect your Google or Outlook calendar. Only you see your events.",
     "start_action": "Connect a calendar",
@@ -3146,8 +3138,6 @@
     "expired_notice": "{{name}} needs you to sign in again. Its events are missing here.",
     "sign_in": "Sign in",
     "failed": "Couldn’t load your agenda.",
-    "not_offered_title": "No calendars here",
-    "not_offered_text": "Your workspace hasn’t set up Google Calendar or Outlook.",
     "ask": "Ask about your agenda",
     "question": "Your question",
     "question_example": "When am I free tomorrow afternoon?",
@@ -3206,6 +3196,167 @@
       "home": "Working from home",
       "sick": "Out sick",
       "vacation": "On vacation"
+    }
+  },
+  "Day": {
+    "tabs": {
+      "saved": "Saved"
+    },
+    "views": "Parts of My day",
+    "line": "Your day by the hour",
+    "beside": "Tasks and notes",
+    "undo": "Undo",
+    "failed": "That didn’t work. Try again.",
+    "join": "Join",
+    "open_conversation": "Open conversation",
+    "open_in_conversation": "Open in conversation",
+    "open_place": "Open {{place}}",
+    "more_about": "More about {{title}}",
+    "in_time": "In {{time}}",
+    "free_for": "Free for {{time}}",
+    "reserve": "Reserve",
+    "reserve_at": "Reserve time at {{time}}",
+    "reserve_title": "Reserve for a task",
+    "reserve_text": "Free from {{from}} to {{to}}. The task takes up to an hour, and only you see it.",
+    "reserve_none": "Create a task and come back here.",
+    "earlier": "Earlier: {{count}}",
+    "nothing_left": "Nothing else today.",
+    "see_day": "See the day",
+    "tomorrow_nothing": "Nothing planned.",
+    "tomorrow_whole": "All day: {{title}}.",
+    "tomorrow_count_one": "{{count}} thing planned.",
+    "tomorrow_count_other": "{{count}} things planned.",
+    "tomorrow_first": "First: {{title}}, {{time}}.",
+    "tasks_today": "Today’s tasks",
+    "tasks_due": "Due by today: {{count}}",
+    "bring_late_one": "Move the late one to today",
+    "bring_late_other": "Move the {{count}} late ones to today",
+    "brought_one": "{{count}} task moved to today",
+    "brought_other": "{{count}} tasks moved to today",
+    "all_done": "All done for today",
+    "no_tasks_today": "No tasks for today",
+    "no_tasks_text": "What comes later is in Tasks.",
+    "done_today": "Done today: {{count}}",
+    "done": "Task done",
+    "reopened": "Task reopened",
+    "added": "Task created",
+    "added_for": "Task created: {{day}}",
+    "scheduled": "Scheduled message",
+    "scheduled_for": "Will be sent to {{place}}",
+    "scheduled_cancelled": "Scheduled message deleted",
+    "reminder_from": "Reminder: {{name}}, {{place}}",
+    "reminder_removed": "Reminder removed",
+    "duration": {
+      "minutes": "{{m}} min",
+      "hours": "{{h}} h",
+      "both": "{{h}} h {{m}}"
+    },
+    "summary": {
+      "ahead": "Ahead: {{things}}.",
+      "appointments_one": "{{count}} appointment",
+      "appointments_other": "{{count}} appointments",
+      "tasks_one": "{{count}} task",
+      "tasks_other": "{{count}} tasks",
+      "nothing": "Nothing else for today.",
+      "longest": "Your longest free time is from {{from}} to {{to}}."
+    },
+    "create": {
+      "title": "Create",
+      "task": "Task",
+      "appointment": "Appointment",
+      "note": "Note"
+    },
+    "quick": {
+      "label": "Add a task",
+      "add": "Add",
+      "hint": "You can add the day and the room: “call the printer tomorrow #design”"
+    },
+    "tasks": {
+      "new": "New task",
+      "done_today": "Done today",
+      "empty_text": "Write one above, or use “Create task” on any message."
+    },
+    "task": {
+      "open": "Open task",
+      "finish": "Mark as done",
+      "reopen": "Reopen",
+      "source": "From {{place}}",
+      "given": "Now with {{name}}",
+      "due_changed": "Due date: {{day}}",
+      "gone": "This task is no longer in your list."
+    },
+    "slot": {
+      "title": "Reserved time",
+      "choose": "Reserve time today",
+      "none": "None",
+      "at": "{{day}}, {{from}} to {{to}}",
+      "for_task": "Time reserved for the task",
+      "no_time": "There is no free time left until 6 PM.",
+      "reserved": "Reserved at {{time}}",
+      "release": "Free this time",
+      "released": "Time freed",
+      "full": "Too many reserved times. Free one first."
+    },
+    "appointment": {
+      "new": "New appointment",
+      "edit": "Edit appointment",
+      "delete": "Delete appointment",
+      "deleted": "Appointment deleted",
+      "created": "Appointment created",
+      "changed": "Appointment changed",
+      "create": "Create",
+      "save": "Save",
+      "name": "Name",
+      "day": "Day",
+      "starts": "Starts",
+      "ends": "Ends",
+      "room": "Room",
+      "no_room": "No room",
+      "private": "Only you see it. The people in the room aren’t invited.",
+      "full": "You have too many appointments ahead. Delete one first.",
+      "body": "Appointment: {{title}}",
+      "unreadable": "Appointment that can’t be read on this device"
+    },
+    "agenda": {
+      "tasks_one": "{{count}} task",
+      "tasks_other": "{{count}} tasks",
+      "previous_week": "Previous week",
+      "next_week": "Next week"
+    },
+    "saved": {
+      "removed": "Removed from saved"
+    },
+    "notes": {
+      "new": "New note",
+      "recent": "Recent notes",
+      "pages": "Your notes",
+      "title": "Title",
+      "text": "Note text",
+      "placeholder": "Write here",
+      "untitled": "Untitled",
+      "empty": "Empty note",
+      "only_you": "Only you can read it",
+      "saved_at": "Only you can read it. Saved at {{time}}",
+      "saving": "Saving…",
+      "failed": "Not saved yet. It will be tried again.",
+      "too_long": "Too long to save. Move part of it to another note.",
+      "full": "You have too many notes. Delete one to save this one.",
+      "copied": "Another device changed this note, so your text became a new one. Both are in the list.",
+      "delete": "Delete note",
+      "deleted": "Note deleted",
+      "missing": "That note isn’t here anymore.",
+      "unread_one": "{{count}} note can’t be read on this device right now.",
+      "unread_other": "{{count}} notes can’t be read on this device right now.",
+      "none_title": "No notes yet",
+      "none_text": "What you write stays in your account, on all your devices.",
+      "kept": "Kept messages",
+      "kept_text": "Links, photos and files you sent to yourself",
+      "tools": "Text style",
+      "heading": "Heading",
+      "bold": "Bold",
+      "italic": "Italic",
+      "list": "List",
+      "check": "Item to tick"
     }
   }
 }

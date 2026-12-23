@@ -285,8 +285,8 @@ with sync_playwright() as p:
             expect(row).to_have_count(0)
             closed_section.click()
             expect(row).to_be_visible()
-            expect(page.get_by_role("link", name="Saved", exact=True)).to_have_attribute(
-                "href", re.compile("/saved/$"))
+            expect(page.get_by_role("link", name="My day", exact=True)).to_have_attribute(
+                "href", re.compile("/day/$"))
             page.get_by_role("link", name="Spaces", exact=True).click()
         else:
             # The phone reaches spaces through the space switcher in the top app bar.

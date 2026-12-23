@@ -16,7 +16,6 @@ import { getCanonicalAliasOrRoomId } from '../../../utils/matrix';
 import { NavFilterChips, RoomNavList } from '../../../features/room-nav';
 import { roomToUnreadAtom } from '../../../state/room/roomToUnread';
 import { useNavToActivePathMapper } from '../../../hooks/useNavToActivePathMapper';
-import { NotesNavItem } from '../../../features/notes/NotesNavItem';
 import { useDirectRooms, usePeopleRooms } from './useDirectRooms';
 import { PageNav, PageNavContent, PageNavFilter, PageNavHeader } from '../../../components/page';
 import { useRoomsUnread } from '../../../state/hooks/unread';
@@ -141,21 +140,13 @@ export function Direct() {
   return (
     <PageNav workspace>
       <DirectHeader />
-      {directs.length === 0 && (
-        <>
-          <Box direction="Column" style={{ padding: config.space.S200 }}>
-            <NotesNavItem />
-          </Box>
-          {ready && <DirectEmpty />}
-        </>
-      )}
+      {directs.length === 0 && ready && <DirectEmpty />}
       {directs.length > 0 && (
         <>
           <PageNavFilter>
             <NavFilterChips navId={NAV_ID} roomIds={directs} />
           </PageNavFilter>
           <PageNavContent scrollRef={scrollRef}>
-            <NotesNavItem />
             <RoomNavList
               navId={NAV_ID}
               sections={sections}

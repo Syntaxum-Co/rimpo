@@ -12,9 +12,7 @@ import {
 } from '../../components/sidebar';
 import {
   AgentsTab,
-  SavedTab,
-  TasksTab,
-  AgendaTab,
+  DayTab,
   CreateTab,
   DirectTab,
   HomeTab,
@@ -44,9 +42,7 @@ export function SidebarNav() {
               <HomeTab />
               <DirectTab />
               <InboxTab />
-              <SavedTab />
-              <TasksTab />
-              <AgendaTab />
+              <DayTab />
               <AgentsTab />
             </SidebarStack>
             <SidebarStackSeparator />

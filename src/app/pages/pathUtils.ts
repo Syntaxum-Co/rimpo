@@ -27,9 +27,12 @@ import {
   AGENTS_PATH,
   AGENTS_MANAGE_PATH,
   AGENTS_MANAGE_NEW_PATH,
-  SAVED_PATH,
-  TASKS_PATH,
-  AGENDA_PATH,
+  DAY_AGENDA_PATH,
+  DAY_NOTES_PATH,
+  DAY_PATH,
+  DAY_SAVED_PATH,
+  DAY_TASKS_PATH,
+  DayAgendaPathSearchParams,
   SETTINGS_PATH,
   VERIFY_DEVICE_PATH,
   _ROOM_PATH,
@@ -171,9 +174,14 @@ export const getInboxPath = (): string => INBOX_PATH;
 export const getInboxNotificationsPath = (): string => INBOX_NOTIFICATIONS_PATH;
 export const getInboxInvitesPath = (): string => INBOX_INVITES_PATH;
 
-export const getSavedPath = (): string => SAVED_PATH;
-export const getTasksPath = (): string => TASKS_PATH;
-export const getAgendaPath = (): string => AGENDA_PATH;
+export const getDayPath = (): string => DAY_PATH;
+export const getDayTasksPath = (): string => DAY_TASKS_PATH;
+export const getDayAgendaPath = (on?: string): string =>
+  on ? withSearchParam<DayAgendaPathSearchParams>(DAY_AGENDA_PATH, { on }) : DAY_AGENDA_PATH;
+export const getDayNotesPath = (): string => DAY_NOTES_PATH;
+export const getDayNotePath = (noteId: string): string =>
+  `${DAY_NOTES_PATH}${encodeURIComponent(noteId)}/`;
+export const getDaySavedPath = (): string => DAY_SAVED_PATH;
 /** Desktop Activity with one of its filters, and nothing open. */
 export const getInboxFilterPath = (filter: 'all' | 'mentions' | 'invites'): string => {
   if (filter === 'invites') return INBOX_INVITES_PATH;

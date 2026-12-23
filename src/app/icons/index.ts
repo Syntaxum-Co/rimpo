@@ -156,6 +156,8 @@ import {
   GitPullRequestDraft,
   LoaderCircle,
   ListTodo,
+  SquareCheck,
+  CalendarCheck2,
   Tag,
 } from 'lucide';
 
@@ -389,6 +391,8 @@ export const Icons = {
   PullRequestDraft: lucide(GitPullRequestDraft),
   Tag: lucide(Tag),
   Tasks: lucide(ListTodo),
+  CheckBox: lucide(SquareCheck),
+  Day: lucide(CalendarCheck2),
 } satisfies Record<string, IconSrc>;
 
 export type IconName = keyof typeof Icons;

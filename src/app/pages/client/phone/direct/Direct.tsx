@@ -19,15 +19,13 @@ import { useConnectionLabel } from '../hooks/useConnectionStatus';
 import { ConversationList } from '../conversations/ConversationList';
 import { RoomActionsSheet } from '../conversations/RoomActionsSheet';
 import { TabHeaderActions } from '../conversations/TabHeaderMarks';
-import { NotesRow } from './NotesRow';
 import * as css from '../conversations/conversations.css';
 
 const FAVORITE_TAG = 'm.favourite';
 
 /**
  * The Direct tab: every direct message, whatever space Rooms shows, newest activity first, with
- * the same rows and long-press sheet as Rooms. Notes, the conversation with oneself,
- * is first. The FAB starts a new message.
+ * the same rows and long-press sheet as Rooms. Notes are in My day. The FAB starts a new message.
  */
 export function PhoneDirect() {
   const mx = useMatrixClient();
@@ -75,7 +73,6 @@ export function PhoneDirect() {
       <ConversationList
         items={items}
         ready={ready}
-        lead={<NotesRow />}
         empty={
           <EmptyState
             icon={Icons.MessageCircle}

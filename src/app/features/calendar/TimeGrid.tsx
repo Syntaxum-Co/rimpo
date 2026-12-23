@@ -1,14 +1,14 @@
 import React, { useEffect, useMemo, useRef } from 'react';
 import classNames from 'classnames';
-import { toRem } from 'folds';
+import { Icon, IconSrc, toRem } from 'folds';
 import { useTranslation } from 'react-i18next';
 import { useSetting } from '../../state/hooks/settings';
 import { settingsAtom } from '../../state/settings';
 import type { CalendarDate } from '../tasks/taskContent';
 import { calendarDay, dayStartOf } from '../tasks/taskDates';
-import { AgendaDay, isOver, placeEvents } from './agendaDays';
+import { AgendaDay, eventKey, isOver, placeEvents } from './agendaDays';
 import type { CalendarEvent } from './calendarApi';
-import { eventTitle, eventWhen, formatTime } from './eventWords';
+import { eventIcon, eventTitle, eventWhen, formatTime } from './eventWords';
 import * as css from './CalendarGrid.css';
 
 const px = (minutes: number) => toRem((minutes / 60) * css.HOUR_PX);
@@ -25,10 +25,27 @@ type TimeGridProps = {
   onEvent: (event: CalendarEvent) => void;
   /** Opens one of several days. */
   onDay?: (day: CalendarDate) => void;
+  /** How many tasks are due each day. */
+  tasks?: ReadonlyMap<CalendarDate, number>;
+  onTasks?: () => void;
+  /** An empty place was chosen, at a time in ms. */
+  onCreate?: (start: number) => void;
 };
+/** An empty place takes the half hour it is in. */
+const CREATE_STEP = 30;
 
 /** The hours of one day, or of the seven of a week side by side. */
-export function TimeGrid({ days, agenda, now, ready, onEvent, onDay }: TimeGridProps) {
+export function TimeGrid({
+  days,
+  agenda,
+  now,
+  ready,
+  onEvent,
+  onDay,
+  tasks,
+  onTasks,
+  onCreate,
+}: TimeGridProps) {
   const { t, i18n } = useTranslation();
   const { language } = i18n;
   const [hour24Clock] = useSetting(settingsAtom, 'hour24Clock');
@@ -44,7 +61,7 @@ export function TimeGrid({ days, agenda, now, ready, onEvent, onDay }: TimeGridP
       })),
     [days, agenda]
   );
-  const anyWhole = columns.some(({ whole }) => whole.length > 0);
+  const anyWhole = columns.some(({ day, whole }) => whole.length > 0 || !!tasks?.get(day));
 
   // Starts an hour before now, or before the first event of other days.
   const firstEvent = Math.min(
@@ -108,18 +125,30 @@ export function TimeGrid({ days, agenda, now, ready, onEvent, onDay }: TimeGridP
             <div key={day} className={css.Whole}>
               {whole.map(({ event }) => (
                 <button
-                  key={`${event.service} ${event.title}`}
+                  key={eventKey(event)}
                   type="button"
                   className={block(event)}
                   aria-label={label(event)}
                   onClick={() => onEvent(event)}
-                  data-agenda-event={event.service}
+                  data-agenda-event={event.own?.kind ?? event.service}
                 >
                   <span className={classNames(css.BlockTitle, css.OneLine)}>
                     {eventTitle(t, event)}
                   </span>
                 </button>
               ))}
+              {!!tasks?.get(day) && (
+                <button
+                  type="button"
+                  className={classNames(css.Block, css.BlockTasks)}
+                  onClick={onTasks}
+                  data-agenda-tasks={day}
+                >
+                  <span className={classNames(css.BlockTitle, css.OneLine)}>
+                    {t('Day.agenda.tasks', { count: tasks.get(day) })}
+                  </span>
+                </button>
+              )}
             </div>
           ))}
       </div>
@@ -136,10 +165,24 @@ export function TimeGrid({ days, agenda, now, ready, onEvent, onDay }: TimeGridP
           ))}
         </div>
         {columns.map(({ day, placed }) => (
-          <div key={day} className={css.Column} data-agenda-column={day}>
+          // The keyboard creates an appointment from the page's own button.
+          // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions
+          <div
+            key={day}
+            className={classNames(css.Column, onCreate && css.ColumnOpen)}
+            data-agenda-column={day}
+            onClick={(evt) => {
+              if (!onCreate || evt.target !== evt.currentTarget) return;
+              const { top, height } = evt.currentTarget.getBoundingClientRect();
+              const minute = ((evt.clientY - top) / height) * 24 * 60;
+              const at = new Date(dayStartOf(day));
+              at.setHours(0, Math.floor(minute / CREATE_STEP) * CREATE_STEP);
+              onCreate(at.getTime());
+            }}
+          >
             {placed.map(({ item: { event, from }, top, height, lane, lanes }) => (
               <button
-                key={`${event.service} ${event.start} ${event.title}`}
+                key={eventKey(event)}
                 type="button"
                 className={classNames(block(event), css.BlockPlaced)}
                 style={{
@@ -150,9 +193,12 @@ export function TimeGrid({ days, agenda, now, ready, onEvent, onDay }: TimeGridP
                 }}
                 aria-label={label(event)}
                 onClick={() => onEvent(event)}
-                data-agenda-event={event.service}
+                data-agenda-event={event.own?.kind ?? event.service}
               >
                 <span className={classNames(css.BlockTitle, height < 60 && css.OneLine)}>
+                  {eventIcon(event) && (
+                    <Icon className={css.BlockIcon} size="50" src={eventIcon(event) as IconSrc} />
+                  )}
                   {eventTitle(t, event)}
                 </span>
                 {height >= 60 && !week && (
