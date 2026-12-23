@@ -38,20 +38,9 @@ import { stopPropagation } from '../../utils/keyboard';
 import { LogoutDialog } from '../../components/LogoutDialog';
 import { useGuardedLeave } from '../../hooks/useLeaveGuard';
 import { useClientConfig } from '../../hooks/useClientConfig';
+import { SettingsPages } from './settingsPages';
 import { AgentManager } from '../agents/AgentManager';
 import { agentManagerAvailable } from '../agents/agentManagerApi';
-
-export enum SettingsPages {
-  AccountPage = 'account',
-  NotificationPage = 'notifications',
-  AppearancePage = 'appearance',
-  DevicesPage = 'devices',
-  AboutPage = 'about',
-  MessagesPage = 'messages',
-  EmojisStickersPage = 'emojis',
-  AgentsPage = 'agents',
-  DeveloperToolsPage = 'developer',
-}
 
 type SettingsMenuItem = {
   page: SettingsPages;

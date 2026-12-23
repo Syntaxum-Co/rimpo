@@ -66,7 +66,7 @@ import { SpaceRouteRoomProvider } from './client/space/RoomProvider';
 import { setAfterLoginRedirectPath } from './afterLoginRedirectPath';
 import { NotFound } from './NotFound';
 import { RoomAddress, SettingsAddress } from './client/PhoneAddresses';
-import { SettingsPages } from '../features/settings';
+import { SettingsPages } from '../features/settings/settingsPages';
 import { PageRoot } from '../components/page';
 import { ScreenSize } from '../hooks/useScreenSize';
 import { MobileFriendlyPageNav, MobileFriendlyClientNav } from './MobileFriendly';
@@ -108,6 +108,7 @@ import {
   SpaceLobby,
 } from './client/phone/lazyScreens';
 import {
+  IncomingCallDialog,
   Create,
   CreateRoomModalRenderer,
   CreateSpaceModalRenderer,
@@ -211,7 +212,9 @@ export const createRouter = (clientConfig: ClientConfig, screenSize: ScreenSize)
                 <ClientRoomsNotificationPreferences>
                   <ClientBindAtoms>
                     <ClientNonUIFeatures>
-                      <CallEmbedProvider IncomingPresenter={mobile ? PhoneIncomingCall : undefined}>
+                      <CallEmbedProvider
+                        IncomingPresenter={mobile ? PhoneIncomingCall : IncomingCallDialog}
+                      >
                         <ClientLayout
                           nav={
                             <MobileFriendlyClientNav>

@@ -1,6 +1,6 @@
 import React from 'react';
 import { Navigate, useParams } from 'react-router-dom';
-import { SettingsPages } from '../../features/settings';
+import { SettingsPages } from '../../features/settings/settingsPages';
 import { getHomePath } from '../pathUtils';
 
 /** Router state for the start page: opens the settings window there. */

@@ -54,8 +54,13 @@ export const SpaceSettingsRenderer = lazyNamed(
   () => import('../../features/space-settings/SpaceSettingsRenderer'),
   'SpaceSettingsRenderer'
 );
+export const IncomingCallDialog = lazyNamed(
+  () => import('../../components/IncomingCallDialog'),
+  'IncomingCallDialog'
+);
 
 const screens = [
+  IncomingCallDialog,
   Home,
   HomeSearch,
   HomeCreateRoom,
