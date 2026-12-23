@@ -4783,6 +4783,9 @@ def join_requests(browser):
     expect(desk.get_by_role("status").filter(has_text="Request")).to_be_visible(timeout=20000)
     assert membership(inner) == "knock"
     desk.context.close()
+    # Withdrawn, or it would keep asking Alice in Activity.
+    leave = f"/rooms/{quote(inner, safe='')}/leave"
+    api(leave, bob["access_token"], {}, method="POST")
     print("Join requests: asked on the phone, let in and declined from Activity.", flush=True)
 
 
