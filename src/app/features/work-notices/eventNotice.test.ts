@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { EVENT_KEY, readEventNotice } from './eventNotice';
+import { EVENT_KEY, eventPreview, readEventNotice } from './eventNotice';
 
 const EVENT = {
   version: 1,
@@ -76,5 +76,26 @@ describe('readEventNotice', () => {
 
   it.each([[null], ['x'], [[EVENT]], [1]])('shows the text when the event is %j', (event) => {
     expect(read(event)).toBeUndefined();
+  });
+});
+
+describe('eventPreview', () => {
+  const event = { version: 1, source: 'Billing', title: 'Card declined', status: 'failed' };
+  const translate = (key: string) => (key === 'WorkNotices.event.failed' ? 'Falhou' : key);
+
+  it("says the status in the reader's language", () => {
+    const content = { body: 'Billing · Failed · Card declined\nPlan: Pro', [EVENT_KEY]: event };
+    expect(eventPreview(content, translate)).toBe('Billing · Falhou · Card declined');
+  });
+
+  it('leaves out a status that is not there', () => {
+    const rest = { version: 1, source: 'Billing', title: 'Card declined' };
+    const content = { body: 'Billing · Card declined', [EVENT_KEY]: rest };
+    expect(eventPreview(content, translate)).toBe('Billing · Card declined');
+  });
+
+  it("refuses an event that says something else than the message's text", () => {
+    const content = { body: 'See you tomorrow', [EVENT_KEY]: event };
+    expect(eventPreview(content, translate)).toBeUndefined();
   });
 });
