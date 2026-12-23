@@ -36,9 +36,11 @@ from .issues import Issues
 from .mcp_client import CALL_SECONDS, McpClient
 from .models import MAX_QUEUE_AGE, PROVIDER_NAMES, Agent, Completion, Invocation, Report
 from .present import UI_KEY, draws_surfaces, surface_id
+from .schedules import Schedules
 from .storage import Store
 from .taps import ACTION_EVENT, REPEAT_SECONDS, published_prompt, read_tap
 from .tool_calls import ToolCalls
+from .unattended import asked_by_person
 from .webhooks import Webhooks, WebhookSettings
 
 log = logging.getLogger(__name__)
@@ -241,6 +243,7 @@ class Worker:
         self.encryption = encryption
         # Without a key for their secrets, there are no webhooks.
         self.webhooks = Webhooks(self, webhooks) if webhooks else None
+        self.schedules = Schedules(self)
         self.queue_signal = f"{redis_prefix}:executions:available"
 
     def matrix(self, agent_id: str) -> Matrix:
@@ -564,6 +567,8 @@ class Worker:
     ) -> bool:
         if job.get("webhook"):
             return bool(self.webhooks and await self.webhooks.allows(agent, job))
+        if job.get("schedule"):
+            return await self.schedules.allows(agent, job)
         policy = agent.rooms.get(job["room_id"])
         if (
             not agent.enabled
@@ -681,9 +686,9 @@ class Worker:
                     }
                 )
 
-        # Nobody is there to approve what a run started by an event would do, so it gets no
-        # tools, notes, connections or other agents: it only answers.
-        if options is False or not options.enabled or run.job.get("webhook"):
+        # Nobody is there to approve what a run started by an event or a schedule would do,
+        # so it gets no tools, notes, connections or other agents: it only answers.
+        if options is False or not options.enabled or not asked_by_person(run.job):
             run.budget.turns -= 1
             response = await provider.complete(agent, prompt)
             completion = TurnResult.model_validate(response.model_dump())
@@ -1116,6 +1121,8 @@ class Worker:
         origin = ""
         if job.get("webhook") and job["event_id"] is None:
             origin = f"Started by the webhook {job['webhook_name']}. "
+        if job.get("schedule"):
+            origin = f"Started by the schedule {job['schedule_name']}. "
         surface = {}
         if completion.present and job.get("surfaces"):
             surface[UI_KEY] = completion.present.surface(surface_id(execution_id))
@@ -1215,6 +1222,7 @@ class Worker:
                 group.create_task(self.sync_loop())
                 group.create_task(self.execution_loop())
                 group.create_task(self.issues.run())
+                group.create_task(self.schedules.run())
         finally:
             if self.encryption is not None:
                 await self.encryption.close()

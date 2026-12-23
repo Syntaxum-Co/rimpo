@@ -126,6 +126,9 @@ on the server, and each read, issue and call needs an approval of its own. See [
 An administrator can give a service a webhook for one room. Its signed events show as cards or
 start an agent. See [Webhooks](WEBHOOKS.md).
 
+An agent can also run on chosen days at a set time, or ask a room for its standup and summarize the
+answers. See [Schedules](SCHEDULES.md).
+
 ## Encrypted rooms
 
 With `"encryption": {"enabled": true}` an agent keeps its own Matrix device and also serves

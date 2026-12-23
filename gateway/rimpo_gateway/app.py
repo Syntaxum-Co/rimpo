@@ -52,6 +52,7 @@ from .models import (
     RoomId,
     WritableAgentId,
 )
+from .schedules_api import router as schedules_router
 from .storage import Store
 from .webhooks import WebhookSettings
 from .webhooks_api import deliveries as webhook_deliveries
@@ -696,6 +697,7 @@ async def user_agents(
 
 agents.include_router(connections_router)
 agents.include_router(webhooks_router)
+agents.include_router(schedules_router)
 app.include_router(webhook_deliveries, prefix="/v1")
 app.include_router(agents, prefix="/v1", dependencies=[Depends(require_admin)])
 app.include_router(
