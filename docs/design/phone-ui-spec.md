@@ -185,7 +185,11 @@ moves around the app.
 - **Incoming.** A direct call that rings takes a full screen: who calls, "Incoming voice/video
   call", the ringtone, and round Decline and Accept buttons; back ignores it. A call starting
   in a group room shows as a card at the top instead ("carol started a call", Ignore, Join).
-  Both go away when everyone leaves before the user answers.
+  A ring ends when the caller's time runs out (30 seconds in rimpo and Element) or the person
+  answers or declines on another device; both go away when everyone leaves. With the app out of
+  sight Android rings: a notification with Decline and Answer, and over the lock the same screen
+  as in the app, drawn natively. On the desktop a dialog has the same parts, and a notification
+  says who calls while the window is behind others or closed.
 - **Android.** The manifest declares `CAMERA`, `RECORD_AUDIO` and `MODIFY_AUDIO_SETTINGS`, and a
   camera is not required to install the app. The WebView asks for the camera and microphone
   when a call starts.

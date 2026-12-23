@@ -9,13 +9,12 @@ import { useRoomPermissions } from '../../../../hooks/useRoomPermissions';
 import { useLivekitSupport } from '../../../../hooks/useLivekitSupport';
 import { useCallMembers, useCallSession } from '../../../../hooks/useCall';
 import { useCallEmbed, useCallStart } from '../../../../hooks/useCallEmbed';
+import { phoneCallOpenAtom } from '../../../../state/callEmbed';
 import { webRTCSupported } from '../../../../utils/rtc';
 import { StateEvent } from '../../../../../types/matrix/room';
 
+export { phoneCallOpenAtom };
 export { callPeople, formatElapsed } from '../data/call';
-
-/** The phone call screen is open (on top of every screen) rather than minimized to its bar. */
-export const phoneCallOpenAtom = atom<boolean>(false);
 
 /** An incoming call is ringing on its own screen, which paints the system bars. */
 export const phoneRingingAtom = atom<boolean>(false);

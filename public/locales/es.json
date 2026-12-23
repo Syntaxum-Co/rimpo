@@ -1019,7 +1019,11 @@
       "decline": "Rechazar",
       "started": "{{name}} inició una llamada",
       "ignore": "Ignorar",
-      "unsupported": "Este servidor aún no admite llamadas."
+      "unsupported": "Este servidor aún no admite llamadas.",
+      "missed": "Llamada perdida",
+      "started_line": "Inició una llamada",
+      "channel": "Llamadas",
+      "channel_description": "Suena cuando alguien te llama"
     },
     "share": {
       "title": "Compartir",
@@ -2503,7 +2507,6 @@
       "mentions": "Menciones y palabras clave"
     },
     "call": {
-      "incoming": "Llamada entrante",
       "no_webrtc": "Este navegador no puede hacer llamadas. Prueba con otro.",
       "grid": "Mostrar a todos",
       "spotlight": "Destacar a quien habla",

@@ -123,6 +123,8 @@ PERMISSIONS = (
     '<uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />',
     '<uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />',
     '<uses-permission android:name="android.permission.WAKE_LOCK" />',
+    # An incoming call over the lock (IncomingCallActivity.kt).
+    '<uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />',
 )
 
 
@@ -177,6 +179,19 @@ BACKGROUND_SERVICES = """
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
             </intent-filter>
         </receiver>
+        <activity
+            android:name=".IncomingCallActivity"
+            android:process=":sync"
+            android:theme="@android:style/Theme.Material.NoActionBar"
+            android:screenOrientation="portrait"
+            android:excludeFromRecents="true"
+            android:launchMode="singleInstance"
+            android:taskAffinity=""
+            android:exported="false" />
+        <receiver
+            android:name=".DeclineReceiver"
+            android:process=":sync"
+            android:exported="false" />
         <receiver
             android:name=".ReminderReceiver"
             android:process=":sync"

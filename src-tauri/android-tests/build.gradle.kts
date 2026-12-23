@@ -14,15 +14,16 @@ val copyOverlay by tasks.registering(Sync::class) {
     // The rest needs Tauri's generated project; src/main has what these expect of it.
     from("../android-overlay") {
         include(
-            "AlertWords.kt", "BackgroundStore.kt", "MatrixApi.kt", "MatrixListener.kt",
-            "NotificationActions.kt", "Notifier.kt", "PageWake.kt", "ReminderAlarm.kt",
-            "ReminderList.kt", "SessionVault.kt", "SyncService.kt"
+            "AlertWords.kt", "BackgroundStore.kt", "CallWatch.kt", "IncomingCallActivity.kt",
+            "MatrixApi.kt", "MatrixListener.kt", "NotificationActions.kt", "Notifier.kt",
+            "PageWake.kt", "ReminderAlarm.kt", "ReminderList.kt", "Ringing.kt",
+            "SessionVault.kt", "SyncService.kt"
         )
     }
     into(overlaySource)
 }
 val copyResources by tasks.registering(Sync::class) {
-    from("../android-overlay") { include("rimpo_notification.xml") }
+    from("../android-overlay") { include("rimpo_notification.xml", "rimpo_call.xml", "rimpo_call_end.xml") }
     into(overlayResources.map { it.dir("drawable") })
 }
 val homeserver = providers.environmentVariable("RIMPO_TEST_HOMESERVER").orElse("")

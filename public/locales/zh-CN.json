@@ -996,7 +996,11 @@
       "decline": "拒绝",
       "started": "{{name}} 发起了通话",
       "ignore": "忽略",
-      "unsupported": "此服务器暂不支持通话。"
+      "unsupported": "此服务器暂不支持通话。",
+      "missed": "未接来电",
+      "started_line": "发起了通话",
+      "channel": "通话",
+      "channel_description": "有人呼叫你时响铃"
     },
     "share": {
       "title": "分享",
@@ -2436,7 +2440,6 @@
       "mentions": "提及和关键词"
     },
     "call": {
-      "incoming": "来电",
       "no_webrtc": "此浏览器无法通话，请换一个浏览器。",
       "grid": "显示所有人",
       "spotlight": "聚焦发言者",

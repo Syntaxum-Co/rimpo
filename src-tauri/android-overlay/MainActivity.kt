@@ -76,7 +76,10 @@ class MainActivity : TauriActivity() {
         current = this
         pendingRoom = roomOf(intent)
         // Not again when Android rebuilds the activity from its saved state.
-        if (savedInstanceState == null) pendingShare = sharedContent.offer(intent)
+        if (savedInstanceState == null) {
+            pendingShare = sharedContent.offer(intent)
+            answering = callOf(intent)
+        }
     }
 
     override fun onDestroy() {
@@ -106,6 +109,8 @@ class MainActivity : TauriActivity() {
             "window.rimpoAppForeground=true;window.dispatchEvent(new Event('rimpo-app-resume'))",
             null
         )
+        // Not in onStart: a tap on Accept arrives between the two, in onNewIntent.
+        if (pageReady) announceCall()
     }
 
     override fun onPause() {
@@ -119,10 +124,12 @@ class MainActivity : TauriActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         roomOf(intent)?.let { pendingRoom = it }
+        callOf(intent)?.let { answering = it }
         if (sharedContent.offer(intent)) pendingShare = true
         if (pageReady) {
             openPendingRoom()
             announceShare()
+            announceCall()
         }
     }
 
@@ -132,6 +139,31 @@ class MainActivity : TauriActivity() {
         if (!pendingShare) return
         pendingShare = false
         view.evaluateJavascript("window.dispatchEvent(new Event('rimpo-share'))", null)
+    }
+
+    private var answering: String? = null
+
+    private fun callOf(intent: Intent) =
+        intent.getStringExtra(EXTRA_CALL)?.takeIf { intent.action == ACTION_ANSWER }
+
+    /**
+     * Gives the page the call that rang without it. It is answered only if the intent named that
+     * very call: other apps can start this activity, and must not open the microphone.
+     */
+    private fun announceCall() {
+        val view = webView ?: return
+        val call = store.call()
+        val event = call.optString("event")
+        val answer = event.isNotEmpty() && event == answering
+        answering = null
+        if (event.isEmpty()) return
+        store.clearCall()
+        if (!answer && call.optLong("until") < System.currentTimeMillis()) return
+        // JSON is also JavaScript. Kept on window too: the page may not be listening yet.
+        val detail = call.put("answer", answer)
+        view.evaluateJavascript(
+            "window.rimpoOpenCall=$detail;window.dispatchEvent(new Event('rimpo-open-call'))", null
+        )
     }
 
     private fun openPendingRoom() {
@@ -268,6 +300,7 @@ class MainActivity : TauriActivity() {
                 dismissSplash("page ready")
                 openPendingRoom()
                 announceShare()
+                announceCall()
             }
             "shortcuts" -> RoomShortcuts.publish(this, json.optJSONArray("rooms"))
             "signedOut" -> {
@@ -375,7 +408,7 @@ class MainActivity : TauriActivity() {
     /**
      * From the page: {"type":"config","enabled","privateReceipts","words"} at every start and
      * change, {"type":"message","room","event","time","title","sender","body","direct",
-     * "canReply"}, {"type":"seen","event"} for one that is on screen, {"type":"clear","room"}
+     * "canReply"}, {"type":"seen","event"} for one that is on screen, {"type":"callDone","event"}, {"type":"clear","room"}
      * once the room is read, {"type":"invite","key","title","body"}, {"type":"about","title",
      * "body"}, {"type":"reminders","items"} with what to ring for when there is no page, or
      * {"type":"actionDone","id","ok"} after a notification's action.
@@ -395,6 +428,7 @@ class MainActivity : TauriActivity() {
             "actionDone" -> finishAction(json.optInt("id"), json.optBoolean("ok"))
             "clear" -> if (room != null) notifier.clear(room)
             "seen" -> if (event.isNotEmpty()) notifier.seen(event)
+            "callDone" -> if (event.isNotEmpty()) Ringing.done(this, event)
             "message" -> if (room != null && event.isNotEmpty()) {
                 val line = AlertLine(
                     event, json.optString("sender").ifBlank { title },

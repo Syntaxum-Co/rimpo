@@ -129,6 +129,7 @@ class SyncServiceTest {
                 "words", JSONObject().put("reply", "Reply").put("read", "Mark as read")
                     .put("replyFailed", "Not sent").put("readFailed", "Not marked")
                     .put("reminderFrom", "Reminds of %1\$s")
+                    .put("incomingVideo", "Incoming video call").put("missedCall", "Missed call")
             )
         )
         open()
@@ -266,6 +267,87 @@ class SyncServiceTest {
         } finally {
             shell("dumpsys deviceidle whitelist -${context.packageName}")
         }
+    }
+
+    /** Bob calls; the event that rings. */
+    private fun ring(lifetime: Int): String {
+        val member = call(
+            "PUT", "/rooms/$room/state/org.matrix.msc3401.call.member/_${bob.first}_B", bob.second,
+            JSONObject().put("application", "m.call").put("m.call.intent", "video")
+        ).getString("event_id")
+        return call(
+            "PUT", "/rooms/$room/send/org.matrix.msc4075.rtc.notification/${UUID.randomUUID()}", bob.second,
+            JSONObject().put("notification_type", "ring").put("m.call.intent", "video")
+                .put("sender_ts", System.currentTimeMillis()).put("lifetime", lifetime)
+                .put("m.mentions", JSONObject().put("room", true).put("user_ids", JSONArray()))
+                .put("m.relates_to", JSONObject().put("rel_type", "m.reference").put("event_id", member))
+        ).getString("event_id")
+    }
+
+    private fun ringing() = manager.activeNotifications.find { it.id == Notifier.CALL_ID }?.notification
+
+    private fun callScreen() = shell("dumpsys activity activities").lines()
+        .any { it.contains("ResumedActivity") && it.contains("IncomingCallActivity") }
+
+    /** CI keeps what is in this folder. */
+    private fun photo(name: String) {
+        Thread.sleep(1500)
+        shell("mkdir -p /sdcard/Download/rimpo")
+        shell("screencap -p /sdcard/Download/rimpo/$name.png")
+    }
+
+    @Test
+    fun ringsWithTheAppOutOfSightAndTellsTheCallerOfADecline() {
+        val event = ring(60_000)
+        until("the ring") { ringing() != null }
+        val notification = ringing()!!
+        assertEquals(Notifier.CALLS_CHANNEL, notification.channelId)
+        assertNotEquals(null, notification.fullScreenIntent)
+        assertNotEquals(0, notification.flags and android.app.Notification.FLAG_INSISTENT)
+        photo("call-heads-up")
+        assertEquals(event, store.call().getString("event"))
+        context.sendBroadcast(declineIntent(context, IncomingCall(room, event, bob.first, true, 0)))
+        until("the ring to stop") { ringing() == null }
+        until("the decline to reach the caller") {
+            val url = URL("$base/_matrix/client/v3/rooms/$room/messages?dir=b&limit=5")
+            val connection = url.openConnection() as HttpURLConnection
+            connection.setRequestProperty("Authorization", "Bearer ${bob.second}")
+            val events = JSONObject(connection.inputStream.reader().readText()).getJSONArray("chunk")
+            (0 until events.length()).map { events.getJSONObject(it) }
+                .any { it.getString("type") == CallWatch.DECLINE && CallWatch.reference(it) == event }
+        }
+        assertNull("a declined call is not a missed one", shown())
+    }
+
+    @Test
+    fun ringsOverTheLockAndSaysWhatWasMissed() {
+        shell("locksettings set-disabled false")
+        shell("input keyevent KEYCODE_SLEEP")
+        Thread.sleep(2000)
+        ring(20_000)
+        until("the call's own screen") { callScreen() }
+        photo("call-over-lock")
+        until("the ring to run out", 40) { ringing() == null }
+        until("the missed call") { shown() == listOf("Missed call") }
+        until("the screen to go") { !callScreen() }
+        shell("input keyevent KEYCODE_WAKEUP")
+        shell("wm dismiss-keyguard")
+    }
+
+    @Test
+    fun leavesTheRingToThePageOnceTheAppIsOpened() {
+        val event = ring(60_000)
+        until("the ring") { ringing() != null }
+        open()
+        until("the ring to stop") { ringing() == null }
+        // For the page, which MainActivity gives it to.
+        assertEquals(event, store.call().getString("event"))
+        Ringing.done(context, event)
+        store.clearCall()
+        home()
+        Thread.sleep(4000)
+        assertNull(ringing())
+        assertNull(shown())
     }
 
     @Test

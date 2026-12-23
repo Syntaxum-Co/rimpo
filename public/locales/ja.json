@@ -996,7 +996,11 @@
       "decline": "拒否",
       "started": "{{name}}さんが通話を開始しました",
       "ignore": "無視",
-      "unsupported": "このサーバーはまだ通話に対応していません。"
+      "unsupported": "このサーバーはまだ通話に対応していません。",
+      "missed": "不在着信",
+      "started_line": "通話を開始しました",
+      "channel": "通話",
+      "channel_description": "電話がかかってきたときに鳴ります"
     },
     "share": {
       "title": "共有",
@@ -2436,7 +2440,6 @@
       "mentions": "メンションとキーワード"
     },
     "call": {
-      "incoming": "着信",
       "no_webrtc": "このブラウザーでは通話できません。別のブラウザーをお試しください。",
       "grid": "全員を表示",
       "spotlight": "発言中の人を大きく表示",

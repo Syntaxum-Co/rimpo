@@ -1019,7 +1019,11 @@
       "decline": "Recusar",
       "started": "{{name}} iniciou uma chamada",
       "ignore": "Ignorar",
-      "unsupported": "Este servidor ainda não aceita chamadas."
+      "unsupported": "Este servidor ainda não aceita chamadas.",
+      "missed": "Chamada perdida",
+      "started_line": "Iniciou uma chamada",
+      "channel": "Chamadas",
+      "channel_description": "Toca quando alguém liga para você"
     },
     "share": {
       "title": "Compartilhar",
@@ -2503,7 +2507,6 @@
       "mentions": "Menções e palavras-chave"
     },
     "call": {
-      "incoming": "Chamada recebida",
       "no_webrtc": "Este navegador não faz chamadas. Tente outro.",
       "grid": "Mostrar todos",
       "spotlight": "Focar em quem está falando",

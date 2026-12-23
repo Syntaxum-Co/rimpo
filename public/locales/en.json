@@ -1019,7 +1019,11 @@
       "decline": "Decline",
       "started": "{{name}} started a call",
       "ignore": "Ignore",
-      "unsupported": "This server can't host calls yet."
+      "unsupported": "This server can't host calls yet.",
+      "missed": "Missed call",
+      "started_line": "Started a call",
+      "channel": "Calls",
+      "channel_description": "Rings when someone calls you"
     },
     "share": {
       "title": "Share",
@@ -2503,7 +2507,6 @@
       "mentions": "Mentions and keywords"
     },
     "call": {
-      "incoming": "Incoming call",
       "no_webrtc": "This browser can’t make calls. Try another one.",
       "grid": "Show everyone",
       "spotlight": "Focus on who’s speaking",

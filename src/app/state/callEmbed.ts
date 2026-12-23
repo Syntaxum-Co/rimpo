@@ -21,3 +21,6 @@ export const callChatAtom = atom<boolean>(false);
 
 /** Phones: the call screen shows the call's video, so the embed is placed over its stage. */
 export const callStageVisibleAtom = atom<boolean>(false);
+
+/** Phones: the call screen is open (on top of every screen) rather than minimized to its bar. */
+export const phoneCallOpenAtom = atom<boolean>(false);

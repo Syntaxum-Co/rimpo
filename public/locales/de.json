@@ -1019,7 +1019,11 @@
       "decline": "Ablehnen",
       "started": "{{name}} hat einen Anruf gestartet",
       "ignore": "Ignorieren",
-      "unsupported": "Auf diesem Server sind noch keine Anrufe möglich."
+      "unsupported": "Auf diesem Server sind noch keine Anrufe möglich.",
+      "missed": "Verpasster Anruf",
+      "started_line": "Hat einen Anruf gestartet",
+      "channel": "Anrufe",
+      "channel_description": "Klingelt, wenn dich jemand anruft"
     },
     "share": {
       "title": "Teilen",
@@ -2503,7 +2507,6 @@
       "mentions": "Erwähnungen und Schlüsselwörter"
     },
     "call": {
-      "incoming": "Eingehender Anruf",
       "no_webrtc": "In diesem Browser sind keine Anrufe möglich. Versuch es mit einem anderen.",
       "grid": "Alle anzeigen",
       "spotlight": "Fokus auf die sprechende Person",

@@ -32,6 +32,9 @@ interface ListenerHost {
     fun state(state: ListenerState)
     /** What the account's reminders are now: at the start, and at every change on any device. */
     fun reminders(content: JSONObject) = Unit
+    /** The call the phone rings for now. */
+    val ringing: IncomingCall? get() = null
+    fun call(news: CallNews) = Unit
     /** Runs something the phone must stay awake for. */
     fun awake(block: () -> Unit)
 }
@@ -40,8 +43,8 @@ interface ListenerHost {
  * Listens to the homeserver while the app's page is out of sight, because Android stops the page.
  *
  * Simplified sliding sync (MSC4186), without its encryption extensions, says that something
- * happened, and carries the account's reminders. `/notifications` then says what deserves a notification: the homeserver has applied
- * the account's push rules there. A server without sliding sync is asked every few minutes.
+ * happened, and carries calls and the account's reminders. `/notifications` then says what deserves
+ * a notification: the homeserver has applied the account's push rules there. A server without sliding sync is asked every few minutes.
  */
 class MatrixListener(
     private val api: MatrixApi,
@@ -66,6 +69,7 @@ class MatrixListener(
     private var direct: Set<String> = emptySet()
     private var muted: Set<String> = emptySet()
     private val readUpTo = HashMap<String, String>()
+    private val calls = CallWatch(api.userId)
 
     /** While the page is on screen it shows its own notifications. */
     fun pause() = change { paused = true }
@@ -191,6 +195,8 @@ class MatrixListener(
         if (first || (rooms?.length() ?: 0) > 0 || (receipts?.length() ?: 0) > 0) {
             host.awake {
                 if (first) learn()
+                // Before anything else: a call doesn't wait.
+                call(rooms)
                 look(answer)
             }
         } else if (clock() - started >= holdMs - 1000) {
@@ -280,13 +286,30 @@ class MatrixListener(
                 }
             } + notices.filter { it.time >= since && it.event.optString("event_id") !in read }
         host.read(read)
-        arrived.filter { it.event.optString("sender") != api.userId }
+        arrived.filter { it.event.optString("sender") != api.userId && !CallWatch.isNoMessage(it.event) }
             .distinctBy { it.event.optString("event_id") }
             .sortedBy { it.time }
             .groupBy { it.room }
             .forEach { (room, events) -> show(room, events) }
         if (newest != null && newest > since) host.lastSeen = newest
     }
+
+    private fun call(rooms: JSONObject?) =
+        calls.look(rooms, host.ringing, host.lastSeen, direct, muted).forEach { news ->
+            val call = news.call
+            val caller = try {
+                name(call.room, call.sender)
+            } catch (e: IOException) {
+                call.sender.removePrefix("@").substringBefore(':')
+            }
+            val room = try {
+                name(call.room)
+            } catch (e: IOException) {
+                null
+            }
+            val named = call.named(caller, room ?: caller, call.room in direct || room == null)
+            host.call(CallNews(named, news.kind))
+        }
 
     private fun show(room: String, events: List<Arrived>) {
         val messages = events.filter {

@@ -227,7 +227,10 @@ class SyncService : Service() {
 
     private fun screen(on: Boolean) {
         onScreen = on
-        if (on) listener?.pause() else listener?.resume()
+        if (on) {
+            Ringing.handOver(this)
+            listener?.pause()
+        } else listener?.resume()
     }
 
     override fun onBind(intent: Intent?): IBinder {
@@ -307,6 +310,17 @@ open class AppHost(private val context: Context, private val user: String) : Lis
         store.saveState(json)
         if (state == ListenerState.SIGNED_OUT && last != state) notifier.about("Rimpo", words.signIn)
         last = state
+    }
+
+    override val ringing get() = Ringing.call
+
+    override fun call(news: CallNews) = when (news.kind) {
+        CallNews.Kind.RINGS -> Ringing.start(context, news.call)
+        CallNews.Kind.STARTED -> Ringing.note(context, news.call, words.callStarted)
+        CallNews.Kind.ANSWERED -> Ringing.end(context, news.call.event, missed = false)
+        CallNews.Kind.MISSED ->
+            if (ringing?.event == news.call.event) Ringing.end(context, news.call.event, missed = true)
+            else Ringing.missed(context, news.call)
     }
 
     override fun reminders(content: JSONObject) = ReminderAlarm.fromAccount(context, content)

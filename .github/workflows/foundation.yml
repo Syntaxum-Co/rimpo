@@ -316,7 +316,13 @@ jobs:
           arch: x86_64
           target: google_apis
           working-directory: src-tauri/android-tests
-          script: gradle --no-daemon connectedDebugAndroidTest
+          script: |
+            gradle --no-daemon connectedDebugAndroidTest
+            adb pull /sdcard/Download/rimpo screens
+      - uses: actions/upload-artifact@v7
+        with:
+          name: android-${{ matrix.api }}-screens
+          path: src-tauri/android-tests/screens
 
   release:
     name: Publish installers to GitHub Releases

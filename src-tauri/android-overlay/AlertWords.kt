@@ -36,6 +36,15 @@ class AlertWords(private val json: JSONObject = JSONObject()) {
         return if (words.contains(NAME)) words.replace(NAME, name) else reminderMessage
     }
 
+    val incomingVoice get() = word("incomingVoice", "Incoming voice call", 60)
+    val incomingVideo get() = word("incomingVideo", "Incoming video call", 60)
+    val accept get() = word("accept", "Accept", 30)
+    val decline get() = word("decline", "Decline", 30)
+    val missedCall get() = word("missedCall", "Missed call", 60)
+    val callStarted get() = word("callStarted", "Started a call", 60)
+    val callChannel get() = word("callChannel", "Calls", 40)
+    val callChannelAbout get() = word("callChannelDescription", "Rings when someone calls you")
+
     /** The buttons are left out rather than shown in the wrong language. */
     val hasActions get() = listOf(reply, read, replyFailed, readFailed).none { it.isBlank() }
 

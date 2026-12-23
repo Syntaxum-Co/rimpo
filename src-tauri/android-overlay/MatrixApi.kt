@@ -46,6 +46,9 @@ class MatrixApi(private val session: MatrixSession, private val timeoutMs: Int =
     fun post(path: String, body: JSONObject): JSONObject =
         request("POST", path, body, timeoutMs, false)
 
+    fun put(path: String, body: JSONObject): JSONObject =
+        request("PUT", path, body, timeoutMs, false)
+
     /** A request the server holds until something happens. `abort` ends it from another thread. */
     fun wait(path: String, body: JSONObject, holdMs: Int): JSONObject =
         request("POST", path, body, holdMs + timeoutMs, true)

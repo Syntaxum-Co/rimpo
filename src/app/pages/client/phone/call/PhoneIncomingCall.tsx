@@ -1,10 +1,9 @@
 /* eslint-disable jsx-a11y/media-has-caption */
-import React, { useCallback, useEffect, useRef } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { useSetAtom } from 'jotai';
 import { useTranslation } from 'react-i18next';
 import { Icons } from '../../../../icons';
 import { IncomingCallProps } from '../../../../components/CallEmbedProvider';
-import { useCallMembersChange, useCallSession } from '../../../../hooks/useCall';
 import { useLivekitSupport } from '../../../../hooks/useLivekitSupport';
 import { useRoomName } from '../../../../hooks/useRoomMeta';
 import { webRTCSupported } from '../../../../utils/rtc';
@@ -14,7 +13,7 @@ import CallSound from '../../../../../../public/sound/call.ogg';
 import { useBackLayer } from '../chrome';
 import { CallFace, useCallName } from './CallFaces';
 import { CallControlButton } from './PhoneCallScreen';
-import { phoneCallOpenAtom, phoneRingingAtom } from './useRoomCall';
+import { phoneRingingAtom } from './useRoomCall';
 import * as css from './call.css';
 
 const PETROL = '#182C38';
@@ -28,19 +27,12 @@ export function PhoneIncomingCall({ dm, info, onIgnore, onAnswer, onReject }: In
   const { room } = info;
   const roomName = useRoomName(room);
   const caller = useCallName(room, info.sender);
-  const setOpen = useSetAtom(phoneCallOpenAtom);
   const canAnswer = useLivekitSupport() && webRTCSupported();
   const video = info.intent === 'video';
   const ring = info.notificationType === 'ring';
   const audioRef = useRef<HTMLAudioElement>(null);
   const setRinging = useSetAtom(phoneRingingAtom);
   useBackLayer(true, onIgnore);
-
-  // Everyone left before it was answered.
-  useCallMembersChange(
-    useCallSession(room),
-    useCallback((members) => members.length === 0 && onIgnore(), [onIgnore])
-  );
 
   useEffect(() => {
     if (ring) audioRef.current?.play().catch(() => undefined);
@@ -59,11 +51,8 @@ export function PhoneIncomingCall({ dm, info, onIgnore, onAnswer, onReject }: In
     return () => setRinging(false);
   }, [ring, setRinging]);
 
-  const decline = () => (dm ? onReject(room, info.refEventId) : onIgnore());
-  const accept = () => {
-    onAnswer(room, video);
-    setOpen(true);
-  };
+  const decline = () => (dm ? onReject() : onIgnore());
+  const accept = () => onAnswer(room, video);
 
   if (!ring) {
     return (

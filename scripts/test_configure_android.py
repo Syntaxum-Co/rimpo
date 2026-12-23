@@ -160,13 +160,14 @@ class BackgroundServices(unittest.TestCase):
         application = xml.dom.minidom.parseString(text).getElementsByTagName("application")[0]
         found = {
             node.getAttribute("android:name"): node
-            for tag in ("service", "receiver") for node in application.getElementsByTagName(tag)
+            for tag in ("service", "receiver", "activity") for node in application.getElementsByTagName(tag)
         }
+        found.pop(".MainActivity")
         self.assertEqual(
             set(found),
             {
                 ".SyncService", ".SyncWatchdog", ".SyncStarter", ".ReminderReceiver",
-                ".PageWakeService",
+                ".PageWakeService", ".IncomingCallActivity", ".DeclineReceiver",
             },
         )
         for name, node in found.items():

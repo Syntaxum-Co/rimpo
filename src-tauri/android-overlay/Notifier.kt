@@ -4,10 +4,14 @@ package com.rimpo.workspace
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
+import android.app.PendingIntent
 import android.content.Context
+import android.content.Intent
+import android.media.AudioAttributes
 import android.os.Build
 import android.os.Bundle
 import android.os.SystemClock
+import android.provider.Settings
 import androidx.core.app.NotificationCompat
 import androidx.core.app.Person
 import java.util.IllegalFormatException
@@ -93,6 +97,20 @@ class Notifier(private val context: Context) {
             }
         )
         manager.createNotificationChannel(
+            NotificationChannel(CALLS_CHANNEL, words.callChannel, NotificationManager.IMPORTANCE_HIGH).apply {
+                description = words.callChannelAbout
+                // The phone's own ringtone, as loud as its calls.
+                setSound(
+                    Settings.System.DEFAULT_RINGTONE_URI,
+                    AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION_RINGTONE)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build()
+                )
+                enableVibration(true)
+                vibrationPattern = longArrayOf(0, 1000, 1000)
+                setShowBadge(false)
+            }
+        )
+        manager.createNotificationChannel(
             NotificationChannel(
                 BACKGROUND_CHANNEL, words.backgroundChannel, NotificationManager.IMPORTANCE_LOW
             ).apply {
@@ -154,6 +172,42 @@ class Notifier(private val context: Context) {
             postSummary()
         }
     }
+
+    /** Rings, with a screen of its own while the phone is locked, until it is stopped or runs out. */
+    fun ring(call: IncomingCall) {
+        val words = store.words()
+        val flags = PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+        val open = PendingIntent.getActivity(
+            context, CALL_ID,
+            Intent(context, IncomingCallActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), flags
+        )
+        val caller = Person.Builder().setName(call.name.ifBlank { "Rimpo" }.take(80)).setImportant(true).build()
+        val notification = NotificationCompat.Builder(context, CALLS_CHANNEL)
+            .setSmallIcon(R.drawable.rimpo_notification)
+            .setContentTitle(call.name)
+            .setContentText(if (call.video) words.incomingVideo else words.incomingVoice)
+            .setStyle(
+                NotificationCompat.CallStyle.forIncomingCall(
+                    caller,
+                    PendingIntent.getBroadcast(context, CALL_ID, declineIntent(context, call), flags),
+                    PendingIntent.getActivity(context, CALL_ID, answerIntent(context, call), flags)
+                ).setIsVideo(call.video)
+            )
+            .setCategory(NotificationCompat.CATEGORY_CALL)
+            .setPriority(NotificationCompat.PRIORITY_MAX)
+            .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+            .setPublicVersion(publicVersion())
+            .setOngoing(true)
+            .setContentIntent(open)
+            .setFullScreenIntent(open, true)
+            .setTimeoutAfter(maxOf(1, call.until - System.currentTimeMillis()))
+            .build()
+        // The ringtone goes on until the notification goes away.
+        notification.flags = notification.flags or Notification.FLAG_INSISTENT
+        manager.notify(CALL_ID, notification)
+    }
+
+    fun stopRinging() = manager.cancel(CALL_ID)
 
     /** An event the person already saw in the app. */
     fun seen(event: String) {
@@ -339,6 +393,8 @@ class Notifier(private val context: Context) {
     companion object {
         const val BACKGROUND_CHANNEL = "background"
         const val BACKGROUND_ID = 3
+        const val CALLS_CHANNEL = "calls"
+        const val CALL_ID = 4
         const val EXTRA_STATE = "rimpo_state"
         private const val ABOUT_ID = 1
         private const val INVITE_ID = 2

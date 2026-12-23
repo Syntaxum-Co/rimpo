@@ -8967,6 +8967,147 @@ def phone_addresses_on_desktop(browser):
           flush=True)
 
 
+def incoming_call(browser):
+    """A call that comes in: it rings on the phone, stops by itself, tells the caller of a decline,
+    is left to the Android app while that is out of sight, and shows a notification on a desktop
+    whose window is behind others. phone_call_smoke.py makes real calls."""
+    (user, password), (other, other_password) = users[:2]
+    alice, bob = api_login(user, password), api_login(other, other_password)
+    room_id = api("/createRoom", alice["access_token"], {
+        "preset": "trusted_private_chat", "is_direct": True, "invite": [bob["user_id"]],
+        "power_level_content_override": {"events": {"org.matrix.msc3401.call.member": 0}},
+    })["room_id"]
+    room = quote(room_id, safe="")
+    api(f"/join/{room}", bob["access_token"], {})
+    path = f"/user/{quote(alice['user_id'], safe='')}/account_data/m.direct"
+    api(path, alice["access_token"], {bob["user_id"]: [room_id]}, method="PUT")
+    member_key = quote(f"_{bob['user_id']}_{bob['device_id']}_m.call", safe="")
+    member = f"/rooms/{room}/state/org.matrix.msc3401.call.member/{member_key}"
+
+    def ring(lifetime=30_000, intent="video"):
+        joined = api(member, bob["access_token"], {
+            "application": "m.call", "call_id": "", "scope": "m.room", "device_id": bob["device_id"],
+            "expires": 14_400_000, "m.call.intent": intent,
+            "focus_active": {"type": "livekit", "focus_selection": "oldest_membership"},
+            "foci_preferred": [{"type": "livekit", "livekit_alias": room_id,
+                                "livekit_service_url": "https://calls.example.org"}],
+        }, method="PUT")["event_id"]
+        return api(f"/rooms/{room}/send/org.matrix.msc4075.rtc.notification/{uuid.uuid4().hex}",
+                   bob["access_token"], {
+                       "notification_type": "ring", "sender_ts": int(time.time() * 1000),
+                       "lifetime": lifetime, "m.call.intent": intent,
+                       "m.mentions": {"room": True, "user_ids": []},
+                       "m.relates_to": {"rel_type": "m.reference", "event_id": joined},
+                   }, method="PUT")["event_id"]
+
+    def declined(event):
+        chunk = api(f"/rooms/{room}/messages?dir=b&limit=10", bob["access_token"])["chunk"]
+        return any(e["type"] == "org.matrix.msc4310.rtc.decline"
+                   and e["content"]["m.relates_to"]["event_id"] == event for e in chunk)
+
+    def calls_announced(page):
+        info = json.dumps({"m.homeserver": {"base_url": hs}, "org.matrix.msc4143.rtc_foci": [
+            {"type": "livekit", "livekit_service_url": "https://calls.example.org"}]})
+        page.context.route("**/.well-known/matrix/client", lambda route: route.fulfill(
+            body=info, content_type="application/json",
+            headers={"Access-Control-Allow-Origin": "*"}))
+
+    page = new_page(browser, PHONE, touch=True, service_workers="block")
+    page.add_init_script(FAKE_ANDROID_ACTIONS + FAKE_ANDROID_BACKGROUND)
+    calls_announced(page)
+    login(page, user, password)
+    question = page.get_by_role("dialog", name="Receive messages on time?")
+    expect(question).to_be_visible(timeout=60000)
+    question.get_by_role("button", name="Not now", exact=True).click()
+    expect(question).to_have_count(0)
+    incoming = page.locator("[data-incoming-call]")
+
+    # Declined: the caller has to hear of the very event that rang.
+    event = ring()
+    expect(incoming).to_contain_text("Incoming video call", timeout=30000)
+    shot(page, "call-incoming-phone.png")
+    incoming.get_by_role("button", name="Decline", exact=True).click()
+    expect(incoming).to_have_count(0)
+    page.wait_for_function(
+        "(event) => window.__posted.notifications.some((m) => m.type === 'callDone' && m.event === event)",
+        arg=event)
+    for _ in range(40):
+        if declined(event):
+            break
+        page.wait_for_timeout(250)
+    assert declined(event), "the caller was not told"
+
+    # Nobody answers, and it runs out; the caller gives up.
+    ring(lifetime=6_000)
+    expect(incoming).to_be_visible(timeout=30000)
+    expect(incoming).to_have_count(0, timeout=9000)
+    ring()
+    expect(incoming).to_be_visible(timeout=30000)
+    api(member, bob["access_token"], {}, method="PUT")
+    expect(incoming).to_have_count(0, timeout=15000)
+
+    # Out of sight Android's side rings; it gives the page the call once the app is opened.
+    page.evaluate("window.rimpoAppForeground = false; window.dispatchEvent(new Event('rimpo-app-pause'))")
+    event = ring()
+    page.wait_for_timeout(4000)
+    expect(incoming).to_have_count(0)
+    hand_over = """([room, event, sender, answer]) => {
+        window.rimpoAppForeground = true;
+        window.dispatchEvent(new Event('rimpo-app-resume'));
+        window.rimpoOpenCall = { room, event, sender, answer, video: true, until: Date.now() + 20000 };
+        window.dispatchEvent(new Event('rimpo-open-call'));
+    }"""
+    page.evaluate(hand_over, [room_id, event, bob["user_id"], False])
+    expect(incoming).to_contain_text("Incoming video call")
+    incoming.get_by_role("button", name="Decline", exact=True).click()
+    expect(incoming).to_have_count(0)
+    # Accepted there already: the call opens without asking again.
+    event = ring()
+    expect(incoming).to_be_visible(timeout=30000)
+    page.evaluate("window.dispatchEvent(new Event('rimpo-app-pause'))")
+    expect(incoming).to_have_count(0)
+    page.evaluate(hand_over, [room_id, event, bob["user_id"], True])
+    expect(page.locator("[data-call-status]")).to_be_visible(timeout=30000)
+    expect(incoming).to_have_count(0)
+    page.context.close()
+
+    # On a desktop, with the window behind others.
+    page = new_page(browser, DESKTOP, service_workers="block")
+    page.add_init_script("""
+        window.__notices = [];
+        window.Notification = class {
+            static permission = 'granted';
+            constructor(title, options) { this.title = title; this.body = options?.body;
+                window.__notices.push(this); }
+            close() { this.closed = true; }
+        };""")
+    calls_announced(page)
+    login(page, user, password)
+    # What is there at the first sync is no news.
+    expect(page.get_by_role("heading", name="Getting started")).to_be_visible(timeout=60000)
+    page.wait_for_timeout(2000)
+    page.evaluate("document.hasFocus = () => false")
+    event = ring(intent="audio")
+    expect(page.get_by_role("button", name="Accept", exact=True)).to_be_visible(timeout=30000)
+    notice = """() => window.__notices.filter((n) => n.body === 'Incoming voice call')
+        .map((n) => [n.title, !!n.closed])"""
+    assert [closed for _, closed in page.evaluate(notice)] == [False], page.evaluate(notice)
+    page.wait_for_timeout(600)
+    shot(page, "call-incoming-desktop.png")
+    page.get_by_role("button", name="Decline", exact=True).click()
+    page.wait_for_function(
+        "() => window.__notices.every((n) => n.body !== 'Incoming voice call' || n.closed)")
+    for _ in range(40):
+        if declined(event):
+            break
+        page.wait_for_timeout(250)
+    assert declined(event), "the caller was not told"
+    api(member, bob["access_token"], {}, method="PUT")
+    page.context.close()
+    print("Incoming calls: ring, run out, decline heard by the caller, handed over from Android, "
+          "and a desktop notification.", flush=True)
+
+
 SCENARIOS = [
     shell_tabs, conversations_and_switcher, sign_in_screen, verify_prompt, room_flow,
     thread_flow, visual_v2, agents_tab, agents_manage, agent_approvals, approval_in_room,
@@ -8988,7 +9129,7 @@ SCENARIOS = [
     agenda,
     status,
     scheduled_messages, message_templates,
-    phone_addresses_on_desktop,
+    phone_addresses_on_desktop, incoming_call,
 ]
 
 if __name__ == "__main__":

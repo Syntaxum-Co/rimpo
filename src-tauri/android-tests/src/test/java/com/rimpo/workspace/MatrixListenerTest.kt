@@ -43,6 +43,12 @@ class MatrixListenerTest {
         override fun state(state: ListenerState) { states.add(state) }
         val reminders = CopyOnWriteArrayList<JSONObject>()
         override fun reminders(content: JSONObject) { reminders.add(content) }
+        val calls = CopyOnWriteArrayList<CallNews>()
+        override var ringing: IncomingCall? = null
+        override fun call(news: CallNews) {
+            calls.add(news)
+            ringing = news.call.takeIf { news.kind == CallNews.Kind.RINGS }
+        }
         override fun awake(block: () -> Unit) = block()
         fun texts() = alerts.flatMap { alert -> alert.lines.map { it.text } }.distinct()
     }
@@ -123,6 +129,65 @@ class MatrixListenerTest {
 
     @After
     fun stop() = listeners.forEach { it.stop() }
+
+    private fun inCall(room: String, who: Account, joined: Boolean = true) = call(
+        "PUT", "/rooms/$room/state/org.matrix.msc3401.call.member/_${who.id}_${who.device}", who.token,
+        if (joined) JSONObject().put("application", "m.call").put("m.call.intent", "audio") else JSONObject()
+    ).getString("event_id")
+
+    private fun about(event: String) = JSONObject()
+        .put("m.relates_to", JSONObject().put("rel_type", "m.reference").put("event_id", event))
+
+    @Test
+    fun hearsACallAndItsEnd() {
+        val room = room(null, direct = true)
+        val host = Host()
+        listen(host)
+        until("the first look") { host.lastSeen != null }
+        fun ring() = send(
+            room,
+            about(inCall(room, bob)).put("notification_type", "ring").put("lifetime", 30_000)
+                .put("sender_ts", System.currentTimeMillis())
+                .put("m.mentions", JSONObject().put("room", true).put("user_ids", JSONArray())),
+            type = "org.matrix.msc4075.rtc.notification"
+        )
+        val first = ring()
+        until("the ring") { host.calls.isNotEmpty() }
+        val news = host.calls.single()
+        assertEquals(CallNews.Kind.RINGS, news.kind)
+        assertEquals(first, news.call.event)
+        assertEquals("Bob", news.call.name)
+        assertTrue(news.call.direct)
+        inCall(room, bob, joined = false)
+        until("the caller giving up") { host.calls.size == 2 }
+        assertEquals(CallNews.Kind.MISSED, host.calls[1].kind)
+
+        val second = ring()
+        until("the second ring") { host.calls.size == 3 }
+        // What DeclineReceiver sends.
+        api().put("/_matrix/client/v3/rooms/$room/send/${CallWatch.DECLINE}/t", about(second))
+        until("the decline") { host.calls.size == 4 }
+        assertEquals(CallNews.Kind.ANSWERED, host.calls[3].kind)
+        assertTrue("a call is no message", host.alerts.isEmpty())
+    }
+
+    @Test
+    fun ringsForACallItCannotRead() {
+        val room = room(null, direct = true)
+        val host = Host()
+        listen(host)
+        until("the first look") { host.lastSeen != null }
+        // Encrypted, but for what it refers to.
+        val event = send(
+            room, about(inCall(room, bob)).put("algorithm", "m.megolm.v1.aes-sha2")
+                .put("ciphertext", "x").put("session_id", "x").put("sender_key", "x").put("device_id", "x"),
+            type = "m.room.encrypted"
+        )
+        until("the ring") { host.calls.isNotEmpty() }
+        assertEquals(event, host.calls.single().call.event)
+        assertEquals(CallNews.Kind.RINGS, host.calls.single().kind)
+        assertTrue(host.alerts.isEmpty())
+    }
 
     @Test
     fun hearsOfRemindersSetElsewhere() {

@@ -1019,7 +1019,11 @@
       "decline": "Refuser",
       "started": "{{name}} a lancé un appel",
       "ignore": "Ignorer",
-      "unsupported": "Ce serveur ne prend pas encore en charge les appels."
+      "unsupported": "Ce serveur ne prend pas encore en charge les appels.",
+      "missed": "Appel manqué",
+      "started_line": "A lancé un appel",
+      "channel": "Appels",
+      "channel_description": "Sonne quand quelqu’un vous appelle"
     },
     "share": {
       "title": "Partager",
@@ -2503,7 +2507,6 @@
       "mentions": "Mentions et mots-clés"
     },
     "call": {
-      "incoming": "Appel entrant",
       "no_webrtc": "Ce navigateur ne permet pas de passer des appels. Essayez-en un autre.",
       "grid": "Afficher tout le monde",
       "spotlight": "Mettre en avant qui parle",

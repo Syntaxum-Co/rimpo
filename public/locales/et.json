@@ -1019,7 +1019,11 @@
       "decline": "Keeldu",
       "started": "{{name}} alustas kõnet",
       "ignore": "Eira",
-      "unsupported": "See server ei toeta veel kõnesid."
+      "unsupported": "See server ei toeta veel kõnesid.",
+      "missed": "Vastamata kõne",
+      "started_line": "Alustas kõnet",
+      "channel": "Kõned",
+      "channel_description": "Heliseb, kui keegi sulle helistab"
     },
     "share": {
       "title": "Jaga",
@@ -2503,7 +2507,6 @@
       "mentions": "Mainimised ja märksõnad"
     },
     "call": {
-      "incoming": "Saabuv kõne",
       "no_webrtc": "Selle brauseriga ei saa helistada. Proovi teist.",
       "grid": "Näita kõiki",
       "spotlight": "Näita suurelt rääkijat",

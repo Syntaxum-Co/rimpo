@@ -35,7 +35,15 @@ export type AndroidWords = Record<
   | 'readFailed'
   | 'reminder'
   | 'reminderFrom'
-  | 'reminderMessage',
+  | 'reminderMessage'
+  | 'incomingVoice'
+  | 'incomingVideo'
+  | 'accept'
+  | 'decline'
+  | 'missedCall'
+  | 'callStarted'
+  | 'callChannel'
+  | 'callChannelDescription',
   string
 >;
 
@@ -86,6 +94,8 @@ export type AndroidNotification =
   /** What to ring for when there is no page; replaces the list from before. */
   | { type: 'reminders'; items: AndroidReminder[] }
   | { type: 'clear'; room: string }
+  /** Answered, declined, ignored or over: the app must not ring for it, nor call it missed. */
+  | { type: 'callDone'; event: string }
   /** The answer to a `NotificationAction`: done, or say on the notification that it failed. */
   | { type: 'actionDone'; id: number; ok: boolean };
 
@@ -113,6 +123,14 @@ export const androidWords = (t: TFunction): AndroidWords => ({
   reminder: t('Reminders.reminder'),
   reminderFrom: t('Reminders.message_from', { name: '%1$s' }),
   reminderMessage: t('Room.saved.no_text'),
+  incomingVoice: t('Phone.call.incoming_voice'),
+  incomingVideo: t('Phone.call.incoming_video'),
+  accept: t('Phone.call.accept'),
+  decline: t('Phone.call.decline'),
+  missedCall: t('Phone.call.missed'),
+  callStarted: t('Phone.call.started_line'),
+  callChannel: t('Phone.call.channel'),
+  callChannelDescription: t('Phone.call.channel_description'),
 });
 
 /** The JSON the Android app shows as a notification (see `showFromJson` in MainActivity.kt). */
@@ -121,6 +139,26 @@ export const androidNotification = (notification: AndroidNotification): string =
 
 /** The event the Android app dispatches when a notification for a room is tapped. */
 export const OPEN_ROOM_EVENT = 'rimpo-open-room';
+
+/** The app gives the page the call that rang without it, on `window.rimpoOpenCall`. */
+export const OPEN_CALL_EVENT = 'rimpo-open-call';
+export type AndroidCall = {
+  room: string;
+  event: string;
+  sender: string;
+  video: boolean;
+  until: number;
+  /** The person accepted it already. */
+  answer: boolean;
+};
+
+export const parseAndroidCall = (value: unknown): AndroidCall | undefined => {
+  if (typeof value !== 'object' || value === null) return undefined;
+  const { room, event, sender, video, until, answer } = value as Record<string, unknown>;
+  if (typeof room !== 'string' || typeof event !== 'string') return undefined;
+  if (typeof sender !== 'string' || typeof until !== 'number') return undefined;
+  return { room, event, sender, until, video: video === true, answer: answer === true };
+};
 
 /** Reply (with a text) or Mark as read (without) was tapped on a room's notification. */
 export const NOTIFICATION_ACTION_EVENT = 'rimpo-notification-action';

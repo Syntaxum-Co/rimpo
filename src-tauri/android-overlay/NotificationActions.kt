@@ -17,6 +17,8 @@ import java.io.IOException
 import org.json.JSONObject
 
 const val EXTRA_ROOM = "rimpo_room"
+/** The call an intent is about. */
+const val EXTRA_CALL = "rimpo_call"
 const val MESSAGES_CHANNEL = "messages"
 const val SUMMARY_ID = 0x52494d50 // outside the range room ids hash to in practice
 
@@ -25,7 +27,7 @@ fun roomOf(intent: Intent?): String? =
     intent?.getStringExtra(EXTRA_ROOM)?.takeIf { it.startsWith("!") && it.length <= 255 }
 
 fun roomNotificationId(room: String): Int = room.hashCode().let {
-    if (it == SUMMARY_ID || it in 1..3) it + 4 else it
+    if (it == SUMMARY_ID || it in 1..4) it + 4 else it
 }
 
 fun openRoomIntent(context: Context, room: String?, requestCode: Int, draft: String? = null): PendingIntent {
@@ -39,6 +41,21 @@ fun openRoomIntent(context: Context, room: String?, requestCode: Int, draft: Str
         context, requestCode, openApp, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
     )
 }
+
+private fun Intent.about(call: IncomingCall) = putExtra(EXTRA_ROOM, call.room)
+    .putExtra(EXTRA_CALL, call.event)
+    // Tells one call's intents from another's; extras do not count for that.
+    .setData(Uri.fromParts("rimpo", call.event, null))
+
+/** Opens the app to answer. It names the call only: the rest is in BackgroundStore, out of reach. */
+fun answerIntent(context: Context, call: IncomingCall): Intent =
+    Intent(context, MainActivity::class.java).setAction(ACTION_ANSWER).about(call)
+        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+
+fun declineIntent(context: Context, call: IncomingCall): Intent =
+    Intent(context, DeclineReceiver::class.java).about(call)
+
+const val ACTION_ANSWER = "com.rimpo.workspace.ANSWER"
 
 /**
  * "Reply" and "Mark as read" on a room's notification. The page does the work, so a message is

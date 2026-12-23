@@ -1019,7 +1019,11 @@
       "decline": "Rifiuta",
       "started": "{{name}} ha avviato una chiamata",
       "ignore": "Ignora",
-      "unsupported": "Questo server non supporta ancora le chiamate."
+      "unsupported": "Questo server non supporta ancora le chiamate.",
+      "missed": "Chiamata persa",
+      "started_line": "Ha avviato una chiamata",
+      "channel": "Chiamate",
+      "channel_description": "Squilla quando qualcuno ti chiama"
     },
     "share": {
       "title": "Condividi",
@@ -2503,7 +2507,6 @@
       "mentions": "Menzioni e parole chiave"
     },
     "call": {
-      "incoming": "Chiamata in arrivo",
       "no_webrtc": "Questo browser non può fare chiamate. Provane un altro.",
       "grid": "Mostra tutti",
       "spotlight": "Metti in primo piano chi parla",
