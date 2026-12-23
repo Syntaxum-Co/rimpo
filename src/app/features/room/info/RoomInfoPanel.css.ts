@@ -166,6 +166,14 @@ export const FactText = style({
   overflowWrap: 'anywhere',
 });
 
+export const FactCopy = style({
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'space-between',
+  gap: toRem(8),
+  margin: 0,
+});
+
 export const Failed = style({
   margin: 0,
   padding: `${config.space.S200} ${config.space.S400} 0`,

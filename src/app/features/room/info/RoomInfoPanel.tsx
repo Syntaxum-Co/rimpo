@@ -49,6 +49,7 @@ import { unpinEvent } from '../room-pin-menu';
 import { useMessageRow } from '../useMessageRow';
 import { useFavorite } from './useFavorite';
 import { fileIcon, fileName, fileSize } from './roomFiles';
+import { useCopied } from './useCopied';
 import { useRoomAccessFacts } from './useRoomAccessFacts';
 import { useRoomFiles } from './useRoomFiles';
 import { useRoomOrigin } from './useRoomOrigin';
@@ -90,6 +91,7 @@ function InfoTab({ room, members }: { room: Room; members: RoomMember[] }) {
     direct && joined <= 2 ? name : undefined
   );
   const { favorite, toggleFavorite } = useFavorite(room);
+  const [copied, copyId] = useCopied(room.roomId);
   const [failed, setFailed] = useState(false);
   const [invite, setInvite] = useState(false);
   const permissions = useRoomPermissions(useRoomCreators(room), usePowerLevelsContext());
@@ -165,6 +167,23 @@ function InfoTab({ room, members }: { room: Room; members: RoomMember[] }) {
               <dd className={css.FactText}>{text}</dd>
             </div>
           ))}
+          <div className={css.Fact}>
+            <dt className={css.FactLabel}>{t('Pages.manage.room_id')}</dt>
+            <dd className={css.FactCopy}>
+              <span className={css.FactText} aria-live="polite">
+                {copied ? t('Phone.settings.copied') : room.roomId}
+              </span>
+              <IconButton
+                size="300"
+                radii="300"
+                fill="None"
+                aria-label={`${t('Pages.settings.copy')}: ${t('Pages.manage.room_id')}`}
+                onClick={copyId}
+              >
+                <Icon size="100" src={copied ? Icons.Check : Icons.Copy} />
+              </IconButton>
+            </dd>
+          </div>
         </dl>
       </section>
     </div>

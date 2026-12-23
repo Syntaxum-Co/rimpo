@@ -40,6 +40,7 @@ import {
 import { _SearchPathSearchParams } from '../../../paths';
 import { fileIcon, fileName, fileSize } from '../../../../features/room/info/roomFiles';
 import { useFavorite } from '../../../../features/room/info/useFavorite';
+import { useCopied } from '../../../../features/room/info/useCopied';
 import { useRoomAccessFacts } from '../../../../features/room/info/useRoomAccessFacts';
 import { useRoomFiles } from '../../../../features/room/info/useRoomFiles';
 import { useRoomOrigin } from '../../../../features/room/info/useRoomOrigin';
@@ -216,6 +217,7 @@ export function RoomInfo() {
     : getRoomAvatarUrl(mx, room, 96, authenticated);
 
   const access = useRoomAccessFacts(room, members, direct && joined.length <= 2 ? name : undefined);
+  const [copied, copyId] = useCopied(room.roomId);
   const handleSearch = () => {
     const params: _SearchPathSearchParams = { rooms: room.roomId };
     const path = space
@@ -309,6 +311,15 @@ export function RoomInfo() {
               ))}
             </dl>
           </div>
+          <ListRow
+            height={56}
+            leading={<RowIcon src={copied ? Icons.Check : Icons.Copy} />}
+            title={t('Pages.manage.room_id')}
+            subtitle={
+              <span aria-live="polite">{copied ? t('Phone.settings.copied') : room.roomId}</span>
+            }
+            onClick={copyId}
+          />
         </Group>
 
         <Group title={t('Room.info.tab_pinned')}>
