@@ -32,10 +32,12 @@ export function FormattedField({
 
   useEffect(() => {
     const { initial: text, isMarkdown: markdown } = start.current;
+    // Before the text goes in: Slate puts a focus off while changes are pending, and it would then
+    // take the focus from the field someone went to in the meantime.
+    if (!mobileOrTablet()) ReactEditor.focus(editor);
     // Selected first, so that running this twice doesn't write it twice.
     Transforms.select(editor, Editor.range(editor, []));
     if (text) Transforms.insertFragment(editor, textToEditorInput(text, markdown));
-    if (!mobileOrTablet()) ReactEditor.focus(editor);
   }, [editor]);
 
   return (
