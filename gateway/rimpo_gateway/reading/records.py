@@ -9,7 +9,7 @@ VALID_FOR = timedelta(minutes=10)
 
 
 class Confirmation(BaseModel):
-    kind: Literal["missed", "transcript"]
+    kind: Literal["missed", "transcript", "calendar"]
     identity: str
     room_id: str
     agent_id: str
@@ -19,7 +19,7 @@ class Confirmation(BaseModel):
     since: str = ""
     start: str = ""
     event_ids: list[str] = []
-    # For a transcript, which the client sends again.
+    # For a transcript, which the client sends again, and for a calendar, which is read again.
     digest: str = ""
     day: date | None = None
 

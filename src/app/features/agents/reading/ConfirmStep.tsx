@@ -22,7 +22,7 @@ const ERRORS: Record<ReadingError, string> = {
 };
 
 type FactRowProps = { leading: ReactNode; label: string; value: string };
-function FactRow({ leading, label, value }: FactRowProps) {
+export function FactRow({ leading, label, value }: FactRowProps) {
   return (
     <div className={css.Fact}>
       {leading}

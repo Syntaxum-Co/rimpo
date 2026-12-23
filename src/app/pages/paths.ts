@@ -99,6 +99,8 @@ export const INBOX_INVITES_PATH = `/inbox/${_INVITES_PATH}`;
 export const SAVED_PATH = '/saved/';
 /** The account's open tasks in every room, on desktop and phones. */
 export const TASKS_PATH = '/tasks/';
+/** The person's own calendars, on desktop and phones. */
+export const AGENDA_PATH = '/agenda/';
 
 /** The agents you can call, on the phone and on desktop. */
 export const AGENTS_PATH = '/agents/';

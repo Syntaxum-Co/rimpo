@@ -36,6 +36,9 @@ from .autonomous_tools.loop import ToolId
 from .autonomous_tools.network import Network, network_client, parse_hosts
 from .autonomous_tools.registry import Publication, Record
 from .connections_api import router as connections_router
+from .calendars.accounts import CalendarAccounts, CalendarSettings
+from .calendars.api import router as calendars_router
+from .calendars.events import Calendars
 from .cors import WorkspaceCors, allowed_origins_from_env
 from .encryption import Encryption, EncryptionUnavailable
 from .github import GitHub
@@ -94,6 +97,7 @@ async def lifespan(app: FastAPI):
         os.environ.get("RIMPO_MCP_PRIVATE_HOSTS", ""),
     )
     webhooks = WebhookSettings.from_env()
+    calendars = CalendarSettings.from_env()
     app.state.workspace_admins = {
         item.strip()
         for item in os.environ.get("RIMPO_MATRIX_ADMINS", "").split(",")
@@ -130,6 +134,9 @@ async def lifespan(app: FastAPI):
                 mcp_servers, Path(connection_keys) if connection_keys else None
             ),
             webhooks=webhooks,
+            calendars=Calendars(
+                CalendarAccounts(store.calendars, calendars, tool_http), tool_http
+            ),
         )
         app.state.store = store
         app.state.worker = worker
@@ -698,6 +705,7 @@ async def user_agents(
 
 
 app.include_router(reading_router, prefix="/v1/workspace")
+app.include_router(calendars_router, prefix="/v1/workspace")
 agents.include_router(connections_router)
 agents.include_router(webhooks_router)
 agents.include_router(schedules_router)

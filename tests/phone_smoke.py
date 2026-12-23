@@ -8225,6 +8225,247 @@ def roles_permissions(browser):
           "member.", flush=True)
 
 
+class FakeCalendars:
+    """A Gateway with Google and Outlook to connect, one agent, and an agenda of some days."""
+
+    CODE = "ABCD2345"
+    SIGN_IN = web + "/config.json?state=one"  # any page: only its address matters
+
+    def __init__(self, room_id, agent, connected=()):
+        self.room_id = room_id
+        self.agent = agent
+        self.connected = set(connected)
+        self.expired = set()
+        self.unavailable = []
+        self.empty = False
+        self.refuse_send = None
+        self.requests = []
+        self.words = {
+            "planning": "Sprint planning", "place": "Room 2", "client": "Call with the client",
+            "review": "Design review", "lunch": "Team lunch", "bistro": "Bistro Azul",
+            "holiday": "Company holiday",
+            "answer": "You have the design review at 11:00. After it, the day is free.",
+        }
+
+    def events(self):
+        now = datetime.now().replace(second=0, microsecond=0)
+        today = now.replace(hour=0, minute=0)
+
+        def event(service, title, start, end, **more):
+            return {"service": service, "title": title, "place": "", "free": False,
+                    "tentative": False, "start": start.astimezone().isoformat(),
+                    "end": end.astimezone().isoformat(), **more}
+
+        def at(day, hour, minute=0):
+            return today + timedelta(days=day, hours=hour, minutes=minute)
+
+        words = self.words
+        found = [
+            # Going on whenever this runs.
+            event("google", words["planning"], now - timedelta(minutes=30),
+                  now + timedelta(minutes=30), place=words["place"]),
+            event("outlook", words["client"], at(1, 9, 30), at(1, 10), tentative=True),
+            event("google", words["review"], at(1, 11), at(1, 12)),
+            {"service": "google", "title": words["holiday"], "place": "", "free": True,
+             "tentative": False, "first_day": at(3, 0).date().isoformat(),
+             "last_day": at(3, 0).date().isoformat()},
+            event("outlook", words["lunch"], at(4, 12, 30), at(4, 14), place=words["bistro"]),
+        ]
+        if self.empty:
+            return []
+        ready = self.connected - self.expired - set(self.unavailable)
+        return [each for each in found if each["service"] in ready]
+
+    def calendars(self):
+        return [{"service": service, "connected": service in self.connected,
+                 "sign_in_again": service in self.expired} for service in ("google", "outlook")]
+
+    def __call__(self, route):
+        request = route.request
+        path = unquote(request.url.split("/rimpo-gateway/v1/workspace", 1)[-1].split("?")[0])
+        body = request.post_data_json if request.post_data else None
+        self.requests.append((request.method, path, body))
+        ask = f"/rooms/{self.room_id}/calendar/"
+        if path == "/calendars":
+            route.fulfill(json=self.calendars())
+        elif path == "/calendars/events":
+            route.fulfill(json={"version": 1, "events": self.events(), "more": False,
+                                "unavailable": self.unavailable, "calendars": self.calendars()})
+        elif path.endswith("/sign-in"):
+            route.fulfill(json={"url": self.SIGN_IN})
+        elif path.endswith("/code"):
+            typed = body["code"].replace("-", "").upper()
+            if typed != self.CODE:
+                route.fulfill(status=422, json={"detail": "wrong or expired code"})
+                return
+            self.connected.add(path.split("/")[2])
+            self.expired.discard(path.split("/")[2])
+            route.fulfill(status=204)
+        elif request.method == "DELETE":
+            self.connected.discard(path.split("/")[2])
+            route.fulfill(json={"revoked": True})
+        elif path == "/directory/agents":
+            route.fulfill(json=[{"id": "planner", "name": "Planner", "matrixUserId": self.agent,
+                                 "description": "", "provider": "anthropic",
+                                 "model": "claude", "roomIds": [self.room_id]}])
+        elif path == ask + "question":
+            route.fulfill(json={"version": 1, "id": "a" * 64, "provider": "anthropic",
+                                "events": self.events(), "more": False})
+        elif path == ask + "a" * 64 + "/send":
+            if self.refuse_send:
+                status, detail = self.refuse_send
+                route.fulfill(status=status, json={"detail": detail})
+                return
+            route.fulfill(json={
+                "version": 1, "provider": "anthropic", "model": "claude",
+                "points": [{"text": self.words["answer"],
+                            "events": [e for e in self.events()
+                                       if e["title"] == self.words["review"]]}]})
+        else:
+            route.fulfill(status=403 if path == "/agents" else 200, json=[])
+
+
+def agenda(browser):
+    """The person's own calendars: connecting one with the code of the browser's page, the next
+    days, a question that goes only after its events were shown, and disconnecting. The Gateway
+    is simulated."""
+    user, password = users[0]
+    config = {"agentManager": {"homeserverUrl": hs, "gatewayUrl": "https://gateway.invalid"}}
+    account = api_login(user, password)
+    room_id = api("/createRoom", account["access_token"], {"name": f"agenda-{stamp}"})["room_id"]
+    agent = "@planner:" + account["user_id"].split(":", 1)[1]
+    question = "Am I free tomorrow?"
+
+    for viewport, scheme in ((PHONE, "light"), (DESKTOP, "dark")):
+        phone = viewport is PHONE
+        size = "phone" if phone else "desktop"
+        gateway = FakeCalendars(room_id, agent)
+        page = new_page(browser, viewport, client_config=config, color_scheme=scheme, touch=phone)
+        page.context.route("**/rimpo-gateway/**", gateway)
+        login(page, user, password)
+
+        def leave():
+            page.keyboard.press("Escape")
+            expect(page.get_by_role("dialog")).to_have_count(0)
+            page.wait_for_timeout(300)  # a sheet also goes back in the history
+
+        if phone:
+            entry = page.locator("[data-phone-settings]").get_by_role(
+                "button", name=re.compile("^Agenda"))
+            open_past_device_prompt(page, f"{web}/settings/", entry)
+        else:
+            entry = page.get_by_role("link", name="Agenda", exact=True)
+            expect(entry).to_be_visible(timeout=60000)
+        entry.click()
+        expect(page.get_by_role("heading", name="See your next days here")).to_be_visible(
+            timeout=30000)
+        shot(page, f"agenda-start-{size}.png")
+
+        # The sign-in opens in the browser; its page ends with a code.
+        page.get_by_role("button", name="Connect a calendar").click()
+        dialog = page.get_by_role("dialog")
+        dialog.get_by_role("button", name=re.compile("Google Calendar")).click()
+        expect(dialog.get_by_text("can’t change anything", exact=False)).to_be_visible()
+        link = dialog.get_by_role("link", name="Continue to Google")
+        expect(link).to_have_attribute("href", gateway.SIGN_IN)
+        shot(page, f"agenda-connect-{size}.png")
+        with page.context.expect_page() as opened:
+            link.click()
+        opened.value.close()
+        code = dialog.get_by_role("textbox", name="Code")
+        connect = dialog.get_by_role("button", name="Connect Google Calendar")
+        expect(connect).to_be_disabled()
+        code.fill("WRONG234")
+        connect.click()
+        expect(dialog.get_by_role("alert")).to_contain_text("wrong or has expired")
+        code.fill("abcd-2345")
+        shot(page, f"agenda-code-{size}.png")
+        connect.click()
+        expect(dialog.get_by_role("button", name=re.compile("Google Calendar"))).to_contain_text(
+            "Connected")
+        leave()
+
+        rows = page.locator("[data-agenda-event]")
+        expect(rows).to_have_count(3)
+        expect(rows.first).to_contain_text("Now")
+        # With one calendar its name says nothing.
+        expect(rows.first).not_to_contain_text("Google")
+        gateway.connected.add("outlook")
+        page.reload()
+        expect(rows).to_have_count(5, timeout=60000)
+        expect(rows.filter(has_text="Call with the client")).to_contain_text("Not confirmed")
+        expect(rows.filter(has_text="Company holiday")).to_contain_text("All day")
+        for name in ("Today", "Tomorrow"):
+            expect(page.get_by_role("heading", name=name, exact=True)).to_be_visible()
+        assert page.locator("[data-agenda]").evaluate(
+            "list => list.scrollWidth <= list.clientWidth"), "a line is cut"
+        shot(page, f"agenda-{size}.png")
+
+        # A question: first what would go, then the answer.
+        page.get_by_role("button", name="Ask about your agenda").click()
+        dialog.get_by_role("textbox", name="Your question").fill(question)
+        shot(page, f"agenda-question-{size}.png")
+        dialog.get_by_role("button", name="Continue").click()
+        expect(dialog.get_by_text("5 events")).to_be_visible()
+        expect(dialog.get_by_role("list", name="What is sent")).to_contain_text(
+            "Team lunch (Bistro Azul)")
+        assert not any(path.endswith("/send") for _, path, _ in gateway.requests)
+        page.wait_for_timeout(400)
+        shot(page, f"agenda-confirm-{size}.png")
+        send = dialog.get_by_role("button", name="Send to Anthropic")
+        gateway.refuse_send = (409, "not what was confirmed")
+        send.click()
+        expect(dialog.get_by_role("alert")).to_contain_text("nothing was sent")
+        # What was typed is still there.
+        expect(dialog.get_by_role("textbox", name="Your question")).to_have_value(question)
+        gateway.refuse_send = None
+        dialog.get_by_role("button", name="Continue").click()
+        send.click()
+        answer = dialog.locator("[data-agenda-answer]")
+        expect(answer).to_contain_text("After it, the day is free.")
+        expect(answer).to_contain_text("Design review")
+        expect(dialog.get_by_text("Only you see this.", exact=False)).to_be_visible()
+        page.wait_for_timeout(400)
+        shot(page, f"agenda-answer-{size}.png")
+        leave()
+
+        # What is missing is said, and what is there stays.
+        gateway.expired = {"outlook"}
+        page.reload()
+        expect(page.get_by_text("Outlook needs you to sign in again", exact=False)).to_be_visible(
+            timeout=60000)
+        expect(rows).to_have_count(3)
+        gateway.expired, gateway.unavailable = set(), ["google"]
+        page.reload()
+        expect(page.get_by_text("Google Calendar didn’t answer", exact=False)).to_be_visible(
+            timeout=60000)
+        shot(page, f"agenda-missing-{size}.png")
+
+        page.get_by_role("button", name="Calendars", exact=True).click()
+        dialog.get_by_role("button", name=re.compile("Google Calendar")).click()
+        page.wait_for_timeout(400)
+        shot(page, f"agenda-disconnect-{size}.png")
+        dialog.get_by_role("button", name="Disconnect", exact=True).click()
+        expect(dialog.get_by_role("button", name=re.compile("Google Calendar"))).to_contain_text(
+            "Not connected")
+        assert ("DELETE", "/calendars/google", None) in gateway.requests
+        page.context.close()
+
+    # Nothing of it in the room, and no entry where the Gateway has no calendars.
+    messages = api(f"/rooms/{quote(room_id)}/messages?dir=b&limit=50", account["access_token"])
+    assert not [e for e in messages["chunk"] if e["type"] == "m.room.message"], messages
+    page = new_page(browser, PHONE, client_config=config)
+    page.context.route("**/rimpo-gateway/**", lambda route: route.fulfill(json=[]))
+    login(page, user, password)
+    open_past_device_prompt(page, f"{web}/settings/",
+                            page.get_by_role("button", name=re.compile("^My tasks")))
+    expect(page.locator("[data-phone-settings]").get_by_role(
+        "button", name=re.compile("^Agenda"))).to_have_count(0)
+    page.context.close()
+    print("Agenda: a calendar connected by code, the next days, a confirmed question and "
+          "disconnecting, on a phone and the desktop.", flush=True)
+
+
 SCENARIOS = [
     shell_tabs, conversations_and_switcher, sign_in_screen, verify_prompt, room_flow,
     thread_flow, visual_v2, agents_tab, agents_manage, agent_approvals, approval_in_room,
@@ -8243,6 +8484,7 @@ SCENARIOS = [
     reminders,
     polls,
     tasks,
+    agenda,
     scheduled_messages, message_templates,
 ]
 

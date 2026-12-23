@@ -250,7 +250,7 @@ class Readings:
         """Send what was confirmed, and nothing else."""
         worker = self.worker
         confirmed = await worker.store.readings.take(identifier, identity, room_id)
-        if confirmed is None:
+        if confirmed is None or confirmed.kind == "calendar":
             raise Refused(404, "nothing to confirm")
         agent = await worker.store.get_agent(confirmed.agent_id)
         if agent is None:

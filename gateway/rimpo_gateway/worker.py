@@ -36,6 +36,9 @@ from .issues import Issues
 from .mcp_client import CALL_SECONDS, McpClient
 from .models import MAX_QUEUE_AGE, PROVIDER_NAMES, Agent, Completion, Invocation, Report
 from .present import UI_KEY, draws_surfaces, surface_id
+from .calendars.accounts import CalendarAccounts
+from .calendars.events import Calendars
+from .calendars.questions import CalendarQuestions
 from .reading.service import Readings
 from .schedule_texts import TEXTS
 from .schedules import Schedules
@@ -224,6 +227,7 @@ class Worker:
         github: GitHub | None = None,
         mcp: McpClient | None = None,
         webhooks: WebhookSettings | None = None,
+        calendars: Calendars | None = None,
     ):
         self.store = store
         self.engine = AutonomousToolEngine(store.tool_registry, network=network)
@@ -236,6 +240,10 @@ class Worker:
         )
         self.issues = Issues(self)
         self.readings = Readings(self)
+        self.calendars = calendars or Calendars(
+            CalendarAccounts(store.calendars, None, matrix_http), matrix_http
+        )
+        self.calendar_questions = CalendarQuestions(self)
         self.redis = redis
         self.matrix_http = matrix_http
         self.homeserver = homeserver

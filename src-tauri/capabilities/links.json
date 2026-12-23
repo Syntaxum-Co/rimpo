@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "links",
+  "description": "Lets the bundled main window open http, https, mailto and tel addresses with the person's own browser or app. It can't open files.",
+  "windows": ["main"],
+  "permissions": ["opener:allow-open-url", "opener:allow-default-urls"]
+}

@@ -29,6 +29,7 @@ import {
   AGENTS_MANAGE_NEW_PATH,
   SAVED_PATH,
   TASKS_PATH,
+  AGENDA_PATH,
   SETTINGS_PATH,
   VERIFY_DEVICE_PATH,
   _ROOM_PATH,
@@ -172,6 +173,7 @@ export const getInboxInvitesPath = (): string => INBOX_INVITES_PATH;
 
 export const getSavedPath = (): string => SAVED_PATH;
 export const getTasksPath = (): string => TASKS_PATH;
+export const getAgendaPath = (): string => AGENDA_PATH;
 /** Desktop Activity with one of its filters, and nothing open. */
 export const getInboxFilterPath = (filter: 'all' | 'mentions' | 'invites'): string => {
   if (filter === 'invites') return INBOX_INVITES_PATH;

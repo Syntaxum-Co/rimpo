@@ -12,6 +12,7 @@ from .encryption_storage import EncryptionRecords
 from .issues import IssueRecords
 from .memory import RoomMemory
 from .models import MAX_QUEUE_AGE, Agent, Invocation
+from .calendars.accounts import CalendarRecords
 from .reading.records import ReadingRecords
 from .schedule_records import ScheduleRecords
 from .tool_storage import MongoToolRegistry
@@ -43,6 +44,7 @@ class Store:
         self.encryption = EncryptionRecords(database)
         self.webhooks = WebhookRecords(database)
         self.readings = ReadingRecords(database)
+        self.calendars = CalendarRecords(database)
         self.schedules = ScheduleRecords(database)
 
     async def initialize(self):
@@ -53,6 +55,7 @@ class Store:
         await self.encryption.initialize()
         await self.webhooks.initialize()
         await self.readings.initialize()
+        await self.calendars.initialize()
         await self.schedules.initialize()
         await self.agents.create_index("matrix_user_id", unique=True)
         await self.jobs.create_index([("status", 1), ("created_at", 1)])

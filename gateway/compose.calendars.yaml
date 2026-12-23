@@ -1,0 +1,26 @@
+# Lets people connect their own Google or Outlook calendar. Add it after compose.workspace.yaml:
+#   docker compose -f compose.yaml -f compose.agents.yaml -f compose.workspace.yaml \
+#     -f gateway/compose.calendars.yaml up --build -d
+# For only one of the two services, take the other's two lines and its secret out of a copy.
+services:
+  agent-gateway:
+    environment:
+      RIMPO_CALENDAR_URL: ${RIMPO_CALENDAR_URL:?set RIMPO_CALENDAR_URL}
+      RIMPO_CALENDAR_KEY_FILE: /run/secrets/gateway_calendars
+      RIMPO_GOOGLE_CLIENT_ID: ${RIMPO_GOOGLE_CLIENT_ID:?set RIMPO_GOOGLE_CLIENT_ID}
+      RIMPO_GOOGLE_CLIENT_SECRET_FILE: /run/secrets/gateway_google_client
+      RIMPO_OUTLOOK_CLIENT_ID: ${RIMPO_OUTLOOK_CLIENT_ID:?set RIMPO_OUTLOOK_CLIENT_ID}
+      RIMPO_OUTLOOK_CLIENT_SECRET_FILE: /run/secrets/gateway_outlook_client
+      RIMPO_OUTLOOK_TENANT: ${RIMPO_OUTLOOK_TENANT:-common}
+    secrets:
+      - gateway_calendars
+      - gateway_google_client
+      - gateway_outlook_client
+
+secrets:
+  gateway_calendars:
+    file: ${RIMPO_CALENDAR_KEY_FILE:?set RIMPO_CALENDAR_KEY_FILE}
+  gateway_google_client:
+    file: ${RIMPO_GOOGLE_CLIENT_SECRET_FILE:?set RIMPO_GOOGLE_CLIENT_SECRET_FILE}
+  gateway_outlook_client:
+    file: ${RIMPO_OUTLOOK_CLIENT_SECRET_FILE:?set RIMPO_OUTLOOK_CLIENT_SECRET_FILE}

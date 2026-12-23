@@ -12,6 +12,7 @@ import {
   SPACE_PATH,
   SPACES_PATH,
   TASKS_PATH,
+  AGENDA_PATH,
   VERIFY_DEVICE_PATH,
 } from '../../paths';
 
@@ -39,6 +40,7 @@ const NOT_A_SPACE = [
   CREATE_PATH,
   SAVED_PATH,
   TASKS_PATH,
+  AGENDA_PATH,
   SETTINGS_PATH,
   VERIFY_DEVICE_PATH,
 ];
