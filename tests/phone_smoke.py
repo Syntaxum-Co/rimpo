@@ -6311,7 +6311,20 @@ def catch_up(browser):
                for index, words in enumerate(said)]
         # Opened from the list, without a reload: what the browser stored is older than this.
         page.wait_for_timeout(1500)
-        page.get_by_text(f"Aurora launch {kind} {stamp}", exact=True).first.click()
+        name = f"Aurora launch {kind} {stamp}"
+        if phone and page.get_by_text(name, exact=True).count() == 0:
+            # An account with spaces starts in one of them.
+            find_room_row(page, name).click()
+        else:
+            row = page.get_by_text(name, exact=True).first
+            page.mouse.move(150, 500)
+            for _ in range(60):
+                # The list only draws what is near, and this account can have many rooms.
+                if row.count():
+                    break
+                page.mouse.wheel(0, 300)
+                page.wait_for_timeout(150)
+            row.click()
         expect(offer).to_be_visible(timeout=60000)
         if phone:
             assert_touch_target(page, offer)
