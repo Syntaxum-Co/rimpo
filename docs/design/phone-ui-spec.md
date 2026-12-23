@@ -114,6 +114,7 @@ As built:
 - Agent replies: the existing report card (AI tag, provider · model, "View answer") restyled as an inset card with thin border.
 - Long-press a message: haptic, the message highlights, and a bottom sheet opens with a row of quick reactions and actions (Reply, Copy, Edit/Delete for own messages, Pin, Report). No hover toolbars.
 - Composer pinned above the keyboard: attach (`Paperclip`, opens a sheet: Photo & video, Camera, File), text field with placeholder "Message #room", emoji (`Smile`), and send (`SendHorizontal`) which appears when there's text. Rounded field, 48 dp min height, grows to 5 lines.
+- Enter on the keyboard starts a new line, also while editing a message; only the send button sends. A keyboard with Ctrl sends with Ctrl + Enter.
 - Keyboard: the composer and timeline resize with the keyboard (no jump, no content hidden behind it), and the timeline stays scrolled to the bottom when it was at the bottom.
 - Room info is a pushed full screen: header with avatar and name, then grouped lists (Members, Files, Notifications, Encryption, Leave).
 

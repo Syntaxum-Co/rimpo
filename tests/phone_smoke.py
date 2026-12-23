@@ -9108,6 +9108,77 @@ def incoming_call(browser):
           "and a desktop notification.", flush=True)
 
 
+def enter_new_line(browser):
+    """Enter on an Android keyboard starts a new line, in a new message and in one being edited;
+    on a desktop it still sends."""
+    user, password = users[0]
+    token = api_login(user, password)["access_token"]
+    room_id = api("/createRoom", token, {"name": f"enter-{stamp}"})["room_id"]
+    room = quote(room_id, safe="")
+
+    def bodies():
+        chunk = api(f"/rooms/{room}/messages?dir=b&limit=20", token)["chunk"]
+        return [(e["content"].get("m.new_content") or e["content"])["body"]
+                for e in chunk if e["type"] == "m.room.message" and "body" in e["content"]]
+
+    def until_sent(body):
+        for _ in range(60):
+            if bodies()[:1] == [body]:
+                return
+            page.wait_for_timeout(250)
+        raise AssertionError(f"{bodies()} does not start with {body!r}")
+
+    page = new_page(browser, PHONE, touch=True)
+    page.add_init_script("""Object.defineProperty(navigator, 'userAgent', { get: () =>
+        'Mozilla/5.0 (Linux; Android 15; Pixel 8) AppleWebKit/537.36 Chrome/131.0 Mobile Safari/537.36' })""")
+    login(page, user, password)
+    composer = page.locator("[data-phone-composer]")
+    field = composer.locator("[contenteditable=true]")
+    open_past_device_prompt(page, f"{web}/home/{room}/", field)
+    field.click()
+    page.keyboard.type("first line")
+    page.keyboard.press("Enter")
+    page.keyboard.type("second line")
+    page.wait_for_timeout(1500)
+    assert bodies() == [], "Enter sent the message"
+    shot(page, "composer-new-line.png")
+    composer.get_by_role("button", name="Send", exact=True).click()
+    until_sent("first line\nsecond line")
+    expect(field).not_to_contain_text("second line")
+
+    message = page.locator("[data-message-id]", has_text="second line")
+    long_press(page, message)
+    page.get_by_role("button", name="Edit", exact=True).click()
+    editor = message.locator("[contenteditable=true]")
+    expect(editor).to_be_visible()
+    editor.click()
+    page.keyboard.press("Control+End")
+    page.keyboard.press("Enter")
+    page.keyboard.type("third line")
+    page.wait_for_timeout(1000)
+    assert bodies() == ["first line\nsecond line"], "Enter saved the edit"
+    shot(page, "edit-new-line.png")
+    message.get_by_role("button", name="Save", exact=True).click()
+    for _ in range(60):
+        if any(b.endswith("second line\nthird line") for b in bodies()):
+            break
+        page.wait_for_timeout(250)
+    assert any(b.endswith("second line\nthird line") for b in bodies()), bodies()
+    page.context.close()
+
+    page = new_page(browser, DESKTOP)
+    login(page, user, password)
+    page.goto(f"{web}/home/{room}/")
+    field = page.locator("[contenteditable=true]").first
+    expect(field).to_be_visible(timeout=30000)
+    field.click()
+    page.keyboard.type("from the desktop")
+    page.keyboard.press("Enter")
+    until_sent("from the desktop")
+    page.context.close()
+    print("Enter: a new line on Android, while editing too, and still sends on a desktop.", flush=True)
+
+
 SCENARIOS = [
     shell_tabs, conversations_and_switcher, sign_in_screen, verify_prompt, room_flow,
     thread_flow, visual_v2, agents_tab, agents_manage, agent_approvals, approval_in_room,
@@ -9129,7 +9200,7 @@ SCENARIOS = [
     agenda,
     status,
     scheduled_messages, message_templates,
-    phone_addresses_on_desktop, incoming_call,
+    phone_addresses_on_desktop, incoming_call, enter_new_line,
 ]
 
 if __name__ == "__main__":

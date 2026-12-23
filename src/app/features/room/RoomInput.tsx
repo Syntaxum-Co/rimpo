@@ -111,6 +111,7 @@ import { getMemberDisplayName, getMentionContent, trimReplyFromBody } from '../.
 import { CommandAutocomplete } from './CommandAutocomplete';
 import { Command, SHRUG, TABLEFLIP, UNFLIP, useCommands } from '../../hooks/useCommands';
 import { mobileOrTablet } from '../../utils/user-agent';
+import { useEnterForNewline } from '../../hooks/useEnterForNewline';
 import { useElementSizeObserver } from '../../hooks/useElementSizeObserver';
 import { ReplyLayout, ThreadIndicator } from '../../components/message';
 import { roomToParentsAtom } from '../../state/room/roomToParents';
@@ -194,7 +195,7 @@ export const RoomInput = forwardRef<HTMLDivElement, RoomInputProps>(
     const [alsoSendToRoom, setAlsoSendToRoom] = useState(false);
     const roomName = useRoomName(room);
     const useAuthentication = useMediaAuthentication();
-    const [enterForNewline] = useSetting(settingsAtom, 'enterForNewline');
+    const enterForNewline = useEnterForNewline();
     const [isMarkdown] = useSetting(settingsAtom, 'isMarkdown');
     const [hideActivity] = useSetting(settingsAtom, 'hideActivity');
     const [roleNameColors] = useSetting(settingsAtom, 'roleNameColors');
