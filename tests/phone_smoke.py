@@ -6036,6 +6036,12 @@ window.Notification = class {
 """
 
 
+def display_name(user, username):
+    """The name others see. An earlier scenario may have changed it."""
+    profile = api(f"/profile/{quote(user['user_id'], safe='')}/displayname", user["access_token"])
+    return profile.get("displayname") or username
+
+
 def clear_activity(user):
     """Reads every message and declines every invite that earlier scenarios left this person."""
     token = user["access_token"]
@@ -6151,8 +6157,7 @@ def reminders(browser):
     expect(dot).to_have_count(0)
     store((event_id, now() + 5000))
     expect(dot).to_be_visible(timeout=30000)
-    bob_name = api(f"/profile/{quote(bob['user_id'], safe='')}/displayname", token).get(
-        "displayname") or users[1][0]
+    bob_name = display_name(bob, users[1][0])
     for page in (phone, desktop):
         page.wait_for_function("window.__notifications.length > 0", timeout=30000)
         assert page.evaluate("window.__notifications") == [
@@ -6628,7 +6633,8 @@ def tasks_in(browser, alice, bob, alice_page, bob_page, encrypted):
     sheet.get_by_role("button", name=re.compile("^Owner")).click()
     owners = alice_page.get_by_role("dialog", name="Owner")
     # The person who wrote the message comes right after oneself.
-    expect(owners.get_by_role("radio").nth(1)).to_contain_text(users[1][0])
+    expect(owners.get_by_role("radio").nth(1)).to_contain_text(
+        display_name(bob, users[1][0]))
     assert_touch_target(alice_page, owners.get_by_role("radio").nth(1))
     shot(alice_page, f"tasks-{kind}-owner.png")
     owners.get_by_role("radio").nth(1).click()
@@ -6747,10 +6753,20 @@ def tasks(browser):
     phone = new_page(browser, PHONE, touch=True)
     login(phone, *users[1])
     phone.goto(web + "/tasks/")
+    # Bob may have a key backup by now, and then the app asks to protect a new device first.
+    skip = phone.get_by_role("button", name="Skip for now", exact=True)
+    rows = phone.get_by_role("listitem").filter(has_text=plain_ask)
+    expect(skip.or_(rows)).to_be_visible(timeout=60000)
+    if skip.count():
+        skip.click()
+        phone.get_by_role("dialog", name="Skip verification?").get_by_role(
+            "button", name="Skip", exact=True).click()
     expect(phone.get_by_role("listitem").filter(has_text=plain_ask)).to_be_visible(timeout=30000)
     expect(phone.get_by_role("listitem").filter(has_text=secret_ask).or_(
         phone.get_by_text("1 task can’t be read on this device right now."))).to_be_visible(
             timeout=30000)
+    wait_settled(phone.get_by_role("checkbox").first)  # the screen may still be sliding in
+    expect(skip).to_have_count(0)
     assert_touch_target(phone, phone.get_by_role("checkbox").first)
     shot(phone, "tasks-mine-phone.png")
 
