@@ -4,28 +4,14 @@ import { useTranslation } from 'react-i18next';
 import { Icons } from '../../../../icons';
 import { useMatrixClient } from '../../../../hooks/useMatrixClient';
 import { useCapabilities } from '../../../../hooks/useCapabilities';
-import { useMediaConfig } from '../../../../hooks/useMediaConfig';
-import { bytesToSize } from '../../../../utils/common';
-import { copyToClipboard, selectFile } from '../../../../utils/dom';
+import { copyToClipboard } from '../../../../utils/dom';
 import { getSettingsPath } from '../../../pathUtils';
-import {
-  afterLayersClose,
-  BottomSheet,
-  ConfirmSheet,
-  FormScreen,
-  ListRow,
-  Section,
-  TextEditSheet,
-  useRipple,
-  ValueRow,
-} from '../chrome';
+import { FormScreen, ListRow, Section, TextEditSheet, ValueRow } from '../chrome';
 import { usePhoneBack } from '../hooks/usePhoneBack';
 import { settingsFailureKey } from '../data/settings';
 import { GoodSummary, ProfilePicture, RowIcon, useOwnProfile } from './common';
-import * as formCss from '../chrome/forms.css';
+import { PhotoEditor } from './PhotoEditor';
 import * as css from './settings.css';
-
-type Sheet = 'photo' | 'remove_photo' | 'name';
 
 // Matrix display names are short labels; Synapse caps them at 256 characters.
 const MAX_NAME = 256;
@@ -41,17 +27,12 @@ export function AccountSettings() {
   const back = usePhoneBack(getSettingsPath());
   const profile = useOwnProfile();
   const capabilities = useCapabilities();
-  const uploadLimit = useMediaConfig()['m.upload.size'];
   const canSetName = capabilities['m.set_displayname']?.enabled !== false;
   const canSetPhoto = capabilities['m.set_avatar_url']?.enabled !== false;
-  const [sheet, setSheet] = useState<Sheet>();
+  const [sheet, setSheet] = useState<'name'>();
   const [busy, setBusy] = useState(false);
   const [nameError, setNameError] = useState<string>();
-  const [photoBusy, setPhotoBusy] = useState(false);
-  const [photoPercent, setPhotoPercent] = useState<number>();
-  const [photoError, setPhotoError] = useState<string>();
   const [copied, setCopied] = useState(false);
-  const { ref, onPointerDown } = useRipple<HTMLButtonElement>();
   const closeSheet = useCallback(() => setSheet(undefined), []);
 
   useEffect(() => {
@@ -82,78 +63,20 @@ export function AccountSettings() {
     }
   };
 
-  // The file chooser must open within the tap, so it is asked for before the sheet closes.
-  const choosePhoto = async () => {
-    const picked = selectFile('image/*');
-    setSheet(undefined);
-    const file = await picked;
-    if (!file) return;
-    setPhotoError(undefined);
-    // The server's own limit is checked first so a large photo is not uploaded only to be refused.
-    if (uploadLimit && file.size > uploadLimit) {
-      setPhotoError(t('Phone.settings.error_too_large', { size: bytesToSize(uploadLimit) }));
-      return;
-    }
-    setPhotoBusy(true);
-    setPhotoPercent(undefined);
-    try {
-      const { content_uri: mxc } = await mx.uploadContent(file, {
-        progressHandler: ({ loaded, total }) => {
-          if (total > 0) setPhotoPercent(Math.round((loaded / total) * 100));
-        },
-      });
-      await mx.setAvatarUrl(mxc);
-    } catch (error) {
-      setPhotoError(t(settingsFailureKey(error)));
-    } finally {
-      setPhotoBusy(false);
-      setPhotoPercent(undefined);
-    }
-  };
-
-  const removePhoto = async () => {
-    setBusy(true);
-    setPhotoError(undefined);
-    try {
-      await mx.setAvatarUrl('');
-      setSheet(undefined);
-    } catch (error) {
-      setPhotoError(t(settingsFailureKey(error)));
-      setSheet(undefined);
-    } finally {
-      setBusy(false);
-    }
-  };
-
   return (
     <FormScreen title={t('Phone.settings.account')} onBack={back} data-phone-settings>
       <div className={css.hero}>
-        <ProfilePicture profile={profile} size={96} />
-        {canSetPhoto && (
-          <button
-            ref={ref}
-            type="button"
-            className={css.textAction}
-            aria-disabled={photoBusy || undefined}
-            onPointerDown={onPointerDown}
-            onClick={() => !photoBusy && setSheet('photo')}
-          >
-            {photoBusy ? t('Phone.settings.photo_uploading') : t('Phone.settings.change_photo')}
-          </button>
-        )}
-        {photoBusy && (
-          <progress
-            className={css.photoProgress}
-            max={100}
-            value={photoPercent}
-            aria-label={t('Phone.settings.photo_uploading')}
-          />
-        )}
-        {photoError && (
-          <span role="alert" className={formCss.critical}>
-            {photoError}
-          </span>
-        )}
+        <PhotoEditor
+          canChange={canSetPhoto}
+          hasPhoto={!!profile.avatarMxc}
+          title={t('Phone.settings.photo')}
+          removeTitle={t('Phone.settings.remove_photo_title')}
+          removeText={t('Phone.settings.remove_photo_text')}
+          failureText={(error) => t(settingsFailureKey(error))}
+          onSave={(mxc) => mx.setAvatarUrl(mxc ?? '')}
+        >
+          <ProfilePicture profile={profile} size={96} />
+        </PhotoEditor>
       </div>
       <Section title={t('Phone.settings.profile_section')}>
         <ValueRow
@@ -186,38 +109,6 @@ export function AccountSettings() {
           }}
         />
       </Section>
-
-      <BottomSheet open={sheet === 'photo'} onClose={closeSheet} title={t('Phone.settings.photo')}>
-        <ListRow
-          height={56}
-          leading={<RowIcon src={Icons.Photo} />}
-          title={t('Phone.settings.choose_photo')}
-          onClick={choosePhoto}
-        />
-        {profile.avatarMxc && (
-          <ListRow
-            height={56}
-            leading={<RowIcon src={Icons.Delete} critical />}
-            title={<span className={css.critical}>{t('Phone.settings.remove_photo')}</span>}
-            onClick={() => {
-              setSheet(undefined);
-              afterLayersClose(() => setSheet('remove_photo'));
-            }}
-          />
-        )}
-      </BottomSheet>
-
-      <ConfirmSheet
-        open={sheet === 'remove_photo'}
-        onClose={closeSheet}
-        title={t('Phone.settings.remove_photo_title')}
-        text={t('Phone.settings.remove_photo_text')}
-        action={t('Phone.settings.remove')}
-        busyAction={t('Phone.settings.removing')}
-        critical
-        busy={busy}
-        onConfirm={removePhoto}
-      />
 
       <TextEditSheet
         open={sheet === 'name'}

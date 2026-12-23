@@ -876,8 +876,28 @@
       "ban_reason": "原因（可选）",
       "ban_reason_helper": "对方和房间的协管员都能看到。"
     },
+    "roles": {
+      "title": "角色与权限",
+      "summary": "谁可以做什么",
+      "role_of": "{{name}} 的角色",
+      "role_now": "角色：{{role}}",
+      "nobody": "暂无",
+      "everyone": "所有人",
+      "give": "将此角色授予他人",
+      "no_one": "没有可显示的人",
+      "no_one_text": "只能更改角色低于你的人。",
+      "space_note": "这些角色仅用于空间，每个房间有各自的角色。",
+      "reset": "重置权限",
+      "reset_title": "重置权限？",
+      "reset_text": "权限将恢复为新房间的状态，成员的角色保持不变。",
+      "failed": "角色未更改"
+    },
     "roomSettings": {
       "title": "房间设置",
+      "photo": "房间头像",
+      "space_photo": "空间头像",
+      "remove_photo_title": "移除此头像？",
+      "remove_photo_text": "所有人将看到名称的首字母。",
       "about": "关于",
       "privacy": "隐私",
       "no_topic": "没有简介",
@@ -938,10 +958,10 @@
       "agent_note": "智能体 · 未加密"
     },
     "call": {
+      "start": "发起通话",
+      "not_allowed": "你的角色无法在此房间发起通话。",
       "voice": "语音通话",
       "video": "视频通话",
-      "start_voice": "发起语音通话",
-      "start_video": "发起视频通话",
       "in_progress": "通话进行中",
       "people_other": "{{count}} 人",
       "join": "加入",

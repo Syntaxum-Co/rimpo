@@ -898,8 +898,28 @@
       "ban_reason": "Põhjus (valikuline)",
       "ban_reason_helper": "Seda näevad see inimene ja jututoa moderaatorid."
     },
+    "roles": {
+      "title": "Rollid ja õigused",
+      "summary": "Kes mida teha tohib",
+      "role_of": "{{name}} roll",
+      "role_now": "Roll: {{role}}",
+      "nobody": "Veel mitte keegi",
+      "everyone": "Kõik",
+      "give": "Anna see roll kellelegi",
+      "no_one": "Pole kedagi näidata",
+      "no_one_text": "Muuta saad ainult nende rolli, kes on sinust allpool.",
+      "space_note": "Need rollid kehtivad kogukonnale. Igal jututoal on omad.",
+      "reset": "Lähtesta õigused",
+      "reset_title": "Kas lähtestada õigused?",
+      "reset_text": "Need muutuvad samaks nagu uues jututoas. Inimeste rollid jäävad alles.",
+      "failed": "Roll ei muutunud"
+    },
     "roomSettings": {
       "title": "Jututoa seaded",
+      "photo": "Jututoa foto",
+      "space_photo": "Kogukonna foto",
+      "remove_photo_title": "Kas eemaldada see foto?",
+      "remove_photo_text": "Selle asemel näevad kõik initsiaale.",
       "about": "Teave",
       "privacy": "Privaatsus",
       "no_topic": "Teemat pole",
@@ -960,10 +980,10 @@
       "agent_note": "Agent · krüptimata"
     },
     "call": {
+      "start": "Alusta kõnet",
+      "not_allowed": "Sinu roll ei luba selles jututoas kõnet alustada.",
       "voice": "Häälkõne",
       "video": "Videokõne",
-      "start_voice": "Alusta häälkõnet",
-      "start_video": "Alusta videokõnet",
       "in_progress": "Kõne käib",
       "people_one": "{{count}} inimene",
       "people_other": "{{count}} inimest",

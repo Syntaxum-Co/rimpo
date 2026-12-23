@@ -1,7 +1,7 @@
 import React, { useCallback, useState } from 'react';
 import { EventType } from 'matrix-js-sdk';
 import { useAtomValue } from 'jotai';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Icons } from '../../../../icons';
 import { useJoinMode } from '../../../../hooks/useJoinMode';
@@ -14,8 +14,7 @@ import { useFetchSpaceHierarchyLevel } from '../../../../hooks/useSpaceHierarchy
 import { allRoomsAtom } from '../../../../state/room-list/roomList';
 import { MSpaceChildContent, StateEvent } from '../../../../../types/matrix/room';
 import { getCanonicalAliasOrRoomId, getMxIdServer, mxcUrlToHttp } from '../../../../utils/matrix';
-import { getRoomAvatarUrl, getStateEvent } from '../../../../utils/room';
-import { nameInitials } from '../../../../utils/common';
+import { getStateEvent } from '../../../../utils/room';
 import { RoomAvatar, TintedInitials } from '../../../../components/room-avatar';
 import {
   getHomeCreatePath,
@@ -36,8 +35,10 @@ import {
 } from '../chrome';
 import { RowIcon } from '../settings/common';
 import { InviteSheet } from '../room/InviteSheet';
+import { RoomPhoto } from '../room/RoomPhoto';
 import { PhoneAvatar } from '../chrome/PhoneAvatar';
 import { usePhoneBack } from '../hooks/usePhoneBack';
+import { rolesPath } from '../data/roomInfo';
 import { failureKey, LobbyRow, lobbyRows } from '../data/native';
 import { tonalButton } from '../settings/settings.css';
 import { actionList, actionListItem, actionListRow } from '../chrome/chrome.css';
@@ -140,7 +141,7 @@ export function SpaceLobby() {
   const { t } = useTranslation();
   const mx = useMatrixClient();
   const navigate = useNavigate();
-  const authenticated = useMediaAuthentication();
+  const { pathname } = useLocation();
   const space = useSpace();
   const name = useRoomName(space);
   const topic = useRoomTopic(space);
@@ -199,14 +200,7 @@ export function SpaceLobby() {
   return (
     <FormScreen title={name} onBack={back}>
       <div className={css.lobbyHeader}>
-        <PhoneAvatar size={64} shape="square">
-          <RoomAvatar
-            roomId={space.roomId}
-            src={getRoomAvatarUrl(mx, space, 96, authenticated)}
-            alt={name}
-            renderFallback={() => nameInitials(name)}
-          />
-        </PhoneAvatar>
+        <RoomPhoto room={space} />
         <span className={css.lobbyMeta}>
           {t('Phone.room.members', { count: space.getJoinedMemberCount() })}
         </span>
@@ -243,6 +237,12 @@ export function SpaceLobby() {
             }
           />
         )}
+        <ValueRow
+          leading={<RowIcon src={Icons.ShieldUser} />}
+          title={t('Phone.roles.title')}
+          value={t('Phone.roles.summary')}
+          onClick={() => navigate(rolesPath(pathname))}
+        />
       </Section>
       <Section title={t('Phone.lobby.rooms')}>
         {joinError && <Notice>{joinError}</Notice>}

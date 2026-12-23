@@ -47,6 +47,9 @@ export const _ROOM_INFO_PATH = ':roomIdOrAlias/info/';
 export const _ROOM_THREAD_PATH = ':roomIdOrAlias/thread/:threadRootId/';
 /** Phones: Room settings, pushed from Room info. `settings` is not an event ID either. */
 export const _ROOM_SETTINGS_PATH = ':roomIdOrAlias/settings/';
+/** Phones: roles and permissions, pushed from Room settings or from a space's lobby. */
+export const _ROOM_ROLES_PATH = ':roomIdOrAlias/settings/roles/';
+export const _SPACE_ROLES_PATH = `${_LOBBY_PATH}roles/`;
 
 export const HOME_PATH = '/home/';
 export const HOME_CREATE_PATH = `/home/${_CREATE_PATH}`;

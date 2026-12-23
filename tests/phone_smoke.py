@@ -7,10 +7,12 @@ same environment (see HACKING.md).
 import json
 import os
 import re
+import struct
 import time
 import urllib.error
 import urllib.request
 import uuid
+import zlib
 from datetime import datetime, timedelta, timezone
 from urllib.parse import quote, unquote
 from playwright.sync_api import expect, sync_playwright
@@ -7946,12 +7948,276 @@ def message_templates(browser):
           "devices, searched and deleted.", flush=True)
 
 
+def photo_png(top, bottom, size=256):
+    """A small picture with two flat colors, so a test can tell it from initials."""
+    def chunk(kind, data):
+        body = kind + data
+        return struct.pack(">I", len(data)) + body + struct.pack(">I", zlib.crc32(body))
+    rows = b"".join(b"\0" + bytes(top if y < size * 0.6 else bottom) * size for y in range(size))
+    return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", size, size, 8, 2, 0, 0, 0))
+            + chunk(b"IDAT", zlib.compress(rows)) + chunk(b"IEND", b""))
+
+
+def room_photos(browser):
+    """The photo of a space and of a room: chosen and removed on the phone by who may change it,
+    seen by another member as it changes, who is not offered to change it."""
+    (user, password), (other, other_password) = users
+    alice, bob = api_login(user, password), api_login(other, other_password)
+    server = alice["user_id"].split(":", 1)[1]
+
+    def fresh(alias, name, **extra):
+        room_id = room_by_alias(alice, alias, {"name": name, "preset": "public_chat", **extra})
+        api(f"/join/{quote(room_id, safe='')}", bob["access_token"], {})
+        api(f"/rooms/{quote(room_id, safe='')}/state/m.room.avatar/", alice["access_token"], {},
+            method="PUT")
+        return room_id
+
+    space_id = fresh("phone-smoke-photo-space", "Photo space",
+                     creation_content={"type": "m.space"})
+    room_id = fresh("phone-smoke-photo-room", "photo-room")
+    api(f"/rooms/{quote(space_id, safe='')}/state/m.space.child/{quote(room_id, safe='')}",
+        alice["access_token"], {"via": [server]}, method="PUT")
+
+    def saved(target):
+        return api(f"/rooms/{quote(target, safe='')}/state/m.room.avatar/",
+                   alice["access_token"]).get("url")
+
+    page = new_page(browser, PHONE)
+    login(page, user, password)
+    viewer = new_page(browser, PHONE)
+    login(viewer, other, other_password)
+    lobby = f"{web}/{quote(space_id, safe='')}/lobby/"
+    settings = f"{web}/home/{quote(room_id, safe='')}/settings/"
+    for target, url, title, label, colors in (
+            (space_id, lobby, "Photo space", "Space photo", ((38, 110, 116), (240, 190, 90))),
+            (room_id, settings, "Room settings", "Room photo", ((90, 120, 190), (60, 140, 90)))):
+        for screen in (page, viewer):
+            screen.goto(url)
+            expect(screen.get_by_role("banner").get_by_role(
+                "heading", name=title, exact=True)).to_be_visible(timeout=60000)
+        picture = "img"  # initials are text, so one more picture is the photo
+        change = page.get_by_role("button", name="Change photo", exact=True)
+        expect(change).to_be_visible(timeout=30000)
+        wait_settled(change)
+        assert_touch_target(page, change)
+        expect(viewer.get_by_role("button", name="Change photo", exact=True)).to_have_count(0)
+        before = viewer.locator(picture).count()
+
+        change.click()
+        sheet = page.get_by_role("dialog", name=label)
+        expect(sheet.get_by_role("button", name="Choose a photo", exact=True)).to_be_visible()
+        # There is nothing to remove yet.
+        expect(sheet.get_by_role("button", name="Remove photo", exact=True)).to_have_count(0)
+        with page.expect_file_chooser() as chooser:
+            sheet.get_by_role("button", name="Choose a photo", exact=True).click()
+        chooser.value.set_files({"name": "photo.png", "mimeType": "image/png",
+                                 "buffer": photo_png(*colors)})
+        expect(sheet).to_have_count(0)
+        poll_api(lambda: (saved(target) or "").startswith("mxc://"), "the photo was not saved")
+        expect(change).to_be_visible(timeout=30000)
+        # Everyone in the room sees it without reloading.
+        expect(viewer.locator(picture)).to_have_count(before + 1, timeout=30000)
+        assert_native_settings(page) if target == room_id else assert_no_desktop_chrome(page)
+        shots_light_and_dark(page, "room-photos-" + ("space" if target == space_id else "room"))
+
+        change.click()
+        shot(page, "room-photos-sheet.png")
+        sheet.get_by_role("button", name="Remove photo", exact=True).click()
+        confirm = page.get_by_role("dialog", name="Remove this photo?")
+        confirm.get_by_role("button", name="Remove", exact=True).click()
+        expect(confirm).to_have_count(0, timeout=30000)
+        poll_api(lambda: not saved(target), "the photo was not removed")
+        expect(viewer.locator(picture)).to_have_count(before, timeout=30000)
+    page.context.close()
+    viewer.context.close()
+    print("Room and space photos: chosen, seen by another member, removed, and not offered "
+          "without the power level.", flush=True)
+
+
+def call_button(browser):
+    """The call button at the top of a room: it offers video or voice when the server announces a
+    call service, and the room's menu says why when there is none. The announcement is a fixture;
+    phone_call_smoke.py makes real calls."""
+    (user, password), (other, other_password) = users
+    alice, bob = api_login(user, password), api_login(other, other_password)
+    room_id = room_by_alias(alice, "phone-smoke-calls", {
+        "name": "calls", "preset": "public_chat",
+        "power_level_content_override": {"events": {"org.matrix.msc3401.call.member": 0}}})
+    room = quote(room_id, safe="")
+    api(f"/join/{room}", bob["access_token"], {})
+    for announced in (False, True):
+        page = new_page(browser, PHONE, service_workers="block")
+        info = {"m.homeserver": {"base_url": hs}}
+        if announced:
+            info["org.matrix.msc4143.rtc_foci"] = [
+                {"type": "livekit", "livekit_service_url": "https://calls.example.org"}]
+        answer = json.dumps(info)
+        page.context.route("**/.well-known/matrix/client", lambda route: route.fulfill(
+            body=answer, content_type="application/json",
+            headers={"Access-Control-Allow-Origin": "*"}))
+        login(page, user, password)
+        page.goto(f"{web}/home/{room}/")
+        bar = page.get_by_role("banner")
+        more = bar.get_by_role("button", name="More options", exact=True)
+        expect(more).to_be_visible(timeout=60000)
+        start = bar.get_by_role("button", name="Start a call", exact=True)
+        if announced:
+            expect(start).to_be_visible(timeout=30000)
+            assert_touch_target(page, start)
+            shots_light_and_dark(page, "call-button")
+            start.click()
+            sheet = page.get_by_role("dialog", name="Start a call")
+            expect(sheet.get_by_role("button", name="Video call", exact=True)).to_be_visible()
+            expect(sheet.get_by_role("button", name="Voice call", exact=True)).to_be_visible()
+            shot(page, "call-sheet.png")
+        else:
+            more.click()
+            menu = page.get_by_role("dialog", name="calls")
+            expect(menu.get_by_text("Start a call", exact=True)).to_be_visible(timeout=30000)
+            expect(menu.get_by_text("This server can't host calls yet.", exact=True)).to_be_visible()
+            shot(page, "call-unavailable.png")
+            expect(start).to_have_count(0)
+        page.context.close()
+    print("Call button: video or voice when the server has calls, and the reason when it "
+          "doesn't.", flush=True)
+
+
+def roles_permissions(browser):
+    """Roles and permissions on the phone: a role given from the list and from a profile, the
+    question before one that can't be taken back, a permission changed and all reset, and a
+    member without the level who only sees who has what. Everything is read back from the server."""
+    (user, password), (other, other_password) = users
+    alice, bob = api_login(user, password), api_login(other, other_password)
+    # Version 11, where the owner is an Admin among others. In the space, of the server's own
+    # version, newer ones put its creator above every role.
+    room_id = room_by_alias(alice, "phone-smoke-roles-v11", {
+        "name": "roles", "preset": "public_chat", "room_version": "11"})
+    space_id = room_by_alias(alice, "phone-smoke-roles-space", {
+        "name": "Roles space", "preset": "private_chat", "creation_content": {"type": "m.space"}})
+    room = quote(room_id, safe="")
+    api(f"/join/{room}", bob["access_token"], {})
+    levels_path = f"/rooms/{room}/state/m.room.power_levels/"
+
+    def levels():
+        return api(levels_path, alice["access_token"])
+
+    def bob_steps_down():
+        """Bob is a member again. An Admin does it himself: no one can lower an equal."""
+        current = levels()
+        had = current["users"].get(bob["user_id"], 0)
+        if had > 0:
+            current["users"][bob["user_id"]] = 0
+            api(levels_path, (bob if had == 100 else alice)["access_token"], current, method="PUT")
+
+    bob_steps_down()
+    api(levels_path, alice["access_token"],
+        {**levels(), "users": {alice["user_id"]: 100}, "ban": 50}, method="PUT")
+
+    def row(page, name):
+        return page.get_by_role("button", name=re.compile("^" + re.escape(name)))
+
+    page = new_page(browser, PHONE)
+    login(page, user, password)
+    page.goto(f"{web}/home/{room}/settings/")
+    row(page, "Roles and permissions").click(timeout=60000)
+    page.wait_for_url("**/settings/roles/")
+    heading = page.get_by_role("banner").get_by_role("heading", name="Roles and permissions")
+    expect(heading).to_be_visible(timeout=30000)
+    wait_settled(heading)
+    assert_native_settings(page)
+    expect(row(page, "Moderator")).to_contain_text("No one yet")
+    expect(row(page, "Admin").first).to_contain_text("1 member")
+    shots_light_and_dark(page, "roles-screen")
+
+    # Moderator is given at once, from the role.
+    row(page, "Moderator").click()
+    sheet = page.get_by_role("dialog", name="Moderator")
+    sheet.get_by_role("button", name="Give this role to someone", exact=True).click()
+    sheet.get_by_role("textbox", name="Find a member", exact=True).fill(bob["user_id"])
+    shot(page, "roles-give.png")
+    sheet.get_by_role("button", name=re.compile(re.escape(bob["user_id"]))).click()
+    poll_api(lambda: levels()["users"].get(bob["user_id"]) == 50, "Bob did not become Moderator")
+    expect(row(page, "Moderator")).to_contain_text("1 member", timeout=30000)
+
+    # One's own level can't be taken back, so it asks.
+    row(page, "Moderator").click()
+    sheet.get_by_role("button", name=re.compile(re.escape(bob["user_id"]))).click()
+    picker = page.get_by_role("dialog", name=re.compile("^Role of "))
+    expect(picker.get_by_role("radio", name="Moderator", exact=True)).to_be_checked()
+    shot(page, "roles-picker.png")
+    picker.get_by_role("radio", name="Admin", exact=True).click()
+    question = page.get_by_role("dialog", name="Give this person your role?")
+    expect(question).to_be_visible()
+    assert levels()["users"][bob["user_id"]] == 50
+    shot(page, "roles-question.png")
+    question.get_by_role("button", name="Give role", exact=True).click()
+    poll_api(lambda: levels()["users"].get(bob["user_id"]) == 100, "Bob did not become Admin")
+    expect(row(page, "Admin").first).to_contain_text("2 members", timeout=30000)
+    row(page, "Admin").first.click()
+    admins = page.get_by_role("dialog", name="Admin")
+    expect(admins.get_by_text(bob["user_id"], exact=True)).to_be_visible()
+    expect(admins.get_by_role("button", name=re.compile(re.escape(bob["user_id"])))).to_have_count(0)
+    page.go_back()
+    expect(admins).to_have_count(0)
+
+    # A permission, then all of them back.
+    ban = row(page, "Ban people")
+    expect(ban).to_contain_text("Moderator and above")
+    ban.click()
+    choices = page.get_by_role("dialog", name="Ban people")
+    shot(page, "roles-permission.png")
+    choices.get_by_role("radio", name="Admin", exact=True).click()
+    poll_api(lambda: levels()["ban"] == 100, "the permission was not saved")
+    expect(ban).not_to_contain_text("and above", timeout=30000)
+    row(page, "Reset permissions").click()
+    reset = page.get_by_role("dialog", name="Reset the permissions?")
+    reset.get_by_role("button", name="Reset permissions", exact=True).click()
+    expect(reset).to_have_count(0, timeout=30000)
+    after = levels()
+    assert after["ban"] == 50 and after["users"][bob["user_id"]] == 100, after
+
+    # From a person's profile.
+    bob_steps_down()
+    page.goto(f"{web}/home/{room}/info/")
+    page.get_by_role("region", name="People").get_by_role("button").filter(
+        has_text=re.compile(other)).first.click(timeout=60000)
+    page.get_by_role("button", name="Role: Member", exact=True).click(timeout=30000)
+    picker.get_by_role("radio", name="Moderator", exact=True).click()
+    poll_api(lambda: levels()["users"].get(bob["user_id"]) == 50, "the profile gave no role")
+    bob_steps_down()
+
+    # The space has its own.
+    page.goto(f"{web}/{quote(space_id, safe='')}/lobby/")
+    row(page, "Roles and permissions").click(timeout=60000)
+    expect(page.get_by_text("These roles are for the space itself.", exact=False)).to_be_visible()
+    expect(row(page, "Add and remove rooms")).to_be_visible()
+    assert_native_settings(page)
+    shot(page, "roles-space.png")
+    page.context.close()
+
+    # Without the level everything is there to read and nothing to change.
+    viewer = new_page(browser, PHONE)
+    login(viewer, other, other_password)
+    viewer.goto(f"{web}/home/{room}/settings/roles/")
+    expect(viewer.get_by_text("Ban people", exact=True)).to_be_visible(timeout=60000)
+    expect(row(viewer, "Ban people")).to_have_count(0)
+    expect(row(viewer, "Reset permissions")).to_have_count(0)
+    row(viewer, "Moderator").click()
+    expect(viewer.get_by_role("dialog", name="Moderator")).to_be_visible()
+    expect(viewer.get_by_role("button", name="Give this role to someone")).to_have_count(0)
+    viewer.context.close()
+    print("Roles and permissions: given from the list and a profile, asked where it can't be "
+          "taken back, a permission changed and reset, the space's own, and read-only for a "
+          "member.", flush=True)
+
+
 SCENARIOS = [
     shell_tabs, conversations_and_switcher, sign_in_screen, verify_prompt, room_flow,
     thread_flow, visual_v2, agents_tab, agents_manage, agent_approvals, approval_in_room,
     unsaved_agent,
     agent_encryption, activity_tab, settings_flow,
-    search_flow, explore_flow, native_screens, language_choice, app_feel, device_feedback, direct_and_people, back_navigation,
+    search_flow, explore_flow, native_screens, room_photos, roles_permissions, call_button,
+    language_choice, app_feel, device_feedback, direct_and_people, back_navigation,
     system_bar_insets, agent_actions, agent_visual_answers, work_notice_cards, outside_events,
     agent_schedules,
     thread_wide_content, send_status,

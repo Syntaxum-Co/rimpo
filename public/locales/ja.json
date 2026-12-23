@@ -876,8 +876,28 @@
       "ban_reason": "理由（任意）",
       "ban_reason_helper": "本人とルームのモデレーターに表示されます。"
     },
+    "roles": {
+      "title": "ロールと権限",
+      "summary": "誰が何をできるか",
+      "role_of": "{{name}}のロール",
+      "role_now": "ロール: {{role}}",
+      "nobody": "まだいません",
+      "everyone": "全員",
+      "give": "このロールを付与",
+      "no_one": "表示できる人がいません",
+      "no_one_text": "自分より下のロールの人だけ変更できます。",
+      "space_note": "これはスペースのロールです。ルームごとに別のロールがあります。",
+      "reset": "権限をリセット",
+      "reset_title": "権限をリセットしますか？",
+      "reset_text": "新しいルームと同じ状態に戻ります。メンバーのロールはそのままです。",
+      "failed": "ロールは変更されませんでした"
+    },
     "roomSettings": {
       "title": "ルームの設定",
+      "photo": "ルームの写真",
+      "space_photo": "スペースの写真",
+      "remove_photo_title": "この写真を削除しますか？",
+      "remove_photo_text": "代わりに全員にイニシャルが表示されます。",
       "about": "概要",
       "privacy": "プライバシー",
       "no_topic": "トピックなし",
@@ -938,10 +958,10 @@
       "agent_note": "エージェント · 暗号化なし"
     },
     "call": {
+      "start": "通話を開始",
+      "not_allowed": "あなたのロールでは、このルームで通話を開始できません。",
       "voice": "音声通話",
       "video": "ビデオ通話",
-      "start_voice": "音声通話を開始",
-      "start_video": "ビデオ通話を開始",
       "in_progress": "通話中",
       "people_other": "{{count}}人",
       "join": "参加",

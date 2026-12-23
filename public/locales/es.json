@@ -898,8 +898,28 @@
       "ban_reason": "Motivo (opcional)",
       "ban_reason_helper": "Lo verán esta persona y los moderadores de la sala."
     },
+    "roles": {
+      "title": "Roles y permisos",
+      "summary": "Quién puede hacer qué",
+      "role_of": "Rol de {{name}}",
+      "role_now": "Rol: {{role}}",
+      "nobody": "Nadie todavía",
+      "everyone": "Todos",
+      "give": "Dar este rol a alguien",
+      "no_one": "Nadie que mostrar",
+      "no_one_text": "Solo puedes cambiar el rol de quienes están por debajo de ti.",
+      "space_note": "Estos roles son del espacio. Cada sala tiene los suyos.",
+      "reset": "Restablecer permisos",
+      "reset_title": "¿Restablecer los permisos?",
+      "reset_text": "Vuelven a ser como en una sala nueva. Las personas conservan sus roles.",
+      "failed": "El rol no cambió"
+    },
     "roomSettings": {
       "title": "Ajustes de la sala",
+      "photo": "Foto de la sala",
+      "space_photo": "Foto del espacio",
+      "remove_photo_title": "¿Quitar esta foto?",
+      "remove_photo_text": "En su lugar, todos verán las iniciales.",
       "about": "Acerca de",
       "privacy": "Privacidad",
       "no_topic": "Sin tema",
@@ -960,10 +980,10 @@
       "agent_note": "Agente · sin cifrar"
     },
     "call": {
+      "start": "Iniciar una llamada",
+      "not_allowed": "Tu rol no permite iniciar llamadas en esta sala.",
       "voice": "Llamada de voz",
       "video": "Videollamada",
-      "start_voice": "Iniciar una llamada de voz",
-      "start_video": "Iniciar una videollamada",
       "in_progress": "Llamada en curso",
       "people_one": "{{count}} persona",
       "people_other": "{{count}} personas",

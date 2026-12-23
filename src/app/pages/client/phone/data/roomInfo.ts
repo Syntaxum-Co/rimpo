@@ -38,3 +38,11 @@ export const roomSettingsPath = (infoPathname: string): string =>
 /** Room info, the parent of Room settings: `<base>/<room>/settings/` → `<base>/<room>/info/`. */
 export const roomInfoPathOfSettings = (settingsPathname: string): string =>
   replaceLast(settingsPathname, 'settings', 'info');
+
+/** Roles and permissions, under Room settings or a space's lobby: `<parent>/roles/`. */
+export const rolesPath = (parentPathname: string): string =>
+  `${parentPathname.endsWith('/') ? parentPathname : `${parentPathname}/`}roles/`;
+
+/** The screen Roles and permissions was pushed from: `<parent>/roles/` → `<parent>/`. */
+export const parentOfRoles = (rolesPathname: string): string =>
+  rolesPathname.replace(/roles\/?$/, '');

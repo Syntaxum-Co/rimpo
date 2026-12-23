@@ -898,8 +898,28 @@
       "ban_reason": "Motivo (facoltativo)",
       "ban_reason_helper": "Lo vedono questa persona e i moderatori della stanza."
     },
+    "roles": {
+      "title": "Ruoli e permessi",
+      "summary": "Chi può fare cosa",
+      "role_of": "Ruolo di {{name}}",
+      "role_now": "Ruolo: {{role}}",
+      "nobody": "Ancora nessuno",
+      "everyone": "Tutti",
+      "give": "Dai questo ruolo a qualcuno",
+      "no_one": "Nessuno da mostrare",
+      "no_one_text": "Puoi cambiare solo il ruolo di chi sta sotto di te.",
+      "space_note": "Questi ruoli valgono per lo spazio. Ogni stanza ha i suoi.",
+      "reset": "Ripristina permessi",
+      "reset_title": "Ripristinare i permessi?",
+      "reset_text": "Tornano come in una stanza nuova. Le persone mantengono il loro ruolo.",
+      "failed": "Il ruolo non è cambiato"
+    },
     "roomSettings": {
       "title": "Impostazioni della stanza",
+      "photo": "Foto della stanza",
+      "space_photo": "Foto dello spazio",
+      "remove_photo_title": "Rimuovere questa foto?",
+      "remove_photo_text": "Al suo posto tutti vedranno le iniziali.",
       "about": "Informazioni",
       "privacy": "Privacy",
       "no_topic": "Nessun argomento",
@@ -960,10 +980,10 @@
       "agent_note": "Agente · senza crittografia"
     },
     "call": {
+      "start": "Avvia una chiamata",
+      "not_allowed": "Il tuo ruolo non permette di avviare chiamate in questa stanza.",
       "voice": "Chiamata vocale",
       "video": "Videochiamata",
-      "start_voice": "Avvia una chiamata vocale",
-      "start_video": "Avvia una videochiamata",
       "in_progress": "Chiamata in corso",
       "people_one": "{{count}} persona",
       "people_other": "{{count}} persone",

@@ -876,8 +876,28 @@
       "ban_reason": "사유(선택)",
       "ban_reason_helper": "당사자와 채팅방 모더레이터가 볼 수 있어요."
     },
+    "roles": {
+      "title": "역할 및 권한",
+      "summary": "누가 무엇을 할 수 있는지",
+      "role_of": "{{name}}님의 역할",
+      "role_now": "역할: {{role}}",
+      "nobody": "아직 없음",
+      "everyone": "모두",
+      "give": "이 역할 부여하기",
+      "no_one": "표시할 사람이 없음",
+      "no_one_text": "내 역할보다 낮은 사람의 역할만 바꿀 수 있어요.",
+      "space_note": "스페이스에 적용되는 역할이에요. 채팅방마다 역할이 따로 있어요.",
+      "reset": "권한 초기화",
+      "reset_title": "권한을 초기화할까요?",
+      "reset_text": "새 채팅방과 같은 상태로 돌아가요. 사람들의 역할은 그대로예요.",
+      "failed": "역할이 바뀌지 않았어요"
+    },
     "roomSettings": {
       "title": "채팅방 설정",
+      "photo": "채팅방 사진",
+      "space_photo": "스페이스 사진",
+      "remove_photo_title": "이 사진을 삭제할까요?",
+      "remove_photo_text": "모두에게 사진 대신 이름의 첫 글자가 표시돼요.",
       "about": "소개",
       "privacy": "개인정보 보호",
       "no_topic": "주제 없음",
@@ -938,10 +958,10 @@
       "agent_note": "에이전트 · 암호화되지 않음"
     },
     "call": {
+      "start": "통화 시작",
+      "not_allowed": "내 역할로는 이 채팅방에서 통화를 시작할 수 없어요.",
       "voice": "음성 통화",
       "video": "영상 통화",
-      "start_voice": "음성 통화 시작",
-      "start_video": "영상 통화 시작",
       "in_progress": "통화 진행 중",
       "people_other": "{{count}}명",
       "join": "참여",

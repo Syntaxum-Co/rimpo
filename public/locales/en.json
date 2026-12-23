@@ -898,8 +898,28 @@
       "ban_reason": "Reason (optional)",
       "ban_reason_helper": "They and the room’s moderators can see it."
     },
+    "roles": {
+      "title": "Roles and permissions",
+      "summary": "Who can do what",
+      "role_of": "Role of {{name}}",
+      "role_now": "Role: {{role}}",
+      "nobody": "No one yet",
+      "everyone": "Everyone",
+      "give": "Give this role to someone",
+      "no_one": "No one to show",
+      "no_one_text": "Only people below your own role can be given another one.",
+      "space_note": "These roles are for the space itself. Each room has its own.",
+      "reset": "Reset permissions",
+      "reset_title": "Reset the permissions?",
+      "reset_text": "They go back to how a new room starts. People keep their roles.",
+      "failed": "The role didn’t change"
+    },
     "roomSettings": {
       "title": "Room settings",
+      "photo": "Room photo",
+      "space_photo": "Space photo",
+      "remove_photo_title": "Remove this photo?",
+      "remove_photo_text": "Everyone will see its initials instead.",
       "about": "About",
       "privacy": "Privacy",
       "no_topic": "No topic",
@@ -960,10 +980,10 @@
       "agent_note": "Agent · not encrypted"
     },
     "call": {
+      "start": "Start a call",
+      "not_allowed": "Your role can’t start calls in this room.",
       "voice": "Voice call",
       "video": "Video call",
-      "start_voice": "Start a voice call",
-      "start_video": "Start a video call",
       "in_progress": "Call in progress",
       "people_one": "{{count}} person",
       "people_other": "{{count}} people",

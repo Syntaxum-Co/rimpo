@@ -1,10 +1,10 @@
 import React, { useCallback, useState } from 'react';
 import { EventType, HistoryVisibility, JoinRule } from 'matrix-js-sdk';
-import { useLocation } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Icons } from '../../../../icons';
 import { useMatrixClient } from '../../../../hooks/useMatrixClient';
-import { useRoom } from '../../../../hooks/useRoom';
+import { useIsDirectRoom, useRoom } from '../../../../hooks/useRoom';
 import { useSpaceOptionally } from '../../../../hooks/useSpace';
 import { useRoomName, useRoomTopic } from '../../../../hooks/useRoomMeta';
 import { useStateEvent } from '../../../../hooks/useStateEvent';
@@ -25,9 +25,11 @@ import {
 } from '../../../../features/common-settings/general';
 import { ConfirmSheet, FormScreen, PickerSheet, Section, TextEditSheet, ValueRow } from '../chrome';
 import { usePhoneBack } from '../hooks/usePhoneBack';
-import { roomInfoPathOfSettings } from '../data/roomInfo';
+import { roomInfoPathOfSettings, rolesPath } from '../data/roomInfo';
 import { failureKey } from '../data/native';
 import { RowIcon } from '../settings/common';
+import { hero } from '../settings/settings.css';
+import { RoomPhoto } from './RoomPhoto';
 import { WorkSourcesSection } from './WorkSourcesSection';
 
 // Matrix room names are short labels; the server enforces its own limit too.
@@ -86,8 +88,10 @@ export function RoomSettings() {
   const { t } = useTranslation();
   const mx = useMatrixClient();
   const room = useRoom();
+  const direct = useIsDirectRoom();
   const space = useSpaceOptionally();
   const { pathname } = useLocation();
+  const navigate = useNavigate();
   const back = usePhoneBack(roomInfoPathOfSettings(pathname));
   const name = useRoomName(room);
   const topic = useRoomTopic(room);
@@ -155,6 +159,12 @@ export function RoomSettings() {
 
   return (
     <FormScreen title={t('Phone.roomSettings.title')} onBack={back}>
+      {/* A direct message shows the other person's picture, not the room's. */}
+      {!direct && (
+        <div className={hero}>
+          <RoomPhoto room={room} />
+        </div>
+      )}
       <Section title={t('Phone.roomSettings.about')}>
         <ValueRow
           leading={<RowIcon src={Icons.Pencil} />}
@@ -195,6 +205,12 @@ export function RoomSettings() {
           onClick={
             !encrypted && can(StateEvent.RoomEncryption) ? () => open('encryption') : undefined
           }
+        />
+        <ValueRow
+          leading={<RowIcon src={Icons.ShieldUser} />}
+          title={t('Phone.roles.title')}
+          value={t('Phone.roles.summary')}
+          onClick={() => navigate(rolesPath(pathname))}
         />
       </Section>
       <WorkSourcesSection />

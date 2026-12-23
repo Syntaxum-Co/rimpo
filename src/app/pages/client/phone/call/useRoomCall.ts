@@ -25,6 +25,8 @@ export type RoomCall = {
   members: CallMembership[];
   /** The user may start or join a call here, and this server and browser can carry it. */
   canCall: boolean;
+  /** Why not, when the reason is the room's or the server's. */
+  blocked?: 'server' | 'permission';
   /** The user's call is in this room. */
   here: boolean;
   /** The user is in a call in another room. */
@@ -49,6 +51,11 @@ export const useRoomCall = (room: Room, direct: boolean): RoomCall => {
   const here = callEmbed?.roomId === room.roomId;
   const elsewhere = callEmbed && !here ? callEmbed.room : undefined;
 
+  let blocked: RoomCall['blocked'];
+  if (!allowed) blocked = 'permission';
+  // The server's lack comes first: no role can help with that.
+  if (!livekit) blocked = 'server';
+
   const start = useCallback(
     (video: boolean) => {
       if (elsewhere) return;
@@ -61,6 +68,7 @@ export const useRoomCall = (room: Room, direct: boolean): RoomCall => {
   return {
     members,
     canCall: allowed && livekit && webRTCSupported(),
+    blocked,
     here,
     elsewhere,
     start,

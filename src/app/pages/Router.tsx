@@ -28,6 +28,8 @@ import {
   _NOTIFICATIONS_PATH,
   _ROOM_INFO_PATH,
   _ROOM_SETTINGS_PATH,
+  _ROOM_ROLES_PATH,
+  _SPACE_ROLES_PATH,
   _ROOM_THREAD_PATH,
   _ROOM_PATH,
   _SEARCH_PATH,
@@ -94,6 +96,8 @@ import {
   ProtectDevice,
   RoomInfo,
   RoomSettings,
+  RoomRoles,
+  SpaceRoles,
   SavedScreen,
   TasksScreen,
   SpaceLobby,
@@ -284,6 +288,16 @@ export const createRouter = (clientConfig: ClientConfig, screenSize: ScreenSize)
               }
             />
           )}
+          {mobile && (
+            <Route
+              path={_ROOM_ROLES_PATH}
+              element={
+                <HomeRouteRoomProvider>
+                  <RoomRoles />
+                </HomeRouteRoomProvider>
+              }
+            />
+          )}
           <Route
             path={_ROOM_PATH}
             element={
@@ -338,6 +352,16 @@ export const createRouter = (clientConfig: ClientConfig, screenSize: ScreenSize)
               }
             />
           )}
+          {mobile && (
+            <Route
+              path={_ROOM_ROLES_PATH}
+              element={
+                <DirectRouteRoomProvider>
+                  <RoomRoles />
+                </DirectRouteRoomProvider>
+              }
+            />
+          )}
           <Route
             path={_ROOM_PATH}
             element={
@@ -377,6 +401,7 @@ export const createRouter = (clientConfig: ClientConfig, screenSize: ScreenSize)
             />
           )}
           <Route path={_LOBBY_PATH} element={mobile ? <SpaceLobby /> : <Lobby />} />
+          {mobile && <Route path={_SPACE_ROLES_PATH} element={<SpaceRoles />} />}
           <Route path={_SEARCH_PATH} element={mobile ? <PhoneSearch /> : <SpaceSearch />} />
           {mobile && (
             <Route
@@ -404,6 +429,16 @@ export const createRouter = (clientConfig: ClientConfig, screenSize: ScreenSize)
               element={
                 <SpaceRouteRoomProvider>
                   <RoomSettings />
+                </SpaceRouteRoomProvider>
+              }
+            />
+          )}
+          {mobile && (
+            <Route
+              path={_ROOM_ROLES_PATH}
+              element={
+                <SpaceRouteRoomProvider>
+                  <RoomRoles />
                 </SpaceRouteRoomProvider>
               }
             />

@@ -898,8 +898,28 @@
       "ban_reason": "Motif (facultatif)",
       "ban_reason_helper": "Visible par cette personne et par les modérateurs du salon."
     },
+    "roles": {
+      "title": "Rôles et autorisations",
+      "summary": "Qui peut faire quoi",
+      "role_of": "Rôle de {{name}}",
+      "role_now": "Rôle : {{role}}",
+      "nobody": "Personne pour l’instant",
+      "everyone": "Tout le monde",
+      "give": "Donner ce rôle à quelqu’un",
+      "no_one": "Personne à afficher",
+      "no_one_text": "Vous pouvez seulement changer le rôle des personnes en dessous du vôtre.",
+      "space_note": "Ces rôles concernent l’espace. Chaque salon a les siens.",
+      "reset": "Réinitialiser les autorisations",
+      "reset_title": "Réinitialiser les autorisations ?",
+      "reset_text": "Elles redeviennent celles d’un nouveau salon. Chacun garde son rôle.",
+      "failed": "Le rôle n’a pas changé"
+    },
     "roomSettings": {
       "title": "Paramètres du salon",
+      "photo": "Photo du salon",
+      "space_photo": "Photo de l’espace",
+      "remove_photo_title": "Supprimer cette photo ?",
+      "remove_photo_text": "Tout le monde verra les initiales à la place.",
       "about": "À propos",
       "privacy": "Confidentialité",
       "no_topic": "Aucun sujet",
@@ -960,10 +980,10 @@
       "agent_note": "Agent · non chiffré"
     },
     "call": {
+      "start": "Lancer un appel",
+      "not_allowed": "Votre rôle ne permet pas de lancer un appel dans ce salon.",
       "voice": "Appel vocal",
       "video": "Appel vidéo",
-      "start_voice": "Lancer un appel vocal",
-      "start_video": "Lancer un appel vidéo",
       "in_progress": "Appel en cours",
       "people_one": "{{count}} personne",
       "people_other": "{{count}} personnes",

@@ -141,17 +141,34 @@ Each sub-screen is a pushed full screen with its own top app bar and back. Devic
 
 Pushed full screen with the search field in the top app bar, recent searches, and results grouped by room.
 
-### 10. Calls (added 2026-12-16)
+### 10. Photos, roles and permissions (added 2026-12-23)
+
+- **Photo of a room or space.** Room settings and a space's screen start with the 96 dp picture and
+  "Change photo" under it, the same as Account: a sheet with Choose a photo and, when there is one,
+  Remove photo, which asks first. People whose role can't change it see only the picture. A direct
+  message shows the other person's picture, so it has none of its own to change.
+- **Roles and permissions.** A row in Room settings and on a space's screen opens one screen for
+  both. Roles come first: Founder (rooms of version 12 and later), Admin, Moderator and any other
+  role someone has, each with how many people have it. A role opens the list of its people; tapping
+  a person changes their role, and "Give this role to someone" searches the members.
+- Under the roles come the same permissions as desktop, by group, with who may do each. Every
+  choice is saved on its own. A row above the user's own level shows its value and does nothing.
+- Two choices can't be taken back, so they ask first: lowering one's own role, and giving someone
+  one's own. "Reset permissions" is last, in red, and asks too; people keep their roles.
+- A person's profile sheet shows their role, and changes it when the user may.
+
+### 11. Calls (added 2026-12-16)
 
 Voice and video calls use the same Element Call (LiveKit) embed as desktop, with phone chrome in
 the spirit of a Slack huddle: people show as circles, and a call keeps running while the user
 moves around the app.
 
-- **Start.** In a room, the top app bar shows a phone action (`Phone`) that starts a voice call,
-  or opens the call when it already runs there. The overflow menu adds "Start a video call". Both
-  show only when the server advertises a LiveKit focus (`org.matrix.msc4143.rtc_foci` in
+- **Start.** In a room, the top app bar shows a camera action (`VideoCamera`, as on desktop) that
+  opens "Start a call" with Video call and Voice call. While the user is in that room's call it is a
+  phone (`Phone`) that goes back to it. It shows only when the server advertises a LiveKit focus (`org.matrix.msc4143.rtc_foci` in
   `.well-known/matrix/client`), the WebView has WebRTC, and the user may send call membership
-  events. Rooms the app creates let every member join the call (`m.call.member` at power level
+  events. When the server or the user's role is what is missing, the overflow menu keeps "Start a
+  call" and says which under its name. Rooms the app creates let every member join the call (`m.call.member` at power level
   0), as voice rooms already did. One call at a time: starting another explains that the user is
   already in a call, with "Go to the call".
 - **Banner.** While a call runs in a room the user is not in, a banner under the top app bar

@@ -79,7 +79,9 @@ def group_call(browser):
     open_room(dave, room_id)
 
     # Carol starts a voice call from the bar's phone action: the call screen opens on top.
-    carol.get_by_role("button", name="Start a voice call", exact=True).click()
+    carol.get_by_role("button", name="Start a call", exact=True).click()
+    carol.get_by_role("dialog", name="Start a call").get_by_role(
+        "button", name="Voice call", exact=True).click()
     screen = carol.locator("[data-call-screen]")
     expect(screen).to_be_visible(timeout=15000)
     wait_people(carol, 1)
@@ -191,8 +193,9 @@ def direct_call(browser):
     open_room(carol, room_id, "direct")
     dave.goto(smoke.web + "/home/")
 
-    carol.get_by_role("button", name="More options", exact=True).click()
-    carol.get_by_role("button", name="Start a video call", exact=True).click()
+    carol.get_by_role("button", name="Start a call", exact=True).click()
+    carol.get_by_role("dialog", name="Start a call").get_by_role(
+        "button", name="Video call", exact=True).click()
     expect(carol.locator("[data-call-screen]")).to_be_visible()
 
     # Dave's phone rings on a screen of its own, wherever he is.

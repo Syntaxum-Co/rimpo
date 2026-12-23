@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { useAtom, useAtomValue, useSetAtom } from 'jotai';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import { Icon } from 'folds';
 import { Icons } from '../../../../icons';
 import { useMatrixClient } from '../../../../hooks/useMatrixClient';
 import { useMediaAuthentication } from '../../../../hooks/useMediaAuthentication';
@@ -25,7 +26,7 @@ import {
   withSearchParam,
 } from '../../../pathUtils';
 import { _SearchPathSearchParams } from '../../../paths';
-import { afterLayersClose, BottomSheet, TopAppBar, TopAppBarAction } from '../chrome';
+import { afterLayersClose, BottomSheet, ListRow, TopAppBar, TopAppBarAction } from '../chrome';
 import { ActionRow } from '../conversations/RoomActionsSheet';
 import { ConversationFace, PhoneAvatar } from '../chrome/PhoneAvatar';
 import { pendingAskAtom } from '../state';
@@ -36,9 +37,10 @@ import { PinnedSheet } from './PinnedSheet';
 import { useConnectionLabel } from '../hooks/useConnectionStatus';
 import { phoneCallOpenAtom, useRoomCall } from '../call/useRoomCall';
 import { CallBanner } from '../call/CallBanner';
+import { sheetIcon } from '../conversations/conversations.css';
 import * as css from './room.css';
 
-type Sheet = 'menu' | 'pinned' | 'notifications' | 'agents' | 'busy';
+type Sheet = 'menu' | 'call' | 'pinned' | 'notifications' | 'agents' | 'busy';
 
 /** "N members · Space" for rooms; "Online" for a direct chat partner who is online. */
 const useSubtitle = (): string | undefined => {
@@ -104,6 +106,9 @@ export function PhoneRoomHeader({
     setSheet(undefined);
     call.start(video);
   };
+
+  // Voice or video, as on desktop; in a call elsewhere, that comes first.
+  const openCallSheet = () => setSheet(call.elsewhere ? 'busy' : 'call');
 
   // "Ask in a room" from the Agents tab: open the request sheet for that agent once the room
   // offers it (the room's directory may still be loading), then forget the request.
@@ -184,9 +189,9 @@ export function PhoneRoomHeader({
             )}
             {call.canCall && !notes && (
               <TopAppBarAction
-                icon={Icons.Phone}
-                label={call.here ? t('Phone.call.go_to_call') : t('Phone.call.start_voice')}
-                onClick={() => startCall(false)}
+                icon={call.here ? Icons.Phone : Icons.VideoCamera}
+                label={call.here ? t('Phone.call.go_to_call') : t('Phone.call.start')}
+                onClick={() => (call.here ? startCall(false) : openCallSheet())}
               />
             )}
             <TopAppBarAction
@@ -199,11 +204,18 @@ export function PhoneRoomHeader({
       />
       <CallBanner room={room} call={call} />
       <BottomSheet open={sheet === 'menu'} onClose={closeSheet} title={name}>
-        {call.canCall && !call.here && !notes && (
-          <ActionRow
-            icon={Icons.VideoCamera}
-            label={t('Phone.call.start_video')}
-            onClick={() => startCall(true)}
+        {call.blocked && !notes && (
+          <ListRow
+            height={72}
+            leading={
+              <span className={sheetIcon}>
+                <Icon src={Icons.VideoCamera} size="200" />
+              </span>
+            }
+            title={t('Phone.call.start')}
+            subtitle={
+              call.blocked === 'server' ? t('Phone.call.unsupported') : t('Phone.call.not_allowed')
+            }
           />
         )}
         <ActionRow icon={Icons.Search} label={t('Phone.room.search')} onClick={handleSearch} />
@@ -237,6 +249,18 @@ export function PhoneRoomHeader({
           />
         )}
         <ActionRow icon={Icons.Info} label={t('Phone.room.info')} onClick={handleRoomInfo} />
+      </BottomSheet>
+      <BottomSheet open={sheet === 'call'} onClose={closeSheet} title={t('Phone.call.start')}>
+        <ActionRow
+          icon={Icons.VideoCamera}
+          label={t('Phone.call.video')}
+          onClick={() => startCall(true)}
+        />
+        <ActionRow
+          icon={Icons.Phone}
+          label={t('Phone.call.voice')}
+          onClick={() => startCall(false)}
+        />
       </BottomSheet>
       <BottomSheet open={sheet === 'busy'} onClose={closeSheet} title={t('Phone.call.busy_title')}>
         <p className={css.sheetNote}>{t('Phone.call.busy_body', { name: busyRoomName })}</p>

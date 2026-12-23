@@ -898,8 +898,28 @@
       "ban_reason": "Grund (optional)",
       "ban_reason_helper": "Sichtbar für die Person und die Moderation des Raums."
     },
+    "roles": {
+      "title": "Rollen und Berechtigungen",
+      "summary": "Wer was tun darf",
+      "role_of": "Rolle von {{name}}",
+      "role_now": "Rolle: {{role}}",
+      "nobody": "Noch niemand",
+      "everyone": "Alle",
+      "give": "Jemandem diese Rolle geben",
+      "no_one": "Niemand zum Anzeigen",
+      "no_one_text": "Du kannst nur die Rolle von Personen unter deiner eigenen ändern.",
+      "space_note": "Diese Rollen gelten für den Space. Jeder Raum hat eigene.",
+      "reset": "Berechtigungen zurücksetzen",
+      "reset_title": "Berechtigungen zurücksetzen?",
+      "reset_text": "Sie werden wieder wie in einem neuen Raum. Alle behalten ihre Rolle.",
+      "failed": "Die Rolle wurde nicht geändert"
+    },
     "roomSettings": {
       "title": "Raumeinstellungen",
+      "photo": "Raumfoto",
+      "space_photo": "Space-Foto",
+      "remove_photo_title": "Dieses Foto entfernen?",
+      "remove_photo_text": "Stattdessen sehen alle die Initialen.",
       "about": "Info",
       "privacy": "Privatsphäre",
       "no_topic": "Kein Thema",
@@ -960,10 +980,10 @@
       "agent_note": "Agent · nicht verschlüsselt"
     },
     "call": {
+      "start": "Anruf starten",
+      "not_allowed": "Mit deiner Rolle kannst du in diesem Raum keine Anrufe starten.",
       "voice": "Sprachanruf",
       "video": "Videoanruf",
-      "start_voice": "Sprachanruf starten",
-      "start_video": "Videoanruf starten",
       "in_progress": "Anruf läuft",
       "people_one": "{{count}} Person",
       "people_other": "{{count}} Personen",

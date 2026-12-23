@@ -32,6 +32,13 @@ import { PhoneAvatar } from '../chrome/PhoneAvatar';
 import { ActionRow } from '../conversations/RoomActionsSheet';
 import { failureKey } from '../data/native';
 import * as formCss from '../chrome/forms.css';
+import {
+  RoleChange,
+  RoleChangeSheet,
+  RolePickerSheet,
+  useGiveRole,
+  useMemberRole,
+} from '../roles/MemberRole';
 import { sheetActionButton } from '../chrome/chrome.css';
 import * as css from './profile.css';
 
@@ -69,11 +76,13 @@ function ProfileBody({
   room,
   userId,
   onMessage,
+  onRole,
   onClose,
 }: {
   room: Room;
   userId: string;
   onMessage: () => void;
+  onRole: () => void;
   onClose: () => void;
 }) {
   const { t } = useTranslation();
@@ -106,6 +115,8 @@ function ProfileBody({
   const canBan = permissions.action('ban', myUserId) && outranks;
   const canUnban = permissions.action('ban', myUserId);
   const canInvite = !notes && permissions.action('invite', myUserId);
+  const role = useMemberRole(room, userId);
+  const inRoom = membership === Membership.Join || membership === Membership.Invite;
   const avatarMxc = getMemberAvatarMxc(room, userId);
   const avatar = avatarMxc
     ? mxcUrlToHttp(mx, avatarMxc, authenticated, 192, 192, 'crop') ?? undefined
@@ -194,6 +205,7 @@ function ProfileBody({
         </PhoneAvatar>
         <div className={css.headText}>
           <span className={css.userId}>{userId}</span>
+          {!notes && inRoom && !role.canChange && <span className={css.userId}>{role.name}</span>}
           {presence?.presence === Presence.Online && (
             <span className={css.status}>{t('Phone.room.online')}</span>
           )}
@@ -216,6 +228,13 @@ function ProfileBody({
           setCopied(true);
         }}
       />
+      {!notes && inRoom && role.canChange && (
+        <ActionRow
+          icon={Icons.ShieldUser}
+          label={t('Phone.roles.role_now', { role: role.name })}
+          onClick={onRole}
+        />
+      )}
       {!me && canInvite && membership === Membership.Leave && (
         <ActionRow
           icon={Icons.UserPlus}
@@ -253,6 +272,35 @@ function ProfileBody({
   );
 }
 
+/** Changing the role of the person whose profile was open. */
+function ProfileRole({
+  room,
+  userId,
+  onClose,
+}: {
+  room: Room;
+  userId?: string;
+  onClose: () => void;
+}) {
+  const [change, setChange] = useState<RoleChange>();
+  const [error, setError] = useState<string>();
+  const { t } = useTranslation();
+  const giveRole = useGiveRole(room, setChange, setError);
+  return (
+    <>
+      <RolePickerSheet room={room} userId={userId} onSelect={giveRole} onClose={onClose} />
+      <RoleChangeSheet room={room} change={change} onClose={() => setChange(undefined)} />
+      <BottomSheet
+        open={!!error}
+        onClose={() => setError(undefined)}
+        title={t('Phone.roles.failed')}
+      >
+        <p className={formCss.sectionNote}>{error}</p>
+      </BottomSheet>
+    </>
+  );
+}
+
 /**
  * A person's profile in a room, as a bottom sheet instead of Cinny's popout: their picture
  * and ID, Message, Copy ID, and the moderation the account's power allows. Opened by anything
@@ -265,6 +313,7 @@ export function PhoneUserProfileRenderer() {
   const close = useCloseUserRoomProfile();
   const allJoinedRooms = useAllJoinedRoomsSet();
   const getRoom = useGetRoom(allJoinedRooms);
+  const [roleFor, setRoleFor] = useState<string>();
   // Keeps the rows while the sheet slides out after the state is cleared.
   const [shown, setShown] = useState(state);
   useEffect(() => {
@@ -293,15 +342,25 @@ export function PhoneUserProfileRenderer() {
     );
   };
 
+  // The role has its own sheet, once this one is gone.
+  const changeRole = () => {
+    close();
+    afterLayersClose(() => setRoleFor(userId));
+  };
+
   return (
-    <BottomSheet open={joined} onClose={close} title={name} label={t('Phone.profile.title')}>
-      <ProfileBody
-        key={`${room.roomId}/${userId}`}
-        room={room}
-        userId={userId}
-        onMessage={message}
-        onClose={close}
-      />
-    </BottomSheet>
+    <>
+      <BottomSheet open={joined} onClose={close} title={name} label={t('Phone.profile.title')}>
+        <ProfileBody
+          key={`${room.roomId}/${userId}`}
+          room={room}
+          userId={userId}
+          onMessage={message}
+          onRole={changeRole}
+          onClose={close}
+        />
+      </BottomSheet>
+      <ProfileRole room={room} userId={roleFor} onClose={() => setRoleFor(undefined)} />
+    </>
   );
 }
