@@ -7,6 +7,8 @@ import { Page, PageHeader } from '../../components/page';
 import { RoomSummaryLoader } from '../../components/RoomSummaryLoader';
 import { useRoomNavigate } from '../../hooks/useRoomNavigate';
 import { useMatrixClient } from '../../hooks/useMatrixClient';
+import { isRoomAlias, isRoomId } from '../../utils/matrix';
+import { UnknownAddress } from './UnknownAddress';
 import { allRoomsAtom } from '../../state/room-list/roomList';
 
 export type JoinBeforeNavigateProps = {
@@ -39,6 +41,9 @@ export function JoinBeforeNavigate({
     }
     navigateRoom(roomId, eventId);
   };
+
+  // Any word in the address bar lands here; only a room's address can be joined.
+  if (!isRoomId(roomIdOrAlias) && !isRoomAlias(roomIdOrAlias)) return <UnknownAddress />;
 
   if (PlatformPreview) {
     return (

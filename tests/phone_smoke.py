@@ -8866,6 +8866,52 @@ def agenda(browser):
           "disconnecting, on a phone and the desktop.", flush=True)
 
 
+def phone_addresses_on_desktop(browser):
+    """What only phones have a screen for opens in the desktop's own place, also when a window is
+    made wider; a word that is no address says so instead of offering to join it."""
+    user, password = users[0]
+    account = api_login(user, password)
+    room_id = api("/createRoom", account["access_token"], {"name": f"wide-{stamp}"})["room_id"]
+    room = quote(room_id, safe="")
+
+    page = new_page(browser, DESKTOP)
+    login(page, user, password)
+    # Made wider while the settings are open.
+    page.set_viewport_size(PHONE)
+    open_past_device_prompt(page, f"{web}/settings/notifications/",
+                            page.locator("[data-phone-settings]"))
+    page.set_viewport_size(DESKTOP)
+    page.wait_for_url("**/home/", timeout=30_000)
+    expect(page.get_by_text("Keywords", exact=True).first).to_be_visible()
+    shot(page, "address-settings-desktop.png")
+    page.keyboard.press("Escape")
+    page.reload()
+    expect(page.get_by_role("heading", level=1)).to_be_visible(timeout=30_000)
+    expect(page.get_by_text("Keywords", exact=True)).to_have_count(0)
+
+    for path, end in (
+        (f"/home/{room}/info/", f"/home/{room}/"),
+        (f"/home/{room}/settings/", f"/home/{room}/"),
+        (f"/home/{room}/settings/roles/", f"/home/{room}/"),
+        ("/agents-manage/new/", "/agents/"),
+    ):
+        page.goto(web + path)
+        page.wait_for_url(lambda url, end=end: unquote(url).endswith(unquote(end)), timeout=30_000)
+
+    for size, viewport in (("desktop", DESKTOP), ("phone", PHONE)):
+        page.set_viewport_size(viewport)
+        page.goto(f"{web}/nothing-here/")
+        expect(page.get_by_role("heading", name="Page not found")).to_be_visible(timeout=30_000)
+        expect(page.get_by_role("button", name="Join", exact=True)).to_have_count(0)
+        page.wait_for_timeout(400)
+        shot(page, f"address-unknown-{size}.png")
+        page.get_by_role("button", name="Go to Rooms").click()
+        page.wait_for_url("**/home/")
+    page.context.close()
+    print("Addresses: phone screens lead to the desktop's own, and an unknown one says so.",
+          flush=True)
+
+
 SCENARIOS = [
     shell_tabs, conversations_and_switcher, sign_in_screen, verify_prompt, room_flow,
     thread_flow, visual_v2, agents_tab, agents_manage, agent_approvals, approval_in_room,
@@ -8887,6 +8933,7 @@ SCENARIOS = [
     agenda,
     status,
     scheduled_messages, message_templates,
+    phone_addresses_on_desktop,
 ]
 
 if __name__ == "__main__":
