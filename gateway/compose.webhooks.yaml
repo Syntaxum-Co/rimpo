@@ -1,0 +1,17 @@
+# Lets services outside send signed events. Add it after compose.workspace.yaml:
+#   docker compose -f compose.yaml -f compose.agents.yaml -f compose.workspace.yaml \
+#     -f gateway/compose.webhooks.yaml up --build -d
+services:
+  agent-gateway:
+    environment:
+      RIMPO_WEBHOOK_URL: ${RIMPO_WEBHOOK_URL:?set RIMPO_WEBHOOK_URL}
+      RIMPO_WEBHOOK_KEY_FILE: /run/secrets/gateway_webhooks
+    secrets:
+      - gateway_webhooks
+  web:
+    volumes:
+      - ./deploy/webhooks-gateway.nginx.conf:/etc/nginx/rimpo.d/webhooks-gateway.conf:ro
+
+secrets:
+  gateway_webhooks:
+    file: ${RIMPO_WEBHOOK_KEY_FILE:?set RIMPO_WEBHOOK_KEY_FILE}
