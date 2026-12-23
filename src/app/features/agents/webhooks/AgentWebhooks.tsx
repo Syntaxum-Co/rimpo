@@ -95,7 +95,7 @@ function Panel({
                   size="300"
                   radii="300"
                   variant="Surface"
-                  aria-label={t('Phone.common.close')}
+                  aria-label={t('Pages.settings.close')}
                   onClick={onClose}
                 >
                   <Icon src={Icons.Cross} />
