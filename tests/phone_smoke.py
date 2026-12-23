@@ -3467,11 +3467,11 @@ def app_feel(browser):
     timeline = page.locator("[data-phone-screen-page] [data-timeline-scroll]")
     assert timeline.evaluate("(el) => getComputedStyle(el).overscrollBehaviorY") == "none"
 
-    # Message text stays selectable; a tap leaves no hover style behind.
+    # A finger never selects message text (its sheet copies it); a tap leaves no hover style.
     message = page.locator("[data-message-id]").filter(has_text=body).last
     expect(message).to_be_visible(timeout=30000)
     text = message.get_by_text(body, exact=True)
-    assert text.evaluate("(el) => getComputedStyle(el).userSelect") == "text"
+    assert text.evaluate("(el) => getComputedStyle(el).userSelect") == "none"
     before = message.evaluate("(el) => getComputedStyle(el).backgroundColor")
     text.tap()
     page.wait_for_timeout(300)
