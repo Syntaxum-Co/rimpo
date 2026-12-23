@@ -2991,5 +2991,56 @@
     "create_one": "Create {{count}} task",
     "create_other": "Create {{count}} tasks",
     "encrypted": "No agent here can summarize what you missed or find tasks in a transcript. In an encrypted room, only an agent with its own encrypted device can."
+  },
+  "Schedules": {
+    "title": "Schedules",
+    "text": "On the days and at the time you choose, the agent writes something in a room or collects its standup.",
+    "new": "New schedule",
+    "does": {
+      "run": "Writes something",
+      "run_text": "The agent follows your instructions and posts the result.",
+      "standup": "Collects a standup",
+      "standup_text": "It asks a question, waits for the answers and posts one summary that names who didn’t answer."
+    },
+    "name_example": "Weekly plan",
+    "standup_name": "Standup",
+    "instructions_example": "Write a short checklist for the start of the week.",
+    "instructions_helper": "Sent to {{provider}} each time. The agent only writes: with nobody to approve, it gets no tools or connections.",
+    "question": "Question",
+    "question_example": "What did you finish, what comes next, and is anything in your way?",
+    "question_helper": "Answers go to {{provider}} for the summary, and the question says so.",
+    "people": "Who answers",
+    "everyone": "Everyone in the room",
+    "answer_time": "Time to answer",
+    "days": "Days",
+    "every_day": "Every day",
+    "time_zone": "Time zone",
+    "zone_find": "Search time zones",
+    "zone_none": "No time zone has that name.",
+    "next": "Next run: {{time}}",
+    "next_own_time": "Next run: {{time}} in your time",
+    "last": "Last run: {{time}}",
+    "last_failed": "The last run failed",
+    "last_skipped": "The last run was skipped",
+    "paused": "Paused after failing several times",
+    "collecting": "Waiting for answers",
+    "resume": "Resume",
+    "delete": "Delete",
+    "delete_title": "Delete {{name}}?",
+    "delete_text": "It stops running. If it is waiting for answers, no summary is posted.",
+    "load_failed": "Couldn’t load the schedules.",
+    "problem": {
+      "room_encrypted": "The room is encrypted. Schedules only work in rooms without encryption.",
+      "daily_limit": "The agent’s daily limit was used up.",
+      "nobody_to_ask": "Nobody who should answer is in the room.",
+      "too_many_people": "The room has more than 50 people. Create another schedule and choose who answers.",
+      "failed": "The AI provider or the server gave an error.",
+      "missed": "The server wasn’t running at that time."
+    },
+    "failure": {
+      "forbidden": "Only the server’s administrators can manage schedules.",
+      "too_many": "The server has too many schedules. Delete one you no longer need.",
+      "changed": "Someone else just changed this schedule. Close this and try again."
+    }
   }
 }

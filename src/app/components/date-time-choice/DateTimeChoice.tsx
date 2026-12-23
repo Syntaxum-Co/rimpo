@@ -1,4 +1,4 @@
-import React, { useId, useState } from 'react';
+import React, { useState } from 'react';
 import { Icon } from 'folds';
 import { useTranslation } from 'react-i18next';
 import { Icons } from '../../icons';
@@ -6,6 +6,7 @@ import { useSetting } from '../../state/hooks/settings';
 import { settingsAtom } from '../../state/settings';
 import { Calendar } from './Calendar';
 import { MINUTE_MS, atTime, dayStart, formatWhen, getPresets } from './dateTime';
+import { TimeOfDay } from './TimeOfDay';
 import * as css from './DateTimeChoice.css';
 
 type DateTimePickerProps = {
@@ -31,18 +32,12 @@ export function DateTimePicker({
   busy,
 }: DateTimePickerProps) {
   const { t, i18n } = useTranslation();
-  const timeId = useId();
   const [hour24Clock] = useSetting(settingsAtom, 'hour24Clock');
   const [value, setValue] = useState(Math.min(initial, max));
 
   const picked = new Date(value);
   const pickDay = (day: Date) =>
     setValue(atTime(day.getTime(), picked.getHours(), picked.getMinutes()));
-  const hourLabel = (hour: number) =>
-    new Intl.DateTimeFormat(i18n.language, {
-      hour: hour24Clock ? '2-digit' : 'numeric',
-      hourCycle: hour24Clock ? 'h23' : 'h12',
-    }).format(new Date(2026, 0, 1, hour));
   const zone = new Intl.DateTimeFormat(i18n.language, { timeZoneName: 'long' })
     .formatToParts(value)
     .find(({ type }) => type === 'timeZoneName')?.value;
@@ -50,40 +45,12 @@ export function DateTimePicker({
   return (
     <div className={css.Picker}>
       <Calendar value={value} max={max} onPick={pickDay} />
-      <div className={css.Time} role="group" aria-labelledby={timeId}>
-        <span className={css.TimeLabel}>
-          <span id={timeId}>{t('DateTimeChoice.time')}</span>
-          {zone && <span className={css.TimeZone}>{zone}</span>}
-        </span>
-        <select
-          className={css.TimeSelect}
-          aria-label={t('Common.hour')}
-          value={picked.getHours()}
-          onChange={(evt) =>
-            setValue(atTime(value, Number(evt.currentTarget.value), picked.getMinutes()))
-          }
-        >
-          {Array.from({ length: 24 }, (_, hour) => (
-            <option key={hour} value={hour}>
-              {hourLabel(hour)}
-            </option>
-          ))}
-        </select>
-        <select
-          className={css.TimeSelect}
-          aria-label={t('Common.minutes')}
-          value={picked.getMinutes()}
-          onChange={(evt) =>
-            setValue(atTime(value, picked.getHours(), Number(evt.currentTarget.value)))
-          }
-        >
-          {Array.from({ length: 60 }, (_, minute) => (
-            <option key={minute} value={minute}>
-              {String(minute).padStart(2, '0')}
-            </option>
-          ))}
-        </select>
-      </div>
+      <TimeOfDay
+        hour={picked.getHours()}
+        minute={picked.getMinutes()}
+        note={zone}
+        onChange={(hour, minute) => setValue(atTime(value, hour, minute))}
+      />
       <div className={css.Actions}>
         <button type="button" className={css.Back} disabled={busy} onClick={onBack}>
           {t('DateTimeChoice.back')}

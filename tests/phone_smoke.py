@@ -5848,6 +5848,241 @@ def outside_events(browser):
           "events are cards only from a trusted account and only when valid; phone and desktop.")
 
 
+def agent_schedules(browser):
+    """An administrator makes an agent write, and collect a standup, on a schedule.
+
+    The Gateway is simulated: gateway/tests/test_schedules.py covers its rules. Bob plays the
+    agent's account, so Alice is the only one in the room who can be asked.
+    """
+    (user, password), (other, other_password) = users
+    alice, bob = api_login(user, password), api_login(other, other_password)
+    rooms = {}
+    for name, state in ((f"Product {stamp}", []), (f"Vault {stamp}", [
+            {"type": "m.room.encryption", "state_key": "",
+             "content": {"algorithm": "m.megolm.v1.aes-sha2"}}])):
+        rooms[name] = api("/createRoom", alice["access_token"], {
+            "name": name, "preset": "private_chat", "invite": [bob["user_id"]],
+            "initial_state": state})["room_id"]
+        api(f"/join/{quote(rooms[name], safe='')}", bob["access_token"], {})
+    room_name = f"Product {stamp}"
+    room_id = rooms[room_name]
+    room = quote(room_id, safe="")
+    for who, name in ((alice, "Clara Nunes"), (bob, "Scribe")):
+        api(f"/rooms/{room}/state/m.room.member/{quote(who['user_id'], safe='')}",
+            who["access_token"], {"membership": "join", "displayname": name}, method="PUT")
+
+    config = {"agentManager": {"homeserverUrl": hs, "gatewayUrl": "https://gateway.invalid"}}
+    access = {"share_with_provider": "openrouter", "allowed_senders": [alice["user_id"]]}
+    agent = {"id": "scribe", "matrix_user_id": bob["user_id"], "name": "Scribe",
+             "description": "", "system_prompt": "You help the product team.",
+             "model": "test/model", "provider": "openrouter", "temperature": 0.4,
+             "max_tokens": 512, "daily_request_limit": 20, "enabled": True,
+             "rooms": {each: access for each in rooms.values()}}
+    question = "What did you finish, and what comes next?"
+
+    for viewport in (PHONE, DESKTOP):
+        phone = viewport is PHONE
+        kind = "phone" if phone else "desktop"
+        schedules, gate = [], {"configured": False, "posts": [], "resumed": 0}
+
+        def gateway(route):
+            request = route.request
+            path = unquote(request.url.split("/rimpo-gateway/v1/workspace", 1)[-1].split("?")[0])
+            if path == "/agents":
+                route.fulfill(json=[agent])
+            elif path.startswith("/schedules") and not gate["configured"]:
+                route.fulfill(status=404, json={"detail": "Not Found"})
+            elif path == "/schedules" and request.method == "GET":
+                route.fulfill(json=schedules)
+            elif path == "/schedules":
+                body = request.post_data_json
+                gate["posts"].append(body)
+                if len(gate["posts"]) == 1:
+                    route.fulfill(status=422, json={"detail": "room_not_joined"})
+                    return
+                schedules.append({
+                    **body, "id": f"{len(gate['posts'])}f" * 16,
+                    "created_at": "2026-12-22T09:00:00Z", "created_by": alice["user_id"],
+                    "next_at": "2026-12-23T12:00:00Z", "last_run_at": None, "problem": None,
+                    "failures": 0, "paused_at": None})
+                route.fulfill(status=201, json=schedules[-1])
+            elif path.endswith("/resume"):
+                gate["resumed"] += 1
+                if gate["resumed"] == 1:
+                    route.fulfill(status=422, json={"detail": "provider_unavailable"})
+                    return
+                schedules[0].update(problem=None, failures=0, paused_at=None)
+                route.fulfill(json=schedules[0])
+            elif request.method == "DELETE":
+                schedules[:] = [each for each in schedules if each["id"] not in path]
+                route.fulfill(status=204, body="")
+            elif path in ("/directory/agents", "/approvals") or path.endswith("/executions"):
+                route.fulfill(json=[])
+            else:
+                route.fulfill(status=404, body="")
+
+        page = new_page(browser, viewport, client_config=config, touch=phone)
+        page.context.route("**/rimpo-gateway/**", gateway)
+        login(page, user, password)
+
+        def open_agent():
+            page.goto(web + ("/agents-manage/scribe/" if phone else "/agents/"))
+            if not phone:
+                page.get_by_role("button", name="Manage agents").click(timeout=60000)
+                page.get_by_role("button", name="Open: Scribe").click(timeout=30000)
+            expect(page.get_by_role("heading", name="Scribe", exact=True)).to_be_visible(
+                timeout=60000)
+
+        form = page.get_by_role("dialog", name="New schedule")
+
+        def choose(what, option):
+            form.get_by_role("button", name=re.compile("^" + what)).click()
+            if phone:
+                sheet = page.get_by_role("dialog", name=what)
+                # Schedules don't work in encrypted rooms, so none is offered.
+                expect(sheet.get_by_role("radio", name=re.compile(f"Vault {stamp}"))
+                       ).to_have_count(0)
+                sheet.get_by_role("radio", name=re.compile("^" + option)).click()
+                expect(sheet).to_have_count(0)
+            else:
+                expect(page.get_by_role("menuitemradio", name=re.compile(f"Vault {stamp}"))
+                       ).to_have_count(0)
+                page.get_by_role("menuitemradio", name=re.compile("^" + option)).click()
+
+        # A Gateway without schedules doesn't offer them.
+        open_agent()
+        expect(page.get_by_text("What the agent is and how it should answer.")).to_be_visible()
+        expect(page.get_by_text("Schedules", exact=True)).to_have_count(0)
+        gate["configured"] = True
+        open_agent()
+        create = page.get_by_role("button", name="New schedule", exact=True)
+        create.scroll_into_view_if_needed(timeout=30000)
+        shot(page, f"schedules-empty-{kind}.png")
+
+        # Something to write every weekday.
+        create.click()
+        submit = form.get_by_role("button", name="Create", exact=True)
+        submit.click()
+        expect(form.get_by_role("alert")).to_contain_text("Fill in every field")
+        assert gate["posts"] == []
+        form.get_by_label("Name", exact=True).fill("Weekly plan")
+        choose("Room", f"#{room_name}")
+        form.get_by_label("What the agent should do", exact=True).fill(
+            "Write a short checklist for the start of the week.")
+        for day in ("Tuesday", "Wednesday", "Thursday", "Friday"):
+            form.get_by_role("button", name=day, exact=True).click()
+        expect(form.get_by_role("button", name="Monday", exact=True)).to_have_attribute(
+            "aria-pressed", "true")
+        form.get_by_label("Hour", exact=True).select_option("8")
+        form.get_by_label("Minutes", exact=True).select_option("30")
+        if phone:
+            assert_touch_target(page, form.get_by_role("button", name="Monday", exact=True))
+            form.get_by_role("button", name=re.compile("^Time zone")).click()
+            zones = page.get_by_role("dialog", name="Time zone")
+            zones.get_by_role("searchbox").fill("são paulo")
+            expect(zones.get_by_role("radio")).to_have_count(1)
+            wait_settled(zones)
+            shot(page, "schedules-zone-phone.png")
+            zones.get_by_role("radio", name=re.compile("^Sao Paulo")).click()
+            expect(zones).to_have_count(0)
+        else:
+            form.get_by_label("Time zone", exact=True).select_option("America/Sao_Paulo")
+        wait_settled(form)
+        shots_light_and_dark(page, f"schedules-form-{kind}")
+        # What the Gateway refuses is said in words, and nothing typed is lost.
+        submit.click()
+        expect(form.get_by_role("alert")).to_contain_text("The agent isn’t in the room")
+        submit.click()
+        expect(form).to_have_count(0)
+        plan = {"name": "Weekly plan", "room_id": room_id, "agent_id": "scribe", "does": "run",
+                "days": ["mon"], "time": "08:30", "time_zone": "America/Sao_Paulo",
+                "language": "en",
+                "instructions": "Write a short checklist for the start of the week.",
+                "question": "", "people": [], "answer_minutes": 60}
+        assert gate["posts"][1] == plan, gate["posts"][1]
+
+        # A standup, from chosen people: never the agent itself.
+        create.click()
+        choose("What it does", "Collects a standup")
+        form.get_by_label("Name", exact=True).fill("Standup")
+        choose("Room", f"#{room_name}")
+        form.get_by_label("Question", exact=True).fill(question)
+        if phone:
+            form.get_by_role("button", name=re.compile("^Who answers")).click()
+        people = page.get_by_role("dialog", name="Who answers") if phone else form
+        person = people.get_by_role("checkbox", name=re.compile("Clara Nunes"))
+        expect(person).to_be_visible(timeout=30000)
+        expect(people.get_by_role("checkbox")).to_have_count(2)
+        person.click()
+        expect(person).to_have_attribute("aria-checked", "true")
+        expect(people.get_by_role("checkbox", name="Everyone in the room")).to_have_attribute(
+            "aria-checked", "false")
+        wait_settled(people)
+        shots_light_and_dark(page, f"schedules-people-{kind}")
+        if phone:
+            people.get_by_role("button", name="Done", exact=True).click()
+            expect(people).to_have_count(0)
+        choose("Time to answer", "2 hours")
+        wait_settled(form)
+        shots_light_and_dark(page, f"schedules-standup-{kind}")
+        submit.click()
+        expect(form).to_have_count(0)
+        standup = gate["posts"][2]
+        assert (standup["does"], standup["question"], standup["people"],
+                standup["answer_minutes"], standup["days"]) == (
+            "standup", question, [alice["user_id"]], 120,
+            ["mon", "tue", "wed", "thu", "fri"]), standup
+
+        # What keeps failing is paused: the list and the sheet say so, and it can go on.
+        schedules[0].update(problem="provider_unavailable", failures=3,
+                            last_run_at="2026-12-22T11:30:00Z",
+                            paused_at="2026-12-22T11:30:20Z")
+        open_agent()
+        row = page.get_by_role("button", name=re.compile("^Weekly plan"))
+        row.scroll_into_view_if_needed(timeout=30000)
+        expect(page.get_by_text("Paused after failing several times")).to_be_visible()
+        shots_light_and_dark(page, f"schedules-list-{kind}")
+        row.click()
+        details = page.get_by_role("dialog", name="Weekly plan")
+        expect(details).to_contain_text("Paused after failing several times")
+        expect(details.get_by_text("Next run")).to_have_count(0)
+        wait_settled(details)
+        shots_light_and_dark(page, f"schedules-paused-{kind}")
+        resume = details.get_by_role("button", name="Resume", exact=True)
+        if phone:
+            assert_touch_target(page, resume)
+        resume.click()
+        expect(details.get_by_role("alert")).to_be_visible()
+        resume.click()
+        expect(resume).to_have_count(0)
+        expect(details).to_contain_text("Next run")
+        expect(details.get_by_role("alert")).to_have_count(0)
+
+        details.get_by_role("button", name="Delete", exact=True).click()
+        ask = page.get_by_role("dialog", name="Delete Weekly plan?")
+        wait_settled(ask)
+        shot(page, f"schedules-delete-{kind}.png")
+        assert len(schedules) == 2
+        ask.get_by_role("button", name="Delete", exact=True).click()
+        expect(ask).to_have_count(0)
+        expect(row).to_have_count(0)
+        assert [each["name"] for each in schedules] == ["Standup"]
+        page.get_by_role("button", name=re.compile("^Standup")).click()
+        details = page.get_by_role("dialog", name="Standup")
+        for text in (question, "Clara Nunes", "2 hours"):
+            expect(details).to_contain_text(text)
+        wait_settled(details)
+        shots_light_and_dark(page, f"schedules-details-{kind}")
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        page.context.close()
+
+    for each in rooms.values():
+        for who in (bob, alice):
+            leave_and_forget(who, each)
+    print("PASS: schedules are created, resumed after a pause and deleted, a standup asks chosen "
+          "people, and refusals are said in words; phone and desktop.")
+
+
 def agent_files(browser):
     """Asking an agent about a spreadsheet: a reply to the file that mentions the agent.
 
@@ -7704,6 +7939,7 @@ SCENARIOS = [
     agent_encryption, activity_tab, settings_flow,
     search_flow, explore_flow, native_screens, language_choice, app_feel, device_feedback, direct_and_people, back_navigation,
     system_bar_insets, agent_actions, agent_visual_answers, work_notice_cards, outside_events,
+    agent_schedules,
     thread_wide_content, send_status,
     join_requests, expired_session, android_share_and_actions,
     csv_preview,

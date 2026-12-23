@@ -123,6 +123,8 @@ Top app bar "Agents" with search. List of agents the user can call in the curren
 
 An agent's settings have a "Webhooks" section when the Gateway offers them: one row each (name, room, or the problem in red) and "New webhook". Creating, the webhook itself and its new secret are sheets; the address and secret appear with a copy button, the secret only that once, and revoking asks first. The webhook's sheet offers "Show as cards" when its room doesn't trust the agent's account yet. In the room an event is a card like the work notices': status and source, title, label and value columns, time, and the link with its real host.
 
+"Schedules", above it, has one row each (name, then days and time, or in red that it failed or is paused) and "New schedule". The form is a sheet: what it does, name, instructions or question, room, for a standup who answers and for how long, then seven day toggles, the clock of the date picker and the time zone, which opens a sheet with a search. Its actions stay at the bottom while the form scrolls. A schedule's sheet says when it runs next, why it stopped, and offers "Resume" when it is paused; "Delete" asks first.
+
 ### 7. Activity (tab)
 
 Top app bar "Activity". Segments (chips): All, Mentions, Invites. Rows for mentions and replies (room, sender, excerpt, time) and invites (with Accept and Decline inline). Uses the existing inbox data.

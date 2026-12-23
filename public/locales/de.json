@@ -2991,5 +2991,56 @@
     "create_one": "{{count}} Aufgabe erstellen",
     "create_other": "{{count}} Aufgaben erstellen",
     "encrypted": "Kein Agent hier kann zusammenfassen, was du verpasst hast, oder Aufgaben in einem Transkript finden. In einem verschlüsselten Raum kann das nur ein Agent mit eigenem verschlüsseltem Gerät."
+  },
+  "Schedules": {
+    "title": "Zeitpläne",
+    "text": "An den Tagen und zu der Zeit, die du wählst, schreibt der Agent etwas in einen Raum oder holt dort das Stand-up ein.",
+    "new": "Neuer Zeitplan",
+    "does": {
+      "run": "Schreibt etwas",
+      "run_text": "Der Agent folgt deinen Anweisungen und postet das Ergebnis.",
+      "standup": "Holt ein Stand-up ein",
+      "standup_text": "Er stellt eine Frage, wartet auf die Antworten und postet eine Zusammenfassung, die nennt, wer nicht geantwortet hat."
+    },
+    "name_example": "Wochenplan",
+    "standup_name": "Stand-up",
+    "instructions_example": "Schreib eine kurze Checkliste für den Wochenanfang.",
+    "instructions_helper": "Geht jedes Mal an {{provider}}. Der Agent schreibt nur: Ohne jemanden, der zustimmt, bekommt er keine Werkzeuge oder Verbindungen.",
+    "question": "Frage",
+    "question_example": "Was hast du geschafft, was kommt als Nächstes und hält dich etwas auf?",
+    "question_helper": "Die Antworten gehen für die Zusammenfassung an {{provider}}, und die Frage sagt das auch.",
+    "people": "Wer antwortet",
+    "everyone": "Alle im Raum",
+    "answer_time": "Zeit zum Antworten",
+    "days": "Tage",
+    "every_day": "Jeden Tag",
+    "time_zone": "Zeitzone",
+    "zone_find": "Zeitzonen suchen",
+    "zone_none": "Keine Zeitzone heißt so.",
+    "next": "Nächstes Mal: {{time}}",
+    "next_own_time": "Nächstes Mal: {{time}} deiner Zeit",
+    "last": "Letztes Mal: {{time}}",
+    "last_failed": "Das letzte Mal ist fehlgeschlagen",
+    "last_skipped": "Das letzte Mal wurde ausgelassen",
+    "paused": "Nach mehreren Fehlern pausiert",
+    "collecting": "Wartet auf Antworten",
+    "resume": "Fortsetzen",
+    "delete": "Löschen",
+    "delete_title": "{{name}} löschen?",
+    "delete_text": "Der Zeitplan läuft nicht mehr. Wartet er gerade auf Antworten, wird keine Zusammenfassung gepostet.",
+    "load_failed": "Die Zeitpläne konnten nicht geladen werden.",
+    "problem": {
+      "room_encrypted": "Der Raum ist verschlüsselt. Zeitpläne funktionieren nur in unverschlüsselten Räumen.",
+      "daily_limit": "Das Tageslimit des Agenten war aufgebraucht.",
+      "nobody_to_ask": "Niemand, der antworten soll, ist im Raum.",
+      "too_many_people": "Der Raum hat mehr als 50 Personen. Erstelle einen anderen Zeitplan und wähle, wer antwortet.",
+      "failed": "Der KI-Anbieter oder der Server hat einen Fehler gemeldet.",
+      "missed": "Der Server lief zu dieser Zeit nicht."
+    },
+    "failure": {
+      "forbidden": "Nur Admins des Servers können Zeitpläne verwalten.",
+      "too_many": "Der Server hat zu viele Zeitpläne. Lösche einen, den du nicht mehr brauchst.",
+      "changed": "Jemand anderes hat diesen Zeitplan gerade geändert. Schließe das hier und versuche es noch einmal."
+    }
   }
 }

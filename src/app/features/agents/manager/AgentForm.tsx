@@ -25,6 +25,7 @@ import {
   worksInEncryptedRooms,
 } from '../managedAgent';
 import { PROVIDER_NAMES, ProviderId } from '../providers';
+import { AgentSchedules } from '../schedules/AgentSchedules';
 import { AgentWebhooks } from '../webhooks/AgentWebhooks';
 import { useAgentDraft } from '../useAgentDraft';
 import type { ManagedAgents } from '../useManagedAgents';
@@ -423,6 +424,7 @@ export function AgentForm({
 
       <AgentRooms draft={draft} base={base} edit={edit} />
 
+      {!isNew && <AgentSchedules gateway={gateway} agent={saved} />}
       {!isNew && <AgentWebhooks gateway={gateway} agent={saved} />}
 
       {!isNew && (

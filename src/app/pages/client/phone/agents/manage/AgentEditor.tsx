@@ -38,6 +38,7 @@ import { useAgentDraft } from '../../../../../features/agents/useAgentDraft';
 import { useRoomCandidates } from '../../../../../features/agents/useRoomCandidates';
 import { ManagedAgents, useManagedAgents } from '../../../../../features/agents/useManagedAgents';
 import { PROVIDER_NAMES, ProviderId } from '../../../../../features/agents/providers';
+import { AgentSchedules } from '../../../../../features/agents/schedules/AgentSchedules';
 import { AgentWebhooks } from '../../../../../features/agents/webhooks/AgentWebhooks';
 import { getAgentsManagePath } from '../../../../pathUtils';
 import {
@@ -473,6 +474,7 @@ function AgentForm({ gateway, saved, isNew, managed, back }: FormProps) {
         })}
       </Section>
 
+      {!isNew && <AgentSchedules phone gateway={gateway} agent={saved} />}
       {!isNew && <AgentWebhooks phone gateway={gateway} agent={saved} />}
 
       {!isNew && (

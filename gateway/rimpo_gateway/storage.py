@@ -13,6 +13,7 @@ from .issues import IssueRecords
 from .memory import RoomMemory
 from .models import MAX_QUEUE_AGE, Agent, Invocation
 from .reading.records import ReadingRecords
+from .schedule_records import ScheduleRecords
 from .tool_storage import MongoToolRegistry
 from .webhooks import WebhookRecords
 
@@ -42,6 +43,7 @@ class Store:
         self.encryption = EncryptionRecords(database)
         self.webhooks = WebhookRecords(database)
         self.readings = ReadingRecords(database)
+        self.schedules = ScheduleRecords(database)
 
     async def initialize(self):
         await self.tool_registry.initialize()
@@ -51,6 +53,7 @@ class Store:
         await self.encryption.initialize()
         await self.webhooks.initialize()
         await self.readings.initialize()
+        await self.schedules.initialize()
         await self.agents.create_index("matrix_user_id", unique=True)
         await self.jobs.create_index([("status", 1), ("created_at", 1)])
         await self.jobs.create_index([("agent_id", 1), ("created_at", -1)])
@@ -64,14 +67,15 @@ class Store:
         )
 
     async def delete_agent(self, agent_id: str) -> bool:
-        """Removes the agent, its sync cursor, its room notes, its webhooks and its device
-        record. Queued requests are then denied by the worker, which finds no agent; the
+        """Removes the agent, its sync cursor, its room notes, its webhooks and schedules, and
+        its device record. Queued requests are then denied by the worker, which finds no agent; the
         execution history stays for auditing."""
         result = await self.agents.delete_one({"_id": agent_id})
         await self.cursors.delete_one({"_id": agent_id})
         await self.memory.clear(agent_id)
         await self.encryption.forget_agent(agent_id)
         await self.webhooks.forget_agent(agent_id)
+        await self.schedules.forget_agent(agent_id)
         return result.deleted_count > 0
 
     async def list_agents(self) -> list[Agent]:
@@ -230,7 +234,8 @@ class Store:
         return [
             {"execution_id": data.pop("_id"), **data}
             async for data in self.jobs.find(
-                {"agent_id": agent_id}, {"prompt": 0, "encrypted_event": 0}
+                {"agent_id": agent_id},
+                {"prompt": 0, "encrypted_event": 0, "standup": 0},
             )
             .sort("created_at", -1)
             .limit(50)

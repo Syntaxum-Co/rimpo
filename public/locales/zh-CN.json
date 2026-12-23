@@ -2907,5 +2907,56 @@
     "creating": "正在创建…",
     "create_other": "创建 {{count}} 个任务",
     "encrypted": "这里没有智能体可以总结你错过的内容或从会议记录中查找任务。在加密房间中，只有拥有自己的加密设备的智能体才能做到。"
+  },
+  "Schedules": {
+    "title": "定时任务",
+    "text": "在你选择的日期和时间，智能体会在房间里写点内容，或收集每日站会的回答。",
+    "new": "新建定时任务",
+    "does": {
+      "run": "撰写内容",
+      "run_text": "智能体按你的指示撰写并发布结果。",
+      "standup": "收集站会回答",
+      "standup_text": "它会提出问题，等待回答，然后发布一份总结，并列出没有回答的人。"
+    },
+    "name_example": "每周计划",
+    "standup_name": "每日站会",
+    "instructions_example": "写一份简短的清单，用于开始新的一周。",
+    "instructions_helper": "每次都会发送给 {{provider}}。由于没有人批准，智能体只能撰写文字，不能使用工具或连接。",
+    "question": "问题",
+    "question_example": "你完成了什么，接下来做什么，有没有遇到阻碍？",
+    "question_helper": "回答会发送给 {{provider}} 用于总结，问题中也会说明这一点。",
+    "people": "由谁回答",
+    "everyone": "房间里的所有人",
+    "answer_time": "回答时限",
+    "days": "日期",
+    "every_day": "每天",
+    "time_zone": "时区",
+    "zone_find": "搜索时区",
+    "zone_none": "没有这个名称的时区。",
+    "next": "下次运行：{{time}}",
+    "next_own_time": "下次运行：{{time}}（你的时间）",
+    "last": "上次运行：{{time}}",
+    "last_failed": "上次运行失败",
+    "last_skipped": "上次运行已跳过",
+    "paused": "多次失败后已暂停",
+    "collecting": "正在等待回答",
+    "resume": "恢复",
+    "delete": "删除",
+    "delete_title": "删除“{{name}}”？",
+    "delete_text": "它将不再运行。如果正在等待回答，则不会发布总结。",
+    "load_failed": "无法加载定时任务。",
+    "problem": {
+      "room_encrypted": "该房间已加密。定时任务只能在未加密的房间中使用。",
+      "daily_limit": "智能体的每日限额已用完。",
+      "nobody_to_ask": "需要回答的人都不在房间里。",
+      "too_many_people": "房间里超过 50 人。请另建一个定时任务并选择由谁回答。",
+      "failed": "AI 提供商或服务器出错。",
+      "missed": "当时服务器没有运行。"
+    },
+    "failure": {
+      "forbidden": "只有服务器管理员可以管理定时任务。",
+      "too_many": "服务器上的定时任务过多。请删除不再需要的任务。",
+      "changed": "其他人刚刚更改了此定时任务。请关闭后重试。"
+    }
   }
 }

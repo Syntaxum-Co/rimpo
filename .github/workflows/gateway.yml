@@ -5,6 +5,7 @@ on:
     paths:
       [
         'gateway/**',
+        'public/locales/**',
         'compose.agents.yaml',
         '.github/workflows/gateway.yml',
         'scripts/start-ci-synapse.sh',
@@ -14,6 +15,7 @@ on:
     paths:
       [
         'gateway/**',
+        'public/locales/**',
         'compose.agents.yaml',
         '.github/workflows/gateway.yml',
         'scripts/start-ci-synapse.sh',

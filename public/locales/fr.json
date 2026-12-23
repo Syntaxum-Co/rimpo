@@ -2991,5 +2991,56 @@
     "create_one": "Créer {{count}} tâche",
     "create_other": "Créer {{count}} tâches",
     "encrypted": "Aucun agent ici ne peut résumer ce que vous avez manqué ni trouver des tâches dans une transcription. Dans un salon chiffré, seul un agent doté de son propre appareil chiffré le peut."
+  },
+  "Schedules": {
+    "title": "Planifications",
+    "text": "Les jours et à l’heure de votre choix, l’agent écrit quelque chose dans un salon ou y fait le point quotidien.",
+    "new": "Nouvelle planification",
+    "does": {
+      "run": "Écrit quelque chose",
+      "run_text": "L’agent suit vos instructions et publie le résultat.",
+      "standup": "Fait le point quotidien",
+      "standup_text": "Il pose une question, attend les réponses et publie un résumé qui indique qui n’a pas répondu."
+    },
+    "name_example": "Plan de la semaine",
+    "standup_name": "Point quotidien",
+    "instructions_example": "Écris une courte liste pour bien commencer la semaine.",
+    "instructions_helper": "Envoyé à {{provider}} chaque fois. L’agent ne fait qu’écrire : sans personne pour approuver, il n’a ni outils ni connexions.",
+    "question": "Question",
+    "question_example": "Qu’avez-vous terminé, que faites-vous ensuite et qu’est-ce qui vous bloque ?",
+    "question_helper": "Les réponses sont envoyées à {{provider}} pour le résumé, et la question le précise.",
+    "people": "Qui répond",
+    "everyone": "Tout le salon",
+    "answer_time": "Temps pour répondre",
+    "days": "Jours",
+    "every_day": "Tous les jours",
+    "time_zone": "Fuseau horaire",
+    "zone_find": "Rechercher un fuseau horaire",
+    "zone_none": "Aucun fuseau horaire ne porte ce nom.",
+    "next": "Prochaine fois : {{time}}",
+    "next_own_time": "Prochaine fois : {{time}} à votre heure",
+    "last": "Dernière fois : {{time}}",
+    "last_failed": "La dernière fois a échoué",
+    "last_skipped": "La dernière fois a été sautée",
+    "paused": "En pause après plusieurs échecs",
+    "collecting": "En attente de réponses",
+    "resume": "Reprendre",
+    "delete": "Supprimer",
+    "delete_title": "Supprimer {{name}} ?",
+    "delete_text": "Elle ne s’exécutera plus. Si elle attend des réponses, aucun résumé n’est publié.",
+    "load_failed": "Impossible de charger les planifications.",
+    "problem": {
+      "room_encrypted": "Le salon est chiffré. Les planifications ne fonctionnent que dans les salons non chiffrés.",
+      "daily_limit": "La limite quotidienne de l’agent est atteinte.",
+      "nobody_to_ask": "Aucune des personnes qui doivent répondre n’est dans le salon.",
+      "too_many_people": "Le salon compte plus de 50 personnes. Créez une autre planification et choisissez qui répond.",
+      "failed": "Le fournisseur d’IA ou le serveur a renvoyé une erreur.",
+      "missed": "Le serveur ne fonctionnait pas à cette heure-là."
+    },
+    "failure": {
+      "forbidden": "Seuls les admins du serveur peuvent gérer les planifications.",
+      "too_many": "Le serveur a trop de planifications. Supprimez-en une dont vous n’avez plus besoin.",
+      "changed": "Quelqu’un d’autre vient de modifier cette planification. Fermez et réessayez."
+    }
   }
 }

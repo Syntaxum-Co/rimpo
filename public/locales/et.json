@@ -2991,5 +2991,56 @@
     "create_one": "Loo {{count}} ülesanne",
     "create_other": "Loo {{count}} ülesannet",
     "encrypted": "Ükski siinne agent ei saa teha kokkuvõtet sellest, mis sul vahele jäi, ega leida ümberkirjutusest ülesandeid. Krüptitud jututoas saab seda teha ainult agent, kellel on oma krüptitud seade."
+  },
+  "Schedules": {
+    "title": "Ajakavad",
+    "text": "Sinu valitud päevadel ja kellaajal kirjutab agent jututuppa midagi või kogub seal päeva ülevaate.",
+    "new": "Uus ajakava",
+    "does": {
+      "run": "Kirjutab midagi",
+      "run_text": "Agent järgib sinu juhiseid ja postitab tulemuse.",
+      "standup": "Kogub päeva ülevaate",
+      "standup_text": "Ta esitab küsimuse, ootab vastuseid ja postitab ühe kokkuvõtte, kus on kirjas, kes ei vastanud."
+    },
+    "name_example": "Nädala plaan",
+    "standup_name": "Päeva ülevaade",
+    "instructions_example": "Kirjuta lühike nimekiri nädala alguseks.",
+    "instructions_helper": "Saadetakse iga kord teenusele {{provider}}. Agent ainult kirjutab: kui keegi pole heaks kiitmas, ei saa ta tööriistu ega ühendusi.",
+    "question": "Küsimus",
+    "question_example": "Mis sai valmis, mis on järgmine ja kas midagi takistab?",
+    "question_helper": "Vastused lähevad kokkuvõtte jaoks teenusele {{provider}} ja küsimuses on see kirjas.",
+    "people": "Kes vastab",
+    "everyone": "Kõik jututoas",
+    "answer_time": "Aeg vastamiseks",
+    "days": "Päevad",
+    "every_day": "Iga päev",
+    "time_zone": "Ajavöönd",
+    "zone_find": "Otsi ajavööndit",
+    "zone_none": "Sellise nimega ajavööndit pole.",
+    "next": "Järgmine kord: {{time}}",
+    "next_own_time": "Järgmine kord: {{time}} sinu aja järgi",
+    "last": "Viimane kord: {{time}}",
+    "last_failed": "Viimane kord ebaõnnestus",
+    "last_skipped": "Viimane kord jäi vahele",
+    "paused": "Peatatud pärast mitut ebaõnnestumist",
+    "collecting": "Ootab vastuseid",
+    "resume": "Jätka",
+    "delete": "Kustuta",
+    "delete_title": "Kas kustutada {{name}}?",
+    "delete_text": "See enam ei käivitu. Kui vastuseid alles oodatakse, siis kokkuvõtet ei postitata.",
+    "load_failed": "Ajakavasid ei õnnestunud laadida.",
+    "problem": {
+      "room_encrypted": "Jututuba on krüptitud. Ajakavad töötavad ainult krüptimata jututubades.",
+      "daily_limit": "Agendi päevalimiit oli täis.",
+      "nobody_to_ask": "Mitte keegi, kes peaks vastama, pole jututoas.",
+      "too_many_people": "Jututoas on üle 50 inimese. Loo uus ajakava ja vali, kes vastab.",
+      "failed": "Tehisaru teenus või server andis vea.",
+      "missed": "Server sel ajal ei töötanud."
+    },
+    "failure": {
+      "forbidden": "Ajakavasid saavad hallata ainult serveri administraatorid.",
+      "too_many": "Serveris on liiga palju ajakavasid. Kustuta mõni, mida enam vaja pole.",
+      "changed": "Keegi teine just muutis seda ajakava. Sulge see ja proovi uuesti."
+    }
   }
 }

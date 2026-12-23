@@ -1,6 +1,7 @@
 import i18next from 'i18next';
 import { voiceLength, voicePreview } from '../features/voice-message/voiceContent';
 import { pollPreview } from '../features/polls/pollContent';
+import { eventPreview } from '../features/work-notices/eventNotice';
 import { trimReplyFromBody } from './room';
 
 const ENTITIES: Record<string, string> = {
@@ -49,6 +50,8 @@ export const messagePreviewText = (content: Record<string, unknown>): string | u
   }
   const poll = pollPreview(content, i18next.t('Polls.name') || 'Poll');
   if (poll) return poll;
+  const event = eventPreview(content, (key) => i18next.t(key));
+  if (event) return event;
   const { body, format, formatted_body: formattedBody } = content;
   if (format === 'org.matrix.custom.html' && typeof formattedBody === 'string') {
     const text = htmlToPreviewText(formattedBody);

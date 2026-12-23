@@ -119,6 +119,9 @@ class AuditEntry(BaseModel):
         "webhook.create",
         "webhook.rotate",
         "webhook.revoke",
+        "schedule.create",
+        "schedule.resume",
+        "schedule.delete",
     ]
     outcome: Literal[
         "ok", "approved", "denied", "refused", "started", "failed", "unknown"

@@ -109,8 +109,8 @@ Plain notices use Hookshot. The Gateway receives signed events that become cards
 
 ## 11. Recurring agents
 
-- [ ] Run an agent on a schedule in a chosen room and time zone, checking access and budget on every run.
-- [ ] Pause a schedule after repeated failures and tell its owner once.
-- [ ] Collect standup answers and post one summary that names who didn't answer.
-- [ ] Summarize what I missed in a room after confirming what goes to the provider, with links to the messages.
-- [ ] Propose tasks from a meeting transcript, and create only the ones a person confirms.
+- [x] Run an agent on a schedule in a chosen room and time zone, checking access and budget on every run. Covered by Gateway tests with MongoDB and Redis, clock changes and several processes included. The screens were exercised in Chromium at phone and desktop sizes. [Schedules](gateway/SCHEDULES.md) has the rules.
+- [x] Pause a schedule after repeated failures and tell its owner once. Covered by Gateway tests with a simulated homeserver.
+- [x] Collect standup answers and post one summary that names who didn't answer. Exercised on a local Synapse and Gateway with a simulated provider. A real one is still to be tried.
+- [x] Summarize what I missed in a room after confirming what goes to the provider, with links to the messages. Covered by Gateway tests, with an encrypted room on a local Synapse. The screens were exercised in Chromium at phone and desktop sizes with a simulated Gateway. The quality of the summaries is still to be judged with a real provider. [Catching up](docs/catch-up.md) has the contract.
+- [x] Propose tasks from a meeting transcript, and create only the ones a person confirms. Exercised in the same way as the summaries.
