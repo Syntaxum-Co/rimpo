@@ -1,4 +1,5 @@
 import React, { ReactNode, useCallback, useMemo, useState } from 'react';
+import classNames from 'classnames';
 import { Icon, IconSrc } from 'folds';
 import { Room } from 'matrix-js-sdk';
 import { useLocation, useNavigate } from 'react-router-dom';
@@ -61,10 +62,39 @@ import { usePhoneBack } from '../hooks/usePhoneBack';
 import { roomSettingsPath } from '../data/roomInfo';
 import { InviteSheet } from './InviteSheet';
 import { PinnedSheet } from './PinnedSheet';
+import { useRipple } from '../chrome/ripple';
+import { rippleHost } from '../chrome/chrome.css';
 import * as css from './room.css';
 
 const MEMBERS_SHOWN = 8;
 const FILES_SHOWN = 5;
+/** One of the facts, which a tap copies. */
+function CopyFact({ label, text }: { label: string; text: string }) {
+  const { t } = useTranslation();
+  const [copied, copy] = useCopied(text);
+  const { ref, onPointerDown } = useRipple<HTMLButtonElement>();
+  return (
+    <button
+      ref={ref}
+      type="button"
+      className={classNames(css.copyFact, rippleHost)}
+      onPointerDown={onPointerDown}
+      onClick={() => {
+        haptic('tick');
+        copy();
+      }}
+    >
+      <span className={css.copyFactText}>
+        <span className={css.accessLabel} aria-live="polite">
+          {copied ? t('Phone.settings.copied') : label}
+        </span>
+        <span className={css.accessText}>{text}</span>
+      </span>
+      <Icon className={css.copyFactIcon} size="100" src={copied ? Icons.Check : Icons.Copy} />
+    </button>
+  );
+}
+
 function Group({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className={css.group} aria-label={title}>
@@ -217,7 +247,6 @@ export function RoomInfo() {
     : getRoomAvatarUrl(mx, room, 96, authenticated);
 
   const access = useRoomAccessFacts(room, members, direct && joined.length <= 2 ? name : undefined);
-  const [copied, copyId] = useCopied(room.roomId);
   const handleSearch = () => {
     const params: _SearchPathSearchParams = { rooms: room.roomId };
     const path = space
@@ -311,15 +340,7 @@ export function RoomInfo() {
               ))}
             </dl>
           </div>
-          <ListRow
-            height={56}
-            leading={<RowIcon src={copied ? Icons.Check : Icons.Copy} />}
-            title={t('Pages.manage.room_id')}
-            subtitle={
-              <span aria-live="polite">{copied ? t('Phone.settings.copied') : room.roomId}</span>
-            }
-            onClick={copyId}
-          />
+          <CopyFact label={t('Pages.manage.room_id')} text={room.roomId} />
         </Group>
 
         <Group title={t('Room.info.tab_pinned')}>

@@ -8193,8 +8193,8 @@ def roles_permissions(browser):
     # From a person's profile.
     bob_steps_down()
     page.goto(f"{web}/home/{room}/info/")
-    copy_id = page.get_by_role("button", name=re.compile("^Room ID"))
-    expect(copy_id).to_contain_text(room_id, timeout=60000)
+    copy_id = page.get_by_role("button", name=re.compile(re.escape(room_id)))
+    expect(copy_id).to_contain_text("Room ID", timeout=60000)
     copy_id.click()
     expect(copy_id).to_contain_text("Copied")
     page.get_by_role("region", name="People").get_by_role("button").filter(

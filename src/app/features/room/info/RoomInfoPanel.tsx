@@ -168,11 +168,11 @@ function InfoTab({ room, members }: { room: Room; members: RoomMember[] }) {
             </div>
           ))}
           <div className={css.Fact}>
-            <dt className={css.FactLabel}>{t('Pages.manage.room_id')}</dt>
+            <dt className={css.FactLabel} aria-live="polite">
+              {copied ? t('Phone.settings.copied') : t('Pages.manage.room_id')}
+            </dt>
             <dd className={css.FactCopy}>
-              <span className={css.FactText} aria-live="polite">
-                {copied ? t('Phone.settings.copied') : room.roomId}
-              </span>
+              <span className={css.FactText}>{room.roomId}</span>
               <IconButton
                 size="300"
                 radii="300"

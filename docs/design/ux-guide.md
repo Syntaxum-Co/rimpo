@@ -33,6 +33,8 @@ Why: Android asks for lists held together by space or by visible dividers, and M
 - Values are short: "Off", not a sentence. The explanation belongs on the page or sheet that the row opens.
 - The title has the same weight in every row: value rows, switches and choices.
 - A chevron means that the row opens a page or a sheet with more to choose. Rows that act at once have none.
+- An icon at the start of a row says what the row is about. An action, such as copying, has its icon at the end, muted and smaller. A row between facts without icons has none at the start, so that all of them share one edge.
+- A value to copy, such as an ID, is shown whole, and tapping anywhere in its row copies it. The row says "Copied" in the place of its label, so the value doesn't jump.
 - Never cut a setting's value or a button's label. Message previews and topics may be cut.
 
 ## Sheets, pages and dialogs

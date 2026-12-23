@@ -409,6 +409,33 @@ export const accessText = style({
   overflowWrap: 'anywhere',
 });
 
+/** Reads as the facts above it, on the same edge; only the end of the row says it can be copied. */
+export const copyFact = style([
+  DefaultReset,
+  FocusOutline,
+  {
+    display: 'flex',
+    alignItems: 'center',
+    gap: toRem(16),
+    width: '100%',
+    minHeight: toRem(56),
+    // The space under the facts belongs to this row too.
+    margin: `${toRem(-14)} 0 ${toRem(4)}`,
+    padding: `${toRem(8)} ${toRem(16)}`,
+    color: 'inherit',
+    textAlign: 'left',
+  },
+]);
+
+export const copyFactText = style({
+  display: 'flex',
+  flexDirection: 'column',
+  flexGrow: 1,
+  minWidth: 0,
+});
+
+export const copyFactIcon = style({ flexShrink: 0, color: phoneMuted });
+
 /** In line with the field above it. */
 export const inviteFacts = style({ padding: `${toRem(4)} ${toRem(16)}` });
 
