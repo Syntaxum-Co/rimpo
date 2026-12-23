@@ -6326,6 +6326,7 @@ def catch_up(browser):
                 page.wait_for_timeout(150)
             row.click()
         expect(offer).to_be_visible(timeout=60000)
+        wait_settled(offer)  # the room may still be sliding in
         if phone:
             assert_touch_target(page, offer)
         shot(page, f"catch-up-offer-{kind}.png")
