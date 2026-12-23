@@ -12,6 +12,7 @@ from .encryption_storage import EncryptionRecords
 from .issues import IssueRecords
 from .memory import RoomMemory
 from .models import MAX_QUEUE_AGE, Agent, Invocation
+from .reading.records import ReadingRecords
 from .tool_storage import MongoToolRegistry
 from .webhooks import WebhookRecords
 
@@ -40,6 +41,7 @@ class Store:
         self.issues = IssueRecords(database)
         self.encryption = EncryptionRecords(database)
         self.webhooks = WebhookRecords(database)
+        self.readings = ReadingRecords(database)
 
     async def initialize(self):
         await self.tool_registry.initialize()
@@ -48,6 +50,7 @@ class Store:
         await self.issues.initialize()
         await self.encryption.initialize()
         await self.webhooks.initialize()
+        await self.readings.initialize()
         await self.agents.create_index("matrix_user_id", unique=True)
         await self.jobs.create_index([("status", 1), ("created_at", 1)])
         await self.jobs.create_index([("agent_id", 1), ("created_at", -1)])
@@ -157,7 +160,8 @@ class Store:
         )
 
     async def start_delegated(self, execution_id: str, agent_id: str, **run):
-        """A delegated run starts at once, inside its parent, so it is never queued."""
+        """A run that starts at once and is never queued: a delegated one, inside its
+        parent, or one that reads for someone who waits for it."""
         now = datetime.now(UTC)
         await self.jobs.insert_one(
             {

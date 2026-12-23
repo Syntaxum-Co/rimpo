@@ -36,6 +36,7 @@ from .issues import Issues
 from .mcp_client import CALL_SECONDS, McpClient
 from .models import MAX_QUEUE_AGE, PROVIDER_NAMES, Agent, Completion, Invocation, Report
 from .present import UI_KEY, draws_surfaces, surface_id
+from .reading.service import Readings
 from .storage import Store
 from .taps import ACTION_EVENT, REPEAT_SECONDS, published_prompt, read_tap
 from .tool_calls import ToolCalls
@@ -231,6 +232,7 @@ class Worker:
             mcp or McpClient({}, None),
         )
         self.issues = Issues(self)
+        self.readings = Readings(self)
         self.redis = redis
         self.matrix_http = matrix_http
         self.homeserver = homeserver
@@ -681,9 +683,15 @@ class Worker:
                     }
                 )
 
-        # Nobody is there to approve what a run started by an event would do, so it gets no
-        # tools, notes, connections or other agents: it only answers.
-        if options is False or not options.enabled or run.job.get("webhook"):
+        # Nobody is there to approve what a run started by an event would do, and one that
+        # reads for someone is all untrusted text, so these get no tools, notes, connections
+        # or other agents: they only answer.
+        if (
+            options is False
+            or not options.enabled
+            or run.job.get("webhook")
+            or run.job.get("reading")
+        ):
             run.budget.turns -= 1
             response = await provider.complete(agent, prompt)
             completion = TurnResult.model_validate(response.model_dump())

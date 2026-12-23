@@ -104,6 +104,21 @@ class Matrix:
         )
         return set(response.raise_for_status().json()["joined"])
 
+    async def member_names(self, room_id: str) -> dict[str, str | None]:
+        response = await self.request(
+            "GET", f"/rooms/{quote(room_id, safe='')}/joined_members"
+        )
+        joined = response.raise_for_status().json()["joined"]
+        return {user: member.get("display_name") for user, member in joined.items()}
+
+    async def messages(self, room_id: str, start: str | None, limit: int) -> dict:
+        """A page of the room's history as this account sees it, newest first."""
+        params = {"dir": "b", "limit": str(limit), **({"from": start} if start else {})}
+        response = await self.request(
+            "GET", f"/rooms/{quote(room_id, safe='')}/messages", params=params
+        )
+        return response.raise_for_status().json()
+
     async def is_plaintext(self, room_id: str) -> bool:
         response = await self.request(
             "GET", f"/rooms/{quote(room_id, safe='')}/state/m.room.encryption"

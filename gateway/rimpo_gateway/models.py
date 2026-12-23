@@ -123,6 +123,8 @@ class RoomAgentSummary(BaseModel):
     e2ee: bool = False
     # Can be asked about a CSV or XLSX file. Left out as well.
     files: bool = False
+    # Can summarize what someone missed, and find tasks in a transcript, for them alone.
+    reads: bool = False
 
 
 class AgentDirectoryEntry(BaseModel):

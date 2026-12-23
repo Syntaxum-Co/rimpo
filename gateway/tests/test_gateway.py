@@ -71,6 +71,7 @@ def encryption_collections():
         **{name: SimpleNamespace(delete_many=AsyncMock()) for name in names},
         "issue_writes": SimpleNamespace(),
         "webhooks": SimpleNamespace(delete_many=AsyncMock()),
+        "reading_confirmations": SimpleNamespace(),
         "webhook_deliveries": SimpleNamespace(),
         "encrypted_rooms": SimpleNamespace(),
         "unreadable_notices": SimpleNamespace(),
@@ -367,6 +368,7 @@ async def test_room_directory_enforces_matrix_membership_and_sender_policy(
                 "name": agent.name,
                 "provider": "openrouter",
                 "files": True,
+                "reads": True,
             }
         ]
         state["joined"].clear()

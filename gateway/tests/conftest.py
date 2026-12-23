@@ -49,6 +49,9 @@ class FakeMatrix:
             room: {ALICE, BOB, HELPER, "@peer:test"} for room in (ROOM, OTHER_ROOM)
         }
         self.encrypted = set()
+        self.names = {}
+        # Events an account can't see, as (user, event ID).
+        self.hidden = set()
         self.revoked = set()
         self.sent = []
         # What was sent, as the homeserver gives it back, by event ID.
@@ -110,6 +113,27 @@ class FakeMatrix:
         room = path.split("/")[2]
         if user not in self.members[room]:
             return httpx.Response(403, json={"errcode": "M_FORBIDDEN"})
+        if path.endswith("/joined_members"):
+            joined = {
+                member: {"display_name": self.names.get(member)}
+                for member in sorted(self.members[room])
+            }
+            return httpx.Response(200, json={"joined": joined})
+        if path.endswith("/messages"):
+            query = request.url.params
+            assert query["dir"] == "b"
+            events = [
+                event for event in self.events.values() if event["room_id"] == room
+            ]
+            start = int(query.get("from", len(events)))
+            end = max(0, start - int(query["limit"]))
+            chunk = [
+                event
+                for event in reversed(events[end:start])
+                if (user, event["event_id"]) not in self.hidden
+            ]
+            page = {"chunk": chunk, "start": str(start)}
+            return httpx.Response(200, json=page | ({"end": str(end)} if end else {}))
         if "/state/m.room.member/" in path:
             joined = path.rsplit("/", 1)[1] in self.members[room]
             return httpx.Response(
@@ -136,7 +160,11 @@ class FakeMatrix:
             return httpx.Response(200, json={"event_id": event_id})
         if "/event/" in path:
             event = self.events.get(path.rsplit("/", 1)[1])
-            if event is None or event["room_id"] != room:
+            if (
+                event is None
+                or event["room_id"] != room
+                or (user, event["event_id"]) in self.hidden
+            ):
                 return httpx.Response(404, json={"errcode": "M_NOT_FOUND"})
             return httpx.Response(200, json=event)
         raise AssertionError(path)

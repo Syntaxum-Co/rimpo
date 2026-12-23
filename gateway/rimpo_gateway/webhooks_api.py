@@ -113,14 +113,14 @@ async def revoke_webhook(webhook_id: str, request: Request):
     )
 
 
-async def read_body(request: Request) -> bytes:
+async def read_body(request: Request, limit: int = MAX_BODY) -> bytes:
     """The bytes as they came, which are what was signed."""
     body = bytearray()
     try:
         async with asyncio.timeout(BODY_SECONDS):
             async for chunk in request.stream():
                 body += chunk
-                if len(body) > MAX_BODY:
+                if len(body) > limit:
                     raise HTTPException(413, "the body is too large")
     except TimeoutError:
         raise HTTPException(408, "the body took too long") from None

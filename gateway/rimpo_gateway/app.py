@@ -52,6 +52,7 @@ from .models import (
     RoomId,
     WritableAgentId,
 )
+from .reading.api import router as reading_router
 from .storage import Store
 from .webhooks import WebhookSettings
 from .webhooks_api import deliveries as webhook_deliveries
@@ -451,6 +452,7 @@ async def room_agents(
             provider=agent.provider,
             e2ee=serves_encrypted_rooms(request, agent),
             files=bool(agent.autonomous_tools and agent.autonomous_tools.enabled),
+            reads=True,
         )
         for agent in candidates
         if agent.matrix_user_id in members
@@ -694,6 +696,7 @@ async def user_agents(
     return entries
 
 
+app.include_router(reading_router, prefix="/v1/workspace")
 agents.include_router(connections_router)
 agents.include_router(webhooks_router)
 app.include_router(webhook_deliveries, prefix="/v1")

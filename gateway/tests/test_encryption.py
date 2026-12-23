@@ -1154,3 +1154,58 @@ async def test_a_file_from_an_unverified_device_or_from_before_is_refused(world)
         "untrusted",
         "no_key",
     )
+
+
+async def test_reading_what_someone_missed_in_an_encrypted_room(world, monkeypatch):
+    """The agent opens the messages with its own keys. What it can't open is counted."""
+    alice = await world.person("alice")
+    worker = world.gateway()
+    room = await world.room(alice, worker)
+    since = await alice.do(
+        "send", room=room, content=message("$", body="old")["content"]
+    )
+    secret = await alice.do(
+        "send", room=room, content=message("$", body="the walrus plan")["content"]
+    )
+    # In the clear here, it could be anyone's.
+    response = await world.matrix(alice.token).request(
+        "PUT",
+        f"/rooms/{quote(room)}/send/m.room.message/clear",
+        json={"msgtype": "m.text", "body": "in the clear"},
+    )
+    response.raise_for_status()
+    await world.sync(worker, 2)
+
+    async def answer(agent, prompt):
+        return '{"text": "A plan.", "from": [1, 2]}'
+
+    world.answer = answer
+    for name, value in {"store": worker.store, "worker": worker}.items():
+        monkeypatch.setattr(app.state, name, value, raising=False)
+    async with httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=app), base_url="http://test"
+    ) as http:
+
+        async def ask(path, body):
+            return await http.post(
+                f"/v1/workspace/rooms/{quote(room)}/reading/{path}",
+                headers={"Authorization": f"Bearer {alice.token}"},
+                json=body,
+            )
+
+        agent = world.bot["user_id"]
+        preview = (await ask("missed", {"agent": agent, "since": since})).json()
+        assert (preview["messages"], preview["left_out"]) == (1, 1)
+        assert world.prompts == []
+        sent = await ask(f"{preview['id']}/send", {"language": "en"})
+        [point] = sent.json()["points"]
+        assert [source["event_id"] for source in point["sources"]] == [secret]
+        assert "the walrus plan" in world.prompts[0]
+        assert "clear" not in world.prompts[0]
+
+        # Not for an agent without a device of its own.
+        await world.configure(worker, [room], [alice], encryption={"enabled": False})
+        refused = await ask("missed", {"agent": agent, "since": since})
+        assert refused.status_code == 403
+    assert "walrus" not in await world.everything_stored()
+    assert await world.from_agent(alice, room) == []
