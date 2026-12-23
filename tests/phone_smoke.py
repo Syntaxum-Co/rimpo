@@ -8199,7 +8199,17 @@ def roles_permissions(browser):
     viewer = new_page(browser, PHONE)
     login(viewer, other, other_password)
     viewer.goto(f"{web}/home/{room}/settings/roles/")
-    expect(viewer.get_by_text("Ban people", exact=True)).to_be_visible(timeout=60000)
+    # Bob may use encryption by now, and then the app asks to protect a new device first.
+    skip = viewer.get_by_role("button", name="Skip for now", exact=True)
+    permission = viewer.get_by_text("Ban people", exact=True)
+    expect(skip.or_(permission)).to_be_visible(timeout=60000)
+    if skip.count():
+        skip.click()
+        viewer.get_by_role("dialog", name="Skip verification?").get_by_role(
+            "button", name="Skip", exact=True).click()
+        viewer.wait_for_url(lambda url: "/verify/" not in url)
+        viewer.goto(f"{web}/home/{room}/settings/roles/")
+    expect(permission).to_be_visible(timeout=60000)
     expect(row(viewer, "Ban people")).to_have_count(0)
     expect(row(viewer, "Reset permissions")).to_have_count(0)
     row(viewer, "Moderator").click()
