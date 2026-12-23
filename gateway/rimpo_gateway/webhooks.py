@@ -29,6 +29,7 @@ from pymongo.errors import DuplicateKeyError
 from .events import Event, event_content, event_prompt, one_line
 from .integrations import Matrix, read_secret
 from .models import MAX_QUEUE_AGE, Agent, AgentId, RoomId
+from .unattended import Problem, Refused, access
 
 if TYPE_CHECKING:
     from .worker import Worker
@@ -55,28 +56,9 @@ WEBHOOK_ID = re.compile(r"[0-9a-f]{32}")
 MESSAGE_ID = re.compile(r"[!-\-/-~]{1,255}")
 TIMESTAMP = re.compile(r"[0-9]{1,11}")
 
-# Why a webhook can't be used now. Administrators see it, and the sender doesn't.
-Problem = Literal[
-    "agent_off",
-    "agent_account",
-    "room_not_joined",
-    "room_encrypted",
-    "room_not_allowed",
-    "provider_unavailable",
-    "send_refused",
-]
-
 
 class NotAccepted(Exception):
     """The delivery proves nothing. Never says more, not even whether the webhook exists."""
-
-
-class Refused(Exception):
-    """The webhook is fine, and its room or agent isn't."""
-
-    def __init__(self, problem: Problem):
-        super().__init__(problem)
-        self.problem: Problem = problem
 
 
 class TooMany(Exception):
@@ -473,33 +455,9 @@ class Webhooks:
 
     async def access(self, webhook: Webhook) -> tuple[Agent, Matrix]:
         """The agent that posts, if it may do that in the room at this moment."""
-        agent = await self.worker.store.get_agent(webhook.agent_id)
-        if agent is None or not agent.enabled:
-            raise Refused("agent_off")
-        if webhook.starts:
-            policy = agent.rooms.get(webhook.room_id)
-            if policy is None or policy.share_with_provider != agent.provider:
-                raise Refused("room_not_allowed")
-            if agent.provider not in self.worker.providers:
-                raise Refused("provider_unavailable")
-        try:
-            matrix = self.worker.matrix(agent.id)
-            identity = await matrix.whoami()
-        except (OSError, ValueError):
-            raise Refused("agent_account") from None
-        except httpx.HTTPStatusError as error:
-            if error.response.status_code in (401, 403):
-                raise Refused("agent_account") from None
-            raise
-        if identity != agent.matrix_user_id:
-            raise Refused("agent_account")
-        if not await matrix.is_joined(webhook.room_id, agent.matrix_user_id):
-            raise Refused("room_not_joined")
-        # The event came in the clear and stays so in the queue. Once a room was seen
-        # encrypted, a homeserver that says otherwise isn't believed.
-        if await self.worker.room_encryption(matrix, webhook.room_id) is not None:
-            raise Refused("room_encrypted")
-        return agent, matrix
+        return await access(
+            self.worker, webhook.agent_id, webhook.room_id, starts=webhook.starts
+        )
 
     # Runs
 
