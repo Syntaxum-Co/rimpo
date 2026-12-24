@@ -8974,6 +8974,13 @@ def note_writing(browser):
     phone.keyboard.type(" and tickets")
     expect(text).to_have_text("Passport and tickets")
 
+    # A page is only a page: it offers no task, with or without a selection.
+    for _ in range(7):
+        phone.keyboard.press("Shift+ArrowLeft")
+    phone.wait_for_timeout(500)
+    expect(editor.get_by_role("toolbar").get_by_role("button")).to_have_count(5)
+    expect(editor.get_by_role("button", name="Create task")).to_have_count(0)
+
     # Enter on an Android keyboard: known only by what it writes. It goes on to the text.
     title.tap()
     phone.keyboard.press("End")

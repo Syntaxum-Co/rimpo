@@ -1,5 +1,6 @@
 import React, { CSSProperties, useEffect, useRef } from 'react';
 import classNames from 'classnames';
+import { color } from 'folds';
 import { useTranslation } from 'react-i18next';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Icons } from '../../../../icons';
@@ -82,6 +83,8 @@ export function DayScreen() {
   );
 
   const space = {
+    // The shell gives the system's bars this color on every screen over a tab.
+    ...(!root && { backgroundColor: color.Surface.Container }),
     '--day-end': root ? NAV_DOCK_SPACE : '0px',
     '--day-toast': root
       ? `calc(${NAV_DOCK_SPACE} - 1.5rem)`

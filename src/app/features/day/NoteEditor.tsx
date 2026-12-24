@@ -20,8 +20,6 @@ import { ScreenSize, useScreenSizeContext } from '../../hooks/useScreenSize';
 import { useSetting } from '../../state/hooks/settings';
 import { settingsAtom } from '../../state/settings';
 import { formatTime } from '../calendar/eventWords';
-import { cleanTitle } from '../tasks/taskContent';
-import { useDayLayers } from './layerState';
 import { isEmptyDoc, MAX_NOTE_TITLE, NoteBlockType } from './noteDoc';
 import {
   asBlock,
@@ -117,9 +115,7 @@ function Leaf({ attributes, children, leaf }: RenderLeafProps) {
 function Tools() {
   const { t } = useTranslation();
   const editor = useSlate();
-  const { open } = useDayLayers();
   const current = currentBlock(editor);
-  const line = current ? cleanTitle(Editor.string(editor, current[1])) : '';
   const tool = (icon: IconSrc, name: string, on: boolean, use: () => void) => (
     <button
       key={name}
@@ -149,14 +145,6 @@ function Tools() {
       {mark(Icons.Italic, 'Day.notes.italic', 'italic')}
       {block(Icons.UnorderList, 'Day.notes.list', 'item')}
       {block(Icons.CheckBox, 'Day.notes.check', 'check')}
-      <button
-        type="button"
-        className={classNames(dayCss.Button, dayCss.ButtonPlain, dayCss.ButtonSmall, css.ToolsEnd)}
-        disabled={!line}
-        onClick={() => open({ kind: 'new_task', text: line })}
-      >
-        {t('Tasks.create')}
-      </button>
     </div>
   );
 }

@@ -271,10 +271,6 @@ export const Tools = style({
     },
   },
 });
-export const ToolsEnd = style({
-  marginInlineStart: 'auto',
-  selectors: { [`${Phone} &&`]: { paddingInline: toRem(10) } },
-});
 export const Empty = style({
   display: 'flex',
   flexDirection: 'column',
