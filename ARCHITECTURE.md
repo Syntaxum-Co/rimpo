@@ -55,16 +55,18 @@ When the server ends a session with `soft_logout`, the client drops the access t
 
 ### My day
 
-My day (`src/app/features/day`) puts the person's tasks, agenda, reminders, notes and saved messages in one place. It adds three lists to private account data, with IDs and times only, and keeps the words of notes and appointments as encrypted messages in the Notes room. [My day](docs/my-day.md) has the contracts.
+My day (`src/app/features/day`) puts the person's tasks, agenda, reminders, notes and saved messages in one place. It adds three lists to private account data, with IDs and times only, and keeps the words of notes and appointments as encrypted messages in the person's own room, below. [My day](docs/my-day.md) has the contracts.
 
-### Personal notes
+### Messages to myself
 
-Notes is a conversation with oneself, so it uses the ordinary room screen, sync and encryption (`src/app/features/notes/`). It is an encrypted, unfederated room, by invitation only, with history for members only, whose one member is its owner. It is created the first time it is opened or something is sent there, never by signing in, and other Matrix clients show it as a room called "Notes" in the language it was created in.
+The conversation with oneself is first in Direct, and uses the ordinary room screen, sync and encryption (`src/app/features/notes/`). It is an encrypted, unfederated room, by invitation only, with history for members only, whose one member is its owner. It is created the first time it is opened or something is sent there, never by signing in, and other Matrix clients show it under the name it was created with. In rimpo it is always called Messages to myself, in the app's language: `roomNameGenerator` answers for the SDK, so every `room.name` agrees.
+
+Pages of notes and appointments are messages of the same room, and belong to My day. The timeline and the row in Direct skip them by their content (`isDayMessage`), and by the account's lists where this device can't read them, as they skip edits: they are still counted, paginated and marked as read. That room is never unread, since nobody else writes there. Tasks made without a room do show. The internal names (`notesRoom`, `com.rimpo.notes_room`) are older than the pages.
 
 - **Which room.** The account data event `com.rimpo.notes_room` (`{ "version": 1, "room_id": "!…" }`) names it for every device. The room carries a `com.rimpo.notes` state event, so it is found again if the account data is lost. An ID that leads to a room that was left or is gone is replaced; an event of a newer version is never overwritten.
 - **Two devices at once.** Each asks the server before creating a room and again before naming it. If both still create one, the last named is kept. The other is left only if its whole history is known and nothing was written in it; a room with something in it stays in the list as an ordinary room.
-- **Company.** The app offers no way to invite anyone there. If another client does, the room stops being Notes on every device and shows as an ordinary room. The next time Notes is opened, a new one is created.
-- **Where it is kept.** The notes are on the homeserver, which holds ciphertext, but can see that the room exists, its name and marker, and when something was sent. As with any room, a signed-in device keeps synced events, still encrypted, and the keys to read them in IndexedDB, and signing out deletes both. Unsent text is not written to storage. A device that isn't sending its keys to a backup says so once in the conversation, since those notes may not open elsewhere.
+- **Company.** The app offers no way to invite anyone there. If another client does, the room stops being that conversation on every device and shows as an ordinary room. The next time Messages to myself is opened, a new one is created.
+- **Where it is kept.** The messages are on the homeserver, which holds ciphertext, but can see that the room exists, its name and marker, and when something was sent. As with any room, a signed-in device keeps synced events, still encrypted, and the keys to read them in IndexedDB, and signing out deletes both. Unsent messages are not written to storage; unsaved pages of notes are, [encrypted](docs/my-day.md#text-not-saved-yet). A device that isn't sending its keys to a backup says so once, in the conversation or above the pages, since they may not open elsewhere.
 
 ### Polls
 

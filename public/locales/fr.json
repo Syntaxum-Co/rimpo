@@ -1842,15 +1842,20 @@
   "Notes": {
     "title": "Notes",
     "only_you": "Vous seul",
-    "readers": "Vous seul pouvez lire ces notes",
-    "intro": "Gardez ici des idées, des liens, des photos et des fichiers, ou transférez-vous des messages. Vous seul pouvez les lire, sur tous les appareils de votre compte.",
-    "placeholder": "Écrire une note",
-    "opening": "Ouverture des Notes…",
-    "failed": "Impossible d’ouvrir les Notes. Vérifiez votre connexion et réessayez.",
-    "keys_title": "Vos notes pourraient ne pas s’ouvrir sur un autre appareil",
-    "keys_text": "Elles sont chiffrées et cet appareil ne sauvegarde pas ses clés. Si vous le perdez ou si vous vous déconnectez, vous ne pourrez peut-être plus les lire.",
+    "keys_title": "Ce que vous gardez ici pourrait ne pas s’ouvrir sur un autre appareil",
+    "keys_text": "C’est chiffré et cet appareil ne sauvegarde pas ses clés. Si vous le perdez ou si vous vous déconnectez, vous ne pourrez peut-être plus le lire.",
     "keys_action": "Configurer la sauvegarde",
     "keys_dismiss": "Compris"
+  },
+  "SelfChat": {
+    "title": "Messages à moi-même",
+    "only_you": "Vous seul",
+    "readers": "Vous seul pouvez lire ces messages",
+    "intro": "Gardez ici des idées, des liens, des photos et des fichiers, ou transférez-vous des messages. Vous seul pouvez les lire, sur tous les appareils de votre compte.",
+    "placeholder": "Écrivez-vous un message",
+    "opening": "Ouverture de vos messages…",
+    "failed": "Impossible d’ouvrir vos messages. Vérifiez votre connexion et réessayez.",
+    "row_text": "Liens, photos et pense-bêtes, rien que pour vous"
   },
   "Polls": {
     "name": "Sondage",
@@ -3269,7 +3274,7 @@
     "quick": {
       "label": "Ajouter une tâche",
       "add": "Ajouter",
-      "hint": "Vous pouvez ajouter le jour et le salon : « appeler l’imprimeur demain #design »"
+      "hint": "Ajoutez le jour, et # pour choisir un salon : « appeler l’imprimeur demain # »"
     },
     "tasks": {
       "new": "Nouvelle tâche",
@@ -3312,7 +3317,8 @@
       "ends": "Fin",
       "room": "Salon",
       "no_room": "Aucun salon",
-      "private": "Vous seul le voyez. Les personnes du salon ne sont pas invitées.",
+      "private": "Vous seul le voyez.",
+      "not_invited": "Les personnes du salon ne sont pas invitées.",
       "full": "Vous avez trop de rendez-vous à venir. Supprimez-en un d’abord.",
       "body": "Rendez-vous : {{title}}",
       "unreadable": "Rendez-vous illisible sur cet appareil"
@@ -3321,7 +3327,9 @@
       "tasks_one": "{{count}} tâche",
       "tasks_other": "{{count}} tâches",
       "previous_week": "Semaine précédente",
-      "next_week": "Semaine suivante"
+      "next_week": "Semaine suivante",
+      "none_title": "Rien de prévu ces prochains jours",
+      "none_text": "Vos rendez-vous, rappels et tâches avec une échéance apparaissent ici."
     },
     "saved": {
       "removed": "Retiré des enregistrés"
@@ -3341,7 +3349,7 @@
       "failed": "Pas encore enregistrée. Un nouvel essai va suivre.",
       "too_long": "Trop longue pour être enregistrée. Déplacez-en une partie dans une autre note.",
       "full": "Vous avez trop de notes. Supprimez-en une pour enregistrer celle-ci.",
-      "copied": "Un autre appareil a modifié cette note ; votre texte en est devenu une nouvelle. Les deux sont dans la liste.",
+      "copied": "Cette note a été modifiée sur deux appareils en même temps. Les deux textes sont dans la liste, dans des notes séparées.",
       "delete": "Supprimer la note",
       "deleted": "Note supprimée",
       "missing": "Cette note n’est plus ici.",
@@ -3349,8 +3357,6 @@
       "unread_other": "{{count}} notes sont illisibles sur cet appareil pour le moment.",
       "none_title": "Aucune note pour l’instant",
       "none_text": "Ce que vous écrivez reste dans votre compte, sur tous vos appareils.",
-      "kept": "Messages gardés",
-      "kept_text": "Liens, photos et fichiers que vous vous êtes envoyés",
       "tools": "Style du texte",
       "heading": "Titre",
       "bold": "Gras",

@@ -7,7 +7,7 @@ import { ScreenSize, useScreenSizeContext } from '../../../hooks/useScreenSize';
 import { afterLayersClose, BottomSheet } from '../../../pages/client/phone/chrome';
 import { useBackLayer } from '../../../pages/client/phone/chrome/useBackLayer';
 import { calendarDay, dayStartOf } from '../../tasks/taskDates';
-import { StepDialog } from '../../tasks/TaskDialog';
+import { StepDialog, stepBefore } from '../../tasks/TaskDialog';
 import { Mark, PersonFace, TaskForm, TaskStep } from '../../tasks/TaskForm';
 import * as taskCss from '../../tasks/TaskForm.css';
 import { ConfirmStep } from './ConfirmStep';
@@ -21,7 +21,8 @@ type Step = 'main' | 'agent' | 'day' | TaskStep;
 const YEAR_MS = 365 * 24 * 60 * 60 * 1000;
 
 /** Where back goes from a step. */
-const before = (step: Step): Step => (step === 'owner' || step === 'due' ? 'task' : 'main');
+const before = (step: Step): Step =>
+  step === 'owner' || step === 'due' || step === 'date' ? stepBefore(step) : 'main';
 
 type ReadingBodyProps = {
   target: ReadingTarget;
@@ -58,6 +59,7 @@ function ReadingBody({ target, step, onStep, onTitle, onOpenMessage, onDone }: R
     task: t('Tasks.change'),
     owner: t('Tasks.owner'),
     due: t('Tasks.due_date'),
+    date: t('Tasks.due_date'),
   };
   const title = titles[step];
   useEffect(() => onTitle(title), [title, onTitle]);
@@ -189,7 +191,8 @@ export function ReadingFeature() {
   }, [target]);
   const phone = mobile && !!target;
   useBackLayer(phone && step !== 'main', () => setStep('main'));
-  useBackLayer(phone && before(step) === 'task', () => setStep('task'));
+  useBackLayer(phone && before(step) !== 'main', () => setStep('task'));
+  useBackLayer(phone && step === 'date', () => setStep('due'));
 
   const openMessage = (eventId: string) => {
     if (!shown.target) return;

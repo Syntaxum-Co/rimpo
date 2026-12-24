@@ -1,25 +1,22 @@
 import { useCallback, useEffect, useMemo, useSyncExternalStore } from 'react';
-import { useQueries, useQueryClient, QueryClient } from '@tanstack/react-query';
+import { useQueries, useQueryClient } from '@tanstack/react-query';
 import type { MatrixClient } from 'matrix-js-sdk';
-import type { TFunction } from 'i18next';
-import { useTranslation } from 'react-i18next';
 import { useMatrixClient } from '../../hooks/useMatrixClient';
-import { openNotesRoom } from '../notes/notesRoom';
-import { AccountListError, EventRef, NOTE_PAGES, parseList, writeList } from './accountList';
+import { EventRef, NOTE_PAGES, writeList } from './accountList';
+import { NOTE_KEY } from './dayMessages';
+import { readNote } from './noteDoc';
+import type { NoteSession } from './noteSession';
 import {
-  contentBytes,
-  editContent,
-  MAX_CONTENT_BYTES,
-  noteContent,
-  NoteDoc,
-  readNote,
-} from './noteDoc';
-import { NotesFullError, NoteTooLongError } from './noteErrors';
-import { NoteSession, NoteStore } from './noteSession';
-import { changePersonal, createPersonal, loadPersonal, personalQueryKey } from './personalMessages';
+  forgetNote,
+  isNewNote,
+  NotePage,
+  OpenNote,
+  openNotesOf,
+  restoreNotes,
+  startNote,
+} from './openNotes';
+import { loadPersonal, personalQueryKey } from './personalMessages';
 import { useAccountList } from './useAccountList';
-
-export type NotePage = { ref: EventRef; doc: NoteDoc; version: string; ts: number };
 
 export const personalQuery = (mx: MatrixClient, ref: EventRef) => ({
   queryKey: personalQueryKey(ref),
@@ -29,21 +26,40 @@ export const personalQuery = (mx: MatrixClient, ref: EventRef) => ({
   gcTime: Infinity,
 });
 
+/** The pages being written, kept up to date with what becomes of them. */
+export const useOpenNotes = () => {
+  const notes = openNotesOf(useMatrixClient());
+  useSyncExternalStore(
+    useCallback(
+      (listener) => {
+        notes.listeners.add(listener);
+        return () => notes.listeners.delete(listener);
+      },
+      [notes]
+    ),
+    () => notes.version
+  );
+  return notes;
+};
+
 /** The person's pages, the last changed first. */
 export const useNotePages = () => {
   const mx = useMatrixClient();
   const refs = useAccountList(NOTE_PAGES);
+  const { all, hidden } = useOpenNotes();
   const answers = useQueries({ queries: refs.map((ref) => personalQuery(mx, ref)) });
 
   const pages: NotePage[] = [];
   let loading = 0;
   let unread = 0;
   answers.forEach(({ data, isPending, isError }, index) => {
+    if (hidden.has(refs[index].event_id)) return;
     if (isPending) loading += 1;
     else if (isError || data?.state === 'locked') unread += 1;
     if (!data?.message) return;
-    const { content, version, ts } = data.message;
-    pages.push({ ref: refs[index], doc: readNote(content), version, ts });
+    const { content, version, ts, original } = data.message;
+    const copyOf = original[NOTE_KEY]?.copy_of;
+    pages.push({ ref: refs[index], doc: readNote(content), version, ts, copyOf });
   });
   pages.sort((a, b) => b.ts - a.ts);
 
@@ -51,7 +67,10 @@ export const useNotePages = () => {
   const gone = refs.filter((_, index) => answers[index]?.data?.state === 'gone');
   const goneKey = gone.map(({ event_id: id }) => id).join(' ');
   useEffect(() => {
-    gone.forEach((ref) => writeList(mx, NOTE_PAGES, { remove: ref }).catch(() => undefined));
+    gone.forEach((ref) => {
+      all.find(({ session }) => session.get().ref?.event_id === ref.event_id)?.session.detach();
+      writeList(mx, NOTE_PAGES, { remove: ref }).catch(() => undefined);
+    });
     // `gone` is a new list on every render; its IDs say whether it changed.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mx, goneKey]);
@@ -68,113 +87,45 @@ export const useNotePages = () => {
   };
 };
 
-const makeStore = (
-  mx: MatrixClient,
-  client: QueryClient,
-  words: () => { room: string; untitled: string }
-): NoteStore => {
-  // Written, but not in the account's list yet: a second try finishes it instead of writing two.
-  let unlisted: EventRef | undefined;
-  const build = (doc: NoteDoc) => {
-    const content = noteContent(doc, words().untitled);
-    if (contentBytes(content) > MAX_CONTENT_BYTES) throw new NoteTooLongError();
-    return content;
-  };
-  const change = (ref: EventRef, doc: NoteDoc): Promise<string> => {
-    const content = build(doc);
-    const summary = doc.title.trim() || words().untitled;
-    return changePersonal(mx, client, ref, editContent(ref.event_id, content, summary), content);
-  };
-  return {
-    change: async (ref, doc) => change(ref, doc),
-    create: async (doc) => {
-      const listed = parseList(NOTE_PAGES, mx.getAccountData(NOTE_PAGES.type as any)?.getContent());
-      if (listed.length >= NOTE_PAGES.max) throw new NotesFullError();
-      let version: string;
-      if (unlisted) version = await change(unlisted, doc);
-      else {
-        const content = build(doc);
-        const roomId = await openNotesRoom(mx, words().room);
-        unlisted = await createPersonal(mx, client, roomId, content);
-        version = unlisted.event_id;
-      }
-      const ref = unlisted;
-      try {
-        await writeList(mx, NOTE_PAGES, { set: ref });
-      } catch (error) {
-        if (error instanceof AccountListError && error.reason === 'full') {
-          throw new NotesFullError();
-        }
-        throw error;
-      }
-      unlisted = undefined;
-      return { ref, version };
-    },
-  };
-};
-
-/* Pages being written outlive the screen: leaving one saves what is left of it. */
-type Open = { id: number; session: NoteSession };
-const opened = new WeakMap<MatrixClient, Open[]>();
-let nextId = 0;
-
-const sessionsOf = (mx: MatrixClient): Open[] => {
-  const all = opened.get(mx) ?? [];
-  opened.set(mx, all);
-  return all;
-};
-
-/** Whether text is still on its way to the server. */
-export const hasUnsavedNotes = (mx: MatrixClient): boolean =>
-  sessionsOf(mx).some(({ session }) => session.unsaved);
-
-const wordsOf = (t: TFunction) => () => ({
-  room: t('Notes.title'),
-  untitled: t('Day.notes.untitled'),
-});
-
-/** The page being written at an address: a known one, or `new`. */
-export const useNoteSession = (noteId: string | undefined, page: NotePage | undefined) => {
+/** The page being written at an address: a known one, or a new one. */
+export const useNoteSession = (noteId: string | undefined, pages: NotePage[]) => {
   const mx = useMatrixClient();
   const client = useQueryClient();
-  const { t } = useTranslation();
-  const ready = noteId === 'new' || !!page;
+  const { ready } = useOpenNotes();
+  const page = pages.find(({ ref }) => ref.event_id === noteId);
+  const known = !!noteId && ready && (isNewNote(noteId) || !!page);
 
-  const open = useMemo((): Open | undefined => {
-    if (!noteId) return undefined;
-    const all = sessionsOf(mx);
-    const known = all.find(({ session }) => {
-      const { ref } = session.get();
-      return noteId === 'new' ? !ref : ref?.event_id === noteId;
-    });
-    if (known) return known;
-    if (!ready) return undefined;
-    nextId += 1;
-    const created = {
-      id: nextId,
-      session: new NoteSession(makeStore(mx, client, wordsOf(t)), page),
-    };
-    all.push(created);
-    return created;
+  useEffect(() => {
+    restoreNotes(mx, client);
+  }, [mx, client]);
+
+  const open = useMemo((): OpenNote | undefined => {
+    if (!noteId || !ready) return undefined;
+    return (
+      openNotesOf(mx).all.find(
+        ({ id, session }) => id === noteId || session.get().ref?.event_id === noteId
+      ) ?? (known ? startNote(mx, client, noteId, page) : undefined)
+    );
     // The page's text only matters for the first render; what changes later arrives below.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mx, client, noteId, ready]);
+  }, [mx, client, noteId, ready, known]);
 
   useEffect(() => {
     if (page) open?.session.arrived(page.version, page.doc);
   }, [open, page]);
 
+  const copies = pages.flatMap(({ copyOf }) => copyOf ?? []).join(' ');
+  useEffect(() => {
+    if (copies) open?.session.copiesOf(copies.split(' '));
+  }, [open, copies]);
+
   // Leaving saves; once nothing is left to save, the page is forgotten here.
   useEffect(() => {
     if (!open) return undefined;
+    open.shown += 1;
     return () => {
-      const { session } = open;
-      const forget = () => {
-        const all = sessionsOf(mx);
-        const index = all.indexOf(open);
-        if (index >= 0 && !session.unsaved) all.splice(index, 1);
-      };
-      session.save().then(forget);
+      open.shown -= 1;
+      open.session.save().then(() => forgetNote(mx, open));
     };
   }, [mx, open]);
 
@@ -184,29 +135,3 @@ export const useNoteSession = (noteId: string | undefined, page: NotePage | unde
 const nothing = () => () => undefined;
 export const useNoteSnapshot = (session: NoteSession | undefined) =>
   useSyncExternalStore(session?.subscribe ?? nothing, session?.get ?? (() => undefined));
-
-/** Deletes a page, and writes it again if that is taken back. */
-export const useNoteActions = () => {
-  const mx = useMatrixClient();
-  const client = useQueryClient();
-  const { t } = useTranslation();
-
-  const remove = useCallback(
-    async (ref: EventRef) => {
-      const all = sessionsOf(mx);
-      const index = all.findIndex(({ session }) => session.get().ref?.event_id === ref.event_id);
-      if (index >= 0) {
-        all[index].session.close();
-        all.splice(index, 1);
-      }
-      await mx.redactEvent(ref.room_id, ref.event_id);
-      await writeList(mx, NOTE_PAGES, { remove: ref });
-    },
-    [mx]
-  );
-  const write = useCallback(
-    async (doc: NoteDoc) => (await makeStore(mx, client, wordsOf(t)).create(doc)).ref,
-    [mx, client, t]
-  );
-  return { remove, write };
-};

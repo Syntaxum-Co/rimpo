@@ -33,6 +33,12 @@ describe('groupByDay', () => {
     expect(titles([late]).map(([day]) => day)).toEqual(['2026-12-23', '2026-12-29']);
   });
 
+  it('puts whole days before an event that goes on from the night', () => {
+    const night = event('night', { start: at(22, 22), end: at(23, 2) });
+    const day = event('day', { first_day: '2026-12-23', last_day: '2026-12-23' });
+    expect(titles([night, day])).toEqual([['2026-12-23', ['day', 'night']]]);
+  });
+
   it('gives each day only the time that is on it', () => {
     const night = event('night', { start: at(23, 22), end: at(24, 2) });
     const [first, second] = groupByDay([night], days);

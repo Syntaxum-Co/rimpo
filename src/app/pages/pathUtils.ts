@@ -176,8 +176,10 @@ export const getInboxInvitesPath = (): string => INBOX_INVITES_PATH;
 
 export const getDayPath = (): string => DAY_PATH;
 export const getDayTasksPath = (): string => DAY_TASKS_PATH;
-export const getDayAgendaPath = (on?: string): string =>
-  on ? withSearchParam<DayAgendaPathSearchParams>(DAY_AGENDA_PATH, { on }) : DAY_AGENDA_PATH;
+export const getDayAgendaPath = (on?: string, view?: 'day'): string =>
+  on
+    ? withSearchParam<DayAgendaPathSearchParams>(DAY_AGENDA_PATH, { on, ...(view && { view }) })
+    : DAY_AGENDA_PATH;
 export const getDayNotesPath = (): string => DAY_NOTES_PATH;
 export const getDayNotePath = (noteId: string): string =>
   `${DAY_NOTES_PATH}${encodeURIComponent(noteId)}/`;

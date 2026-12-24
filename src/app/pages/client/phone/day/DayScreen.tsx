@@ -8,7 +8,7 @@ import { DayLayers } from '../../../../features/day/DayLayers';
 import { useDayLayers } from '../../../../features/day/layerState';
 import { DayToast } from '../../../../features/day/DayToast';
 import { DAY_VIEWS, dayPlace } from '../../../../features/day/dayViews';
-import { dayTitle } from '../../../../features/day/dayWords';
+import { dayTitle, isNarrow } from '../../../../features/day/dayWords';
 import { calendarDay } from '../../../../features/tasks/taskDates';
 import * as dayCss from '../../../../features/day/Day.css';
 import { getDayNotePath, getHomeSearchPath } from '../../../pathUtils';
@@ -83,7 +83,9 @@ export function DayScreen() {
 
   const space = {
     '--day-end': root ? NAV_DOCK_SPACE : '0px',
-    '--day-toast': root ? `calc(${NAV_DOCK_SPACE} - 1.5rem)` : 'calc(4.5rem + var(--phone-bottom))',
+    '--day-toast': root
+      ? `calc(${NAV_DOCK_SPACE} - 1.5rem)`
+      : 'calc(4.5rem + max(var(--rimpo-inset-ime, 0px), var(--phone-bottom)))',
   } as CSSProperties;
   return (
     <div className={classNames(dayCss.Phone, dayCss.Fill)} style={space} data-day={view}>
@@ -91,7 +93,7 @@ export function DayScreen() {
         <>
           <LargeHeader
             title={t('Phone.tabs.day')}
-            subtitle={dayTitle(i18n.language, today)}
+            subtitle={dayTitle(i18n.language, today, isNarrow() ? 'short' : 'long')}
             status={connection}
             trailing={
               <>

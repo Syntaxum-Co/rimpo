@@ -1,4 +1,5 @@
 import React, { useEffect } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import classNames from 'classnames';
 import { Icon } from 'folds';
 import { useTranslation } from 'react-i18next';
@@ -8,52 +9,23 @@ import { useMatrixClient } from '../../hooks/useMatrixClient';
 import { ScreenSize, useScreenSizeContext } from '../../hooks/useScreenSize';
 import { usePhoneBack } from '../../pages/client/phone/hooks/usePhoneBack';
 import { getDayNotePath, getDayNotesPath } from '../../pages/pathUtils';
-import { Notice, SkeletonRows, textButton } from '../../pages/client/phone/chrome';
+import { Notice, SkeletonRows, textButton, TopAppBar } from '../../pages/client/phone/chrome';
 import { useMinuteNow } from '../../pages/client/phone/hooks/useMinuteNow';
 import { useSetting } from '../../state/hooks/settings';
 import { settingsAtom } from '../../state/settings';
 import { formatTime } from '../calendar/eventWords';
 import { NotesKeyNotice } from '../notes/NotesKeyNotice';
-import { useOpenNotes } from '../notes/useNotes';
 import { useDayToast } from './layerState';
 import { changedWords } from './dayWords';
-import { NoteEditor } from './NoteEditor';
-import { noteExcerpt } from './noteDoc';
-import {
-  hasUnsavedNotes,
-  useNoteActions,
-  useNotePages,
-  useNoteSession,
-  useNoteSnapshot,
-} from './useNotePages';
+import { isStuck, NoteEditor, noteStateText } from './NoteEditor';
+import { NoteDoc, noteExcerpt } from './noteDoc';
+import type { NoteStatus } from './noteSession';
+import { isBlankNote, newNoteId, removeNote, startNote, takeRemoved } from './openNotes';
+import { useNotePages, useNoteSession, useNoteSnapshot, useOpenNotes } from './useNotePages';
 import * as dayCss from './Day.css';
 import * as css from './Notes.css';
 
-/** The conversation with oneself: what was kept there before pages, and files. */
-function KeptMessages() {
-  const { t } = useTranslation();
-  const { open, opening, failed } = useOpenNotes();
-  return (
-    <div className={css.Kept}>
-      <button
-        type="button"
-        className={css.Item}
-        aria-disabled={opening || undefined}
-        onClick={open}
-      >
-        <span className={css.ItemTitle}>{t('Day.notes.kept')}</span>
-        <span className={classNames(css.ItemText, css.ItemTextWrap)}>
-          {opening ? t('Notes.opening') : t('Day.notes.kept_text')}
-        </span>
-      </button>
-      {failed && (
-        <p role="alert" className={dayCss.Failed}>
-          {t('Notes.failed')}
-        </p>
-      )}
-    </div>
-  );
-}
+type Item = { id: string; doc: NoteDoc; ts: number; status: NoteStatus };
 
 /** The person's pages, and the one being written: beside them, or on its own on phones. */
 export function NotesView({ noteId }: { noteId?: string }) {
@@ -66,15 +38,41 @@ export function NotesView({ noteId }: { noteId?: string }) {
   const [hour24Clock] = useSetting(settingsAtom, 'hour24Clock');
   const now = useMinuteNow();
   const { pages, loading, unread, retry } = useNotePages();
-  const { remove, write } = useNoteActions();
+  const { all, ready, removed } = useOpenNotes();
+  const client = useQueryClient();
+
+  const openAt = (eventId: string) =>
+    all.find(({ session }) => session.get().ref?.event_id === eventId);
+  const items: Item[] = [
+    // Not on the server, or not in the account's list yet.
+    ...all
+      .filter((each) => {
+        const { ref } = each.session.get();
+        return !isBlankNote(each) && !pages.some((page) => page.ref.event_id === ref?.event_id);
+      })
+      .map(({ id, session: { get } }) => {
+        const { ref, doc, status, savedAt } = get();
+        return { id: ref?.event_id ?? id, doc, status, ts: savedAt ?? now };
+      })
+      .reverse(),
+    ...pages.map(({ ref, doc, ts }): Item => {
+      const id = ref.event_id;
+      const writing = openAt(id)?.session.get();
+      return { id, ts, doc: writing?.doc ?? doc, status: writing?.status ?? 'saved' };
+    }),
+  ];
 
   // The desktop always has a page open beside the list.
-  const shownId = noteId ?? (phone ? undefined : pages[0]?.ref.event_id);
-  const page = pages.find(({ ref }) => ref.event_id === shownId);
-  const open = useNoteSession(shownId, page);
+  const shownId = noteId ?? (phone ? undefined : items[0]?.id);
+  const open = useNoteSession(shownId === 'new' ? undefined : shownId, pages);
   const session = open?.session;
   const snapshot = useNoteSnapshot(session);
   const currentId = snapshot?.ref?.event_id;
+
+  // Each new page has an address of its own, so that another one never opens in its place.
+  useEffect(() => {
+    if (noteId === 'new') navigate(getDayNotePath(newNoteId()), { replace: true });
+  }, [noteId, navigate]);
 
   // A new page has an address once it is written; one that split in two shows this text.
   useEffect(() => {
@@ -83,33 +81,30 @@ export function NotesView({ noteId }: { noteId?: string }) {
     }
   }, [currentId, noteId, navigate]);
 
+  // Said over the list, since phones close the page's screen with all it shows.
   useEffect(() => {
-    const warn = (evt: BeforeUnloadEvent) => {
-      if (hasUnsavedNotes(mx)) evt.preventDefault();
-    };
-    window.addEventListener('beforeunload', warn);
-    return () => window.removeEventListener('beforeunload', warn);
-  }, [mx]);
+    if (!removed || (phone && noteId)) return;
+    const doc = takeRemoved(mx);
+    if (!doc) return;
+    toast(t('Day.notes.deleted'), () => {
+      const id = newNoteId();
+      startNote(mx, client, id, undefined, { doc }).session.save();
+      navigate(getDayNotePath(id));
+    });
+  }, [removed, phone, noteId, mx, client, toast, navigate, t]);
 
   const deletePage = async () => {
-    if (!session || !snapshot?.ref) return;
-    const { ref, doc } = session.get();
-    if (!ref) return;
+    if (!open) return;
     if (phone) back();
     else navigate(getDayNotesPath(), { replace: true });
     try {
-      await remove(ref);
-      toast(t('Day.notes.deleted'), () => {
-        write(doc)
-          .then((again) => navigate(getDayNotePath(again.event_id)))
-          .catch(() => toast(t('Day.failed')));
-      });
+      await removeNote(mx, open);
     } catch {
       toast(t('Day.failed'));
     }
   };
 
-  const missing = !!noteId && noteId !== 'new' && !page && !session && loading === 0;
+  const missing = !!noteId && noteId !== 'new' && ready && !session && loading === 0;
   const editor = open && (
     <NoteEditor
       key={open.id}
@@ -118,18 +113,34 @@ export function NotesView({ noteId }: { noteId?: string }) {
       onDelete={deletePage}
     />
   );
-  if (phone && noteId && !missing) {
-    return editor || <SkeletonRows count={3} avatar="person" />;
-  }
+  if (phone && noteId && editor) return editor;
 
-  const empty = pages.length === 0 && loading === 0 && unread === 0;
+  const empty = items.length === 0 && loading === 0 && unread === 0;
   const none = (
     <p className={classNames(dayCss.Nothing, css.EmptyText)} data-empty-state>
       <strong className={dayCss.NothingTitle}>{t('Day.notes.none_title')}</strong>
       {t('Day.notes.none_text')}
     </p>
   );
-  return (
+  // Over the columns on the desktop, where the list is too narrow for them.
+  const notices = (
+    <>
+      {items.length > 0 && <NotesKeyNotice phone={phone} />}
+      {missing && unread === 0 && <Notice role="status">{t('Day.notes.missing')}</Notice>}
+      {unread > 0 && (
+        <Notice
+          action={
+            <button type="button" className={textButton} onClick={retry}>
+              {t('Tasks.retry')}
+            </button>
+          }
+        >
+          {t('Day.notes.unread', { count: unread })}
+        </Notice>
+      )}
+    </>
+  );
+  const list = (
     <div className={css.Columns} data-day-notes>
       <nav className={css.List} aria-label={t('Day.notes.pages')}>
         {!phone && (
@@ -140,57 +151,50 @@ export function NotesView({ noteId }: { noteId?: string }) {
               className={dayCss.IconButton}
               aria-label={t('Day.notes.new')}
               title={t('Day.notes.new')}
-              onClick={() => navigate(getDayNotePath('new'))}
+              onClick={() => navigate(getDayNotePath(newNoteId()))}
             >
               <Icon size="200" src={Icons.SquarePen} />
             </button>
           </div>
         )}
-        {pages.length > 0 && <NotesKeyNotice phone={phone} />}
-        {missing && <Notice role="status">{t('Day.notes.missing')}</Notice>}
-        {unread > 0 && (
-          <Notice
-            action={
-              <button type="button" className={textButton} onClick={retry}>
-                {t('Tasks.retry')}
-              </button>
-            }
-          >
-            {t('Day.notes.unread', { count: unread })}
-          </Notice>
-        )}
-        {empty && (phone || noteId === 'new') && none}
+        {phone && notices}
+        {empty && (phone || !!noteId) && none}
         <ul className={css.Items}>
-          {pages.map(({ ref, doc, ts }) => (
-            <li key={ref.event_id}>
+          {items.map(({ id, doc, ts, status }) => (
+            <li key={id}>
               <Link
-                to={getDayNotePath(ref.event_id)}
+                to={getDayNotePath(id)}
                 replace={!phone}
                 className={css.Item}
-                aria-current={
-                  !phone && ref.event_id === (currentId ?? shownId) ? 'page' : undefined
-                }
-                data-note={ref.event_id}
+                aria-current={!phone && id === (currentId ?? shownId) ? 'page' : undefined}
+                data-note={id}
               >
                 <span className={css.ItemHead}>
                   <span className={css.ItemTitle} dir="auto">
                     {doc.title.trim() || t('Day.notes.untitled')}
                   </span>
                   <span className={css.ItemWhen}>
-                    {changedWords(t, i18n.language, ts, now, (each) =>
-                      formatTime(each, i18n.language, hour24Clock)
-                    )}
+                    {status === 'waiting' || status === 'saving'
+                      ? t('Day.notes.saving')
+                      : changedWords(t, i18n.language, ts, now, (each) =>
+                          formatTime(each, i18n.language, hour24Clock)
+                        )}
                   </span>
                 </span>
-                <span className={css.ItemText} dir="auto">
-                  {noteExcerpt(doc) || t('Day.notes.empty')}
-                </span>
+                {isStuck(status) ? (
+                  <span className={classNames(css.ItemText, css.StateFailed)}>
+                    {noteStateText(t, status)}
+                  </span>
+                ) : (
+                  <span className={css.ItemText} dir="auto">
+                    {noteExcerpt(doc) || t('Day.notes.empty')}
+                  </span>
+                )}
               </Link>
             </li>
           ))}
         </ul>
         {loading > 0 && <SkeletonRows count={Math.min(loading, 3)} avatar="person" />}
-        <KeptMessages />
       </nav>
       {!phone && (
         <div className={css.Editor}>
@@ -201,7 +205,7 @@ export function NotesView({ noteId }: { noteId?: string }) {
                 <button
                   type="button"
                   className={classNames(dayCss.Button, dayCss.ButtonMain)}
-                  onClick={() => navigate(getDayNotePath('new'))}
+                  onClick={() => navigate(getDayNotePath(newNoteId()))}
                 >
                   <Icon size="200" src={Icons.Plus} />
                   {t('Day.notes.new')}
@@ -211,5 +215,21 @@ export function NotesView({ noteId }: { noteId?: string }) {
         </div>
       )}
     </div>
+  );
+  if (!phone) {
+    return (
+      <>
+        {notices}
+        {list}
+      </>
+    );
+  }
+  if (!noteId) return list;
+  // A page that is still being read, or that isn't there.
+  return (
+    <>
+      <TopAppBar onBack={back} title={t('Notes.title')} />
+      {missing ? list : <SkeletonRows count={3} avatar="person" />}
+    </>
   );
 }

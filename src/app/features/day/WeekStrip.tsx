@@ -1,6 +1,7 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import type { AgendaDay } from '../calendar/agendaDays';
+import type { SwipeHandlers } from '../calendar/swipe';
 import type { CalendarDate } from '../tasks/taskContent';
 import { dayStartOf } from '../tasks/taskDates';
 import * as css from './Day.css';
@@ -12,15 +13,16 @@ type WeekStripProps = {
   agenda: AgendaDay[];
   tasks: ReadonlyMap<CalendarDate, number>;
   onDay: (day: CalendarDate) => void;
+  swipe: SwipeHandlers;
 };
 
 /** The week a day is in, to go to another of its days. A dot marks those with something. */
-export function WeekStrip({ days, chosen, today, agenda, tasks, onDay }: WeekStripProps) {
+export function WeekStrip({ days, chosen, today, agenda, tasks, onDay, swipe }: WeekStripProps) {
   const { i18n } = useTranslation();
   const weekday = new Intl.DateTimeFormat(i18n.language, { weekday: 'short' });
   const full = new Intl.DateTimeFormat(i18n.language, { dateStyle: 'full' });
   return (
-    <div className={css.Week} data-week-strip>
+    <div className={css.Week} data-week-strip {...swipe}>
       {days.map((day) => {
         const events = agenda.find((each) => each.day === day)?.events.length ?? 0;
         return (

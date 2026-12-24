@@ -5,5 +5,6 @@ export * from './Elements';
 export * from './keyboard';
 export * from './output';
 export * from './Toolbar';
+export * from './SelectionToolbar';
 export * from './input';
 export * from './types';

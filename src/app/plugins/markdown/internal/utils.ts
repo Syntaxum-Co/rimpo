@@ -59,3 +59,34 @@ export const replaceMatch = <C>(
   content,
   ...processPart(afterMatch(text, match)),
 ];
+
+/**
+ * Characters around what stands in for HTML while Markdown is parsed: mentions, custom emoji and
+ * text formatted without Markdown. The rules see it as any other character and keep it whole.
+ */
+export const MASK_OPEN = '\uE000';
+export const MASK_CLOSE = '\uE001';
+/** One of them, where only the text matters. */
+export const MASK = MASK_OPEN + MASK_CLOSE;
+const MASK_REG_G = new RegExp(`${MASK_OPEN}(\\d+)${MASK_CLOSE}`, 'g');
+
+/**
+ * Parses text that already holds some HTML, which stays as it is.
+ *
+ * @param text - The text, with HTML in it.
+ * @param htmlReg - Matches each piece of that HTML. It must be global.
+ * @param parse - Parses the text without the HTML.
+ * @returns The parsed text with the HTML back in its place.
+ */
+export const parseAroundHtml = (
+  text: string,
+  htmlReg: RegExp,
+  parse: (text: string) => string
+): string => {
+  const pieces: string[] = [];
+  const masked = text.replace(htmlReg, (html) => {
+    pieces.push(html);
+    return `${MASK_OPEN}${pieces.length - 1}${MASK_CLOSE}`;
+  });
+  return parse(masked).replace(MASK_REG_G, (mask, index) => pieces[Number(index)] ?? mask);
+};

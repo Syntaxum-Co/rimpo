@@ -1968,6 +1968,11 @@ def agents_manage(browser):
     shots_light_and_dark(page, "task-12-manage-edit")
 
     name.fill("Sentinel Prime")
+    assert_keyboard_leaves(page, page.get_by_label("Temperature", exact=True), save,
+                           "phone-agent-keyboard.png")
+    last = page.locator("input[inputmode], textarea").last
+    last.scroll_into_view_if_needed()
+    assert_keyboard_leaves(page, last, save, "phone-agent-last-field-keyboard.png")
     expect(save).to_be_enabled()
     expect(bar.get_by_role("heading", name="Sentinel Prime", exact=True)).to_be_visible()
 
@@ -2550,6 +2555,7 @@ def settings_flow(browser):
     name_row.click()
     edit = page.get_by_role("dialog", name="Display name")
     field = edit.get_by_role("textbox", name="Display name")
+    assert_keyboard_leaves(page, field, edit.get_by_role("button", name="Save", exact=True))
     field.fill("   ")
     edit.get_by_role("button", name="Save", exact=True).click()
     expect(edit.get_by_text("Enter a name", exact=False)).to_be_visible()
@@ -3038,6 +3044,8 @@ def native_screens(browser):
     assert_touch_target(page, create)
     shot(page, "task-20-new-room.png")
     page.get_by_role("textbox", name="Name", exact=True).fill(room_name)
+    assert_keyboard_leaves(page, page.get_by_role("textbox", name=re.compile("^Topic")), create,
+                           "phone-create-room-keyboard.png")
     # With a space open in Conversations the room goes into it; this flow checks a room in no
     # space (the space case is checked with the spaces).
     space_row = page.get_by_role("button", name=re.compile("^Space"))
@@ -3086,6 +3094,8 @@ def native_screens(browser):
     page.get_by_role("button", name=re.compile("^Topic")).click()
     topic_sheet = page.get_by_role("dialog", name="Topic")
     topic_sheet.get_by_role("textbox").fill(f"Smoke topic {stamp}")
+    assert_keyboard_leaves(page, topic_sheet.get_by_role("textbox"),
+                           topic_sheet.get_by_role("button", name="Save", exact=True))
     topic_sheet.get_by_role("button", name="Save", exact=True).click()
     expect(topic_sheet).to_have_count(0, timeout=30000)
     expect(page.get_by_text(f"Smoke topic {stamp}", exact=True)).to_be_visible()
@@ -6935,8 +6945,8 @@ def notes_rooms(user):
 
 
 def personal_notes(browser):
-    """Notes, the conversation with oneself: started on a phone and a desktop at once, written
-    on one and read on the other, forwarded to, and an ordinary room once someone else is in."""
+    """Messages to myself, first in Direct: started on a phone and a desktop at once, written on
+    one and read on the other, forwarded to, and an ordinary room once someone else is in."""
     alice, bob = (api_login(*user) for user in users[:2])
     forget_notes(alice)
     phone = new_page(browser, PHONE, touch=True)
@@ -6947,7 +6957,7 @@ def personal_notes(browser):
     assert notes_rooms(alice) == ([], None), notes_rooms(alice)
 
     def composer(page):
-        return page.locator("[contenteditable=true]").filter(has_text="Write a note")
+        return page.locator("[contenteditable=true]").filter(has_text="Write to yourself")
 
     def write(page, text):
         composer(page).click()
@@ -6968,9 +6978,9 @@ def personal_notes(browser):
 
     for page in (phone, desktop):
         page.route("**/_matrix/client/v3/createRoom", hold)
-        page.goto(web + "/day/notes/")
-    row = phone.get_by_role("button", name=re.compile("^Kept messages"))
-    nav = desktop.get_by_role("button", name=re.compile("^Kept messages"))
+        page.goto(web + "/direct/")
+    row = phone.get_by_role("button", name=re.compile("^Messages to myself"))
+    nav = desktop.get_by_role("button", name=re.compile("^Messages to myself"))
     expect(row).to_be_visible(timeout=30000)
     expect(nav).to_be_visible(timeout=30000)
     shot(phone, "notes-phone-list-new.png")
@@ -6998,7 +7008,8 @@ def personal_notes(browser):
 
     # This account has no key backup: said here once, on each device.
     for page in (phone, desktop):
-        notice = page.get_by_role("region", name="Your notes may not open on another device")
+        notice = page.get_by_role("region",
+                                  name="What you keep here may not open on another device")
         expect(notice).to_be_visible(timeout=30000)
         shot(page, f"notes-{'phone' if page is phone else 'desktop'}-empty.png")
         notice.get_by_role("button", name="Got it").click()
@@ -7006,7 +7017,7 @@ def personal_notes(browser):
     phone.reload()
     expect(composer(phone)).to_be_visible(timeout=30000)
     phone.wait_for_timeout(1500)
-    expect(phone.get_by_role("region", name="Your notes may not open")).to_have_count(0)
+    expect(phone.get_by_role("region", name="What you keep here may not open")).to_have_count(0)
 
     # Nothing meant for company.
     for page in (phone, desktop):
@@ -7022,12 +7033,15 @@ def personal_notes(browser):
     assert not [event for event in sent if event["type"] == "m.room.message"], sent
     assert stamp not in json.dumps(sent), "a note reached the server unencrypted"
 
-    # Reached again from My day.
-    phone.goto(web + "/day/notes/")
-    row = phone.get_by_role("button", name=re.compile("^Kept messages"))
-    expect(row).to_be_visible(timeout=30000)
+    # First in Direct, with its last message.
+    phone.goto(web + "/direct/")
+    row = phone.get_by_role("button", name=re.compile("^Messages to myself"))
+    expect(row).to_contain_text(f"Call the plumber {stamp}", timeout=30000)
+    expect(row).not_to_contain_text("You:")
+    expect(row).to_have_count(1)
+    shot(phone, "notes-phone-direct.png")
 
-    # A message forwarded there: Notes come first in the list.
+    # A message forwarded there: that conversation comes first in the list.
     source = shared_room(alice, bob, f"notes-source-{stamp}", f"Trip {stamp}")
     api(f"/rooms/{quote(source)}/send/m.room.message/{uuid.uuid4().hex}", bob["access_token"],
         {"msgtype": "m.text", "body": f"Train at nine {stamp}"}, "PUT")
@@ -7039,14 +7053,14 @@ def personal_notes(browser):
         desktop.get_by_role("button", name="Forward", exact=True)).first.click()
     dialog = desktop.get_by_role("dialog", name="Forward message")
     first = dialog.get_by_role("radio").first
-    expect(first).to_contain_text("Notes")
-    expect(dialog.get_by_role("radio", name=re.compile("^Notes"))).to_have_count(1)
+    expect(first).to_contain_text("Messages to myself")
+    expect(dialog.get_by_role("radio", name=re.compile("^Messages to myself"))).to_have_count(1)
     first.click()
     shot(desktop, "notes-desktop-forward.png")
     dialog.get_by_role("button", name="Forward", exact=True).click()
     expect(dialog).to_have_count(0)
-    desktop.goto(web + "/day/notes/")
-    nav.click()
+    desktop.goto(web + "/direct/")
+    desktop.get_by_role("link", name="Messages to myself", exact=True).click()
     expect(desktop.get_by_text(f"Train at nine {stamp}").last).to_be_visible(timeout=30000)
     shot(desktop, "notes-desktop.png")
     row.click()
@@ -7060,7 +7074,7 @@ def personal_notes(browser):
         page.wait_for_url(re.compile("/home/"), timeout=30000)
         expect(composer(page)).to_have_count(0)
         expect(page.get_by_text(f"Buy coffee {stamp}").last).to_be_visible(timeout=30000)
-    desktop.goto(web + "/day/notes/")
+    desktop.goto(web + "/direct/")
     nav.click()  # opening it starts new notes
     expect(composer(desktop)).to_be_visible(timeout=30000)
     # Commands that would bring someone in, or lose the notes, are not offered.
@@ -7084,11 +7098,12 @@ def personal_notes(browser):
     backed_up = new_page(browser, DESKTOP)
     login(backed_up, *users[1])
     set_up_secure_messaging(backed_up, users[1][1])
-    backed_up.goto(web + "/day/notes/")
-    backed_up.get_by_role("button", name=re.compile("^Kept messages")).click()
+    backed_up.goto(web + "/direct/")
+    backed_up.get_by_role("button", name=re.compile("^Messages to myself")).click()
     expect(composer(backed_up)).to_be_visible(timeout=30000)
     backed_up.wait_for_timeout(5000)
-    expect(backed_up.get_by_role("region", name="Your notes may not open")).to_have_count(0)
+    expect(backed_up.get_by_role("region", name="What you keep here may not open")
+           ).to_have_count(0)
     backed_up.context.close()
     forget_notes(bob)
 
@@ -7727,7 +7742,11 @@ def tasks_in(browser, alice, bob, alice_page, bob_page, encrypted):
     dates = alice_page.get_by_role("dialog", name="Due date")
     expect(dates.get_by_role("radio", name=re.compile("^Tomorrow"))).to_be_visible()
     shot(alice_page, f"tasks-{kind}-due.png")
-    # Back leaves the dates, not the task.
+    # Back leaves the calendar, then the dates, and not the task.
+    dates.get_by_role("radio", name=re.compile("^Choose a date")).click()
+    expect(dates.get_by_role("radio")).to_have_count(0)
+    alice_page.go_back()
+    expect(dates.get_by_role("radio")).to_have_count(5)
     alice_page.go_back()
     expect(sheet.get_by_role("textbox")).to_have_value(ask)
     sheet.get_by_role("button", name=re.compile("^Due date")).click()
@@ -8172,6 +8191,9 @@ def message_templates(browser):
     form = page.get_by_role("dialog", name="New template")
     expect(form.locator("[contenteditable=true]")).to_contain_text("We got your")
     form.get_by_label("Name (optional)").fill("Order received")
+    assert_keyboard_leaves(page, form.get_by_label("Name (optional)"),
+                           form.get_by_role("button", name="Save", exact=True),
+                           "phone-template-keyboard.png")
     form.get_by_role("button", name="Save", exact=True).click()
     row = page.get_by_role("dialog").get_by_role("button", name=re.compile("^Order received"))
     expect(row).to_be_visible(timeout=15000)
@@ -8554,8 +8576,9 @@ class FakeCalendars:
         words = self.words
         found = [
             # Going on whenever this runs.
+            # Ends today, or close to midnight it would be on two days.
             event("google", words["planning"], now - timedelta(minutes=30),
-                  now + timedelta(minutes=30), place=words["place"]),
+                  min(now + timedelta(minutes=30), at(1, 0)), place=words["place"]),
             event("outlook", words["client"], at(1, 9, 30), at(1, 10), tentative=True),
             event("google", words["review"], at(1, 11), at(1, 12)),
             {"service": "google", "title": words["holiday"], "place": "", "free": True,
@@ -8792,8 +8815,8 @@ def my_day(browser):
     # A task in one line, with its day and room.
     quick = f"Print the badges {stamp}"
     open_past_device_prompt(desktop, f"{web}/day/tasks/",
-                            desktop.get_by_role("textbox", name="Add a task"))
-    desktop.get_by_role("textbox", name="Add a task").fill(f"{quick} today #fair {stamp}")
+                            desktop.get_by_role("combobox", name="Add a task"))
+    desktop.get_by_role("combobox", name="Add a task").fill(f"{quick} today #fair {stamp}")
     desktop.keyboard.press("Enter")
     row = desktop.get_by_role("region", name="Today", exact=True).get_by_role(
         "listitem").filter(has_text=quick)
@@ -8811,6 +8834,22 @@ def my_day(browser):
     [slot] = stored("task_slots")
     assert slot["end_ts"] - slot["start_ts"] == 3600_000, slot
     shots_light_and_dark(phone, "my-day-phone-today")
+
+    # From its time to the task and back. What is done there is said in the sheet, with its undoing.
+    phone.get_by_role("button", name=f"More about {quick}").click()
+    phone.get_by_role("button", name="Open task", exact=True).click()
+    task = phone.get_by_role("dialog", name="Task", exact=True)
+    task.get_by_role("button", name=re.compile("^Due date")).click()
+    phone.get_by_role("dialog", name="Due date").get_by_role(
+        "radio", name=re.compile("^Tomorrow")).click()
+    undo = task.get_by_role("button", name="Undo", exact=True)
+    undo.click(timeout=30000)
+    expect(undo).to_have_count(0)
+    phone.go_back()
+    expect(phone.get_by_role("dialog", name="Time reserved for the task")).to_be_visible()
+    phone.wait_for_timeout(400)
+    phone.go_back()
+    expect(phone.get_by_role("dialog")).to_have_count(0)
 
     # An appointment, on the other device too, and its undoing.
     desktop.goto(web + "/day/agenda/")
@@ -8859,6 +8898,15 @@ def my_day(browser):
     expect(parts.get_by_role("link", name="Saved", exact=True)).to_have_attribute(
         "aria-current", "page", timeout=30000)
 
+    # The page and the appointment are in the same room as Messages to myself, and not said there.
+    desktop.goto(web + "/direct/")
+    desktop.get_by_role("link", name="Messages to myself", exact=True).click(timeout=30000)
+    expect(desktop.get_by_text("Keep ideas, links, photos and files here")).to_be_visible(
+        timeout=30000)
+    desktop.wait_for_timeout(3000)
+    for hidden in (title, meeting):
+        expect(desktop.get_by_text(hidden)).to_have_count(0)
+
     # The account's lists hold IDs and times, and the notes room is encrypted.
     kept = json.dumps([stored(kind) for kind in lists])
     for text in (quick, meeting, title, item, told):
@@ -8876,6 +8924,647 @@ def my_day(browser):
           "notes on two devices, and saved messages.", flush=True)
 
 
+def note_writing(browser):
+    """Writing a page on a phone: the cursor stays where it was put while the page saves itself,
+    its bars clear the system's and the keyboard, and it is not said again in Direct."""
+    user, password = users[0]
+    account = api_login(user, password)
+    token, me = account["access_token"], quote(account["user_id"], safe="")
+    lists = ("my_tasks", "note_pages")
+
+    def pages():
+        try:
+            return api(f"/user/{me}/account_data/com.rimpo.note_pages", token).get("items", [])
+        except urllib.error.HTTPError:
+            return []
+
+    def clear():
+        for kind in lists:
+            api(f"/user/{me}/account_data/com.rimpo.{kind}", token, {}, "PUT")
+        forget_notes(account)
+
+    clear()
+    phone = new_page(browser, PHONE, touch=True)
+    login(phone, user, password)
+    open_past_device_prompt(phone, f"{web}/day/notes/", phone.get_by_role("button", name="New note"))
+    expect(phone.get_by_role("button", name=re.compile("^Messages"))).to_have_count(0)
+    phone.get_by_role("button", name="New note").click()
+    editor = phone.locator("[data-note-editor]")
+    title = editor.get_by_role("textbox", name="Title")
+    text = editor.get_by_role("textbox", name="Note text")
+
+    # The first save gives the page its address; neither field loses the cursor or a letter.
+    expect(title).to_be_focused(timeout=30000)
+    phone.keyboard.type("Trip")
+    text.tap()
+    phone.keyboard.type("Passport", delay=60)
+    # No other key: moving in the title would hide a cursor that is taken away while it saves.
+    title.tap()
+    phone.wait_for_timeout(4000)
+    poll_api(lambda: len(pages()) == 1, "the page is not listed")
+    expect(editor).to_contain_text("Saved at", timeout=30000)
+    phone.wait_for_url(lambda url: "/notes/new" not in url)
+    expect(title).to_be_focused()
+    phone.keyboard.type(f" to Rio {stamp}")
+    expect(title).to_have_value(f"Trip to Rio {stamp}")
+    expect(text).to_have_text("Passport")
+    # Under the last line is a place to write too.
+    text.tap(position={"x": 40, "y": text.bounding_box()["height"] - 20})
+    phone.keyboard.press("End")
+    phone.keyboard.type(" and tickets")
+    expect(text).to_have_text("Passport and tickets")
+
+    # Enter on an Android keyboard: known only by what it writes. It goes on to the text.
+    title.tap()
+    phone.keyboard.press("End")
+    phone.context.new_cdp_session(phone).send(
+        "Input.dispatchKeyEvent", {"type": "char", "text": "\r", "key": "Unidentified"})
+    expect(text).to_be_focused()
+    expect(title).to_have_value(f"Trip to Rio {stamp}")
+
+    # The bars clear the system's, and the tools stay over the keyboard.
+    phone.evaluate("""() => { const s = document.documentElement.style;
+        s.setProperty('--rimpo-inset-top', '35px'); s.setProperty('--rimpo-inset-bottom', '16px'); }""")
+    back_box = editor.get_by_role("button", name="Back").bounding_box()
+    assert back_box["y"] >= 35, back_box
+    tools = editor.get_by_role("toolbar").get_by_role("button", name="Bold")
+    box = tools.bounding_box()
+    assert box["y"] + box["height"] <= PHONE["height"] - 16, box
+    phone.evaluate("document.documentElement.style.setProperty('--rimpo-inset-ime', '300px')")
+    box = tools.bounding_box()
+    assert box["y"] + box["height"] <= PHONE["height"] - 300, box
+    shot(phone, "note-keyboard.png")
+
+    # A long page: the line being written is in view, over the keyboard, and so is one near the
+    # end of the page that was chosen before the keyboard opened.
+    def line_is_over_tools(what):
+        phone.wait_for_timeout(500)
+        line = phone.evaluate("""() => { const { anchorNode: node } = getSelection();
+            const { top, bottom } = node.parentElement.getBoundingClientRect();
+            return { top, bottom }; }""")
+        top = editor.get_by_role("toolbar").bounding_box()["y"]
+        header = editor.locator("header").bounding_box()
+        assert header["y"] + header["height"] <= line["top"] < line["bottom"] <= top, (
+            what, line, top)
+
+    phone.keyboard.press("End")
+    for number in range(30):
+        phone.keyboard.press("Enter")
+        phone.keyboard.type(f"Line {number}")
+    line_is_over_tools("written")
+    phone.evaluate("document.activeElement.blur()")
+    phone.evaluate("document.documentElement.style.removeProperty('--rimpo-inset-ime')")
+    phone.wait_for_timeout(300)
+    phone.touchscreen.tap(60, tools.bounding_box()["y"] - 30)
+    phone.evaluate("document.documentElement.style.setProperty('--rimpo-inset-ime', '300px')")
+    line_is_over_tools("chosen")
+    phone.evaluate("document.documentElement.style.removeProperty('--rimpo-inset-ime')")
+    expect(editor).to_contain_text("Saved at", timeout=30000)
+
+    # The page is in My day only. What was written to oneself is in Direct.
+    phone.goto(web + "/direct/")
+    row = phone.get_by_role("button", name=re.compile("^Messages to myself"))
+    expect(row).to_contain_text("only for you", timeout=30000)
+    row.click()
+    composer = phone.locator("[contenteditable=true]").filter(has_text="Write to yourself")
+    composer.click(timeout=30000)
+    phone.keyboard.type(f"Call the hotel {stamp}")
+    phone.get_by_role("button", name="Send", exact=True).click()
+    expect(phone.get_by_text(f"Call the hotel {stamp}").last).to_be_visible(timeout=30000)
+    expect(phone.get_by_text("Passport")).to_have_count(0)
+    # Read again from the start, once it is sent, it still isn't there.
+    phone.wait_for_timeout(3000)
+    phone.reload()
+    expect(phone.get_by_text(f"Call the hotel {stamp}").last).to_be_visible(timeout=30000)
+    phone.wait_for_timeout(1500)
+    expect(phone.get_by_text("Passport")).to_have_count(0)
+    shot(phone, "note-not-in-direct.png")
+    phone.context.close()
+    clear()
+    print("Notes: the cursor stays in the title or the text through saves, bars clear the "
+          "system's and the keyboard, and pages stay out of Messages to myself.", flush=True)
+
+
+
+def note_safety(browser):
+    """No text of a page is lost: written on two devices at once, without a network, with the app
+    closed before it was saved, or deleted by mistake."""
+    user, password = users[0]
+    account = api_login(user, password)
+    token, me = account["access_token"], quote(account["user_id"], safe="")
+
+    def pages():
+        try:
+            return api(f"/user/{me}/account_data/com.rimpo.note_pages", token).get("items", [])
+        except urllib.error.HTTPError:
+            return []
+
+    def clear():
+        api(f"/user/{me}/account_data/com.rimpo.note_pages", token, {}, "PUT")
+        forget_notes(account)
+
+    clear()
+    phone = new_page(browser, PHONE, touch=True)
+    login(phone, user, password)
+    desktop = new_page(browser, DESKTOP)
+    login(desktop, user, password)
+    new_button = phone.get_by_role("button", name="New note")
+    open_past_device_prompt(phone, f"{web}/day/notes/", new_button)
+
+    def title(page):
+        return page.get_by_role("textbox", name="Title")
+
+    def saved(page):
+        return page.locator("[data-note-state=saved]")
+
+    def listed(page, name):
+        return page.locator("[data-note]").filter(has_text=name)
+
+    # Both devices change the page before either hears of the other.
+    base, ours, theirs = (f"{name} {stamp}" for name in ("Draft", "Phone", "Computer"))
+    new_button.click()
+    title(phone).fill(base)
+    poll_api(lambda: len(pages()) == 1, "the page is not listed")
+    desktop.goto(f"{web}/day/notes/")
+    expect(title(desktop)).to_have_value(base, timeout=30000)
+    title(phone).fill(ours)
+    title(desktop).fill(theirs)
+    poll_api(lambda: len(pages()) == 2, "one of the texts was overwritten")
+    told = "changed on two devices at once"
+    poll_api(lambda: phone.get_by_text(told).count() + desktop.get_by_text(told).count(),
+             "nobody was told of the two texts")
+    for name in (ours, theirs):
+        expect(listed(desktop, name)).to_have_count(1, timeout=30000)
+    desktop.context.close()
+
+    # Deleting takes it out of the list at once, and taking that back brings it at once.
+    phone.get_by_role("button", name="Back", exact=True).click()
+    listed(phone, ours).click()
+    phone.get_by_role("button", name="Delete note").click()
+    expect(listed(phone, ours)).to_have_count(0)
+    phone.get_by_role("button", name="Undo").click()
+    expect(title(phone)).to_have_value(ours)
+    expect(saved(phone)).to_be_visible(timeout=30000)
+    phone.get_by_role("button", name="Back", exact=True).click()
+    expect(listed(phone, ours)).to_have_count(1)
+
+    # Without a network the page is in the list and says so, and the next new one is empty.
+    unsent = f"Underground {stamp}"
+    context = phone.context
+    context.route("**/send/**", lambda route: route.abort())
+    new_button.click()
+    title(phone).fill(unsent)
+    expect(phone.locator("[data-note-state=failed]")).to_be_visible(timeout=30000)
+    phone.get_by_role("button", name="Back", exact=True).click()
+    expect(listed(phone, unsent)).to_contain_text("Not saved yet")
+    new_button.click()
+    expect(title(phone)).to_have_value("")
+    # The app closes; it is sent when it opens again, on any screen.
+    phone.close()
+    context.unroute("**/send/**")
+    phone = context.new_page()
+    phone.goto(f"{web}/home/")
+    # Its simulated settings are only answered while Playwright waits.
+    expect(phone.get_by_role("link", name="My day")).to_be_visible(timeout=60000)
+    poll_api(lambda: len(pages()) == 3, "the text was lost with the app")
+    phone.goto(f"{web}/day/notes/")
+    expect(listed(phone, unsent)).to_have_count(1, timeout=30000)
+
+    # A page that isn't there has a way back.
+    phone.goto(f"{web}/day/notes/$gone/")
+    expect(phone.get_by_text("isn’t here anymore")).to_be_visible(timeout=30000)
+    phone.get_by_role("button", name="Back", exact=True).click()
+    expect(listed(phone, unsent)).to_be_visible()
+
+    context.close()
+    clear()
+    print("Notes: nothing written is lost on two devices, without a network, or with the app "
+          "closed, and deleting can be undone at once.", flush=True)
+
+
+# While `window.__slow` is on, sync brings nothing and account data takes 1.5 s each way.
+SLOW_SERVER = """(() => {
+    const plain = window.fetch;
+    const wait = (ms) => new Promise((done) => setTimeout(done, ms));
+    window.fetch = async (...args) => {
+        const url = String(args[0]?.url ?? args[0]);
+        const answer = await plain(...args);
+        if (window.__slow && url.includes('/account_data/')) await wait(1500);
+        while (window.__slow && /[/]sync[?]/.test(url)) await wait(200);
+        return answer;
+    };
+})()"""
+
+KEYBOARD = 300
+
+
+def set_keyboard(page, height):
+    """The Android activity doesn't make the page shorter: it only says how much is covered."""
+    page.evaluate("height => document.documentElement.style.setProperty("
+                  "'--rimpo-inset-ime', `${height}px`)", height)
+    page.wait_for_timeout(400)
+
+
+def assert_over_keyboard(page, locator, what):
+    box = locator.bounding_box()
+    top = page.viewport_size["height"] - KEYBOARD
+    bar = page.evaluate("parseFloat(document.documentElement.style.getPropertyValue("
+                        "'--rimpo-inset-top')) || 0")
+    assert box["y"] >= bar and box["y"] + box["height"] <= top + 1, f"{what} is covered: {box}"
+
+
+def assert_keyboard_leaves(page, field, action=None, name=None):
+    """With the keyboard open the field typed in is seen, and the main button can be reached."""
+    field.click()
+    set_keyboard(page, KEYBOARD)
+    assert_over_keyboard(page, field, "the field")
+    if action:
+        action.scroll_into_view_if_needed()
+        assert_over_keyboard(page, action, "the main button")
+    if name:
+        shot(page, name)
+    set_keyboard(page, 0)
+
+
+def phone_agenda(browser):
+    """The agenda of a phone without a connected calendar: nothing is cut by the bars, a month
+    shows what its days have, an appointment shows at once on a slow server, and sheets stay
+    over the keyboard."""
+    user, password = users[0]
+    account = api_login(user, password)
+    token, me = account["access_token"], quote(account["user_id"], safe="")
+
+    def clear():
+        for kind in ("my_tasks", "task_slots", "appointments", "reminders"):
+            api(f"/user/{me}/account_data/com.rimpo.{kind}", token, {}, "PUT")
+
+    clear()
+    forget_notes(account)
+    page = new_page(browser, {"width": 360, "height": 780}, touch=True)
+    page.add_init_script(SLOW_SERVER)
+    page.add_init_script(
+        "document.addEventListener('DOMContentLoaded', () => {"
+        " const s = document.documentElement.style;"
+        " s.setProperty('--rimpo-inset-top', '35px'); s.setProperty('--rimpo-inset-bottom', '16px');"
+        " });")
+    page.clock.install(time=datetime(2026, 12, 23, 19, 32))
+    login(page, user, password)
+    agenda_view = page.locator("[data-agenda]")
+    open_past_device_prompt(page, f"{web}/day/", page.locator("[data-day-today]"))
+    # One sentence says that the day is over.
+    expect(page.get_by_text("Nothing else", exact=False)).to_have_count(1)
+
+    page.goto(f"{web}/day/agenda/")
+    expect(page.get_by_role("heading", name="Nothing planned for the coming days")).to_be_visible(
+        timeout=60000)
+    shot(page, "phone-agenda-empty.png")
+    dock = page.get_by_role("navigation", name="Primary")
+
+    def view(name):
+        page.get_by_role("radio", name=name, exact=True).click()
+        page.wait_for_timeout(300)
+
+    def assert_reachable(locator):
+        """Scrolled to its end, the last thing is over the floating bar."""
+        end = locator.evaluate("""(element) => {
+            for (let at = element.parentElement; at; at = at.parentElement) at.scrollTop = 1e6;
+            return element.getBoundingClientRect().bottom;
+        }""")
+        assert end <= dock.bounding_box()["y"], f"{end} is behind the bar"
+        locator.evaluate("""(element) => {
+            for (let at = element.parentElement; at; at = at.parentElement) at.scrollTop = 0;
+        }""")
+
+    # Months of four, five and six weeks fit whole over the bar, and the arrows go between them.
+    view("Month")
+    month = page.locator("[data-agenda-month]")
+    for first, weeks in (("2026-02-01", 4), ("2026-12-01", 5), ("2026-08-01", 6)):
+        page.goto(f"{web}/day/agenda/?on={first}")
+        cells = month.locator("[data-agenda-day]")
+        expect(cells).to_have_count(weeks * 7, timeout=60000)
+        last = cells.last.bounding_box()
+        assert last["y"] + last["height"] <= dock.bounding_box()["y"], (first, last)
+        assert last["height"] >= 48, last
+        shot(page, f"phone-agenda-month-{weeks}.png")
+    page.get_by_role("button", name="Next", exact=True).click()
+    expect(page.get_by_role("heading", name="September 2026")).to_be_visible()
+
+    # A free hour becomes an appointment. It is there before the server has said anything back.
+    view("Day")
+    page.get_by_role("button", name="Today", exact=True).click()
+    now_line = page.locator("[data-agenda-now]")
+    expect(now_line).to_be_visible()
+    assert now_line.bounding_box()["y"] < dock.bounding_box()["y"], "now is behind the bar"
+    column = page.locator("[data-agenda-column]")
+    assert_reachable(column)
+    # The first one also makes the room it is kept in, which has to arrive with its encryption.
+    first_meeting = f"Call home {stamp}"
+    page.get_by_role("button", name="New appointment", exact=True).click()
+    expect(page.get_by_role("dialog").get_by_role("textbox", name="Name")).to_be_focused()
+    page.keyboard.type(first_meeting)
+    page.keyboard.press("Enter")
+    expect(page.locator("[data-agenda-event=appointment]")).to_contain_text(first_meeting,
+                                                                           timeout=30000)
+    expect(page.get_by_role("dialog")).to_have_count(0)
+    page.evaluate("window.__slow = true")
+    hour = column.bounding_box()["height"] / 24
+    column.click(position={"x": 100, "y": 21 * hour + 5})
+    sheet = page.get_by_role("dialog", name="New appointment")
+    name = sheet.get_by_role("textbox", name="Name")
+    expect(name).to_be_focused()
+    set_keyboard(page, KEYBOARD)
+    assert_over_keyboard(page, name, "the field")
+    assert_over_keyboard(page, sheet.get_by_role("button", name="Create", exact=True), "Create")
+    shot(page, "phone-agenda-keyboard.png")
+    meeting = f"Dinner {stamp}"
+    page.keyboard.type(meeting)
+    set_keyboard(page, 0)
+    expect(sheet.get_by_role("combobox", name="Starts")).to_have_value(str(21 * 60))
+    # Back leaves the choice of a day, and not the form with what was typed.
+    sheet.get_by_role("button", name=re.compile("^Day")).click()
+    expect(page.get_by_role("dialog", name="Day", exact=True)).to_be_visible()
+    page.go_back()
+    expect(name).to_have_value(meeting)
+    sheet.get_by_role("button", name="Create", exact=True).click()
+    event = page.locator("[data-agenda-event=appointment]", has_text="Dinner")
+    expect(event).to_contain_text(meeting, timeout=5000)
+    page.wait_for_timeout(400)
+    for name_of_view in ("Month", "List", "Week"):
+        view(name_of_view)
+        expect(event).to_have_count(1)
+    page.get_by_role("navigation", name="Parts of My day").get_by_role(
+        "link", name="Today", exact=True).click()
+    line = page.locator("[data-day-item=appointment]", has_text=re.compile("dinner", re.I))
+    expect(line).to_contain_text(meeting, timeout=5000)
+
+    # Back, and Escape, leave a change for the details under it.
+    details = page.get_by_role("dialog", name="Appointment", exact=True)
+    page.get_by_role("button", name=f"More about {meeting}").click()
+    for leave in (page.go_back, lambda: page.keyboard.press("Escape")):
+        details.get_by_role("button", name="Edit appointment").click()
+        expect(page.get_by_role("dialog", name="Edit appointment")).to_be_visible()
+        page.wait_for_timeout(400)
+        leave()
+        expect(details).to_be_visible()
+        page.wait_for_timeout(400)
+    page.go_back()
+    expect(page.get_by_role("dialog")).to_have_count(0)
+    page.wait_for_timeout(400)
+
+    # Changed and deleted, just as soon.
+    page.get_by_role("button", name=f"More about {meeting}").click()
+    page.get_by_role("button", name="Edit appointment").click()
+    renamed = f"Late dinner {stamp}"
+    page.get_by_role("textbox", name="Name").fill(renamed)
+    page.get_by_role("button", name="Save", exact=True).click()
+    expect(line).to_contain_text(renamed, timeout=5000)
+    page.get_by_role("button", name=f"More about {renamed}").click(timeout=5000)
+    page.get_by_role("button", name="Delete appointment").click()
+    expect(line).to_have_count(0, timeout=5000)
+    page.get_by_role("button", name="Undo", exact=True).click()
+    expect(line).to_contain_text(renamed, timeout=5000)
+    page.evaluate("window.__slow = false")
+    poll_api(lambda: len(api(f"/user/{me}/account_data/com.rimpo.appointments",
+                             token).get("items", [])) == 2, "the appointment is not kept")
+    page.wait_for_timeout(1500)
+    expect(line).to_have_count(1)
+
+    # A day opened from the month goes back to it, and the month is still the chosen view.
+    page.get_by_role("link", name="Agenda", exact=True).click()
+    view("Month")
+    page.get_by_role("button", name="See the day").click()
+    expect(page.locator("[data-agenda=day]")).to_be_visible()
+    page.go_back()
+    expect(month).to_be_visible()
+    page.reload()
+    expect(month).to_be_visible(timeout=60000)
+
+    # A week shows three days or so from today, and the hours stay beside the others.
+    view("Week")
+    columns = page.locator("[data-agenda-column]")
+    expect(columns).to_have_count(7)
+    assert columns.first.bounding_box()["width"] >= 96, "a day of the week can't be read"
+    today = page.locator("[data-agenda-column='2026-12-23']").bounding_box()
+    assert today["x"] >= 0 and today["x"] + today["width"] <= 360, today
+
+    # A new task's field, and one low in a form that no longer fits.
+    page.get_by_role("link", name="Tasks", exact=True).click()
+    page.get_by_role("button", name="New task", exact=True).click()
+    field = page.get_by_role("dialog", name="New task").get_by_role("combobox")
+    set_keyboard(page, KEYBOARD)
+    assert_over_keyboard(page, field, "the new task")
+    set_keyboard(page, 0)
+    page.go_back()
+    expect(page.get_by_role("dialog")).to_have_count(0)
+
+    # Large text on a small phone: the last week and the last hour can still be reached.
+    page.evaluate("""() => {
+        const settings = JSON.parse(localStorage.getItem('settings') || '{}');
+        localStorage.setItem('settings', JSON.stringify({ ...settings, pageZoom: 125 }));
+    }""")
+    page.set_viewport_size({"width": 360, "height": 640})
+    page.goto(f"{web}/day/agenda/?on=2026-08-01")
+    expect(agenda_view).to_be_visible(timeout=60000)
+    view("Month")
+    assert_reachable(month.locator("[data-agenda-day]").last)
+    for name_of_view in ("Day", "Week"):
+        view(name_of_view)
+        assert_reachable(page.locator("[data-agenda-column]").last)
+    assert agenda_view.evaluate("view => view.scrollWidth <= view.clientWidth"), "cut at the side"
+    page.context.close()
+    clear()
+    forget_notes(account)
+    print("Phone agenda: nothing cut in any view, appointments at once on a slow server, and "
+          "sheets over the keyboard.", flush=True)
+
+
+# Every answer of sync and every write of account data arrives after `ms`; all fail while `off`.
+SLOW_NETWORK = """(ms) => {
+  const real = window.fetch;
+  window.testNetwork = { ms, off: false };
+  const wait = () => new Promise((done) => setTimeout(done, window.testNetwork.ms));
+  window.fetch = async (...args) => {
+    if (window.testNetwork.off) throw new TypeError('Failed to fetch');
+    const url = String(args[0].url || args[0]);
+    if (/account_data/.test(url) && args[1]?.method === 'PUT') await wait();
+    const answer = await real(...args);
+    if (/\\/sync/.test(url)) await wait();
+    return answer;
+  };
+}"""
+
+
+def day_tasks(browser):
+    """New tasks are listed as they are written, on a slow network and without one, and `#`
+    lists the rooms to choose from. One session only: another one would hide what it misses."""
+    user, password = users[1]
+    account = api_login(user, password)
+    token, me = account["access_token"], quote(account["user_id"], safe="")
+
+    def stored():
+        try:
+            return api(f"/user/{me}/account_data/com.rimpo.my_tasks", token).get("items", [])
+        except urllib.error.HTTPError:
+            return []
+
+    api(f"/user/{me}/account_data/com.rimpo.my_tasks", token, {}, "PUT")
+    forget_notes(account)
+    names = [f"Décor {stamp}", f"Print and paper {stamp}"]
+    rooms = [api("/createRoom", token, {"name": name})["room_id"] for name in names]
+    space = api("/createRoom", token, {"name": f"Studio {stamp}",
+                                       "creation_content": {"type": "m.space"}})["room_id"]
+    api(f"/rooms/{quote(space)}/state/m.space.child/{quote(rooms[0])}", token, {"via": ["x"]},
+        "PUT")
+    asked = f"Fold the leaflets {stamp}"
+    api(f"/rooms/{quote(rooms[0])}/send/m.room.message/{uuid.uuid4().hex}", token,
+        {"msgtype": "m.text", "body": asked}, "PUT")
+
+    page = new_page(browser, {"width": 360, "height": 780}, touch=True)
+    login(page, user, password)
+    field = page.locator("[data-day=tasks]").get_by_role("combobox", name="Add a task")
+    open_past_device_prompt(page, f"{web}/day/tasks/", field)
+
+    def region(name):
+        return page.get_by_role("region", name=name, exact=True)
+
+    def row(text):
+        return page.get_by_role("listitem").filter(has_text=text)
+
+    # The first task ever, for which the Notes room is made first, and another right after it.
+    page.wait_for_timeout(1500)
+    page.evaluate(SLOW_NETWORK, 4000)
+    first, second = f"First of all {stamp}", f"Right after {stamp}"
+    field.tap()
+    page.keyboard.type(f"{first} today")
+    page.keyboard.press("Enter")
+    expect(region("Today")).to_contain_text(first, timeout=1000)
+    page.keyboard.type(second)
+    page.keyboard.press("Enter")
+    expect(region("No date")).to_contain_text(second, timeout=1000)
+    expect(page.locator("[data-task=open]")).to_have_count(2, timeout=60000)
+    expect(page.get_by_role("listitem")).to_have_count(2)
+
+    # With the room there, it is a task at once, and what happens to it shows at once.
+    third = f"Order paper {stamp}"
+    page.keyboard.type(f"{third} today")
+    page.keyboard.press("Enter")
+    task = page.locator("[data-task=open]").filter(has_text=third)
+    expect(task).to_be_visible(timeout=2500)
+    task.get_by_role("checkbox").click()
+    expect(region("Done today")).to_contain_text(third, timeout=1000)
+    page.get_by_role("button", name="Undo").click(timeout=10000)
+    expect(region("Today")).to_contain_text(third, timeout=1000)
+    task.get_by_role("button").click()
+    page.get_by_role("dialog", name="Task").get_by_role("button", name=re.compile("^Due date")).click()
+    dates = page.get_by_role("dialog", name="Due date")
+    wait_settled(dates)
+    assert dates.get_by_role("radio").first.locator("span").first.bounding_box()["x"] >= 16
+    # Back leaves one step at a time.
+    dates.get_by_role("radio", name=re.compile("^Choose a date")).click()
+    expect(dates.get_by_role("radio")).to_have_count(0)
+    page.go_back()
+    expect(dates.get_by_role("radio")).to_have_count(5)
+    page.go_back()
+    expect(page.get_by_role("dialog", name="Task", exact=True)).to_be_visible()
+    page.get_by_role("dialog", name="Task").get_by_role("button", name=re.compile("^Due date")).click()
+    dates.get_by_role("radio", name=re.compile("^Tomorrow")).click()
+    page.keyboard.press("Escape")
+    expect(region("Next 7 days")).to_contain_text(third, timeout=2000)
+
+    # Without a network the words stay, with a way to send them, also on Today.
+    page.evaluate("window.testNetwork.off = true")
+    lost = f"Written offline {stamp}"
+    field.fill(lost)
+    page.keyboard.press("Enter")
+    unsent = page.locator("[data-task=unsent]").filter(has_text=lost)
+    expect(unsent).to_contain_text("Not sent", timeout=60000)
+    shot(page, "day-tasks-unsent.png")
+    parts = page.get_by_role("navigation", name="Parts of My day")
+    parts.get_by_role("link", name="Today", exact=True).click()
+    expect(unsent).to_be_visible()
+    parts.get_by_role("link", name="Tasks", exact=True).click()
+    page.evaluate("Object.assign(window.testNetwork, { off: false, ms: 0 })")
+    assert_touch_target(page, unsent.get_by_role("button", name="Try again"))
+    unsent.get_by_role("button", name="Try again").click()
+    expect(page.locator("[data-task=open]").filter(has_text=lost)).to_have_count(1, timeout=30000)
+    expect(unsent).to_have_count(0)
+
+    # `#` lists the rooms over the keyboard; the field keeps the focus, and with it the keyboard.
+    page.evaluate("document.documentElement.style.setProperty('--rimpo-inset-ime', '300px')")
+    field.tap()
+    page.keyboard.type("Pick colors #")
+    options = page.get_by_role("listbox", name="Rooms").get_by_role("option")
+    expect(options.filter(has_text=names[0])).to_be_visible()
+    assert_touch_target(page, options.first)
+    box = page.get_by_role("listbox").bounding_box()
+    assert box["y"] + box["height"] <= 780 - 300, box
+    page.keyboard.type("deco")
+    expect(options).to_have_count(1)
+    expect(options.first).to_contain_text(f"Studio {stamp}")
+    options.first.tap()
+    expect(field).to_be_focused()
+    expect(field).to_have_value("Pick colors ")
+    page.keyboard.type("today")
+    chip = page.get_by_role("button", name=f"Remove #{names[0]}")
+    assert_touch_target(page, chip)
+    shot(page, "day-tasks-room-chosen.png")
+    page.keyboard.press("Enter")
+    expect(row("Pick colors")).to_contain_text(f"#{names[0]}")
+    expect(chip).to_have_count(0)
+
+    # By the keyboard alone, and in the sheet, where Escape closes the list first.
+    page.get_by_role("button", name="New task").click()
+    sheet = page.get_by_role("dialog", name="New task")
+    line = sheet.get_by_role("combobox")
+    expect(line).to_be_focused()
+    wait_settled(sheet)
+    page.keyboard.type("Cut cards #")
+    expect(options.first).to_be_visible()
+    page.keyboard.press("Escape")
+    expect(options).to_have_count(0)
+    expect(sheet).to_be_visible()
+    page.keyboard.press("Backspace")
+    page.keyboard.type("#paper")
+    expect(options).to_have_count(1)
+    page.keyboard.press("Enter")
+    expect(line).to_have_value("Cut cards ")
+    page.keyboard.press("Enter")
+    expect(sheet).to_have_count(0)
+    expect(row("Cut cards")).to_contain_text(f"#{names[1]}")
+    page.evaluate("document.documentElement.style.removeProperty('--rimpo-inset-ime')")
+
+    # The account's list holds them all, so they are here after a restart.
+    poll_api(lambda: len(stored()) == 6, "the account does not list the tasks")
+    page.reload()
+    expect(page.locator("[data-task=open]")).to_have_count(6, timeout=60000)
+
+    # One made from a message is listed by the time My day opens.
+    page.goto(f"{web}/home/{quote(rooms[0], safe='')}/")
+    message = page.get_by_text(asked, exact=True).last
+    expect(message).to_be_visible(timeout=30000)
+    page.wait_for_timeout(800)
+    page.evaluate(SLOW_NETWORK, 6000)
+    long_press(page, message)
+    page.get_by_role("button", name="Create task", exact=True).click()
+    form = page.get_by_role("dialog", name="Create task")
+    wait_settled(form)
+    form.get_by_role("button", name="Create task", exact=True).click()
+    expect(form).to_have_count(0)
+    page.go_back()
+    page.get_by_role("navigation", name="Primary").get_by_role(
+        "link", name="My day", exact=True).click()
+    parts.get_by_role("link", name="Tasks", exact=True).click()
+    expect(row(asked)).to_be_visible(timeout=2000)
+
+    page.context.close()
+    api(f"/user/{me}/account_data/com.rimpo.my_tasks", token, {}, "PUT")
+    forget_notes(account)
+    for room_id in (*rooms, space):
+        leave_and_forget(account, room_id)
+    print("Tasks in My day: listed as they are written, on a slow network and without one, and "
+          "rooms chosen after #.", flush=True)
+
+
 def agenda(browser):
     """The person's own calendars: connecting one with the code of the browser's page, the next
     days, a question that goes only after its events were shown, and disconnecting. The Gateway
@@ -8883,6 +9572,10 @@ def agenda(browser):
     user, password = users[0]
     config = {"agentManager": {"homeserverUrl": hs, "gatewayUrl": "https://gateway.invalid"}}
     account = api_login(user, password)
+    # Only what the calendars bring is counted.
+    for kind in ("my_tasks", "task_slots", "appointments", "reminders"):
+        api(f"/user/{quote(account['user_id'], safe='')}/account_data/com.rimpo.{kind}",
+            account["access_token"], {}, "PUT")
     room_id = api("/createRoom", account["access_token"], {"name": f"agenda-{stamp}"})["room_id"]
     agent = "@planner:" + account["user_id"].split(":", 1)[1]
     question = "Am I free tomorrow?"
@@ -8984,6 +9677,10 @@ def agenda(browser):
         page.wait_for_timeout(300)
         shot(page, f"agenda-month-{size}.png")
         cell.click()
+        if phone:  # what the day has is under the month, with a way to its hours
+            chosen = page.locator("[data-agenda-chosen]")
+            expect(chosen.locator("[data-agenda-event]")).to_have_count(2)
+            chosen.get_by_role("button", name="See the day").click()
         expect(hours.get_by_role("button", name=re.compile("^Call with the client"))).to_be_visible()
         # The view is remembered.
         page.reload()
@@ -9314,6 +10011,203 @@ def enter_new_line(browser):
     print("Enter: a new line on Android, while editing too, and still sends on a desktop.", flush=True)
 
 
+def composer_markdown(browser):
+    """Markdown takes its style while it is typed and is sent the same way. An Android keyboard
+    loses no letter, lists go on with Enter, and selected text has buttons on phones."""
+    user, password = users[0]
+    token = api_login(user, password)["access_token"]
+    room_id = api("/createRoom", token, {"name": f"markdown-{stamp}"})["room_id"]
+    room = quote(room_id, safe="")
+
+    def last_content():
+        chunk = api(f"/rooms/{room}/messages?dir=b&limit=5", token)["chunk"]
+        messages = [e["content"] for e in chunk if e["type"] == "m.room.message"]
+        return (messages[0].get("m.new_content") or messages[0]) if messages else {}
+
+    def until(check, what):
+        for _ in range(60):
+            if check():
+                return
+            page.wait_for_timeout(250)
+        raise AssertionError(what)
+
+    # Every piece of text with what makes it look different.
+    pieces_js = """(field) => [...field.querySelectorAll('[data-slate-leaf]')].map((leaf) => {
+      const style = getComputedStyle(leaf);
+      return [leaf.textContent, Number(style.fontWeight) >= 600 && 'bold',
+        style.fontStyle === 'italic' && 'italic', Number(style.opacity) < 1 && 'dimmed']
+        .filter(Boolean).join('|');
+    })"""
+
+    def has_pieces(field, expected):
+        until(lambda: field.evaluate(pieces_js) == expected,
+              f"{field.evaluate(pieces_js)} is not {expected}")
+
+    page = new_page(browser, PHONE, touch=True)
+    # `__busy` puts React's own scheduling off, as on a phone with a lot to do.
+    page.add_init_script("""Object.defineProperty(navigator, 'userAgent', { get: () =>
+        'Mozilla/5.0 (Linux; Android 15; Pixel 8) AppleWebKit/537.36 Chrome/131.0 Mobile Safari/537.36' });
+      const post = MessagePort.prototype.postMessage;
+      MessagePort.prototype.postMessage = function busyPost(...args) {
+        if (window.__busy) setTimeout(() => post.apply(this, args), window.__busy);
+        else post.apply(this, args);
+      };""")
+    login(page, user, password)
+    composer = page.locator("[data-phone-composer]")
+    field = composer.locator("[contenteditable=true]")
+    open_past_device_prompt(page, f"{web}/home/{room}/", field)
+    keyboard = page.context.new_cdp_session(page)
+
+    def write(word):
+        """A word as Gboard writes it: composed letter by letter, then finished."""
+        for end in range(1, len(word) + 1):
+            keyboard.send("Input.imeSetComposition", {
+                "text": word[:end], "selectionStart": end, "selectionEnd": end})
+            page.wait_for_timeout(30)
+        keyboard.send("Input.insertText", {"text": word})
+        page.wait_for_timeout(30)
+
+    def press(symbols):
+        for symbol in symbols:
+            keyboard.send("Input.insertText", {"text": symbol})
+            page.wait_for_timeout(30)
+
+    page.evaluate("window.__busy = 120")
+    field.click()
+    page.keyboard.type("first *line*", delay=60)
+    has_pieces(field, ["first ", "*|dimmed", "line|italic", "*|dimmed"])
+    page.evaluate("window.__busy = 0")
+
+    page.keyboard.press("Enter")
+    press("**")
+    page.wait_for_timeout(100)
+    press("x")
+    page.keyboard.press("Backspace")
+    write("bold")
+    press("** ")
+    write("snake")
+    press("_")
+    write("case")
+    press("_")
+    write("name")
+    has_pieces(field, ["first ", "*|dimmed", "line|italic", "*|dimmed",
+                       "**|dimmed", "bold|bold", "**|dimmed", " snake_case_name"])
+    # The keyboard corrects a word it finished before.
+    keyboard.send("Input.imeSetComposition", {
+        "text": "bolder", "selectionStart": 6, "selectionEnd": 6,
+        "replacementStart": 16, "replacementEnd": 20})
+    keyboard.send("Input.insertText", {"text": "bolder"})
+    has_pieces(field, ["first ", "*|dimmed", "line|italic", "*|dimmed",
+                       "**|dimmed", "bolder|bold", "**|dimmed", " snake_case_name"])
+    lines = field.locator("[data-slate-node=element]").evaluate_all(
+        "(all) => all.map((line) => line.getBoundingClientRect().height)")
+    assert len(set(lines)) == 1, f"styles change the height of a line: {lines}"
+
+    page.keyboard.press("Control+End")
+    page.keyboard.press("Enter")
+    page.keyboard.type("- one", delay=20)
+    page.keyboard.press("Enter")
+    page.keyboard.type("two", delay=20)
+    page.keyboard.press("Enter")
+    page.keyboard.press("Enter")
+    page.keyboard.type("end", delay=20)
+    shots_light_and_dark(page, "composer-markdown")
+    composer.get_by_role("button", name="Send", exact=True).click()
+    until(lambda: last_content().get("body", "").endswith("end"), "nothing was sent")
+    assert last_content()["body"] == (
+        "first *line*\n**bolder** snake_case_name\n- one\n- two\nend"), last_content()
+    assert last_content()["formatted_body"] == (
+        'first <i data-md="*">line</i><br/><strong data-md="**">bolder</strong> snake_case_name'
+        '<br/><ul data-md="-"><li><p>one</p></li><li><p>two</p></li></ul>end'), last_content()
+
+    # Editing shows the same.
+    message = page.locator("[data-message-id]", has_text="bolder")
+    long_press(page, message)
+    page.get_by_role("button", name="Edit", exact=True).click()
+    editor = message.locator("[contenteditable=true]")
+    expect(editor).to_contain_text("- two")
+    pieces = editor.evaluate(pieces_js)
+    assert "bolder|bold" in pieces and " snake_case_name" in pieces, pieces
+    message.get_by_role("button", name="Cancel", exact=True).click()
+
+    # Selected text has buttons, which write its Markdown.
+    toolbar = composer.get_by_role("toolbar", name="Formatting")
+    field.click()
+    page.keyboard.type("so good", delay=60)
+    page.wait_for_timeout(300)
+    expect(toolbar).to_have_count(0)
+    for _ in range(4):
+        page.keyboard.press("Shift+ArrowLeft")
+        page.wait_for_timeout(120)
+    bold = toolbar.get_by_role("button", name="Bold", exact=True)
+    expect(bold).to_have_attribute("aria-pressed", "false")
+    size = bold.bounding_box()
+    assert size["width"] >= 48 and size["height"] >= 48, size
+    bold.click()
+    expect(bold).to_have_attribute("aria-pressed", "true")
+    expect(field).to_be_focused()
+    has_pieces(field, ["so ", "**|dimmed", "good|bold", "**|dimmed"])
+    shots_light_and_dark(page, "composer-selection")
+    page.keyboard.press("Control+End")
+    expect(toolbar).to_have_count(0)
+    page.wait_for_timeout(300)
+    press(" ")
+    write("now")
+    page.wait_for_timeout(300)
+    composer.get_by_role("button", name="Send", exact=True).click()
+    until(lambda: last_content().get("body") == "so **good** now", f"sent {last_content()}")
+    assert last_content()["formatted_body"] == (
+        'so <strong data-md="**">good</strong> now'), last_content()
+
+    # `#` lists the rooms, and the one chosen becomes a link.
+    page.keyboard.type("see #markdown-", delay=60)
+    page.get_by_role("button", name=f"markdown-{stamp}", exact=False).last.click()
+    expect(field).to_contain_text(f"see #markdown-{stamp}")
+    page.wait_for_timeout(300)
+    composer.get_by_role("button", name="Send", exact=True).click()
+    until(lambda: room_id in last_content().get("formatted_body", ""), f"sent {last_content()}")
+    # The ID says nothing to who reads the text alone. Enter chooses the first one found.
+    assert last_content()["body"].strip() == f"see #markdown-{stamp}", last_content()
+    page.keyboard.type("or #markdown-", delay=60)
+    page.wait_for_timeout(300)
+    page.keyboard.press("Enter")
+    expect(field).to_contain_text(f"or #markdown-{stamp}")
+    page.wait_for_timeout(300)
+    composer.get_by_role("button", name="Send", exact=True).click()
+    until(lambda: last_content().get("body", "").strip() == f"or #markdown-{stamp}",
+          f"sent {last_content()}")
+    # With nothing found it does what it always does, and @ is the same.
+    page.keyboard.type("ticket #zzz9", delay=60)
+    page.wait_for_timeout(300)
+    page.keyboard.press("Enter")
+    page.keyboard.type(f"@{user[:3]}", delay=60)
+    page.wait_for_timeout(300)
+    page.keyboard.press("Enter")
+    page.wait_for_timeout(300)
+    composer.get_by_role("button", name="Send", exact=True).click()
+    until(lambda: last_content().get("body", "").startswith("ticket #zzz9\n@"),
+          f"sent {last_content()}")
+    assert last_content().get("m.mentions", {}).get("user_ids") or "matrix.to" in last_content().get(
+        "formatted_body", ""), last_content()
+
+    # Without the setting nothing is styled, and nothing is sent as Markdown.
+    page.evaluate("""localStorage.setItem('settings', JSON.stringify({
+        ...JSON.parse(localStorage.getItem('settings') ?? '{}'), isMarkdown: false }))""")
+    page.reload()
+    expect(field).to_be_visible(timeout=60000)
+    field.click()
+    page.keyboard.type("- **raw**", delay=30)
+    page.keyboard.press("Enter")
+    page.keyboard.type("end", delay=30)
+    has_pieces(field, ["- **raw**", "end"])
+    composer.get_by_role("button", name="Send", exact=True).click()
+    until(lambda: last_content().get("body") == "- **raw**\nend", f"sent {last_content()}")
+    assert "formatted_body" not in last_content(), last_content()
+    page.context.close()
+    print("Markdown: styled while typing and sent the same, with an Android keyboard too.",
+          flush=True)
+
+
 SCENARIOS = [
     shell_tabs, conversations_and_switcher, sign_in_screen, verify_prompt, room_flow,
     thread_flow, visual_v2, agents_tab, agents_manage, agent_approvals, approval_in_room,
@@ -9329,14 +10223,18 @@ SCENARIOS = [
     agent_files, catch_up,
     issue_approval, server_tool_approval,
     personal_notes,
+    note_writing,
+    note_safety,
     reminders,
     polls,
     tasks,
     my_day,
+    phone_agenda,
+    day_tasks,
     agenda,
     status,
     scheduled_messages, message_templates,
-    phone_addresses_on_desktop, incoming_call, enter_new_line,
+    phone_addresses_on_desktop, incoming_call, enter_new_line, composer_markdown,
 ]
 
 if __name__ == "__main__":

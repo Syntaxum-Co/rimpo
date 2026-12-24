@@ -49,7 +49,7 @@ const useSubtitle = (): string | undefined => {
   const notes = useIsNotes(room.roomId);
   const presence = useUserPresence(direct && !notes ? room.guessDMUserId() : '');
   const status = usePersonStatus(direct && !notes ? room.guessDMUserId() : undefined);
-  if (notes) return t('Notes.only_you');
+  if (notes) return t('SelfChat.only_you');
   if (direct && status) return status;
   if (direct) return presence?.presence === Presence.Online ? t('Phone.room.online') : undefined;
   const joined = members.filter((member) => member.membership === 'join').length;
@@ -77,8 +77,7 @@ export function PhoneRoomHeader({
   const direct = useIsDirectRoom();
   const dmUserId = direct ? room.guessDMUserId() : undefined;
   const notes = useIsNotes(room.roomId);
-  const roomName = useRoomName(room);
-  const name = notes ? t('Notes.title') : roomName;
+  const name = useRoomName(room);
   const space = useSpaceOptionally();
   const subtitle = useSubtitle();
   const connection = useConnectionLabel();

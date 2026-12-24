@@ -10,7 +10,14 @@ import {
   RoomEvent,
   SyncState,
 } from 'matrix-js-sdk';
-import { MY_TASKS_EVENT, parseMyTasks, taskKey, TaskWish, updateMyTasks } from './taskIndex';
+import {
+  MY_TASKS_EVENT,
+  parseMyTasks,
+  taskKey,
+  TaskRef,
+  TaskWish,
+  updateMyTasks,
+} from './taskIndex';
 import { loadCursors, RoomCursor, saveCursors, TaskCursors } from './taskCursors';
 import { taskChangeOf, taskOf } from './taskContent';
 import { loadTask, taskStateOf } from './taskEvents';
@@ -57,6 +64,8 @@ export class TaskTracker {
 
   private readonly listeners = new Set<() => void>();
 
+  private found: TaskRef[] = [];
+
   private gapRooms: string[] = [];
 
   private caughtUp = false;
@@ -79,6 +88,7 @@ export class TaskTracker {
     this.stopped = false;
     this.mx.on(ClientEvent.Sync, this.onSync);
     this.mx.on(RoomEvent.Timeline, this.onTimeline);
+    this.mx.on(RoomEvent.LocalEchoUpdated, this.onEcho);
     this.mx.on(RoomEvent.MyMembership, this.onMembership);
     this.mx.on(RoomEvent.Redaction, this.onRedaction);
     this.mx.on(MatrixEventEvent.Decrypted, this.onDecrypted);
@@ -91,6 +101,7 @@ export class TaskTracker {
     this.stopped = true;
     this.mx.off(ClientEvent.Sync, this.onSync);
     this.mx.off(RoomEvent.Timeline, this.onTimeline);
+    this.mx.off(RoomEvent.LocalEchoUpdated, this.onEcho);
     this.mx.off(RoomEvent.MyMembership, this.onMembership);
     this.mx.off(RoomEvent.Redaction, this.onRedaction);
     this.mx.off(MatrixEventEvent.Decrypted, this.onDecrypted);
@@ -100,6 +111,12 @@ export class TaskTracker {
 
   /** Rooms with older messages that were too many to read. The same array until they change. */
   getGaps = (): string[] => this.gapRooms;
+
+  /**
+   * Open tasks found in this session, which the account may not list yet. The same array until
+   * they change.
+   */
+  getFound = (): TaskRef[] => this.found;
 
   subscribe = (listener: () => void): (() => void) => {
     this.listeners.add(listener);
@@ -138,12 +155,26 @@ export class TaskTracker {
       if (loaded.locked) return;
       const state = loaded.event && taskStateOf(room, loaded.event, loaded.changes);
       const listed = !!state && !state.done && state.owner === this.mx.getSafeUserId();
-      this.wishes.set(key, { ref, listed, writes: 0 });
-      await this.write();
+      await this.wish(ref, listed);
     } catch {
       this.retry.set(key, ref);
       this.save();
     }
+  }
+
+  /** Lists an open task of the person's without asking the server about it. */
+  add(room: Room, eventId: string): void {
+    this.wish({ room_id: room.roomId, event_id: eventId }, true);
+  }
+
+  private wish(ref: TaskRef, listed: boolean): Promise<void> {
+    this.wishes.set(taskKey(ref), { ref, listed, writes: 0 });
+    const found = [...this.wishes.values()].filter((each) => each.listed).map((each) => each.ref);
+    if (!sameIds(found.map(taskKey), this.found.map(taskKey))) {
+      this.found = found;
+      this.listeners.forEach((listener) => listener());
+    }
+    return this.write();
   }
 
   /** A task seen in its room: an open one of the person's that the list lacks is added. */
@@ -182,6 +213,11 @@ export class TaskTracker {
     // The room's own timeline is read from its end; threads and history aren't part of that.
     if (toStart || inThread) this.check(room, event);
     else this.dirty.add(room.roomId);
+  };
+
+  /** What this device sent comes back as an update of its echo, not as a new timeline event. */
+  private onEcho = (event: MatrixEvent, room: Room) => {
+    this.onTimeline(event, room, false, false);
   };
 
   private onMembership = (room: Room) => {

@@ -1,7 +1,15 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { createEditor, Editor, Transforms } from 'slate';
 import type { NoteBlock } from './noteDoc';
-import { fromEditor, setDone, toEditor, toggleBlock, toggleMark, withNotes } from './noteMarks';
+import {
+  fromEditor,
+  replaceText,
+  setDone,
+  toEditor,
+  toggleBlock,
+  toggleMark,
+  withNotes,
+} from './noteMarks';
 
 let editor: Editor;
 const start = (blocks: NoteBlock[]) => {
@@ -16,6 +24,36 @@ const now = () =>
     block.children.map(({ text }) => text).join(''),
     ...(block.done ? ['done'] : []),
   ]);
+
+describe('text from another device', () => {
+  const cursorAfter = (blocks: NoteBlock[]) => {
+    start([
+      { type: 'paragraph', children: [{ text: 'first' }] },
+      { type: 'paragraph', children: [{ text: 'second' }] },
+    ]);
+    replaceText(editor, toEditor(blocks));
+    return editor.selection?.focus;
+  };
+
+  it('leaves the cursor where it was, or as near as there is text', () => {
+    expect(
+      cursorAfter([
+        { type: 'paragraph', children: [{ text: 'other' }] },
+        { type: 'paragraph', children: [{ text: 'a longer second' }] },
+      ])
+    ).toEqual({ path: [1, 0], offset: 6 });
+    expect(
+      cursorAfter([
+        { type: 'paragraph', children: [{ text: 'other' }] },
+        { type: 'item', children: [{ text: 'two' }] },
+      ])
+    ).toEqual({ path: [1, 0], offset: 3 });
+    expect(cursorAfter([{ type: 'paragraph', children: [{ text: 'only' }] }])).toEqual({
+      path: [0, 0],
+      offset: 4,
+    });
+  });
+});
 
 describe('the note editor', () => {
   beforeEach(() => start([{ type: 'paragraph', children: [{ text: '' }] }]));

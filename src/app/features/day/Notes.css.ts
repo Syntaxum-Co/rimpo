@@ -1,4 +1,4 @@
-import { style } from '@vanilla-extract/css';
+import { globalStyle, style } from '@vanilla-extract/css';
 import { DefaultReset, FocusOutline, color, config, toRem } from 'folds';
 import { Phone } from './Day.css';
 
@@ -60,7 +60,7 @@ export const Item = style([
     textDecoration: 'none',
     cursor: 'pointer',
     selectors: {
-      '&:hover': { backgroundColor: color.Surface.ContainerHover },
+      '&:hover': { backgroundColor: color.Surface.ContainerHover, textDecoration: 'none' },
       '&[aria-current="page"]': {
         backgroundColor: color.Primary.Container,
         color: color.Primary.OnContainer,
@@ -98,9 +98,6 @@ export const ItemText = style({
     [phone]: { fontSize: toRem(14), lineHeight: toRem(20) },
   },
 });
-export const ItemTextWrap = style({ whiteSpace: 'normal' });
-/** The conversation with oneself, after the pages. */
-export const Kept = style({ marginTop: toRem(8), paddingTop: toRem(8), borderTop: line });
 
 export const Editor = style({
   display: 'flex',
@@ -117,7 +114,13 @@ export const Bar = style({
   minHeight: toRem(56),
   padding: `0 ${toRem(16)} 0 ${toRem(24)}`,
   borderBottom: line,
-  selectors: { [phone]: { padding: `0 ${toRem(4)}` } },
+  selectors: {
+    [phone]: {
+      minHeight: toRem(64),
+      padding: `var(--phone-top, 0px) ${toRem(4)} 0`,
+      boxSizing: 'content-box',
+    },
+  },
 });
 export const State = style({
   display: 'flex',
@@ -132,14 +135,21 @@ export const State = style({
 });
 export const StateFailed = style({ color: color.Critical.Main });
 export const Paper = style({
+  display: 'flex',
+  flexDirection: 'column',
   flexGrow: 1,
   minHeight: 0,
   overflowY: 'auto',
-  padding: `${toRem(28)} ${toRem(40)} ${toRem(60)}`,
+  padding: `${toRem(28)} ${toRem(40)} 0`,
   '@media': { '(max-width: 1080px)': { paddingInline: toRem(24) } },
-  selectors: { [phone]: { padding: `${toRem(8)} ${toRem(20)} ${toRem(40)}` } },
+  selectors: { [phone]: { padding: `${toRem(8)} ${toRem(20)} 0` } },
 });
-export const Width = style({ maxWidth: toRem(680) });
+export const Width = style({
+  display: 'flex',
+  flexDirection: 'column',
+  flex: '1 0 auto',
+  maxWidth: toRem(680),
+});
 export const Title = style({
   display: 'block',
   width: '100%',
@@ -158,12 +168,20 @@ export const Title = style({
   letterSpacing: '-0.02em',
   selectors: { '&::placeholder': { color: muted, opacity: 1 } },
 });
+// Down to the tools, so that the empty space under the last line is a place to write too.
 export const Text = style({
   outline: 'none',
+  flexGrow: 1,
   minHeight: toRem(200),
+  paddingBottom: toRem(40),
   fontSize: toRem(16),
   lineHeight: toRem(26),
   overflowWrap: 'anywhere',
+});
+// Slate draws it at a third of the text's color.
+globalStyle(`${Text} [data-slate-placeholder]`, {
+  color: muted,
+  opacity: '1 !important',
 });
 export const Paragraph = style({ margin: 0, padding: `${toRem(2)} 0` });
 export const Heading = style({
@@ -191,6 +209,8 @@ export const Bullet = style({
 export const Check = style({
   position: 'relative',
   padding: `${toRem(2)} 0 ${toRem(2)} ${toRem(28)}`,
+  // As tall as a finger needs, so that no target covers the next one's.
+  selectors: { [phone]: { paddingBlock: toRem(11) } },
 });
 export const CheckDone = style({ color: muted, textDecoration: 'line-through' });
 export const Box = style([
@@ -209,12 +229,9 @@ export const Box = style([
     cursor: 'pointer',
     userSelect: 'none',
     selectors: {
-      // The target is larger than the square, without moving the words.
-      [`${phone}::before`]: {
-        content: '""',
-        position: 'absolute',
-        inset: `${toRem(-4)} ${toRem(-10)}`,
-      },
+      [phone]: { height: toRem(48) },
+      // The target is wider than the square, without moving the words.
+      [`${phone}::before`]: { content: '""', position: 'absolute', inset: `0 ${toRem(-10)}` },
     },
   },
 ]);
@@ -245,10 +262,19 @@ export const Tools = style({
   scrollbarWidth: 'none',
   '@media': { '(max-width: 1080px)': { paddingInline: toRem(16) } },
   selectors: {
-    [phone]: { padding: `${toRem(4)} ${toRem(4)} calc(${toRem(4)} + var(--phone-bottom, 0px))` },
+    // Over the keyboard, which covers the page on Android.
+    [phone]: {
+      gap: 0,
+      padding: `${toRem(4)} ${toRem(4)} calc(${toRem(
+        4
+      )} + max(var(--rimpo-inset-ime, 0px), var(--phone-bottom, 0px)))`,
+    },
   },
 });
-export const ToolsEnd = style({ marginInlineStart: 'auto' });
+export const ToolsEnd = style({
+  marginInlineStart: 'auto',
+  selectors: { [`${Phone} &&`]: { paddingInline: toRem(10) } },
+});
 export const Empty = style({
   display: 'flex',
   flexDirection: 'column',

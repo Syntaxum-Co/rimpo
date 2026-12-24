@@ -1,6 +1,12 @@
 import { keyframes, style } from '@vanilla-extract/css';
 import { color, toRem } from 'folds';
-import { phoneFieldLine, phoneMuted, phoneRaised } from '../chrome/chrome.css';
+import {
+  BOTTOM_OVER_KEYBOARD,
+  KEYBOARD_SPACE,
+  phoneFieldLine,
+  phoneMuted,
+  phoneRaised,
+} from '../chrome/chrome.css';
 
 const focusRing = {
   outline: `${toRem(2)} solid ${color.Other.FocusRing}`,
@@ -24,6 +30,8 @@ export const screen = style({
   minHeight: 0,
   display: 'flex',
   flexDirection: 'column',
+  boxSizing: 'border-box',
+  paddingBottom: KEYBOARD_SPACE,
 });
 
 export const body = style({
@@ -34,7 +42,7 @@ export const body = style({
   display: 'flex',
   flexDirection: 'column',
   gap: toRem(16),
-  padding: `${toRem(24)} ${toRem(16)} calc(${toRem(16)} + var(--phone-bottom, 0px))`,
+  padding: `${toRem(24)} ${toRem(16)} calc(${toRem(16)} + ${BOTTOM_OVER_KEYBOARD})`,
 });
 
 export const heading = style({

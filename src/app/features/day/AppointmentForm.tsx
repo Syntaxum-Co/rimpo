@@ -1,6 +1,7 @@
 import React, { FormEvent, useId, useState } from 'react';
 import classNames from 'classnames';
 import { Icon } from 'folds';
+import { useStore } from 'jotai';
 import { useTranslation } from 'react-i18next';
 import { Icons } from '../../icons';
 import { Calendar } from '../../components/date-time-choice';
@@ -10,7 +11,7 @@ import { settingsAtom } from '../../state/settings';
 import { formatTime } from '../calendar/eventWords';
 import { calendarDay } from '../tasks/taskDates';
 import { AccountListError } from './accountList';
-import { AppointmentDraft, useDayLayers, useDayToast } from './layerState';
+import { AppointmentDraft, dayLayersAtom, useDayLayers, useDayToast } from './layerState';
 import { dayTitle, durationWords } from './dayWords';
 import { useTaskRooms } from './QuickAdd';
 import { useAppointments } from './useDayChanges';
@@ -31,13 +32,34 @@ const at = (day: number, minute: number) => {
   return date.setHours(Math.floor(minute / 60), minute % 60, 0, 0);
 };
 
+/** Chooses the day of the appointment in the form under it. */
+export function AppointmentDay({ draft }: { draft: AppointmentDraft }) {
+  const { back, replace } = useDayLayers();
+  return (
+    <div className={css.Form}>
+      <Calendar
+        value={draft.start}
+        onPick={(day) => {
+          const start = at(day.getTime(), minuteOf(draft.start));
+          back();
+          replace({
+            kind: 'appointment',
+            draft: { ...draft, start, end: start + (draft.end - draft.start) },
+          });
+        }}
+      />
+    </div>
+  );
+}
+
 /** Makes or changes one of the person's own appointments. */
 export function AppointmentForm({ draft }: { draft: AppointmentDraft }) {
   const { t, i18n } = useTranslation();
   const id = useId();
   const alive = useAlive();
   const toast = useDayToast();
-  const { close } = useDayLayers();
+  const store = useStore();
+  const { open, push, replace, close } = useDayLayers();
   const { save, remove } = useAppointments();
   const rooms = useTaskRooms();
   const [hour24Clock] = useSetting(settingsAtom, 'hour24Clock');
@@ -45,7 +67,6 @@ export function AppointmentForm({ draft }: { draft: AppointmentDraft }) {
   const [start, setStart] = useState(draft.start);
   const [length, setLength] = useState(Math.round((draft.end - draft.start) / MINUTE));
   const [room, setRoom] = useState(draft.room ?? '');
-  const [picking, setPicking] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
   const time = (ts: number) => formatTime(ts, i18n.language, hour24Clock);
@@ -56,6 +77,18 @@ export function AppointmentForm({ draft }: { draft: AppointmentDraft }) {
   const lengths = LENGTHS.includes(length) ? LENGTHS : [...LENGTHS, length];
   const ascending = (a: number, b: number) => a - b;
 
+  /** The day has a step of its own, so back leaves only that; what was typed waits under it. */
+  const pickDay = () => {
+    const { ref, was = draft } = draft;
+    const typed = { ref, was, title, room, start, end: start + length * MINUTE };
+    replace({ kind: 'appointment', draft: typed });
+    push({ kind: 'appointment_day', draft: typed });
+  };
+  const problem = (failure: unknown): string => {
+    const reason = failure instanceof AccountListError && failure.reason;
+    if (reason === 'full') return t('Day.appointment.full');
+    return t(reason === 'outdated' ? 'Reminders.outdated' : 'Day.failed');
+  };
   const submit = async (evt: FormEvent) => {
     evt.preventDefault();
     const name = title.trim();
@@ -64,38 +97,34 @@ export function AppointmentForm({ draft }: { draft: AppointmentDraft }) {
     setError(undefined);
     try {
       const what = { title: name, ...(room && { room }) };
-      const ref = await save(what, start, start + length * MINUTE, draft.ref);
+      const end = start + length * MINUTE;
+      const { ref, listed } = await save(what, start, end, draft.ref);
       close();
-      const { ref: known, title: oldTitle, room: oldRoom } = draft;
+      const { ref: known, was = draft } = draft;
       const undo = known
-        ? () => save({ title: oldTitle ?? name, room: oldRoom }, draft.start, draft.end, known)
+        ? async () => {
+            const old = { title: was.title ?? name, room: was.room };
+            await (
+              await save(old, was.start, was.end, known)
+            ).listed;
+          }
         : () => remove(ref);
       toast(t(known ? 'Day.appointment.changed' : 'Day.appointment.created'), () => {
         undo().catch(() => toast(t('Day.failed')));
       });
+      listed.catch((failure) => {
+        toast(problem(failure));
+        // What was typed isn't lost, unless something else is open by now.
+        if (store.get(dayLayersAtom).length > 0) return;
+        open({ kind: 'appointment', draft: { ref: known, was, ...what, start, end } });
+      });
     } catch (failure) {
-      if (!alive()) return;
-      const reason = failure instanceof AccountListError && failure.reason;
-      if (reason === 'full') setError(t('Day.appointment.full'));
-      else setError(t(reason === 'outdated' ? 'Reminders.outdated' : 'Day.failed'));
+      if (alive()) setError(problem(failure));
     } finally {
       if (alive()) setBusy(false);
     }
   };
 
-  if (picking) {
-    return (
-      <div className={css.Form}>
-        <Calendar
-          value={start}
-          onPick={(day) => {
-            setStart(at(day.getTime(), minute));
-            setPicking(false);
-          }}
-        />
-      </div>
-    );
-  }
   return (
     <form className={css.Form} onSubmit={submit} data-appointment-form>
       <label className={css.Field} htmlFor={`${id}-title`}>
@@ -106,6 +135,7 @@ export function AppointmentForm({ draft }: { draft: AppointmentDraft }) {
           value={title}
           maxLength={MAX_TITLE}
           autoComplete="off"
+          enterKeyHint="done"
           // eslint-disable-next-line jsx-a11y/no-autofocus -- the first thing to write.
           autoFocus={!draft.title}
           onChange={(evt) => setTitle(evt.currentTarget.value)}
@@ -119,7 +149,7 @@ export function AppointmentForm({ draft }: { draft: AppointmentDraft }) {
           type="button"
           className={classNames(css.Select, css.SelectButton)}
           aria-labelledby={`${id}-day ${id}-day-value`}
-          onClick={() => setPicking(true)}
+          onClick={pickDay}
         >
           <span id={`${id}-day-value`} className={css.Cut}>
             {dayTitle(i18n.language, calendarDay(start))}
@@ -177,20 +207,24 @@ export function AppointmentForm({ draft }: { draft: AppointmentDraft }) {
           </select>
         </label>
       )}
-      <p className={css.FormNote}>{t('Day.appointment.private')}</p>
+      <p className={css.FormNote}>
+        {t('Day.appointment.private')} {room && t('Day.appointment.not_invited')}
+      </p>
       {error && (
         <p role="alert" className={css.Failed}>
           {error}
         </p>
       )}
-      <button
-        type="submit"
-        className={classNames(css.Button, css.ButtonMain, css.ButtonWide)}
-        disabled={busy || !title.trim()}
-      >
-        {busy && t('Tasks.saving')}
-        {!busy && t(draft.ref ? 'Day.appointment.save' : 'Day.appointment.create')}
-      </button>
+      <div className={css.FormEnd}>
+        <button
+          type="submit"
+          className={classNames(css.Button, css.ButtonMain, css.ButtonWide)}
+          disabled={busy || !title.trim()}
+        >
+          {busy && t('Tasks.saving')}
+          {!busy && t(draft.ref ? 'Day.appointment.save' : 'Day.appointment.create')}
+        </button>
+      </div>
     </form>
   );
 }

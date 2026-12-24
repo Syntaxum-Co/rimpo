@@ -25,7 +25,17 @@ export const useDayFocus = (): [CalendarDate | undefined, (day?: CalendarDate) =
   const [params, setParams] = useSearchParams();
   const on = params.get('on' satisfies keyof DayAgendaPathSearchParams);
   const valid = !!on && /^\d{4}-\d{2}-\d{2}$/.test(on) && calendarDay(dayStartOf(on)) === on;
-  return [valid ? on : undefined, (day) => setParams(day ? { on: day } : {}, { replace: true })];
+  const focusOn = (day?: CalendarDate) =>
+    setParams(
+      (before) => {
+        const next = new URLSearchParams(before);
+        if (day) next.set('on', day);
+        else next.delete('on');
+        return next;
+      },
+      { replace: true }
+    );
+  return [valid ? on : undefined, focusOn];
 };
 
 /** The next full hour, on the day being looked at. */

@@ -88,7 +88,7 @@ Notices reuse [Hookshot](https://github.com/matrix-org/matrix-hookshot), the exi
 
 Nothing here needs an outside service. Reminders and templates are private to the person.
 
-- [x] Keep personal notes in a private, encrypted conversation with oneself, on every device, with nothing stored only on one of them. Exercised in Chromium at phone and desktop sizes with two sessions of one account on a local Synapse. A device that isn't verified can't open older notes.
+- [x] Keep messages to oneself in a private, encrypted conversation, first in Direct, on every device, with nothing stored only on one of them. Exercised in Chromium at phone and desktop sizes with two sessions of one account on a local Synapse. A device that isn't verified can't open older notes.
 - [x] Set a reminder on a message and find it in Activity when due, on another device too. Exercised in Chromium at phone and desktop sizes on a local Synapse, with two sessions of one account.
 - [x] Notify of a reminder on Android with the app closed, and say on the desktop that it has to be open. The alarm has emulator tests; no real phone was used. [Notifications on Android](docs/android-notifications.md) has the limits.
 - [x] Ring for a call on Android with the app closed, over the lock too, and say who calls on the desktop while the window is out of sight. Android's side has emulator tests and the page's was exercised in Chromium with calls simulated by their room events; no real phone or call server was used.
@@ -100,6 +100,7 @@ Nothing here needs an outside service. Reminders and templates are private to th
 - [x] Create, answer and close a poll, also from another Matrix client and in encrypted rooms. Exercised in Chromium at phone and desktop sizes on a local Synapse. The other client was simulated with events shaped as Element sends them, unencrypted; a real one is still to be tried.
 - [x] Save message templates and insert one from the composer without sending it. Exercised in Chromium at phone and desktop sizes on a local Synapse, with two devices changing the list.
 - [x] Bring tasks, the agenda, notes and saved messages together in My day, with time kept for tasks, one's own appointments and pages of notes. Exercised in Chromium at phone and desktop sizes on a local Synapse, with two sessions of one account and simulated calendars. No physical phone was used. [My day](docs/my-day.md) has the details.
+- [x] Style Markdown in the message field while it is typed, with the text unchanged, and list the rooms after `#`. Exercised in Chromium with a simulated Android keyboard. No physical phone was used.
 
 ## 10. Events coming in
 

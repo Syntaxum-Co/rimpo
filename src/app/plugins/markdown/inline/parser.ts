@@ -12,7 +12,7 @@ import {
 import { runInlineRule, runInlineRules } from './runner';
 import { InlineMDParser } from './type';
 
-const LeveledRules = [
+export const LeveledRules = [
   BoldRule,
   ItalicRule1,
   UnderlineRule,

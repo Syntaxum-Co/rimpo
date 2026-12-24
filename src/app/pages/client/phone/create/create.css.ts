@@ -1,6 +1,11 @@
 import { globalStyle, style } from '@vanilla-extract/css';
 import { color, toRem } from 'folds';
-import { phoneMuted, phoneRaised } from '../chrome/chrome.css';
+import {
+  BOTTOM_OVER_KEYBOARD,
+  KEYBOARD_SPACE,
+  phoneMuted,
+  phoneRaised,
+} from '../chrome/chrome.css';
 import { switchRow } from '../chrome/forms.css';
 
 /*
@@ -92,6 +97,8 @@ export const screen = style({
   minHeight: 0,
   display: 'flex',
   flexDirection: 'column',
+  boxSizing: 'border-box',
+  paddingBottom: KEYBOARD_SPACE,
   backgroundColor: color.Background.Container,
   color: color.Background.OnContainer,
 });
@@ -167,7 +174,7 @@ export const peopleList = style({
   minHeight: 0,
   overflowY: 'auto',
   overscrollBehavior: 'none',
-  paddingBottom: `calc(${toRem(16)} + var(--phone-bottom))`,
+  paddingBottom: `calc(${toRem(16)} + ${BOTTOM_OVER_KEYBOARD})`,
 });
 
 export const peopleLabel = style({

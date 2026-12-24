@@ -6,6 +6,8 @@ import { MatrixClient, Room, RoomMember } from 'matrix-js-sdk';
 
 import { AutocompleteQuery } from './autocompleteQuery';
 import { AutocompleteMenu } from './AutocompleteMenu';
+import { useChooseFirst } from './useChooseFirst';
+import * as css from './AutocompleteMenu.css';
 import { useRoomMembers } from '../../../hooks/useRoomMembers';
 import { useMatrixClient } from '../../../hooks/useMatrixClient';
 import {
@@ -116,6 +118,15 @@ export function UserMentionAutocomplete({
     requestClose();
   };
 
+  const getName = (member: RoomMember) =>
+    getMemberDisplayName(room, member.userId) ?? getMxIdLocalPart(member.userId) ?? member.userId;
+
+  const found = !!query.text && !!result && autoCompleteMembers.length > 0;
+  useChooseFirst(
+    found && query.text !== 'room'
+      ? () => handleAutocomplete(autoCompleteMembers[0].userId, getName(autoCompleteMembers[0]))
+      : undefined
+  );
   useKeyDown(window, (evt: KeyboardEvent) => {
     onTabPress(evt, () => {
       if (query.text === 'room') {
@@ -131,9 +142,6 @@ export function UserMentionAutocomplete({
       handleAutocomplete(roomMember.userId, roomMember.name);
     });
   });
-
-  const getName = (member: RoomMember) =>
-    getMemberDisplayName(room, member.userId) ?? getMxIdLocalPart(member.userId) ?? member.userId;
 
   return (
     <AutocompleteMenu
@@ -154,7 +162,7 @@ export function UserMentionAutocomplete({
           handleAutocomplete={handleAutocomplete}
         />
       ) : (
-        autoCompleteMembers.map((roomMember) => {
+        autoCompleteMembers.map((roomMember, index) => {
           const avatarMxcUrl = roomMember.getMxcAvatarUrl();
           const avatarUrl = avatarMxcUrl
             ? mx.mxcUrlToHttp(avatarMxcUrl, 32, 32, 'crop', undefined, false, useAuthentication)
@@ -164,6 +172,8 @@ export function UserMentionAutocomplete({
               key={roomMember.userId}
               as="button"
               radii="300"
+              className={css.AutocompleteOption}
+              aria-pressed={found && query.text !== 'room' && index === 0}
               onKeyDown={(evt: ReactKeyboardEvent<HTMLButtonElement>) =>
                 onTabPress(evt, () => handleAutocomplete(roomMember.userId, getName(roomMember)))
               }

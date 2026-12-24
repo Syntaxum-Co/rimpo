@@ -8,6 +8,7 @@ import { haptic } from '../../plugins/android/ui';
 import { buildTaskChange, TaskChange } from './taskContent';
 import { LoadedTask, loadTask, taskStateOf } from './taskEvents';
 import type { TaskState } from './taskState';
+import { getTaskTracker } from './TaskTracker';
 import { taskChangeWords } from './taskWords';
 import { watchTasks } from './taskUpdates';
 
@@ -76,6 +77,7 @@ export const useSendTaskChange = () => {
         });
         return { ...loaded, changes: [...loaded.changes, sent] };
       });
+      if (change.done !== undefined || change.owner) getTaskTracker(mx)?.refresh(room, taskId);
     },
     [mx, client, t, i18n]
   );

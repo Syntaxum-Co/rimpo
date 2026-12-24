@@ -255,7 +255,8 @@ export const largeHeaderText = style({
 export const largeHeaderTitle = style({
   ...ellipsis,
   margin: 0,
-  fontSize: toRem(26),
+  // Large text makes everything larger; a title that is large already keeps its last letters.
+  fontSize: `min(${toRem(26)}, 7.25vw)`,
   lineHeight: toRem(32),
   fontWeight: 650,
   letterSpacing: '-0.02em',
@@ -330,6 +331,13 @@ export const searchPillText = style({
   ...ellipsis,
   minWidth: 0,
 });
+
+/* The keyboard: the page keeps its height, and the activity says how much is covered. */
+
+/** Ends a screen with fields over the keyboard. */
+export const KEYBOARD_SPACE = 'var(--rimpo-inset-ime, 0px)';
+/** What is left of the bottom inset inside such a screen: the keyboard's includes it. */
+export const BOTTOM_OVER_KEYBOARD = `max(0px, var(--phone-bottom, 0px) - ${KEYBOARD_SPACE})`;
 
 /* Bottom navigation: a floating pill with the FAB beside it */
 
@@ -483,7 +491,8 @@ export const bottomNavDot = style({
 export const bottomNavLabel = style({
   ...ellipsis,
   maxWidth: '100%',
-  fontSize: toRem(11),
+  // Large text makes the bar no wider, so its words grow only as far as they fit.
+  fontSize: `min(${toRem(11)}, max(11px, 3.06vw))`,
   lineHeight: toRem(14),
   fontWeight: 600,
 });
@@ -538,7 +547,8 @@ export const sheetPanel = style({
   display: 'flex',
   flexDirection: 'column',
   maxHeight: `calc(100% - var(--phone-top, 0px) - ${toRem(48)})`,
-  paddingBottom: 'var(--phone-bottom)',
+  // The keyboard covers the page instead of making it shorter.
+  paddingBottom: 'max(var(--rimpo-inset-ime, 0px), var(--phone-bottom))',
   borderRadius: `${toRem(28)} ${toRem(28)} 0 0`,
   backgroundColor: color.Surface.Container,
   color: color.Surface.OnContainer,

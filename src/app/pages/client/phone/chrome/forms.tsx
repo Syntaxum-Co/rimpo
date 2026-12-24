@@ -15,6 +15,7 @@ import { BottomSheet } from './BottomSheet';
 import { ListRow } from './ListRow';
 import { TopAppBar } from './TopAppBar';
 import { useRipple } from './ripple';
+import { useFieldInView } from './useFieldInView';
 import { rippleHost, sheetActionButton } from './chrome.css';
 import * as css from './forms.css';
 
@@ -32,10 +33,14 @@ export function FormScreen({
   children: ReactNode;
   [data: `data-${string}`]: string | boolean | undefined;
 }) {
+  const body = useRef<HTMLDivElement>(null);
+  useFieldInView(body);
   return (
     <div className={css.screen} {...rest}>
       <TopAppBar title={title} onBack={onBack} actions={actions} />
-      <div className={css.body}>{children}</div>
+      <div ref={body} className={css.body}>
+        {children}
+      </div>
     </div>
   );
 }

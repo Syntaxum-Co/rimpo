@@ -1,3 +1,4 @@
+import i18n from 'i18next';
 import {
   ClientEvent,
   EventType,
@@ -12,7 +13,7 @@ import { CreateRoomAccess } from '../../components/create-room/types';
 import { createRoom } from '../../components/create-room/utils';
 
 /**
- * Personal notes: an ordinary room whose only member is its owner, encrypted and by invitation
+ * Messages to myself: an ordinary room whose only member is its owner, encrypted and by invitation
  * only. The account remembers which room it is, so every device opens the same one. Only the
  * room's ID is stored there, never what is in it.
  */
@@ -65,6 +66,15 @@ export const isNotesRoom = (room: Room | null | undefined, me: string): boolean 
         userId !== me && (membership === Membership.Join || membership === Membership.Invite)
     );
 };
+
+/**
+ * What the app calls that room everywhere, in its own language, whatever name it was created
+ * with. Null leaves a room the name it has.
+ */
+export const notesRoomName = (mx: MatrixClient, roomId: string): string | null =>
+  isNotesRoom(mx.getRoom(roomId), mx.getSafeUserId()) && i18n.exists('SelfChat.title')
+    ? i18n.t('SelfChat.title')
+    : null;
 
 const createdAt = (room: Room): number =>
   room.currentState.getStateEvents(StateEvent.RoomCreate, '')?.getTs() ?? 0;
@@ -219,7 +229,7 @@ const neverUsed = (room: Room): boolean => {
 };
 
 /**
- * Two devices that start Notes at the same moment create a room each. Leaves the one the
+ * Two devices that start it at the same moment create a room each. Leaves the one the
  * account did not keep, only if nothing was written in it. Tells `onLeave` before each goes.
  */
 export const leaveSpareNotesRooms = async (

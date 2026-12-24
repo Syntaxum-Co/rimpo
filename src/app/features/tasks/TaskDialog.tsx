@@ -20,10 +20,13 @@ import { RiseIn } from '../../styles/Motion.css';
 import { TaskEditorTarget, taskEditorAtom } from './taskEditorAtom';
 import { TaskForm, TaskStep } from './TaskForm';
 
+/** Where back goes from a step. */
+export const stepBefore = (step: TaskStep): TaskStep => (step === 'date' ? 'due' : 'task');
+
 export const useTaskEditorTitle = (target: TaskEditorTarget | undefined, step: TaskStep) => {
   const { t } = useTranslation();
   if (step === 'owner') return t('Tasks.owner');
-  if (step === 'due') return t('Tasks.due_date');
+  if (step === 'due' || step === 'date') return t('Tasks.due_date');
   return target && 'taskId' in target ? t('Tasks.change') : t('Tasks.create');
 };
 
@@ -52,6 +55,13 @@ export function StepDialog({ title, onBack, onClose, children }: StepDialogProps
             // The button that opened a step goes away with the form.
             fallbackFocus: '[data-step-dialog]',
             escapeDeactivates: (evt) => {
+              // The list of a field closes first.
+              if (
+                evt.target instanceof Element &&
+                evt.target.matches('[role=combobox][aria-expanded=true]')
+              ) {
+                return false;
+              }
               evt.stopPropagation();
               if (!back.current) return true;
               back.current();
@@ -111,7 +121,7 @@ function OpenTaskDialog({ target, onClose }: { target: TaskEditorTarget; onClose
   return (
     <StepDialog
       title={title}
-      onBack={step === 'task' ? undefined : () => setStep('task')}
+      onBack={step === 'task' ? undefined : () => setStep(stepBefore(step))}
       onClose={onClose}
     >
       <TaskForm target={target} step={step} onStep={setStep} onDone={onClose} />

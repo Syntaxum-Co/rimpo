@@ -4,12 +4,12 @@ import { sanitizeText } from '../../utils/sanitize';
 import { BlockType } from './types';
 import { CustomElement } from './slate';
 import {
+  parseAroundHtml,
   parseBlockMD,
   parseInlineMD,
   unescapeMarkdownBlockSequences,
   unescapeMarkdownInlineSequences,
 } from '../../plugins/markdown';
-import { findAndReplace } from '../../utils/findAndReplace';
 import { sanitizeForRegex } from '../../utils/regex';
 import { isUserId } from '../../utils/matrix';
 
@@ -87,13 +87,8 @@ const elementToCustomHtml = (node: CustomElement, children: string): string => {
 };
 
 const HTML_TAG_REG_G = /<([\w-]+)(?: [^>]*)?(?:(?:\/>)|(?:>.*?<\/\1>))/g;
-const ignoreHTMLParseInlineMD = (text: string): string =>
-  findAndReplace(
-    text,
-    HTML_TAG_REG_G,
-    (match) => match[0],
-    (txt) => parseInlineMD(txt)
-  ).join('');
+const parseMarkdownLines = (lines: string): string =>
+  parseAroundHtml(lines, HTML_TAG_REG_G, (text) => parseBlockMD(text, parseInlineMD));
 
 export const toMatrixCustomHTML = (
   node: Descendant | Descendant[],
@@ -112,12 +107,12 @@ export const toMatrixCustomHTML = (
 
       markdownLines += line;
       if (index === targetNodes.length - 1) {
-        return parseBlockMD(markdownLines, ignoreHTMLParseInlineMD);
+        return parseMarkdownLines(markdownLines);
       }
       return '';
     }
 
-    const parsedMarkdown = parseBlockMD(markdownLines, ignoreHTMLParseInlineMD);
+    const parsedMarkdown = parseMarkdownLines(markdownLines);
     markdownLines = '';
     const isCodeLine = 'type' in n && n.type === BlockType.CodeLine;
     if (isCodeLine) return `${parsedMarkdown}${toMatrixCustomHTML(n, {})}`;
@@ -152,7 +147,8 @@ const elementToPlainText = (node: CustomElement, children: string): string => {
     case BlockType.UnorderedList:
       return `${children}\n`;
     case BlockType.Mention:
-      return node.id;
+      // A room's ID says nothing to who reads this, as in previews and notifications.
+      return node.id.startsWith('!') || node.name === '@room' ? node.name : node.id;
     case BlockType.Emoticon:
       return node.key.startsWith('mxc://') ? `:${node.shortcode}:` : node.key;
     case BlockType.Link:

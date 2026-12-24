@@ -1842,15 +1842,20 @@
   "Notes": {
     "title": "Note",
     "only_you": "Solo tu",
-    "readers": "Solo tu puoi leggere queste note",
-    "intro": "Conserva qui idee, link, foto e file, o inoltrati dei messaggi. Solo tu puoi leggerli, su ogni dispositivo in cui hai effettuato l’accesso.",
-    "placeholder": "Scrivi una nota",
-    "opening": "Apertura delle Note…",
-    "failed": "Impossibile aprire le Note. Controlla la connessione e riprova.",
-    "keys_title": "Le tue note potrebbero non aprirsi su un altro dispositivo",
-    "keys_text": "Sono crittografate e questo dispositivo non esegue il backup delle chiavi. Se lo perdi o esci dall’account, potresti non riuscire più a leggerle.",
+    "keys_title": "Ciò che conservi qui potrebbe non aprirsi su un altro dispositivo",
+    "keys_text": "È crittografato e questo dispositivo non esegue il backup delle chiavi. Se lo perdi o esci dall’account, potresti non riuscire più a leggerlo.",
     "keys_action": "Configura il backup",
     "keys_dismiss": "Ho capito"
+  },
+  "SelfChat": {
+    "title": "Messaggi per me",
+    "only_you": "Solo tu",
+    "readers": "Solo tu puoi leggere questi messaggi",
+    "intro": "Conserva qui idee, link, foto e file, o inoltrati dei messaggi. Solo tu puoi leggerli, su ogni dispositivo in cui hai effettuato l’accesso.",
+    "placeholder": "Scrivi a te stesso",
+    "opening": "Apertura dei tuoi messaggi…",
+    "failed": "Impossibile aprire i tuoi messaggi. Controlla la connessione e riprova.",
+    "row_text": "Link, foto e promemoria, solo per te"
   },
   "Polls": {
     "name": "Sondaggio",
@@ -3269,7 +3274,7 @@
     "quick": {
       "label": "Aggiungi un’attività",
       "add": "Aggiungi",
-      "hint": "Puoi aggiungere il giorno e la stanza: “chiamare la tipografia domani #design”"
+      "hint": "Aggiungi il giorno e # per scegliere una stanza: “chiamare la tipografia domani #”"
     },
     "tasks": {
       "new": "Nuova attività",
@@ -3312,7 +3317,8 @@
       "ends": "Finisce",
       "room": "Stanza",
       "no_room": "Nessuna stanza",
-      "private": "Lo vedi solo tu. Le persone della stanza non vengono invitate.",
+      "private": "Lo vedi solo tu.",
+      "not_invited": "Le persone della stanza non vengono invitate.",
       "full": "Hai troppi appuntamenti in programma. Prima eliminane uno.",
       "body": "Appuntamento: {{title}}",
       "unreadable": "Appuntamento non leggibile su questo dispositivo"
@@ -3321,7 +3327,9 @@
       "tasks_one": "{{count}} attività",
       "tasks_other": "{{count}} attività",
       "previous_week": "Settimana precedente",
-      "next_week": "Settimana successiva"
+      "next_week": "Settimana successiva",
+      "none_title": "Niente in programma per i prossimi giorni",
+      "none_text": "I tuoi appuntamenti, i promemoria e le attività con scadenza appaiono qui."
     },
     "saved": {
       "removed": "Rimosso dai salvati"
@@ -3341,7 +3349,7 @@
       "failed": "Non ancora salvata. Verrà riprovato.",
       "too_long": "Troppo lunga da salvare. Spostane una parte in un’altra nota.",
       "full": "Hai troppe note. Eliminane una per salvare questa.",
-      "copied": "Un altro dispositivo ha modificato questa nota, quindi il tuo testo ne è diventato una nuova. Sono entrambe nell’elenco.",
+      "copied": "Questa nota è stata modificata su due dispositivi contemporaneamente. Entrambi i testi sono nell’elenco, come note separate.",
       "delete": "Elimina nota",
       "deleted": "Nota eliminata",
       "missing": "Quella nota non è più qui.",
@@ -3349,8 +3357,6 @@
       "unread_other": "{{count}} note non sono leggibili su questo dispositivo al momento.",
       "none_title": "Ancora nessuna nota",
       "none_text": "Quello che scrivi resta nel tuo account, su tutti i tuoi dispositivi.",
-      "kept": "Messaggi per te",
-      "kept_text": "Link, foto e file che ti sei inviato",
       "tools": "Stile del testo",
       "heading": "Titolo",
       "bold": "Grassetto",

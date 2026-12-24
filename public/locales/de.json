@@ -1842,15 +1842,20 @@
   "Notes": {
     "title": "Notizen",
     "only_you": "Nur du",
-    "readers": "Nur du kannst diese Notizen lesen",
-    "intro": "Sammle hier Ideen, Links, Fotos und Dateien oder leite dir Nachrichten weiter. Nur du kannst sie lesen, auf jedem Gerät, auf dem du angemeldet bist.",
-    "placeholder": "Notiz schreiben",
-    "opening": "Notizen werden geöffnet…",
-    "failed": "Notizen konnten nicht geöffnet werden. Prüfe deine Verbindung und versuche es noch einmal.",
-    "keys_title": "Deine Notizen lassen sich auf anderen Geräten vielleicht nicht öffnen",
-    "keys_text": "Sie sind verschlüsselt, und dieses Gerät sichert seine Schlüssel nicht. Wenn du es verlierst oder dich abmeldest, kannst du sie vielleicht nicht mehr lesen.",
+    "keys_title": "Was du hier aufbewahrst, lässt sich auf anderen Geräten vielleicht nicht öffnen",
+    "keys_text": "Es ist verschlüsselt, und dieses Gerät sichert seine Schlüssel nicht. Wenn du es verlierst oder dich abmeldest, kannst du es vielleicht nicht mehr lesen.",
     "keys_action": "Backup einrichten",
     "keys_dismiss": "Verstanden"
+  },
+  "SelfChat": {
+    "title": "Nachrichten an mich",
+    "only_you": "Nur du",
+    "readers": "Nur du kannst diese Nachrichten lesen",
+    "intro": "Sammle hier Ideen, Links, Fotos und Dateien oder leite dir Nachrichten weiter. Nur du kannst sie lesen, auf jedem Gerät, auf dem du angemeldet bist.",
+    "placeholder": "Schreib dir etwas",
+    "opening": "Deine Nachrichten werden geöffnet…",
+    "failed": "Deine Nachrichten konnten nicht geöffnet werden. Prüfe deine Verbindung und versuche es noch einmal.",
+    "row_text": "Links, Fotos und Merkzettel, nur für dich"
   },
   "Polls": {
     "name": "Umfrage",
@@ -3269,7 +3274,7 @@
     "quick": {
       "label": "Aufgabe hinzufügen",
       "add": "Hinzufügen",
-      "hint": "Tag und Raum kannst du dazuschreiben: „Druckerei anrufen morgen #design“"
+      "hint": "Schreib den Tag dazu und # für die Liste der Räume: „Druckerei anrufen morgen #“"
     },
     "tasks": {
       "new": "Neue Aufgabe",
@@ -3312,7 +3317,8 @@
       "ends": "Endet",
       "room": "Raum",
       "no_room": "Kein Raum",
-      "private": "Nur du siehst ihn. Die Leute im Raum werden nicht eingeladen.",
+      "private": "Nur du siehst ihn.",
+      "not_invited": "Die Leute im Raum werden nicht eingeladen.",
       "full": "Du hast zu viele anstehende Termine. Lösche zuerst einen.",
       "body": "Termin: {{title}}",
       "unreadable": "Termin, der auf diesem Gerät nicht lesbar ist"
@@ -3321,7 +3327,9 @@
       "tasks_one": "{{count}} Aufgabe",
       "tasks_other": "{{count}} Aufgaben",
       "previous_week": "Vorige Woche",
-      "next_week": "Nächste Woche"
+      "next_week": "Nächste Woche",
+      "none_title": "Für die nächsten Tage ist nichts geplant",
+      "none_text": "Deine Termine, Erinnerungen und Aufgaben mit Fälligkeit erscheinen hier."
     },
     "saved": {
       "removed": "Nicht mehr gemerkt"
@@ -3341,7 +3349,7 @@
       "failed": "Noch nicht gespeichert. Es wird erneut versucht.",
       "too_long": "Zu lang zum Speichern. Verschiebe einen Teil in eine andere Notiz.",
       "full": "Du hast zu viele Notizen. Lösche eine, um diese zu speichern.",
-      "copied": "Ein anderes Gerät hat diese Notiz geändert, deshalb wurde dein Text eine neue. Beide stehen in der Liste.",
+      "copied": "Diese Notiz wurde auf zwei Geräten gleichzeitig geändert. Beide Texte stehen als eigene Notizen in der Liste.",
       "delete": "Notiz löschen",
       "deleted": "Notiz gelöscht",
       "missing": "Diese Notiz gibt es nicht mehr.",
@@ -3349,8 +3357,6 @@
       "unread_other": "{{count}} Notizen können auf diesem Gerät gerade nicht gelesen werden.",
       "none_title": "Noch keine Notizen",
       "none_text": "Was du schreibst, bleibt in deinem Konto, auf allen deinen Geräten.",
-      "kept": "Aufbewahrte Nachrichten",
-      "kept_text": "Links, Fotos und Dateien, die du dir geschickt hast",
       "tools": "Textstil",
       "heading": "Überschrift",
       "bold": "Fett",

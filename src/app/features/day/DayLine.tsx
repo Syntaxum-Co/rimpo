@@ -152,8 +152,15 @@ function FreeRow({ from, to }: Gap) {
   );
 }
 
+type DayLineProps = {
+  plan: DayPlan;
+  now: number;
+  /** There is something else to do today, so nothing left by the hour isn't the end of it. */
+  quiet: boolean;
+};
+
 /** Today hour by hour: what is over, now, what comes next and where there is time. */
-export function DayLine({ plan, now }: { plan: DayPlan; now: number }) {
+export function DayLine({ plan, now, quiet }: DayLineProps) {
   const { t, i18n } = useTranslation();
   const [hour24Clock] = useSetting(settingsAtom, 'hour24Clock');
   const { open } = useDayLayers();
@@ -205,7 +212,7 @@ export function DayLine({ plan, now }: { plan: DayPlan; now: number }) {
             <FreeRow key={`free ${row.to}`} from={row.from} to={row.to} />
           )
         )}
-        {rows.length === 0 && <li className={css.Nothing}>{t('Day.nothing_left')}</li>}
+        {rows.length === 0 && !quiet && <li className={css.Nothing}>{t('Day.nothing_left')}</li>}
       </ul>
     </>
   );

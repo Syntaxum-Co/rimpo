@@ -24,7 +24,7 @@ import { useCreateTask } from './useCreateTask';
 import { useSendTaskChange } from './useTask';
 import * as css from './TaskForm.css';
 
-export type TaskStep = 'task' | 'owner' | 'due';
+export type TaskStep = 'task' | 'owner' | 'due' | 'date';
 
 /** People shown at once; anyone else is found by name. */
 const MAX_PEOPLE = 60;
@@ -120,9 +120,10 @@ export function OwnerStep({ room, selected, likely, onSelect }: OwnerStepProps) 
 type DueStepProps = {
   due: CalendarDate | undefined;
   onSelect: (due: CalendarDate | undefined) => void;
-  onDone: () => void;
+  /** Any other day, from a calendar. */
+  onOther: () => void;
 };
-export function DueStep({ due, onSelect, onDone }: DueStepProps) {
+export function DueStep({ due, onSelect, onOther }: DueStepProps) {
   const { t, i18n } = useTranslation();
   const today = calendarDay(Date.now());
   const choices: { label: string; day: CalendarDate | undefined }[] = [
@@ -132,11 +133,6 @@ export function DueStep({ due, onSelect, onDone }: DueStepProps) {
     { label: t('Tasks.next_week'), day: nextMonday(today) },
   ];
   const custom = !choices.some(({ day }) => day === due);
-  const [picking, setPicking] = useState(false);
-  const select = (day: CalendarDate | undefined) => {
-    onSelect(day);
-    onDone();
-  };
   const row = (label: string, day: CalendarDate | undefined) => (
     <span className={css.RowText}>
       <span className={css.RowName}>{label}</span>
@@ -144,14 +140,6 @@ export function DueStep({ due, onSelect, onDone }: DueStepProps) {
     </span>
   );
 
-  if (picking) {
-    return (
-      <Calendar
-        value={due ? dayStartOf(due) : undefined}
-        onPick={(day) => select(calendarDay(day.getTime()))}
-      />
-    );
-  }
   return (
     <div className={css.List} role="radiogroup" aria-label={t('Tasks.due_date')}>
       {choices.map(({ label, day }) => (
@@ -161,7 +149,7 @@ export function DueStep({ due, onSelect, onDone }: DueStepProps) {
           role="radio"
           aria-checked={day === due}
           className={css.Row}
-          onClick={() => select(day)}
+          onClick={() => onSelect(day)}
         >
           {row(label, day)}
           <Mark on={day === due} />
@@ -172,7 +160,7 @@ export function DueStep({ due, onSelect, onDone }: DueStepProps) {
         role="radio"
         aria-checked={custom}
         className={css.Row}
-        onClick={() => setPicking(true)}
+        onClick={onOther}
       >
         {row(t('Tasks.other_date'), custom ? due : undefined)}
         {custom ? (
@@ -184,6 +172,15 @@ export function DueStep({ due, onSelect, onDone }: DueStepProps) {
         )}
       </button>
     </div>
+  );
+}
+
+export function DateStep({ due, onSelect }: Pick<DueStepProps, 'due' | 'onSelect'>) {
+  return (
+    <Calendar
+      value={due ? dayStartOf(due) : undefined}
+      onPick={(day) => onSelect(calendarDay(day.getTime()))}
+    />
   );
 }
 
@@ -275,10 +272,18 @@ export function TaskForm({ target, step, onStep, onDone }: TaskFormProps) {
       </div>
     );
   }
-  if (step === 'due') {
+  if (step === 'due' || step === 'date') {
+    const select = (day: CalendarDate | undefined) => {
+      setDue(day);
+      onStep('task');
+    };
     return (
       <div className={css.Form}>
-        <DueStep due={due} onSelect={setDue} onDone={() => onStep('task')} />
+        {step === 'due' ? (
+          <DueStep due={due} onSelect={select} onOther={() => onStep('date')} />
+        ) : (
+          <DateStep due={due} onSelect={select} />
+        )}
       </div>
     );
   }

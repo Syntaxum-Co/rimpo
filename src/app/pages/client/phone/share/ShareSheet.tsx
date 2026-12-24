@@ -182,9 +182,9 @@ function SharePicker({ share, onPlace }: SharePickerProps) {
                     <NotesFace />
                   </PhoneAvatar>
                 }
-                title={t('Notes.title')}
+                title={t('SelfChat.title')}
                 subtitle={
-                  preparing === NOTES_CHOICE ? t('Phone.share.preparing') : t('Notes.only_you')
+                  preparing === NOTES_CHOICE ? t('Phone.share.preparing') : t('SelfChat.only_you')
                 }
                 trailing={
                   preparing === NOTES_CHOICE ? (

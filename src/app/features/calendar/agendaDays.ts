@@ -58,7 +58,8 @@ export const groupByDay = (
       day = addDays(day, 1);
     }
   });
-  const rank = ({ from }: EventOnDay) => from ?? 0;
+  // Whole days first, then what started before this one.
+  const rank = ({ from, to }: EventOnDay) => from ?? (to === undefined ? -1 : 0);
   return [...days]
     .sort(([a], [b]) => a.localeCompare(b))
     .map(([day, on]) => ({ day, events: on.sort((a, b) => rank(a) - rank(b)) }));

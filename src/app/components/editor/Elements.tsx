@@ -9,10 +9,12 @@ import {
 } from 'slate-react';
 
 import * as css from '../../styles/CustomHtml.css';
+import { MarkdownText } from './Editor.css';
 import { CommandElement, EmoticonElement, LinkElement, MentionElement } from './slate';
 import { useMatrixClient } from '../../hooks/useMatrixClient';
 import { getBeginCommand } from './utils';
 import { BlockType } from './types';
+import { MarkdownStyle } from '../../plugins/markdown';
 import { mxcUrlToHttp } from '../../utils/matrix';
 import { useMediaAuthentication } from '../../hooks/useMediaAuthentication';
 import { MediaImg } from '../media/MediaImg';
@@ -227,7 +229,13 @@ export function RenderElement({ attributes, element, children }: RenderElementPr
 }
 
 export function RenderLeaf({ attributes, leaf, children }: RenderLeafProps) {
-  let child = children;
+  const { markdown } = leaf as { markdown?: string };
+  const className = markdown
+    ?.split(' ')
+    .map((style) => MarkdownText[style as MarkdownStyle])
+    .join(' ');
+  const text = className ? <span className={className}>{children}</span> : children;
+  let child = text;
   if (leaf.bold)
     child = (
       <strong {...attributes}>
@@ -271,7 +279,11 @@ export function RenderLeaf({ attributes, leaf, children }: RenderLeafProps) {
       </span>
     );
 
-  if (child !== children) return child;
+  if (child !== text) return child;
 
-  return <span {...attributes}>{child}</span>;
+  return (
+    <span {...attributes} className={className}>
+      {children}
+    </span>
+  );
 }

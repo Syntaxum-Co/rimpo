@@ -69,10 +69,10 @@ export const RoomIntro = as<'div', RoomIntroProps>(({ room, ...props }, ref) => 
         </Box>
         <Box direction="Column" gap="100" style={{ maxWidth: toRem(480) }}>
           <Text size="H3" priority="500">
-            {t('Notes.title')}
+            {t('SelfChat.title')}
           </Text>
           <Text size="T400" priority="400" style={{ textWrap: 'pretty' }}>
-            {t('Notes.intro')}
+            {t('SelfChat.intro')}
           </Text>
         </Box>
       </Box>

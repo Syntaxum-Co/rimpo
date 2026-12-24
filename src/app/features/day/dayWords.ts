@@ -13,14 +13,26 @@ export const durationWords = (t: TFunction, ms: number): string => {
   return m === 0 ? t('Day.duration.hours', { h }) : t('Day.duration.both', { h, m });
 };
 
-/** "Thursday, December 24", the title of a day. */
-export const dayTitle = (language: string, day: CalendarDate): string => {
+/** Whether long dates have no room beside a few buttons: a small screen, or large text. */
+export const isNarrow = (): boolean =>
+  window.innerWidth < 22 * parseFloat(getComputedStyle(document.documentElement).fontSize);
+
+/** A name that starts a line on its own; many languages write months and days in lowercase. */
+export const capitalized = (language: string, text: string): string =>
+  text.charAt(0).toLocaleUpperCase(language) + text.slice(1);
+
+/** "Thursday, December 24", the title of a day, or "Thu, Dec 24" where there is little room. */
+export const dayTitle = (
+  language: string,
+  day: CalendarDate,
+  length: 'long' | 'short' = 'long'
+): string => {
   const text = new Intl.DateTimeFormat(language, {
-    weekday: 'long',
+    weekday: length,
     day: 'numeric',
-    month: 'long',
+    month: length,
   }).format(dayStartOf(day));
-  return text.charAt(0).toLocaleUpperCase(language) + text.slice(1);
+  return capitalized(language, text);
 };
 
 /** When a page last changed: the time today, then the day. */

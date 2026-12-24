@@ -45,7 +45,7 @@ export function EventActions({ event }: { event: CalendarEvent }) {
   const mx = useMatrixClient();
   const store = useStore();
   const alive = useAlive();
-  const { open, close } = useDayLayers();
+  const { push, close } = useDayLayers();
   const toast = useDayToast();
   const { save, remove } = useAppointments();
   const { reserve, release } = useSlots();
@@ -58,17 +58,14 @@ export function EventActions({ event }: { event: CalendarEvent }) {
   const end = event.end ? Date.parse(event.end) : 0;
   const link = meetingLink(event);
 
-  const run = async (work: () => Promise<unknown>, said: string, undo?: () => Promise<unknown>) => {
-    setBusy(true);
-    try {
-      await work();
-      close();
-      toast(said, undo && (() => undo().catch(() => toast(t('Day.failed')))));
-    } catch {
-      toast(t('Day.failed'));
-    } finally {
-      if (alive()) setBusy(false);
-    }
+  const failed = () => toast(t('Day.failed'));
+  /** For what is gone from the screen at once, and comes back if the server refuses. */
+  const drop = (work: Promise<unknown>, said: string, undo: () => Promise<unknown>) => {
+    close();
+    toast(said, () => {
+      undo().catch(failed);
+    });
+    work.catch(failed);
   };
 
   return (
@@ -96,7 +93,7 @@ export function EventActions({ event }: { event: CalendarEvent }) {
           <Action
             icon={Icons.Pencil}
             onClick={() =>
-              open({
+              push({
                 kind: 'appointment',
                 draft: { ref: own.ref, title: event.title, room: own.room, start, end },
               })
@@ -107,13 +104,12 @@ export function EventActions({ event }: { event: CalendarEvent }) {
           <Action
             icon={Icons.Delete}
             critical
-            disabled={busy}
             onClick={() =>
-              run(
-                () => remove(own.ref),
-                t('Day.appointment.deleted'),
-                () => save({ title: event.title, room: own.room }, start, end)
-              )
+              drop(remove(own.ref), t('Day.appointment.deleted'), async () => {
+                await (
+                  await save({ title: event.title, room: own.room }, start, end)
+                ).listed;
+              })
             }
           >
             {t('Day.appointment.delete')}
@@ -122,19 +118,14 @@ export function EventActions({ event }: { event: CalendarEvent }) {
       )}
       {own?.kind === 'slot' && (
         <>
-          <Action icon={Icons.Tasks} onClick={() => open({ kind: 'task', task: own.ref })}>
+          <Action icon={Icons.Tasks} onClick={() => push({ kind: 'task', task: own.ref })}>
             {t('Day.task.open')}
           </Action>
           <Action
             icon={Icons.Cross}
             critical
-            disabled={busy}
             onClick={() =>
-              run(
-                () => release(own.ref),
-                t('Day.slot.released'),
-                () => reserve(own.ref, start, end)
-              )
+              drop(release(own.ref), t('Day.slot.released'), () => reserve(own.ref, start, end))
             }
           >
             {t('Day.slot.release')}
@@ -184,14 +175,21 @@ export function EventActions({ event }: { event: CalendarEvent }) {
           icon={Icons.Delete}
           critical
           disabled={busy}
-          onClick={() =>
-            run(async () => {
-              const message = store
-                .get(scheduledMessagesAtom)
-                .find(({ delayId }) => delayId === own.id);
+          onClick={async () => {
+            const message = store
+              .get(scheduledMessagesAtom)
+              .find(({ delayId }) => delayId === own.id);
+            setBusy(true);
+            try {
               if (message) await cancelScheduled(mx, store, message);
-            }, t('Day.scheduled_cancelled'))
-          }
+              close();
+              toast(t('Day.scheduled_cancelled'));
+            } catch {
+              failed();
+            } finally {
+              if (alive()) setBusy(false);
+            }
+          }}
         >
           {t('Room.schedule.delete')}
         </Action>

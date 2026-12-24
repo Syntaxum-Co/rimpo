@@ -3,6 +3,7 @@ import classNames from 'classnames';
 import { Icon } from 'folds';
 import { useTranslation } from 'react-i18next';
 import { Icons } from '../../icons';
+import { capitalized, isNarrow } from '../day/dayWords';
 import type { CalendarDate } from '../tasks/taskContent';
 import { dayStartOf } from '../tasks/taskDates';
 import { AGENDA_VIEWS, AgendaView } from './agendaDays';
@@ -20,10 +21,15 @@ const rangeName = (
   view: AgendaView,
   focus: CalendarDate,
   [first, last]: [CalendarDate, CalendarDate],
-  language: string
+  language: string,
+  byWeek?: boolean
 ): string => {
-  if (view === 'month') {
-    const name = new Intl.DateTimeFormat(language, { month: 'long', year: 'numeric' });
+  // Over a week whose chosen day is marked, only the month is missing.
+  if (view === 'month' || byWeek) {
+    const name = new Intl.DateTimeFormat(language, {
+      month: isNarrow() ? 'short' : 'long',
+      year: 'numeric',
+    });
     return name.format(dayStartOf(focus));
   }
   if (view === 'day') {
@@ -33,11 +39,12 @@ const rangeName = (
       month: 'long',
     }).format(dayStartOf(focus));
   }
+  const year = `${new Date().getFullYear()}`;
   return (
     new Intl.DateTimeFormat(language, {
       day: 'numeric',
       month: 'short',
-      year: 'numeric',
+      ...((first.slice(0, 4) !== year || last.slice(0, 4) !== year) && { year: 'numeric' }),
     }) as Intl.DateTimeFormat & { formatRange: (from: number, to: number) => string }
   ).formatRange(dayStartOf(first), dayStartOf(last));
 };
@@ -115,7 +122,7 @@ export function AgendaToolbar({
       {view !== 'list' && (
         <div className={css.Range}>
           <h2 className={css.RangeName} aria-live="polite">
-            {rangeName(view, focus, span, i18n.language)}
+            {capitalized(i18n.language, rangeName(view, focus, span, i18n.language, byWeek))}
           </h2>
           {onAsk && (
             <button

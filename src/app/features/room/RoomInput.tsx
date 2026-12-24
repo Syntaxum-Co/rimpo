@@ -37,6 +37,7 @@ import { useIsNotes } from '../notes/useNotes';
 import { useMatrixClient } from '../../hooks/useMatrixClient';
 import {
   CustomEditor,
+  SelectionToolbar,
   Toolbar,
   toMatrixCustomHTML,
   toPlainText,
@@ -202,7 +203,7 @@ export const RoomInput = forwardRef<HTMLDivElement, RoomInputProps>(
     const direct = useIsDirectRoom();
     const notes = useIsNotes(roomId);
     let placeholderKey = direct ? 'Desktop.room.placeholder_direct' : 'Desktop.room.placeholder';
-    if (notes) placeholderKey = 'Notes.placeholder';
+    if (notes) placeholderKey = 'SelfChat.placeholder';
     const commands = useCommands(mx, room);
     const emojiBtnRef = useRef<HTMLButtonElement>(null);
     const roomToParents = useAtomValue(roomToParentsAtom);
@@ -642,7 +643,7 @@ export const RoomInput = forwardRef<HTMLDivElement, RoomInputProps>(
       moveCursor(editor);
     };
 
-    // Polls are for asking others, so Notes has none.
+    // Polls are for asking others, so the conversation with oneself has none.
     const openPoll =
       !notes && maySendPollEvent(room, POLL_START_TYPES[0]) ? () => setPollOpen(true) : undefined;
     const handleSendPoll = (draft: PollDraft) => {
@@ -796,49 +797,52 @@ export const RoomInput = forwardRef<HTMLDivElement, RoomInputProps>(
             onKeyUp={handleKeyUp}
             onPaste={handlePaste}
             top={
-              replyDraft && (
-                <div>
-                  <Box
-                    alignItems="Center"
-                    gap="300"
-                    style={{ padding: `${config.space.S200} ${config.space.S300} 0` }}
-                  >
-                    <IconButton
-                      aria-label={t('Room.composer.cancel_reply')}
-                      onClick={() => setReplyDraft(undefined)}
-                      variant="SurfaceVariant"
-                      size="300"
-                      radii="300"
+              <>
+                {replyDraft && (
+                  <div>
+                    <Box
+                      alignItems="Center"
+                      gap="300"
+                      style={{ padding: `${config.space.S200} ${config.space.S300} 0` }}
                     >
-                      <Icon src={Icons.Cross} size="50" />
-                    </IconButton>
-                    <Box direction="Row" gap="200" alignItems="Center">
-                      {!threadRootId && replyDraft.relation?.rel_type === RelationType.Thread && (
-                        <ThreadIndicator />
-                      )}
-                      <ReplyLayout
-                        userColor={replyUsernameColor}
-                        username={
-                          <Text size="T300" truncate>
-                            <b>
-                              {getMemberDisplayName(room, replyDraft.userId) ??
-                                getMxIdLocalPart(replyDraft.userId) ??
-                                replyDraft.userId}
-                            </b>
-                          </Text>
-                        }
+                      <IconButton
+                        aria-label={t('Room.composer.cancel_reply')}
+                        onClick={() => setReplyDraft(undefined)}
+                        variant="SurfaceVariant"
+                        size="300"
+                        radii="300"
                       >
-                        <Text size="T300" truncate>
-                          {trimReplyFromBody(replyDraft.body)}
-                        </Text>
-                      </ReplyLayout>
+                        <Icon src={Icons.Cross} size="50" />
+                      </IconButton>
+                      <Box direction="Row" gap="200" alignItems="Center">
+                        {!threadRootId && replyDraft.relation?.rel_type === RelationType.Thread && (
+                          <ThreadIndicator />
+                        )}
+                        <ReplyLayout
+                          userColor={replyUsernameColor}
+                          username={
+                            <Text size="T300" truncate>
+                              <b>
+                                {getMemberDisplayName(room, replyDraft.userId) ??
+                                  getMxIdLocalPart(replyDraft.userId) ??
+                                  replyDraft.userId}
+                              </b>
+                            </Text>
+                          }
+                        >
+                          <Text size="T300" truncate>
+                            {trimReplyFromBody(replyDraft.body)}
+                          </Text>
+                        </ReplyLayout>
+                      </Box>
                     </Box>
-                  </Box>
-                  {fileQuestion && (
-                    <FileQuestionLine question={fileQuestion} onAsk={handleAskAboutFile} />
-                  )}
-                </div>
-              )
+                    {fileQuestion && (
+                      <FileQuestionLine question={fileQuestion} onAsk={handleAskAboutFile} />
+                    )}
+                  </div>
+                )}
+                {phone && <SelectionToolbar />}
+              </>
             }
             before={
               phone && (

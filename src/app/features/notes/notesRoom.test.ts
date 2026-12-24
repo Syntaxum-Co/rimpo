@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import i18n from 'i18next';
 import { ClientEvent, MatrixClient, Room } from 'matrix-js-sdk';
 import {
   chooseNotesRoom,
@@ -6,6 +7,7 @@ import {
   leaveSpareNotesRooms,
   NOTES_MARKER_EVENT,
   NOTES_ROOM_EVENT,
+  notesRoomName,
   openNotesRoom,
   parseNotesRoom,
 } from './notesRoom';
@@ -305,5 +307,24 @@ describe('leaveSpareNotesRooms', () => {
     ['it is not marked as notes', pointer('!kept'), { marker: null }],
   ])('keeps it when %s', async (_name, kept, spare) => {
     expect(await run(kept, spare)).toEqual([]);
+  });
+});
+
+describe('notesRoomName', () => {
+  it('names the room in the app language, and only while nobody else is in it', async () => {
+    const server = makeServer(
+      undefined,
+      makeRoom('!own'),
+      makeRoom('!shared', { others: { [BOB]: 'join' }, joined: 2 })
+    );
+    const { mx } = makeDevice(server);
+    expect(notesRoomName(mx, '!own')).toBeNull();
+    await i18n.init({
+      lng: 'en',
+      resources: { en: { translation: { SelfChat: { title: 'Me' } } } },
+    });
+    expect(notesRoomName(mx, '!own')).toBe('Me');
+    expect(notesRoomName(mx, '!shared')).toBeNull();
+    expect(notesRoomName(mx, '!unknown')).toBeNull();
   });
 });

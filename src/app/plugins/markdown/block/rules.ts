@@ -1,3 +1,4 @@
+import { MASK_OPEN } from '../internal';
 import { BlockMDRule } from './type';
 
 const HEADING_REG_1 = /^(#{1,6}) +(.+)\n?/m;
@@ -15,7 +16,10 @@ export const HeadingRule: BlockMDRule = {
 // optional info string in group 2
 // code content in group 3
 // closing fence must match the exact same fence sequence via \1
-const CODEBLOCK_REG_1 = /^(`{3,})(?!`)(\S*)\n((?:.*\n)+?)\1 *(?!.)\n?/m;
+const CODEBLOCK_REG_1 = new RegExp(
+  `^(\`{3,})(?!\`)([^\\s${MASK_OPEN}]*)\\n((?:.*\\n)+?)\\1 *(?!.)\\n?`,
+  'm'
+);
 export const CodeBlockRule: BlockMDRule = {
   match: (text) => text.match(CODEBLOCK_REG_1),
   html: (match) => {
@@ -30,7 +34,7 @@ export const CodeBlockRule: BlockMDRule = {
 };
 
 const BLOCKQUOTE_MD_1 = '>';
-const QUOTE_LINE_PREFIX = /^> */;
+export const QUOTE_LINE_PREFIX = /^> */;
 const BLOCKQUOTE_TRAILING_NEWLINE = /\n$/;
 const BLOCKQUOTE_REG_1 = /(^>.*\n?)+/m;
 export const BlockQuoteRule: BlockMDRule = {
@@ -51,17 +55,16 @@ export const BlockQuoteRule: BlockMDRule = {
   },
 };
 
-const ORDERED_LIST_MD_1 = '-';
-const UNORDERED_LIST_MD_1 = '*';
-const LIST_ITEM_REG = /^( *)([-*]|[\da-zA-Z]\.) +(.+)$/;
+const ORDERED_LIST_MD_1 = '1';
+export const LIST_ITEM_REG = /^( *)([-*]|(?:\d{1,2}|[a-zA-Z])\.) +(.+)$/;
 type ListType = 'ol' | 'ul';
 
 function getListType(marker: string): ListType {
-  return marker === '*' ? 'ul' : 'ol';
+  return marker === '*' || marker === '-' ? 'ul' : 'ol';
 }
 
 function getOrderedMeta(marker: string) {
-  const startMatch = marker.match(/^(\d)\./);
+  const startMatch = marker.match(/^(\d+)\./);
   const typeMatch = marker.match(/^([aAiI])\./);
 
   return {
@@ -100,7 +103,7 @@ function parseLines(text: string): ParsedLine[] {
 
 function openList(line: ParsedLine) {
   if (line.listType === 'ul') {
-    return `<ul data-md="${UNORDERED_LIST_MD_1}">`;
+    return `<ul data-md="${line.marker}">`;
   }
   const { type, start } = getOrderedMeta(line.marker);
   const dataMdAtt = `data-md="${type || start || ORDERED_LIST_MD_1}"`;
@@ -181,7 +184,7 @@ function buildList(lines: ParsedLine[], parseInline?: (s: string) => string): st
   return html;
 }
 
-const LIST_REG_1 = /^(?: *(?:[-*]|[\da-zA-Z]\.) +.+\n?)+/m;
+const LIST_REG_1 = /^(?: *(?:[-*]|(?:\d{1,2}|[a-zA-Z])\.) +.+\n?)+/m;
 export const ListRule: BlockMDRule = {
   match: (text) => text.match(LIST_REG_1),
   html: (match, parseInline) => {
@@ -195,5 +198,5 @@ export const ListRule: BlockMDRule = {
   },
 };
 
-export const UN_ESC_BLOCK_SEQ = /^\\*(#{1,6} +|```|>|(-|[\da-zA-Z]\.) +|\* +)/;
-export const ESC_BLOCK_SEQ = /^\\(\\*(#{1,6} +|```|>|(-|[\da-zA-Z]\.) +|\* +))/;
+export const UN_ESC_BLOCK_SEQ = /^\\*(#{1,6} +|```|>|(-|(?:\d{1,2}|[a-zA-Z])\.) +|\* +)/;
+export const ESC_BLOCK_SEQ = /^\\(\\*(#{1,6} +|```|>|(-|(?:\d{1,2}|[a-zA-Z])\.) +|\* +))/;

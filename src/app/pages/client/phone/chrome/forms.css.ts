@@ -2,6 +2,8 @@ import { globalStyle, style } from '@vanilla-extract/css';
 import { color, toRem } from 'folds';
 import { duration, easing } from '../../../../styles/Motion.css';
 import {
+  BOTTOM_OVER_KEYBOARD,
+  KEYBOARD_SPACE,
   listRowContent,
   phoneFieldLine,
   phoneMuted,
@@ -38,6 +40,8 @@ export const screen = style({
   minHeight: 0,
   display: 'flex',
   flexDirection: 'column',
+  boxSizing: 'border-box',
+  paddingBottom: KEYBOARD_SPACE,
   backgroundColor: color.Surface.Container,
   color: color.Surface.OnContainer,
 });
@@ -47,7 +51,7 @@ export const body = style({
   minHeight: 0,
   overflowY: 'auto',
   overscrollBehavior: 'none',
-  paddingBottom: `calc(${toRem(24)} + var(--phone-bottom))`,
+  paddingBottom: `calc(${toRem(24)} + ${BOTTOM_OVER_KEYBOARD})`,
 });
 
 export const state = style({

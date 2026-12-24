@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { MatrixEvent } from 'matrix-js-sdk';
 import { previewText } from '../data/preview';
-import { isLiveTimelineEvent, isPreviewEvent, PreviewEvent, previewInputFor } from './usePreview';
+import {
+  isLiveTimelineEvent,
+  isOwnPreviewEvent,
+  isPreviewEvent,
+  PreviewEvent,
+  previewInputFor,
+} from './usePreview';
 
 const ME = '@me:server';
 
@@ -83,6 +89,17 @@ describe('isPreviewEvent', () => {
       'm.relates_to': { rel_type: 'm.replace', event_id: '$orig' },
     });
     expect(isPreviewEvent(edit)).toBe(false);
+  });
+});
+
+describe('isOwnPreviewEvent', () => {
+  it('leaves out pages, appointments and what can not be read', () => {
+    const text = { msgtype: 'm.text', body: 'Buy coffee' };
+    expect(isOwnPreviewEvent(message(text))).toBe(true);
+    expect(isOwnPreviewEvent(message({ ...text, 'com.rimpo.task': { version: 1 } }))).toBe(true);
+    expect(isOwnPreviewEvent(message({ ...text, 'com.rimpo.note': { version: 1 } }))).toBe(false);
+    expect(isOwnPreviewEvent(message({ ...text, 'com.rimpo.appointment': {} }))).toBe(false);
+    expect(isOwnPreviewEvent(message({}, 'm.room.encrypted'))).toBe(false);
   });
 });
 

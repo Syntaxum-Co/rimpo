@@ -6,6 +6,7 @@ import { ScreenSize, useScreenSizeContext } from '../../hooks/useScreenSize';
 import { TaskSheet } from '../../pages/client/phone/tasks/TaskSheet';
 import { TaskDialog } from './TaskDialog';
 import { startTaskTracker } from './TaskTracker';
+import { useFollowNewTasks } from './newTasks';
 import { forgetTasks } from './useTask';
 
 /** Finds the person's tasks while the app runs, and holds the sheet that makes and changes one. */
@@ -15,6 +16,7 @@ export function TasksFeature() {
   const mobile = useScreenSizeContext() === ScreenSize.Mobile;
 
   useEffect(() => startTaskTracker(mx), [mx]);
+  useFollowNewTasks();
 
   useEffect(() => {
     const onReset = (room: Room | undefined) => {

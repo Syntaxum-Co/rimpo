@@ -20,6 +20,7 @@ export function TaskSheet() {
     setStep('task');
   }, [target]);
   useBackLayer(!!target && step !== 'task', () => setStep('task'));
+  useBackLayer(!!target && step === 'date', () => setStep('due'));
 
   return (
     <BottomSheet open={!!target} onClose={close} title={title}>

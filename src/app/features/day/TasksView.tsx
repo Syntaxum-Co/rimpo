@@ -14,7 +14,7 @@ import { useMyTasks } from '../tasks/useMyTasks';
 import { useDayLayers } from './layerState';
 import { QuickAdd } from './QuickAdd';
 import { TaskFacts, useMyTask } from './TaskFacts';
-import { TaskRow } from './TaskRow';
+import { NewTaskRow, TaskRow } from './TaskRow';
 import * as css from './Day.css';
 
 const GROUP_TITLES: Record<TaskGroup, string> = {
@@ -92,8 +92,8 @@ export function TasksView() {
     else open({ kind: 'task', task: ref });
   };
   const lists = [
-    ...groups.map(({ group, tasks }) => ({ key: group, title: t(GROUP_TITLES[group]), tasks })),
-    ...(done.length > 0 ? [{ key: 'done', title: t('Day.tasks.done_today'), tasks: done }] : []),
+    ...groups.map(({ group, rows }) => ({ key: group, title: t(GROUP_TITLES[group]), rows })),
+    ...(done.length > 0 ? [{ key: 'done', title: t('Day.tasks.done_today'), rows: done }] : []),
   ];
 
   return (
@@ -102,7 +102,7 @@ export function TasksView() {
         <div className={css.ListWidth}>
           <QuickAdd />
           <TaskNotices mine={mine} />
-          {lists.map(({ key, title, tasks }) => (
+          {lists.map(({ key, title, rows }) => (
             <section key={key} className={css.Group} aria-labelledby={`tasks-${key}`}>
               <h2
                 id={`tasks-${key}`}
@@ -111,17 +111,22 @@ export function TasksView() {
                 {title}
               </h2>
               <ul className={css.Rows}>
-                {tasks.map((each) => (
-                  <TaskRow
-                    key={each.key}
-                    task={each}
-                    now={now}
-                    hideDue={key === 'today' || key === 'none' || key === 'done'}
-                    chosen={!!task && task.key === each.key}
-                    onOpen={show}
-                    onKeep={keep}
-                  />
-                ))}
+                {rows.map((each) => {
+                  const hideDue = key === 'today' || key === 'none' || key === 'done';
+                  return 'state' in each ? (
+                    <TaskRow
+                      key={each.key}
+                      task={each}
+                      now={now}
+                      hideDue={hideDue}
+                      chosen={!!task && task.key === each.key}
+                      onOpen={show}
+                      onKeep={keep}
+                    />
+                  ) : (
+                    <NewTaskRow key={each.key} row={each} now={now} hideDue={hideDue} />
+                  );
+                })}
               </ul>
             </section>
           ))}

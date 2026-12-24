@@ -20,10 +20,10 @@ export const useIsNotes = (roomId: string | undefined): boolean => {
 export const useNotesRoom = (): (() => Promise<string>) => {
   const mx = useMatrixClient();
   const { t } = useTranslation();
-  return useCallback(() => openNotesRoom(mx, t('Notes.title')), [mx, t]);
+  return useCallback(() => openNotesRoom(mx, t('SelfChat.title')), [mx, t]);
 };
 
-/** Opening Notes from a row or a button, with what to show meanwhile. */
+/** Opening the conversation with oneself from a row or a button, with what to show meanwhile. */
 export const useOpenNotes = () => {
   const navigate = useNavigate();
   const alive = useAlive();
@@ -53,6 +53,7 @@ export const useOpenNotes = () => {
  */
 export function NotesRoomFeature() {
   const mx = useMatrixClient();
+  const { i18n } = useTranslation();
   const notesRoomId = useAtomValue(notesRoomIdAtom);
   const selectedRoomId = useSelectedRoom();
   const { navigateRoom } = useRoomNavigate();
@@ -67,6 +68,13 @@ export function NotesRoomFeature() {
       navigateRoom(notesRoomId ?? selectedRoomId, undefined, { replace: true });
     }
   }, [notesRoomId, dropped, selectedRoomId, navigateRoom]);
+
+  // Its name follows the app's language, and is an ordinary room's once it stops being this one.
+  useEffect(() => {
+    const room = notesRoomId ? mx.getRoom(notesRoomId) : null;
+    room?.recalculate();
+    return () => room?.recalculate();
+  }, [mx, notesRoomId, i18n.language]);
 
   // The spare room and the account's choice arrive in either order.
   useEffect(() => {

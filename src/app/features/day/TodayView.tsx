@@ -13,7 +13,7 @@ import { useSetting } from '../../state/hooks/settings';
 import { settingsAtom } from '../../state/settings';
 import { groupByDay } from '../calendar/agendaDays';
 import { eventTitle, formatTime } from '../calendar/eventWords';
-import { addDays, calendarDay } from '../tasks/taskDates';
+import { addDays, calendarDay, TaskGroup } from '../tasks/taskDates';
 import { useMyTasks } from '../tasks/useMyTasks';
 import { useSendTaskChange } from '../tasks/useTask';
 import { useMatrixClient } from '../../hooks/useMatrixClient';
@@ -22,7 +22,7 @@ import { useDayLayers, useDayToast } from './layerState';
 import { isMoment, planDay } from './dayPlan';
 import { dayTitle } from './dayWords';
 import { noteExcerpt } from './noteDoc';
-import { TaskRow } from './TaskRow';
+import { NewTaskRow, TaskRow } from './TaskRow';
 import { useDayEvents } from './useDayEvents';
 import { useNotePages } from './useNotePages';
 import * as css from './Day.css';
@@ -54,8 +54,9 @@ function BringLate({ tasks }: { tasks: ReturnType<typeof useMyTasks>['groups'][n
       toast(t('Tasks.failed'));
       return;
     }
-    toast(t('Day.brought', { count: mine.length }), () => {
-      moveAll(({ state }) => state.due);
+    toast(t('Day.brought', { count: mine.length }), async () => {
+      const undone = await moveAll(({ state }) => state.due);
+      if (undone.some(({ status }) => status === 'rejected')) toast(t('Tasks.failed'));
     });
   };
   return (
@@ -91,8 +92,13 @@ export function TodayView() {
   const next = days.find(({ day }) => day === tomorrow)?.events ?? [];
   const firstNext = next.find(({ from }) => from !== undefined) ?? next[0];
 
+  const rowsOf = (group: TaskGroup) => groups.find((each) => each.group === group)?.rows ?? [];
   const late = groups.find(({ group }) => group === 'overdue')?.tasks ?? [];
-  const due = [...late, ...(groups.find(({ group }) => group === 'today')?.tasks ?? [])];
+  const due = [...rowsOf('overdue'), ...rowsOf('today')];
+  // One that wasn't sent needs an answer, whatever its day.
+  const unsent = groups.flatMap(({ rows }) =>
+    rows.filter((row) => 'failed' in row && row.failed && !due.includes(row))
+  );
   const left = plan.rows.filter((row) => row.kind === 'item' && !isMoment(row.item)).length;
   const time = (ts: number) => formatTime(ts, i18n.language, hour24Clock);
 
@@ -110,13 +116,16 @@ export function TodayView() {
       t('Day.summary.longest', { from: time(plan.longest.from), to: time(plan.longest.to) }),
   ].filter(Boolean);
 
+  // The line says so by itself.
+  const empty = ahead.length === 0 && plan.rows.length === 0;
+
   return (
     <div className={css.Scroll} data-day-today>
       <div className={css.Today}>
         <header className={css.Hello}>
           <div className={css.HelloText}>
             {!phone && <h1 className={css.HelloTitle}>{dayTitle(i18n.language, today)}</h1>}
-            <p className={css.Summary}>{summary.join(' ')}</p>
+            {!empty && <p className={css.Summary}>{summary.join(' ')}</p>}
           </div>
           {!phone && (
             <div className={css.HelloActions}>
@@ -151,14 +160,14 @@ export function TodayView() {
               {t('Calendar.failed')}
             </Notice>
           )}
-          <DayLine plan={plan} now={now} />
+          <DayLine plan={plan} now={now} quiet={due.length > 0} />
           <div className={css.Later}>
             <div className={css.Part}>
               <h2 className={css.PartName}>{t('Tasks.tomorrow')}</h2>
               <button
                 type="button"
                 className={css.Link}
-                onClick={() => navigate(getDayAgendaPath(tomorrow))}
+                onClick={() => navigate(getDayAgendaPath(tomorrow, 'day'))}
               >
                 {t('Day.see_day')}
               </button>
@@ -177,22 +186,31 @@ export function TodayView() {
           </div>
         </section>
         <aside className={css.Aside} aria-label={t('Day.beside')}>
-          <div className={css.Part}>
+          <div className={classNames(css.Part, css.PartWraps)}>
             <h2 className={css.PartName}>{t('Day.tasks_today')}</h2>
             <BringLate tasks={late} />
           </div>
           <ul className={css.Rows}>
-            {due.map((task) => (
-              <TaskRow
-                key={task.key}
-                task={task}
-                now={now}
-                hideDue={!late.includes(task)}
-                draggable={!phone}
-                onOpen={(ref) => open({ kind: 'task', task: ref })}
-                onKeep={keep}
-              />
-            ))}
+            {[...unsent, ...due].map((task) =>
+              'failed' in task ? (
+                <NewTaskRow
+                  key={task.key}
+                  row={task}
+                  now={now}
+                  hideDue={!task.task.due || task.task.due === today}
+                />
+              ) : (
+                <TaskRow
+                  key={task.key}
+                  task={task}
+                  now={now}
+                  hideDue={!late.includes(task)}
+                  draggable={!phone}
+                  onOpen={(ref) => open({ kind: 'task', task: ref })}
+                  onKeep={keep}
+                />
+              )
+            )}
           </ul>
           {due.length === 0 && loading > 0 && <SkeletonRows count={2} avatar="person" />}
           {due.length === 0 && loading === 0 && (

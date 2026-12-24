@@ -43,6 +43,7 @@ import { useTranslation } from 'react-i18next';
 import { Icons } from '../../icons';
 import { eventWithShortcode, factoryEventSentBy, getMxIdLocalPart } from '../../utils/matrix';
 import { useIsNotes } from '../notes/useNotes';
+import { dayMessageIds, isDayMessage } from '../day/dayMessages';
 import { useMatrixClient } from '../../hooks/useMatrixClient';
 import { useVirtualPaginator, ItemRange } from '../../hooks/useVirtualPaginator';
 import { useAlive } from '../../hooks/useAlive';
@@ -588,6 +589,11 @@ export function RoomTimeline({
   const [encUrlPreview] = useSetting(settingsAtom, 'encUrlPreview');
   const showUrlPreview = room.hasEncryptionStateEvent() ? encUrlPreview : urlPreview;
   const [showHiddenEvents] = useSetting(settingsAtom, 'showHiddenEvents');
+  // Pages and appointments are kept in the person's own room, and shown in My day.
+  // The account's lists tell those this device can't read.
+  const listed = notes ? dayMessageIds(mx) : undefined;
+  const inMyDay = (event: MatrixEvent) =>
+    notes && !showHiddenEvents && (isDayMessage(event) || !!listed?.has(event.getId()));
   const [showDeveloperTools] = useSetting(settingsAtom, 'developerTools');
 
   const [hour24Clock] = useSetting(settingsAtom, 'hour24Clock');
@@ -1773,11 +1779,12 @@ export function RoomTimeline({
         if (!isRoomAgent(mEvent.getSender())) {
           return (
             <UnlessHiddenAgentEvent key={rowKey(mEvent)} event={mEvent}>
-              {() =>
-                POLL_END_TYPES.includes(mEvent.getType())
+              {() => {
+                if (inMyDay(mEvent)) return null;
+                return POLL_END_TYPES.includes(mEvent.getType())
                   ? renderPollEnd(mEventId, mEvent, item)
-                  : renderRow(undefined)
-              }
+                  : renderRow(undefined);
+              }}
             </UnlessHiddenAgentEvent>
           );
         }
@@ -2262,17 +2269,18 @@ export function RoomTimeline({
       prevEvent.getType() === mEvent.getType() &&
       minuteDifference(prevEvent.getTs(), mEvent.getTs()) < 5;
 
-    const eventJSX = reactionOrEditEvent(mEvent)
-      ? null
-      : renderMatrixEvent(
-          getRowEventType(mEvent),
-          typeof mEvent.getStateKey() === 'string',
-          mEventId,
-          mEvent,
-          item,
-          timelineSet,
-          collapsed
-        );
+    const eventJSX =
+      reactionOrEditEvent(mEvent) || inMyDay(mEvent)
+        ? null
+        : renderMatrixEvent(
+            getRowEventType(mEvent),
+            typeof mEvent.getStateKey() === 'string',
+            mEventId,
+            mEvent,
+            item,
+            timelineSet,
+            collapsed
+          );
     prevEvent = mEvent;
     isPrevRendered = !!eventJSX;
     const row = {

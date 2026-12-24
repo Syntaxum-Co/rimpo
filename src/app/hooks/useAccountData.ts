@@ -1,22 +1,12 @@
-import { useState, useCallback } from 'react';
+import { useEffect, useState } from 'react';
 import { useMatrixClient } from './useMatrixClient';
-import { useAccountDataCallback } from './useAccountDataCallback';
+import { watchAccountData } from './accountDataWatch';
 
 export function useAccountData(eventType: string) {
   const mx = useMatrixClient();
   const [event, setEvent] = useState(() => mx.getAccountData(eventType));
 
-  useAccountDataCallback(
-    mx,
-    useCallback(
-      (evt) => {
-        if (evt.getType() === eventType) {
-          setEvent(evt);
-        }
-      },
-      [eventType, setEvent]
-    )
-  );
+  useEffect(() => watchAccountData(mx, eventType, setEvent), [mx, eventType]);
 
   return event;
 }

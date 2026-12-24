@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useMemo, useReducer, useSyncExternalStore } from 'react';
-import { atom, useAtom } from 'jotai';
+import { atom, useAtom, useAtomValue } from 'jotai';
 import { useQueries } from '@tanstack/react-query';
 import { ClientEvent, Room, RoomEvent } from 'matrix-js-sdk';
 import { useAccountData } from '../../hooks/useAccountData';
 import { useMatrixClient } from '../../hooks/useMatrixClient';
 import { useMinuteNow } from '../../pages/client/phone/hooks/useMinuteNow';
 import { MAX_MY_TASKS, MY_TASKS_EVENT, parseMyTasks, taskKey, TaskRef } from './taskIndex';
+import { NewTask, newTasksAtom } from './newTasks';
 import { calendarDay, TaskGroup, taskGroup, TASK_GROUPS } from './taskDates';
 import { taskStateOf } from './taskEvents';
 import type { TaskState } from './taskState';
@@ -22,7 +23,12 @@ export type MyTask = {
   state: TaskState;
 };
 
+/** What a list shows: tasks, and those still on their way to the server. */
+export type TaskListRow = MyTask | NewTask;
+const dueOf = (row: TaskListRow) => ('state' in row ? row.state.due : row.task.due);
+
 const NO_GAPS: string[] = [];
+const NONE_FOUND: TaskRef[] = [];
 /** Marked done here today: they stay in reach, so a slip can be undone. */
 const keptTasksAtom = atom<{ day: string; refs: TaskRef[] }>({ day: '', refs: [] });
 const NONE_KEPT: TaskRef[] = [];
@@ -49,7 +55,17 @@ export const useMyTasks = () => {
     };
   }, [mx]);
 
-  const refs = [...new Map([...listed, ...kept].map((ref) => [taskKey(ref), ref])).values()];
+  const tracker = getTaskTracker(mx);
+  // Writing the account's list and reading it back takes a while.
+  const found = useSyncExternalStore(
+    tracker?.subscribe ?? nothing,
+    tracker?.getFound ?? (() => NONE_FOUND)
+  );
+  const fresh = useAtomValue(newTasksAtom);
+
+  const refs = [
+    ...new Map([...listed, ...found, ...kept].map((ref) => [taskKey(ref), ref])).values(),
+  ];
   const joined = refs.flatMap((ref) => {
     const room = mx.getRoom(ref.room_id);
     return room?.getMyMembership() === 'join' ? [{ ref, room }] : [];
@@ -74,11 +90,21 @@ export const useMyTasks = () => {
     const threadId = root === ref.event_id ? undefined : root;
     tasks.push({ key, room, eventId: ref.event_id, threadId, ts: task.getTs(), state });
   });
-  tasks.sort((a, b) => (a.state.due ?? '').localeCompare(b.state.due ?? '') || b.ts - a.ts);
-  const groups: { group: TaskGroup; tasks: MyTask[] }[] = TASK_GROUPS.map((group) => ({
-    group,
-    tasks: tasks.filter(({ state }) => !state.done && taskGroup(state.due, today) === group),
-  })).filter((group) => group.tasks.length > 0);
+  const byDate = (a: TaskListRow, b: TaskListRow) =>
+    (dueOf(a) ?? '').localeCompare(dueOf(b) ?? '') || b.ts - a.ts;
+  tasks.sort(byDate);
+  const open = tasks.filter(({ state }) => !state.done);
+  // One that just got its ID may be in both for a moment.
+  const waiting = fresh.filter(({ event: sent }) =>
+    tasks.every((task) => task.eventId !== sent?.getId())
+  );
+  const all: TaskListRow[] = [...open, ...waiting].sort(byDate);
+  const groups: { group: TaskGroup; tasks: MyTask[]; rows: TaskListRow[] }[] = TASK_GROUPS.map(
+    (group) => {
+      const isIn = (row: TaskListRow) => taskGroup(dueOf(row), today) === group;
+      return { group, tasks: open.filter(isIn), rows: all.filter(isIn) };
+    }
+  ).filter((group) => group.rows.length > 0);
 
   const keep = useCallback(
     (ref: TaskRef) =>
@@ -97,7 +123,6 @@ export const useMyTasks = () => {
     });
   };
 
-  const tracker = getTaskTracker(mx);
   const gaps = useSyncExternalStore(
     tracker?.subscribe ?? nothing,
     tracker?.getGaps ?? (() => NO_GAPS)

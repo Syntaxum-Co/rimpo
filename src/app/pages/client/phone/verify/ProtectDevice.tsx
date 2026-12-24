@@ -23,6 +23,7 @@ import {
 import { haptic } from '../../../../plugins/android/ui';
 import { getHomePath } from '../../../pathUtils';
 import { BottomSheet, TopAppBar } from '../chrome';
+import { useFieldInView } from '../chrome/useFieldInView';
 import { useThisDeviceVerification } from '../hooks/useThisDeviceVerification';
 import { Intro, PhoneButton, SasVerifier, Waiting } from './sas';
 import * as css from './verify.css';
@@ -265,6 +266,8 @@ export function ProtectDevice() {
   const [step, setStep] = useState<Step>('choose');
   const [confirmSkip, setConfirmSkip] = useState(false);
   const finished = useRef(false);
+  const body = useRef<HTMLDivElement>(null);
+  useFieldInView(body);
 
   // A cold deep link has no entry below it to go back to.
   const coldLink = location.key === 'default';
@@ -308,7 +311,7 @@ export function ProtectDevice() {
   return (
     <div className={css.screen}>
       <TopAppBar title={t('Phone.verify.title')} onBack={() => leave()} />
-      <div className={css.body}>
+      <div ref={body} className={css.body}>
         {step === 'choose' && crossSigningActive && (
           <>
             <Intro title={t('Phone.verify.choose_title')}>{t('Phone.verify.choose_text')}</Intro>

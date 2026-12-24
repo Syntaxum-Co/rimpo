@@ -12,6 +12,8 @@ const ref = { room_id: '!n', event_id: '$page' };
 const setup = (page = true) => {
   let count = 0;
   const store = {
+    state: { tried: [] as string[] },
+    rescue: vi.fn(async () => false),
     create: vi.fn(async () => {
       count += 1;
       const id = `$new${count}`;
@@ -140,5 +142,92 @@ describe('NoteSession', () => {
     session.close();
     await vi.advanceTimersByTimeAsync(60_000);
     expect(store.change).not.toHaveBeenCalled();
+  });
+
+  it('still saves what was left when the page could not be deleted', async () => {
+    const { store, session } = setup();
+    session.write(doc('two'));
+    session.close();
+    session.reopen();
+    await vi.advanceTimersByTimeAsync(3_000);
+    expect(store.change).toHaveBeenCalledWith(ref, doc('two'));
+    expect(session.get().status).toBe('saved');
+  });
+
+  it('takes no other text in without a word when both devices saved at once', async () => {
+    const { store, session } = setup();
+    store.rescue.mockResolvedValueOnce(true);
+    session.write(doc('two'));
+    await session.save();
+    expect(store.rescue).toHaveBeenCalledWith(
+      ref,
+      { version: '$edit1', base: '$page' },
+      doc('two')
+    );
+    expect(session.get().copied).toBe(true);
+    expect(session.pending).toBe(false);
+  });
+
+  it('looks for what a change replaced before it sends the next', async () => {
+    const { store, session } = setup();
+    store.rescue.mockRejectedValue(new Error('offline'));
+    session.write(doc('two'));
+    await session.save();
+    expect(session.get().status).toBe('saved');
+    expect(session.pending).toBe(true);
+    session.write(doc('three'));
+    await session.save();
+    expect(store.change).toHaveBeenCalledTimes(1);
+    expect(session.get().status).toBe('failed');
+    store.rescue.mockResolvedValue(false);
+    await vi.advanceTimersByTimeAsync(16_000);
+    expect(store.change).toHaveBeenLastCalledWith(ref, doc('three'));
+    expect(session.pending).toBe(false);
+  });
+
+  it('says so when the other device kept this text in a new page', async () => {
+    const { session } = setup();
+    session.write(doc('two'));
+    await session.save();
+    session.arrived('$theirs', doc('other'));
+    session.copiesOf(['$unrelated']);
+    expect(session.get().copied).toBe(false);
+    session.copiesOf(['$edit1']);
+    expect(session.get()).toMatchObject({ copied: true, doc: doc('other') });
+  });
+
+  it('goes on with a draft after the app was closed', async () => {
+    const first = setup();
+    first.session.write(doc('two'));
+    const draft = JSON.parse(JSON.stringify(first.session.draft()));
+    first.session.close();
+    const { store } = setup();
+    const session = new NoteSession(store, undefined, draft);
+    expect(session.get()).toMatchObject({ ref, status: 'waiting', doc: doc('two') });
+    await vi.advanceTimersByTimeAsync(3_000);
+    expect(store.change.mock.calls).toEqual([[ref, doc('two')]]);
+  });
+
+  it('makes a page of a draft whose page changed meanwhile, unless it says the same', async () => {
+    const { store } = setup();
+    const draft = { doc: doc('two'), saved: doc('one'), ref, base: '$page' };
+    const same = new NoteSession(store, undefined, draft);
+    same.arrived('$theirs', doc('two'));
+    expect(same.get().status).toBe('saved');
+    expect(same.pending).toBe(false);
+    const other = new NoteSession(store, undefined, draft);
+    other.arrived('$theirs', doc('other'));
+    await other.save();
+    expect(store.change).not.toHaveBeenCalled();
+    expect(store.create).toHaveBeenCalledWith(doc('two'));
+    expect(other.get().copied).toBe(true);
+  });
+
+  it('writes a new page when the one it changes was deleted elsewhere', async () => {
+    const { store, session } = setup();
+    session.write(doc('two'));
+    session.detach();
+    await session.save();
+    expect(store.create).toHaveBeenCalledWith(doc('two'));
   });
 });

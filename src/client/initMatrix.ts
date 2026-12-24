@@ -4,6 +4,8 @@ import { cryptoCallbacks } from './secretStorageKeys';
 import { clearNavToActivePathStore } from '../app/state/navToActivePath';
 import { clearStoredSession } from '../app/state/sessions';
 import { pushSessionToSW } from '../sw-session';
+import { forgetDrafts } from '../app/features/day/noteDrafts';
+import { notesRoomName } from '../app/features/notes/notesRoom';
 
 type Session = {
   baseUrl: string;
@@ -30,7 +32,7 @@ export const initClient = async (session: Session): Promise<MatrixClient> => {
     localStorage.setItem(THREAD_SUPPORT_STORE_KEY, 'true');
   }
 
-  const mx = createClient({
+  const mx: MatrixClient = createClient({
     baseUrl: session.baseUrl,
     accessToken: session.accessToken,
     userId: session.userId,
@@ -40,6 +42,7 @@ export const initClient = async (session: Session): Promise<MatrixClient> => {
     timelineSupport: true,
     cryptoCallbacks: cryptoCallbacks as any,
     verificationMethods: ['m.sas.v1'],
+    roomNameGenerator: (roomId) => notesRoomName(mx, roomId),
   });
 
   await indexedDBStore.startup();
@@ -74,6 +77,8 @@ export const logoutClient = async (mx: MatrixClient) => {
     // ignore if failed to logout
   }
   await mx.clearStores();
+  // Signing out ends whatever happens to them.
+  await forgetDrafts().catch(() => undefined);
   await clearStoredSession();
   window.location.reload();
 };

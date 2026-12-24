@@ -1,6 +1,7 @@
 import { style } from '@vanilla-extract/css';
 import { DefaultReset, FocusOutline, color, config, toRem } from 'folds';
 import { MOTION_OK, duration, easing } from '../../styles/Motion.css';
+import { phoneRaised } from '../../styles/phoneTokens.css';
 
 const TOUCH = '(pointer: coarse)';
 const EDGE = toRem(16);
@@ -26,7 +27,7 @@ export const Ask = style([
     textAlign: 'left',
     cursor: 'pointer',
     '@media': {
-      [TOUCH]: { minHeight: toRem(48), borderRadius: toRem(24) },
+      [TOUCH]: { minHeight: toRem(48), borderRadius: toRem(24), backgroundColor: phoneRaised },
       [MOTION_OK]: { transition: `background-color ${duration.Fast} ${easing.Standard}` },
     },
     selectors: { '&:hover': { backgroundColor: color.SurfaceVariant.ContainerHover } },
@@ -49,6 +50,7 @@ export const Event = style([
     color: 'inherit',
     textAlign: 'start',
     cursor: 'pointer',
+    '@media': { [TOUCH]: { minHeight: toRem(48) } },
     selectors: { '&:hover': { backgroundColor: color.Surface.ContainerHover } },
   },
 ]);

@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import classNames from 'classnames';
 import { duration } from '../../../../styles/Motion.css';
 import { useBackLayer } from './useBackLayer';
+import { useFieldInView } from './useFieldInView';
 import * as css from './chrome.css';
 
 // Matches the slide-down transition, so the sheet unmounts once it is off screen.
@@ -27,6 +28,8 @@ const clearDragStyle = (panel: HTMLElement | null, scrim: HTMLElement | null) =>
 
 type BottomSheetProps = {
   open: boolean;
+  /** Leaves a step of the sheet; Escape does this before it closes. */
+  onBack?: () => void;
   onClose: () => void;
   title?: string;
   /** Accessible name when the sheet shows no title. */
@@ -35,17 +38,24 @@ type BottomSheetProps = {
 };
 
 /** Modal sheet: slides up over a scrim; closes by drag, scrim tap, Escape or back. */
-export function BottomSheet({ open, onClose, title, label, children }: BottomSheetProps) {
+export function BottomSheet({ open, onBack, onClose, title, label, children }: BottomSheetProps) {
   const [mounted, setMounted] = useState(open);
   const [shown, setShown] = useState(false);
   const panelRef = useRef<HTMLDivElement>(null);
+  const bodyRef = useRef<HTMLDivElement>(null);
   const scrimRef = useRef<HTMLDivElement>(null);
   const drag = useRef<Drag>();
+  /** What had the focus. */
+  const before = useRef<HTMLElement>();
 
   useBackLayer(open, onClose);
 
   useEffect(() => {
     if (open) {
+      const { activeElement } = document;
+      if (activeElement instanceof HTMLElement && !panelRef.current?.contains(activeElement)) {
+        before.current = activeElement;
+      }
       setMounted(true);
       return undefined;
     }
@@ -63,18 +73,23 @@ export function BottomSheet({ open, onClose, title, label, children }: BottomShe
     return () => window.cancelAnimationFrame(frame);
   }, [open, mounted]);
 
-  // Move focus into the sheet, and back to where it was once the sheet is gone.
+  // Move focus into the sheet, and back to where it was once the sheet is gone. A field that
+  // takes the focus by itself keeps it.
   useEffect(() => {
     if (!mounted) return undefined;
-    const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    panelRef.current?.focus({ preventScroll: true });
+    const previous = before.current;
+    if (!panelRef.current?.contains(document.activeElement)) {
+      panelRef.current?.focus({ preventScroll: true });
+    }
     return () => previous?.focus({ preventScroll: true });
   }, [mounted]);
+
+  useFieldInView(bodyRef, mounted);
 
   // Escape closes it too (keyboards, desktop testing). Depends on `open` only, so a new
   // onClose each render does not move this sheet to the top of `openSheets`.
   const closeRef = useRef(onClose);
-  closeRef.current = onClose;
+  closeRef.current = onBack ?? onClose;
   useEffect(() => {
     if (!open) return undefined;
     const token = {};
@@ -169,7 +184,9 @@ export function BottomSheet({ open, onClose, title, label, children }: BottomShe
           <div className={css.sheetHandle} />
           {title && <h2 className={css.sheetTitle}>{title}</h2>}
         </div>
-        <div className={css.sheetBody}>{children}</div>
+        <div ref={bodyRef} className={css.sheetBody}>
+          {children}
+        </div>
       </div>
     </div>,
     document.body

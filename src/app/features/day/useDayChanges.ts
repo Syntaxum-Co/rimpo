@@ -1,19 +1,16 @@
 import { useCallback } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import type { Room } from 'matrix-js-sdk';
 import { useAtomValue } from 'jotai';
 import { useMatrixClient } from '../../hooks/useMatrixClient';
 import { mDirectAtom } from '../../state/mDirectList';
 import { useSetting } from '../../state/hooks/settings';
 import { settingsAtom } from '../../state/settings';
 import { openNotesRoom } from '../notes/notesRoom';
-import type { Task } from '../tasks/taskContent';
-import { useCreateTask } from '../tasks/useCreateTask';
 import {
   APPOINTMENTS,
+  currentList,
   EventRef,
-  parseList,
   TASK_SLOTS,
   TimedRef,
   writeList,
@@ -45,8 +42,17 @@ export const useAppointments = () => {
   const directs = useAtomValue(mDirectAtom);
   const [hour24Clock] = useSetting(settingsAtom, 'hour24Clock');
 
+  /**
+   * Returns once the message is sent; the appointment is on the screen from then on. `listed`
+   * tells whether its time was kept too.
+   */
   const save = useCallback(
-    async (what: Appointment, start: number, end: number, known?: EventRef): Promise<EventRef> => {
+    async (
+      what: Appointment,
+      start: number,
+      end: number,
+      known?: EventRef
+    ): Promise<{ ref: EventRef; listed: Promise<void> }> => {
       const room = what.room ? mx.getRoom(what.room) : null;
       const day = new Intl.DateTimeFormat(i18n.language, {
         dateStyle: 'long',
@@ -68,12 +74,16 @@ export const useAppointments = () => {
           content
         );
       } else {
-        const stored = mx.getAccountData(APPOINTMENTS.type as any)?.getContent();
         const now = Date.now();
-        const ahead = parseList(APPOINTMENTS, stored).filter((each) => each.end_ts >= now);
+        const ahead = currentList(mx, APPOINTMENTS).filter((each) => each.end_ts >= now);
         // Said before anything is written, not after.
         if (ahead.length >= APPOINTMENTS.max) throw new AccountListError('full');
-        ref = await createPersonal(mx, client, await openNotesRoom(mx, t('Notes.title')), content);
+        ref = await createPersonal(
+          mx,
+          client,
+          await openNotesRoom(mx, t('SelfChat.title')),
+          content
+        );
       }
       const item: TimedRef = {
         room_id: ref.room_id,
@@ -81,8 +91,15 @@ export const useAppointments = () => {
         start_ts: start,
         end_ts: end,
       };
-      await writeList(mx, APPOINTMENTS, { set: item });
-      return ref;
+      const { room_id: roomId, event_id: eventId } = ref;
+      const listed = writeList(mx, APPOINTMENTS, { set: item }).catch((error) => {
+        // Refused before it was written, so nothing leads to its message. After any other
+        // failure the list may still have it.
+        if (!known && error instanceof AccountListError)
+          mx.redactEvent(roomId, eventId).catch(() => undefined);
+        throw error;
+      });
+      return { ref, listed };
     },
     [mx, client, t, i18n.language, directs, hour24Clock]
   );
@@ -95,24 +112,4 @@ export const useAppointments = () => {
     [mx]
   );
   return { save, remove };
-};
-
-/** Posts a task: in the room it names, or in Notes, where only the person sees it. */
-export const useAddTask = () => {
-  const mx = useMatrixClient();
-  const { t } = useTranslation();
-  const createTask = useCreateTask();
-  return useCallback(
-    async (
-      task: Omit<Task, 'owner'>,
-      roomId?: string
-    ): Promise<{ room: Room; eventId: string }> => {
-      const id = roomId ?? (await openNotesRoom(mx, t('Notes.title')));
-      const room = mx.getRoom(id);
-      if (!room) throw new Error('The room is not here');
-      const sent = await createTask(room, { ...task, owner: mx.getSafeUserId() });
-      return { room, eventId: sent.event_id };
-    },
-    [mx, t, createTask]
-  );
 };

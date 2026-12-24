@@ -44,6 +44,6 @@ export const insertText = (editor: Editor, text: WrittenText, isMarkdown: boolea
 /** Puts text below what is already written. */
 export const appendText = (editor: Editor, text: WrittenText, isMarkdown: boolean) => {
   Transforms.select(editor, Editor.end(editor, []));
-  if (!isEmptyEditor(editor)) editor.insertBreak();
+  if (!isEmptyEditor(editor)) Transforms.splitNodes(editor, { always: true });
   insertText(editor, text, isMarkdown);
 };

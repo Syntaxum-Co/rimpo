@@ -81,6 +81,9 @@ const changesInRoom = (room: Room, taskId: string): MatrixEvent[] =>
 
 const FAILED: (EventStatus | null)[] = [EventStatus.NOT_SENT, EventStatus.CANCELLED];
 
+/** The last instant a `Date` can hold. */
+const LAST_TIME = 8.64e15;
+
 const toRecord = (event: MatrixEvent, taskId: string): TaskChangeRecord | undefined => {
   const found = taskChangeOf(event);
   const id = event.getId();
@@ -88,8 +91,9 @@ const toRecord = (event: MatrixEvent, taskId: string): TaskChangeRecord | undefi
   if (!found || found.taskId !== taskId || !id || !sender || FAILED.includes(event.status)) {
     return undefined;
   }
-  // Until the server has it, a change of this device is the last one, whatever its clock says.
-  const ts = event.status === null ? event.getTs() : Number.MAX_SAFE_INTEGER;
+  // Until sync brings it, a change of this device comes after the ones that have the server's
+  // time, whatever its clock says, and several of them in the order they were made.
+  const ts = event.status === null ? event.getTs() : LAST_TIME + event.getTs();
   return { id, sender, ts, change: found.change };
 };
 

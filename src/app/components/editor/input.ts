@@ -29,6 +29,7 @@ import { tryDecodeURIComponent } from '../../utils/dom';
 import {
   escapeMarkdownInlineSequences,
   escapeMarkdownBlockSequences,
+  isMarkdownLine,
 } from '../../plugins/markdown';
 
 type ProcessTextCallback = (text: string) => string;
@@ -264,7 +265,7 @@ const parseListMarkdown = (
   const md = isTag(node) && node.name === 'ul' ? '*' : '-';
   const prefix = node.attribs['data-md'] ?? md;
   const [starOrHyphen] = prefix.match(/^\*|-$/) ?? [];
-  const [digitOrChar] = prefix.match(/^[\da-zA-Z]/) ?? [];
+  const [digitOrChar] = prefix.match(/^(?:\d+|[a-zA-Z])/) ?? [];
 
   const digit = digitOrChar ? parseInt(digitOrChar, 10) : undefined;
 
@@ -507,9 +508,10 @@ export const plainToEditorInput = (text: string, markdown?: boolean): Descendant
       type: BlockType.Paragraph,
       children: [
         {
-          text: markdown
-            ? escapeMarkdownBlockSequences(lineText, escapeMarkdownInlineSequences)
-            : lineText,
+          text:
+            markdown && isMarkdownLine(lineText)
+              ? escapeMarkdownBlockSequences(lineText, escapeMarkdownInlineSequences)
+              : lineText,
         },
       ],
     };

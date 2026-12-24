@@ -1,5 +1,6 @@
 import { style } from '@vanilla-extract/css';
 import { DefaultReset, FocusOutline, color, config, toRem } from 'folds';
+import { phoneRaised } from '../../styles/phoneTokens.css';
 
 const TOUCH = '(pointer: coarse)';
 const EDGE = toRem(16);
@@ -9,6 +10,11 @@ const line = `${toRem(1)} solid color-mix(in srgb, ${color.Surface.OnContainer} 
 })`;
 /** Where the names of the hours are. */
 export const GUTTER = toRem(60);
+/**
+ * A day of the phone's week: room for the start of a title, also of two side by side.
+ * Three of them fill the screen, so none is cut at the end of the week either.
+ */
+export const DAY_WIDTH = `max(${toRem(98)}, (100vw - ${GUTTER}) / 3)`;
 /** One hour, tall enough for a title and a time. */
 export const HOUR_PX = 52;
 
@@ -20,7 +26,10 @@ export const Fill = style({
   minHeight: 0,
 });
 
-/** The list scrolls as a whole, over the phone's floating bar. */
+/** Where the hours don't fit, on a small phone or with large text, the view scrolls as well. */
+export const FillPhone = style({ overflowY: 'auto', overscrollBehavior: 'contain' });
+
+/** Scrolls as a whole, over the phone's floating bar. */
 export const ListFill = style({
   boxSizing: 'border-box',
   width: '100%',
@@ -47,7 +56,12 @@ export const Views = style({
   backgroundColor: color.SurfaceVariant.Container,
   '@media': {
     // Beside one button on a phone.
-    [TOUCH]: { flex: '1 1 0', minWidth: `calc(100% - ${toRem(56)})`, borderRadius: toRem(24) },
+    [TOUCH]: {
+      flex: '1 1 0',
+      minWidth: `calc(100% - ${toRem(56)})`,
+      borderRadius: toRem(27),
+      backgroundColor: phoneRaised,
+    },
   },
 });
 
@@ -66,7 +80,7 @@ export const View = style([
     textAlign: 'center',
     cursor: 'pointer',
     '@media': {
-      [TOUCH]: { flexBasis: 0, minHeight: toRem(44), borderRadius: toRem(22), padding: 0 },
+      [TOUCH]: { flexBasis: 0, minHeight: toRem(48), borderRadius: toRem(24), padding: 0 },
     },
     selectors: {
       '&[aria-checked="true"]': {
@@ -125,6 +139,13 @@ export const Hours = style([
   FocusOutline,
   { flexGrow: 1, minHeight: toRem(240), overflow: 'auto', overscrollBehavior: 'contain' },
 ]);
+
+/** Goes on under the phone's floating bar, and its last hour can be brought over it. */
+export const HoursPhone = style({
+  minHeight: `calc(${toRem(160)} + var(--day-end, 0px))`,
+  paddingBottom: 'var(--day-end, 0px)',
+  overscrollBehavior: 'auto',
+});
 
 /** The days stay above their hours. */
 export const Heads = style({
@@ -202,9 +223,24 @@ export const Whole = style({
   gap: toRem(2),
   minWidth: 0,
   padding: toRem(2),
+  // Many of them leave room for the hours.
+  '@media': { [TOUCH]: { maxHeight: toRem(152), overflowY: 'auto' } },
+});
+export const BlockWhole = style({
+  flexShrink: 0,
+  '@media': { [TOUCH]: { minHeight: toRem(48) } },
 });
 
 export const HourNames = style({ position: 'relative' });
+
+/** The hours stay at the side of a week that goes on sideways. */
+export const Corner = style({
+  position: 'sticky',
+  left: 0,
+  zIndex: 2,
+  backgroundColor: color.Surface.Container,
+  '@media': { [TOUCH]: { backgroundColor: color.Background.Container } },
+});
 
 export const HourName = style({
   position: 'absolute',
@@ -288,6 +324,7 @@ export const BlockFree = style({
   borderLeftColor: muted,
   backgroundColor: color.SurfaceVariant.Container,
   color: color.SurfaceVariant.OnContainer,
+  '@media': { [TOUCH]: { backgroundColor: phoneRaised } },
   selectors: { '&:hover': { backgroundColor: color.SurfaceVariant.ContainerHover } },
 });
 
@@ -296,6 +333,7 @@ export const BlockTasks = style({
   borderLeftColor: 'transparent',
   backgroundColor: color.SurfaceVariant.Container,
   color: color.SurfaceVariant.OnContainer,
+  '@media': { [TOUCH]: { backgroundColor: phoneRaised } },
   selectors: { '&:hover': { backgroundColor: color.SurfaceVariant.ContainerHover } },
 });
 
@@ -398,19 +436,86 @@ export const Hidden = style({
   color: muted,
 });
 
-/** On a phone a day has no room for titles: a dot for each event. */
-export const Dots = style({
+/* The phone's month, over what the chosen day has. */
+
+export const MonthDays = style({
+  display: 'grid',
+  gridTemplateColumns: 'repeat(7, minmax(0, 1fr))',
+  flexShrink: 0,
+  padding: `0 ${toRem(8)}`,
+});
+
+export const MonthWeekday = style({
+  overflow: 'hidden',
+  fontSize: toRem(12),
+  lineHeight: toRem(20),
+  color: muted,
+  textAlign: 'center',
+});
+
+export const MonthDay = style([
+  DefaultReset,
+  FocusOutline,
+  {
+    display: 'flex',
+    flexDirection: 'column',
+    alignItems: 'center',
+    minWidth: 0,
+    height: toRem(48),
+    borderRadius: toRem(12),
+    color: color.Surface.OnContainer,
+    cursor: 'pointer',
+    selectors: { '&[data-other="true"]': { color: muted } },
+  },
+]);
+
+/** Chosen and today as in the week over a day (`WeekNumber`). */
+export const MonthNumber = style({
   display: 'flex',
+  alignItems: 'center',
   justifyContent: 'center',
-  gap: toRem(3),
-  paddingTop: toRem(2),
+  flexShrink: 0,
+  width: toRem(34),
+  height: toRem(34),
+  borderRadius: '50%',
+  fontSize: toRem(16),
+  fontWeight: config.fontWeight.W600,
+  fontVariantNumeric: 'tabular-nums',
+  selectors: {
+    '[data-other="true"] > &': { fontWeight: config.fontWeight.W400 },
+    '[aria-current="date"] > &': { color: color.Primary.Main },
+    '[aria-pressed="true"] > &': {
+      backgroundColor: color.Primary.Main,
+      color: color.Primary.OnMain,
+    },
+  },
 });
 
-export const Dot = style({
-  width: toRem(6),
-  height: toRem(6),
-  borderRadius: toRem(3),
-  backgroundColor: color.Primary.Main,
-});
+export const Dots = style({ display: 'flex', gap: toRem(3), paddingTop: toRem(2) });
 
+const dot = { width: toRem(6), height: toRem(6), borderRadius: toRem(3) } as const;
+export const Dot = style({ ...dot, backgroundColor: color.Primary.Main });
 export const DotFree = style({ backgroundColor: muted });
+/** Tasks due: open like the circle that marks one done. */
+export const DotTask = style({
+  ...dot,
+  boxSizing: 'border-box',
+  border: `${toRem(1.5)} solid ${muted}`,
+});
+
+/** The name of the chosen day, and the way to its hours. */
+export const DayHead = style({
+  display: 'flex',
+  alignItems: 'center',
+  minHeight: toRem(48),
+  padding: `${toRem(4)} ${toRem(4)} 0 ${EDGE}`,
+});
+export const DayName = style({
+  flexGrow: 1,
+  minWidth: 0,
+  margin: 0,
+  fontSize: toRem(14),
+  lineHeight: toRem(20),
+  fontWeight: config.fontWeight.W600,
+  color: color.Primary.Main,
+});

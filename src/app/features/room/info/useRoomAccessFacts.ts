@@ -74,7 +74,7 @@ export const useRoomAccessFacts = (room: Room, members: RoomMember[], personName
     readersText.people = t('Room.access.people_agents');
   }
 
-  if (notes) readersText.people = t('Notes.readers');
+  if (notes) readersText.people = t('SelfChat.readers');
 
   let joining = t('Room.access.join_invite');
   if (joinRule === JoinRule.Public) joining = t('Room.access.join_public');

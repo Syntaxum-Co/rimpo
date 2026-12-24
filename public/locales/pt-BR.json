@@ -1842,15 +1842,20 @@
   "Notes": {
     "title": "Notas",
     "only_you": "Só você",
-    "readers": "Só você pode ler estas notas",
-    "intro": "Guarde aqui ideias, links, fotos e arquivos, ou encaminhe mensagens para você. Só você pode ler, em todos os dispositivos em que entrou na sua conta.",
-    "placeholder": "Escreva uma nota",
-    "opening": "Abrindo as Notas…",
-    "failed": "Não foi possível abrir as Notas. Verifique a conexão e tente de novo.",
-    "keys_title": "Suas notas podem não abrir em outro dispositivo",
-    "keys_text": "Elas são criptografadas, e este dispositivo não está fazendo backup das chaves. Se você perder o dispositivo ou sair da conta, talvez não consiga mais ler as notas.",
+    "keys_title": "O que você guarda aqui pode não abrir em outro dispositivo",
+    "keys_text": "Tudo é criptografado, e este dispositivo não está fazendo backup das chaves. Se você perder o dispositivo ou sair da conta, talvez não consiga mais ler.",
     "keys_action": "Configurar backup",
     "keys_dismiss": "Entendi"
+  },
+  "SelfChat": {
+    "title": "Mensagens para mim",
+    "only_you": "Só você",
+    "readers": "Só você pode ler estas mensagens",
+    "intro": "Guarde aqui ideias, links, fotos e arquivos, ou encaminhe mensagens para você. Só você pode ler, em todos os dispositivos em que entrou na sua conta.",
+    "placeholder": "Escreva para você",
+    "opening": "Abrindo suas mensagens…",
+    "failed": "Não foi possível abrir suas mensagens. Verifique a conexão e tente de novo.",
+    "row_text": "Links, fotos e lembretes, só para você"
   },
   "Polls": {
     "name": "Enquete",
@@ -3269,7 +3274,7 @@
     "quick": {
       "label": "Adicionar tarefa",
       "add": "Adicionar",
-      "hint": "Dá para pôr o dia e a sala: “ligar para a gráfica amanhã #design”"
+      "hint": "Escreva o dia, e # para escolher a sala: “ligar para a gráfica amanhã #”"
     },
     "tasks": {
       "new": "Nova tarefa",
@@ -3312,7 +3317,8 @@
       "ends": "Termina",
       "room": "Sala",
       "no_room": "Nenhuma sala",
-      "private": "Só você vê. As pessoas da sala não são convidadas.",
+      "private": "Só você vê.",
+      "not_invited": "As pessoas da sala não são convidadas.",
       "full": "Você tem compromissos demais pela frente. Exclua um primeiro.",
       "body": "Compromisso: {{title}}",
       "unreadable": "Compromisso que não pode ser lido neste aparelho"
@@ -3321,7 +3327,9 @@
       "tasks_one": "{{count}} tarefa",
       "tasks_other": "{{count}} tarefas",
       "previous_week": "Semana anterior",
-      "next_week": "Próxima semana"
+      "next_week": "Próxima semana",
+      "none_title": "Nada marcado para os próximos dias",
+      "none_text": "Seus compromissos, lembretes e tarefas com prazo aparecem aqui."
     },
     "saved": {
       "removed": "Removida das salvas"
@@ -3341,7 +3349,7 @@
       "failed": "Ainda não foi salva. Vamos tentar de novo.",
       "too_long": "Longa demais para salvar. Passe uma parte para outra nota.",
       "full": "Você tem notas demais. Exclua uma para salvar esta.",
-      "copied": "Outro aparelho mudou esta nota, então seu texto virou uma nova. As duas estão na lista.",
+      "copied": "Esta nota mudou em dois aparelhos ao mesmo tempo. Os dois textos estão na lista, em notas separadas.",
       "delete": "Excluir nota",
       "deleted": "Nota excluída",
       "missing": "Essa nota não está mais aqui.",
@@ -3349,8 +3357,6 @@
       "unread_other": "{{count}} notas não podem ser lidas neste aparelho agora.",
       "none_title": "Nenhuma nota ainda",
       "none_text": "O que você escrever fica na sua conta, em todos os seus aparelhos.",
-      "kept": "Mensagens para você",
-      "kept_text": "Links, fotos e arquivos que você mandou para si",
       "tools": "Estilo do texto",
       "heading": "Título",
       "bold": "Negrito",

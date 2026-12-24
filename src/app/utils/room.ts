@@ -31,6 +31,7 @@ import {
   StateEvent,
   UnreadInfo,
 } from '../../types/matrix/room';
+import { isNotesRoom } from '../features/notes/notesRoom';
 
 export const getStateEvent = (
   room: Room,
@@ -220,6 +221,9 @@ export const roomHaveNotification = (room: Room): boolean => {
 export const roomHaveUnread = (mx: MatrixClient, room: Room) => {
   const userId = mx.getUserId();
   if (!userId) return false;
+  // Nobody else writes there. A long run of a page's edits also leaves its timeline empty, which
+  // reads as unread below.
+  if (isNotesRoom(room, userId)) return false;
   const readUpToId = room.getEventReadUpTo(userId);
   const liveEvents = room.getLiveTimeline().getEvents();
 

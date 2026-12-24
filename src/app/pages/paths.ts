@@ -101,6 +101,8 @@ export const DAY_TASKS_PATH = '/day/tasks/';
 export type DayAgendaPathSearchParams = {
   /** The day to show, `2026-12-24`. */
   on?: string;
+  /** The hours of that day, opened from another view; the view chosen before stays. */
+  view?: 'day';
 };
 export const DAY_AGENDA_PATH = '/day/agenda/';
 export const DAY_NOTES_PATH = '/day/notes/';

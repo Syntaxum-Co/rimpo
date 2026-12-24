@@ -104,7 +104,7 @@ export function PhoneRoom() {
   const back = usePhoneBack();
   let placeholder = t('Phone.room.placeholder', { name });
   if (direct) placeholder = t('Phone.room.placeholder_direct', { name });
-  if (notes) placeholder = t('Notes.placeholder');
+  if (notes) placeholder = t('SelfChat.placeholder');
   const { composer, attachSheet } = usePhoneComposer(placeholder);
   const [inviteOpen, setInviteOpen] = useState(false);
   const openInvite = useCallback(() => setInviteOpen(true), []);

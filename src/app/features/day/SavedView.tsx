@@ -49,14 +49,14 @@ function SavedWords({ room, item }: { room: Room; item: SavedMessage }) {
           <div className={css.SavedActions}>
             <button
               type="button"
-              className={classNames(css.Button, css.ButtonPlain, css.ButtonSmall)}
+              className={classNames(css.Button, css.ButtonPlain, css.ButtonSmall, css.SavedAction)}
               onClick={() => navigateRoom(item.room_id, item.event_id)}
             >
               {t('Day.open_in_conversation')}
             </button>
             <button
               type="button"
-              className={classNames(css.Button, css.ButtonPlain, css.ButtonSmall)}
+              className={classNames(css.Button, css.ButtonPlain, css.ButtonSmall, css.SavedAction)}
               onClick={() => open({ kind: 'new_task', text: cleanTitle(message.text) })}
             >
               {t('Tasks.create')}

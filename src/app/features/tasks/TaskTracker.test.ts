@@ -1,5 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ClientEvent, IRoomEvent, MatrixClient, MatrixEvent, Room, SyncState } from 'matrix-js-sdk';
+import {
+  ClientEvent,
+  IRoomEvent,
+  MatrixClient,
+  MatrixEvent,
+  Room,
+  RoomEvent,
+  SyncState,
+} from 'matrix-js-sdk';
 import { MY_TASKS_EVENT, parseMyTasks } from './taskIndex';
 import { TASK_CHANGE_KEY, TASK_KEY } from './taskContent';
 import { TaskTracker } from './TaskTracker';
@@ -101,6 +109,12 @@ const makeWorld = (history: IRoomEvent[]) => {
     },
     setOffline: (value: boolean) => {
       offline = value;
+    },
+    /** What this device sent comes back: the SDK updates its echo, without a timeline event. */
+    echo: (event: IRoomEvent) => {
+      history.push(event);
+      loaded = history.length;
+      emit(RoomEvent.LocalEchoUpdated, new MatrixEvent(event), room, '~old', 'sent');
     },
     leave: () => {
       membership = 'leave';
@@ -232,5 +246,32 @@ describe('TaskTracker', () => {
     await world.sync();
     expect(world.listed()).toEqual(['$1']);
     tracker.stop();
+  });
+
+  it('finds what this device itself sent', async () => {
+    const world = makeWorld([raw(1)]);
+    const tracker = new TaskTracker(world.mx);
+    tracker.start();
+    await world.sync();
+    world.echo(task(2));
+    await world.sync();
+    expect(world.listed()).toEqual(['$2']);
+    world.echo(change(3, 2, { done: true }));
+    await world.sync();
+    expect(world.listed()).toEqual([]);
+    tracker.stop();
+  });
+
+  it('knows a new task before the account has it, and tells once', async () => {
+    const world = makeWorld([raw(1), task(2)]);
+    const tracker = new TaskTracker(world.mx);
+    const told = vi.fn();
+    tracker.subscribe(told);
+    world.mx.setAccountData = vi.fn().mockReturnValue(Promise.race([]));
+    tracker.add(world.room, '$2');
+    tracker.add(world.room, '$2');
+    expect(tracker.getFound()).toEqual([{ room_id: ROOM, event_id: '$2' }]);
+    expect(told).toHaveBeenCalledTimes(1);
+    expect(world.listed()).toEqual([]);
   });
 });

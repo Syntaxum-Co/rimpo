@@ -1,11 +1,11 @@
 import type { IContent } from 'matrix-js-sdk';
 import { cleanTitle } from '../tasks/taskContent';
+import { APPOINTMENT_KEY } from './dayMessages';
 
 /*
- * What an appointment is about: a message in the Notes room, encrypted like the rest of it. When
+ * What an appointment is about: a message in the person's own room, encrypted like the rest of it. When
  * it is lives in the account's list of appointments. The contract is docs/my-day.md.
  */
-export const APPOINTMENT_KEY = 'com.rimpo.appointment';
 const VERSION = 1;
 const MAX_ID_LENGTH = 255;
 

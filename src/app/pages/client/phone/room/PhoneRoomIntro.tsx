@@ -58,12 +58,12 @@ export function PhoneRoomIntro({ room, onInvite }: { room: Room; onInvite?: () =
 
   if (notes) {
     return (
-      <section className={css.intro} aria-label={t('Notes.title')} data-phone-intro>
+      <section className={css.intro} aria-label={t('SelfChat.title')} data-phone-intro>
         <PhoneAvatar size={64} shape="circle">
           <ConversationFace roomId={room.roomId} name={name} />
         </PhoneAvatar>
-        <h2 className={css.introName}>{t('Notes.title')}</h2>
-        <p className={css.introText}>{t('Notes.intro')}</p>
+        <h2 className={css.introName}>{t('SelfChat.title')}</h2>
+        <p className={css.introText}>{t('SelfChat.intro')}</p>
       </section>
     );
   }

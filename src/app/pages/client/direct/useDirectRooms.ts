@@ -13,7 +13,7 @@ export const useDirectRooms = () => {
   return directs;
 };
 
-/** The same without Notes, which have a place of their own. */
+/** The same without the conversation with oneself, which has a place of its own. */
 export const usePeopleRooms = () => {
   const directs = useDirectRooms();
   const notesRoomId = useAtomValue(notesRoomIdAtom);

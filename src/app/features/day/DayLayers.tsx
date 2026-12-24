@@ -8,18 +8,20 @@ import { Icons } from '../../icons';
 import { getDayNotePath } from '../../pages/pathUtils';
 import { useSetting } from '../../state/hooks/settings';
 import { settingsAtom } from '../../state/settings';
+import type { CalendarEvent } from '../calendar/calendarApi';
 import { groupByDay } from '../calendar/agendaDays';
 import { CalendarLayer } from '../calendar/CalendarLayer';
 import { formatTime } from '../calendar/eventWords';
 import { calendarDay } from '../tasks/taskDates';
-import { DueStep, OwnerStep } from '../tasks/TaskForm';
+import { DateStep, DueStep, OwnerStep } from '../tasks/TaskForm';
 import type { TaskRef } from '../tasks/taskIndex';
-import type { TaskChange } from '../tasks/taskContent';
+import type { CalendarDate, TaskChange } from '../tasks/taskContent';
 import { useMyTasks } from '../tasks/useMyTasks';
 import { useSendTaskChange } from '../tasks/useTask';
 import { ownerName } from '../tasks/taskWords';
 import { TASK_SLOTS } from './accountList';
-import { AppointmentForm } from './AppointmentForm';
+import { AppointmentDay, AppointmentForm } from './AppointmentForm';
+import { DayToastText } from './DayToast';
 import { DayLayer, dayLayersAtom, useDayLayers, useDayToast } from './layerState';
 import { Gap, planDay } from './dayPlan';
 import { dueWords, durationWords } from './dayWords';
@@ -30,6 +32,8 @@ import { useAccountList } from './useAccountList';
 import { useDayEvents } from './useDayEvents';
 import { useSlots } from './useDayChanges';
 import { useReserve } from './useReserve';
+import { useTellChange } from './useTellChange';
+import * as taskCss from '../tasks/TaskForm.css';
 import * as css from './Day.css';
 
 const HOUR_MS = 60 * 60_000;
@@ -169,13 +173,10 @@ function SlotChoice({ task }: { task: TaskRef }) {
           className={css.Choice}
           onClick={() => {
             back();
-            release(task)
-              .then(() =>
-                toast(t('Day.slot.released'), () => {
-                  reserve(task, { from: slot.start_ts, to: slot.end_ts });
-                })
-              )
-              .catch(() => toast(t('Day.failed')));
+            toast(t('Day.slot.released'), () => {
+              reserve(task, { from: slot.start_ts, to: slot.end_ts });
+            });
+            release(task).catch(() => toast(t('Day.failed')));
           }}
         >
           <Icon size="200" src={Icons.Cross} />
@@ -187,54 +188,57 @@ function SlotChoice({ task }: { task: TaskRef }) {
 }
 
 /** Who has a task, or when it is due. */
-function TaskStep({ kind, task }: { kind: 'owner' | 'due'; task: TaskRef }) {
+function TaskStep({ kind, task }: { kind: 'owner' | 'due' | 'due_date'; task: TaskRef }) {
   const { t, i18n } = useTranslation();
-  const { back } = useDayLayers();
-  const toast = useDayToast();
+  const { back, push } = useDayLayers();
+  const tell = useTellChange();
   const send = useSendTaskChange();
   const mine = useMyTask(task);
   if (!mine) return null;
   const { room, eventId, state } = mine;
-  const change = async (next: TaskChange, before: TaskChange, said: string) => {
+  const leave = () => {
     back();
-    const failed = () => toast(t('Tasks.failed'));
-    try {
-      await send(room, eventId, state.title, next);
-      toast(said, () => {
-        send(room, eventId, state.title, before).catch(failed);
-      });
-    } catch {
-      failed();
-    }
+    if (kind === 'due_date') back();
   };
-  if (kind === 'owner') {
-    return (
-      <OwnerStep
-        room={room}
-        selected={state.owner}
-        likely={undefined}
-        onSelect={(owner) => {
-          if (owner === state.owner) back();
-          else {
-            const name = ownerName(room, owner);
-            change({ owner }, { owner: state.owner }, t('Day.task.given', { name }));
-          }
-        }}
-      />
+  const change = (next: TaskChange, before: TaskChange, said: string) => {
+    leave();
+    tell(send(room, eventId, state.title, next), said, () =>
+      send(room, eventId, state.title, before)
     );
-  }
+  };
+  const selectDue = (due: CalendarDate | undefined) => {
+    if (due === state.due) {
+      leave();
+      return;
+    }
+    const day = due ? dueWords(t, i18n.language, due, Date.now()) : t('Tasks.no_date');
+    change({ due: due ?? null }, { due: state.due ?? null }, t('Day.task.due_changed', { day }));
+  };
   return (
-    <DueStep
-      due={state.due}
-      onDone={() => undefined}
-      onSelect={(due) => {
-        if (due === state.due) back();
-        else {
-          const day = due ? dueWords(t, i18n.language, due, Date.now()) : t('Tasks.no_date');
-          change({ due }, { due: state.due }, t('Day.task.due_changed', { day }));
-        }
-      }}
-    />
+    <div className={taskCss.Form}>
+      {kind === 'due' && (
+        <DueStep
+          due={state.due}
+          onSelect={selectDue}
+          onOther={() => push({ kind: 'due_date', task })}
+        />
+      )}
+      {kind === 'due_date' && <DateStep due={state.due} onSelect={selectDue} />}
+      {kind === 'owner' && (
+        <OwnerStep
+          room={room}
+          selected={state.owner}
+          likely={undefined}
+          onSelect={(owner) => {
+            if (owner === state.owner) back();
+            else {
+              const name = ownerName(room, owner);
+              change({ owner }, { owner: state.owner }, t('Day.task.given', { name }));
+            }
+          }}
+        />
+      )}
+    </div>
   );
 }
 
@@ -255,10 +259,19 @@ const TITLES: Record<DayLayer['kind'], string> = {
   task: 'Tasks.task',
   owner: 'Tasks.owner',
   due: 'Tasks.due_date',
+  due_date: 'Tasks.due_date',
   slot: 'Day.slot.choose',
   reserve: 'Day.reserve_title',
   appointment: 'Day.appointment.new',
+  appointment_day: 'Day.appointment.day',
   event: 'Calendar.event',
+};
+
+const OWN_TITLES: Record<NonNullable<CalendarEvent['own']>['kind'], string> = {
+  appointment: 'Day.create.appointment',
+  slot: 'Day.slot.for_task',
+  reminder: 'Reminders.reminder',
+  scheduled: 'Day.scheduled',
 };
 
 function LayerBody({ layer }: { layer: DayLayer }) {
@@ -276,6 +289,7 @@ function LayerBody({ layer }: { layer: DayLayer }) {
       return <TaskLayer task={layer.task} />;
     case 'owner':
     case 'due':
+    case 'due_date':
       return <TaskStep kind={layer.kind} task={layer.task} />;
     case 'slot':
       return <SlotChoice task={layer.task} />;
@@ -283,6 +297,8 @@ function LayerBody({ layer }: { layer: DayLayer }) {
       return <ReserveList from={layer.from} to={layer.to} />;
     case 'appointment':
       return <AppointmentForm draft={layer.draft} />;
+    case 'appointment_day':
+      return <AppointmentDay draft={layer.draft} />;
     default:
       return <EventActions event={layer.event} />;
   }
@@ -303,16 +319,22 @@ export function DayLayers() {
   useEffect(() => close, [close]);
   const shown = layer ?? last;
   if (!shown) return null;
-  const title =
-    shown.kind === 'appointment' && shown.draft.ref ? 'Day.appointment.edit' : TITLES[shown.kind];
+  const titleOf = () => {
+    if (shown.kind === 'appointment' && shown.draft.ref) return 'Day.appointment.edit';
+    if (shown.kind === 'event' && shown.event.own) return OWN_TITLES[shown.event.own.kind];
+    return TITLES[shown.kind];
+  };
   return (
     <CalendarLayer
       open={!!layer}
-      title={t(title)}
+      title={t(titleOf())}
       onBack={layers.length > 1 ? back : undefined}
+      steps={layers.length - 1}
       onClose={close}
     >
       <LayerBody key={`${shown.kind} ${layers.length}`} layer={shown} />
+      {/* While it slides out, the page has it again. */}
+      {layer && <DayToastText className={css.ToastInSheet} />}
     </CalendarLayer>
   );
 }

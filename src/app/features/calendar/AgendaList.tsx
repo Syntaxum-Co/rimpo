@@ -1,26 +1,31 @@
-import React, { useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import classNames from 'classnames';
 import dayjs from 'dayjs';
 import { Icon } from 'folds';
 import { useTranslation } from 'react-i18next';
 import { Icons } from '../../icons';
 import { ScreenSize, useScreenSizeContext } from '../../hooks/useScreenSize';
-import { getDayTasksPath } from '../../pages/pathUtils';
+import { getDayAgendaPath, getDayTasksPath } from '../../pages/pathUtils';
 import { EmptyState, Notice, SkeletonRows, textButton } from '../../pages/client/phone/chrome';
 import { useMinuteNow } from '../../pages/client/phone/hooks/useMinuteNow';
 import { useSetting } from '../../state/hooks/settings';
 import { settingsAtom } from '../../state/settings';
 import { useDayLayers } from '../day/layerState';
+import { TaskRow } from '../day/TaskRow';
 import { useDayEvents, useTaskCounts } from '../day/useDayEvents';
 import { WeekStrip } from '../day/WeekStrip';
 import * as listCss from '../tasks/MyTaskList.css';
+import type { DayAgendaPathSearchParams } from '../../pages/paths';
 import type { CalendarDate } from '../tasks/taskContent';
+import type { TaskRef } from '../tasks/taskIndex';
 import { addDays, calendarDay } from '../tasks/taskDates';
 import { dayLabel } from '../tasks/taskWords';
+import { MyTask, useMyTasks } from '../tasks/useMyTasks';
 import { AskAgenda } from './AskAgenda';
 import {
   agendaDays,
+  AgendaView,
   daysIn,
   eventKey,
   EventOnDay,
@@ -36,13 +41,16 @@ import { AgendaToolbar } from './AgendaToolbar';
 import { CalendarEvent, SERVICE_NAMES } from './calendarApi';
 import { ConnectCalendars } from './ConnectCalendars';
 import { eventIcon, eventTitle, formatTime } from './eventWords';
+import { MonthDays } from './MonthDays';
 import { MonthGrid } from './MonthGrid';
+import { swipeSteps } from './swipe';
 import { TimeGrid } from './TimeGrid';
 import { useAgendaAgents } from './useCalendars';
 import * as css from './Agenda.css';
 import * as gridCss from './CalendarGrid.css';
 
 const MINUTE_MS = 60_000;
+const NOTHING: EventOnDay[] = [];
 
 type EventRowProps = {
   item: EventOnDay;
@@ -105,6 +113,54 @@ function EventRow({ item, now, showService, onOpen }: EventRowProps) {
   );
 }
 
+/** What a day has: events by the hour, then the tasks due. */
+function DayItems({
+  events,
+  tasks,
+  now,
+  showService,
+  onKeep,
+}: {
+  events: EventOnDay[];
+  tasks: MyTask[];
+  now: number;
+  showService: boolean;
+  onKeep: (ref: TaskRef) => void;
+}) {
+  const { open } = useDayLayers();
+  return (
+    <>
+      {events.length > 0 && (
+        <ul className={css.Events}>
+          {events.map((item) => (
+            <EventRow
+              key={eventKey(item.event)}
+              item={item}
+              now={now}
+              showService={showService}
+              onOpen={(event) => open({ kind: 'event', event })}
+            />
+          ))}
+        </ul>
+      )}
+      {tasks.length > 0 && (
+        <ul className={css.Events}>
+          {tasks.map((task) => (
+            <TaskRow
+              key={task.key}
+              task={task}
+              now={now}
+              hideDue
+              onOpen={(ref) => open({ kind: 'task', task: ref })}
+              onKeep={onKeep}
+            />
+          ))}
+        </ul>
+      )}
+    </>
+  );
+}
+
 type AgendaListProps = {
   /** Opened from the page's header. */
   managing: boolean;
@@ -123,7 +179,17 @@ export function AgendaList({ managing, onManage, focus, onFocus, offered }: Agen
   const phone = useScreenSizeContext() === ScreenSize.Mobile;
   const now = useMinuteNow();
   const today = calendarDay(now);
-  const [view, setView] = useSetting(settingsAtom, 'agendaView');
+  const [chosenView, setChosenView] = useSetting(settingsAtom, 'agendaView');
+  const [params, setParams] = useSearchParams();
+  const VIEW = 'view' satisfies keyof DayAgendaPathSearchParams;
+  const view = params.get(VIEW) === 'day' ? 'day' : chosenView;
+  const setView = (next: AgendaView) => {
+    setChosenView(next);
+    if (!params.has(VIEW)) return;
+    const others = new URLSearchParams(params);
+    others.delete(VIEW);
+    setParams(others, { replace: true });
+  };
   const [count, setCount] = useState(SHORT_AGENDA);
   const { open } = useDayLayers();
   const day = focus ?? today;
@@ -141,10 +207,13 @@ export function AgendaList({ managing, onManage, focus, onFocus, offered }: Agen
   const span = useMemo(() => daysIn([first, last]), [first, last]);
   const oneDay = useMemo(() => [day], [day]);
   const tasks = useTaskCounts();
-  const openDay = (picked: CalendarDate) => {
-    onFocus(picked);
-    setView('day');
-  };
+  const { groups: taskGroups, done, loading: tasksLoading, keep } = useMyTasks();
+  const tasksOn = (on: CalendarDate) =>
+    [...taskGroups.flatMap((group) => group.tasks), ...done].filter(
+      ({ state }) => state.due === on
+    );
+  // Over the week or the month it was chosen in, so back returns there.
+  const openDay = (picked: CalendarDate) => navigate(getDayAgendaPath(picked, 'day'));
   const openEvent = (event: CalendarEvent) => open({ kind: 'event', event });
   const openTasks = () => navigate(getDayTasksPath());
 
@@ -158,12 +227,39 @@ export function AgendaList({ managing, onManage, focus, onFocus, offered }: Agen
   );
   const manage = () => onManage(true);
   const step = (to: 1 | -1) => {
-    if (view !== 'list') onFocus(stepFocus(strip ? 'week' : view, day, to));
+    if (view === 'list') return;
+    const next = stepFocus(strip ? 'week' : view, day, to);
+    // This month opens on today, and any other on its first day.
+    onFocus(view === 'month' && next.slice(0, 7) === today.slice(0, 7) ? undefined : next);
   };
+  // Each view starts at its top.
+  const scroll = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    scroll.current?.scrollTo(0, 0);
+  }, [view]);
+
+  const chosen = groups.find((group) => group.day === day)?.events ?? NOTHING;
+  const chosenTasks = view === 'month' ? tasksOn(day) : [];
+  const listed =
+    view === 'list'
+      ? span
+          .map((each) => ({
+            day: each,
+            events: groups.find((group) => group.day === each)?.events ?? NOTHING,
+            tasks: tasksOn(each),
+          }))
+          .filter((each) => each.events.length + each.tasks.length > 0)
+      : [];
+  const unconnected = !!answer && calendars.length > 0 && connected.length === 0;
 
   return (
     <div
-      className={view !== 'list' ? gridCss.Fill : gridCss.ListFill}
+      ref={scroll}
+      className={
+        view === 'list' || (phone && view === 'month')
+          ? gridCss.ListFill
+          : classNames(gridCss.Fill, phone && gridCss.FillPhone)
+      }
       aria-busy={loading}
       data-agenda={view}
     >
@@ -214,6 +310,7 @@ export function AgendaList({ managing, onManage, focus, onFocus, offered }: Agen
           agenda={groups}
           tasks={tasks}
           onDay={onFocus}
+          swipe={swipeSteps(step)}
         />
       )}
       {(view === 'day' || view === 'week') && (
@@ -226,39 +323,92 @@ export function AgendaList({ managing, onManage, focus, onFocus, offered }: Agen
           onDay={openDay}
           tasks={tasks}
           onTasks={openTasks}
+          swipe={strip ? swipeSteps((to) => onFocus(addDays(day, to))) : undefined}
           onCreate={(start) =>
             open({ kind: 'appointment', draft: { start, end: start + 60 * MINUTE_MS } })
           }
         />
       )}
-      {view === 'month' && (
-        <MonthGrid days={span} month={day} agenda={groups} now={now} onDay={openDay} />
-      )}
-      {view === 'list' &&
-        groups.map(({ day: listed, events: listedEvents }) => (
-          <section key={listed} aria-labelledby={`agenda-${listed}`}>
-            <h2 id={`agenda-${listed}`} className={listCss.GroupTitle}>
-              {dayLabel(t, i18n.language, listed, now)}
-            </h2>
-            {listedEvents.length === 0 ? (
-              <p className={css.Nothing}>{t('Calendar.nothing_today')}</p>
-            ) : (
-              <ul className={css.Events}>
-                {listedEvents.map((item) => (
-                  <EventRow
-                    key={eventKey(item.event)}
-                    item={item}
-                    now={now}
-                    showService={connected.length > 1}
-                    onOpen={openEvent}
-                  />
-                ))}
-              </ul>
+      {phone && view === 'month' && (
+        <>
+          <MonthDays
+            days={span}
+            chosen={day}
+            agenda={groups}
+            tasks={tasks}
+            now={now}
+            onDay={onFocus}
+            swipe={swipeSteps(step)}
+          />
+          <section aria-labelledby="agenda-chosen" data-agenda-chosen>
+            <div className={gridCss.DayHead}>
+              <h2 id="agenda-chosen" className={gridCss.DayName} aria-live="polite">
+                {dayLabel(t, i18n.language, day, now)}
+              </h2>
+              <button type="button" className={textButton} onClick={() => openDay(day)}>
+                {t('Day.see_day')}
+              </button>
+            </div>
+            {chosen.length + chosenTasks.length === 0 && (
+              <p className={css.Nothing}>{t('Day.tomorrow_nothing')}</p>
             )}
+            <DayItems
+              events={chosen}
+              tasks={chosenTasks}
+              now={now}
+              showService={connected.length > 1}
+              onKeep={keep}
+            />
           </section>
-        ))}
+        </>
+      )}
+      {!phone && view === 'month' && (
+        <MonthGrid
+          days={span}
+          month={day}
+          agenda={groups}
+          tasks={tasks}
+          now={now}
+          onDay={openDay}
+        />
+      )}
+      {view === 'list' && listed.length > 0 && listed[0].day !== today && (
+        <section aria-labelledby={`agenda-${today}`}>
+          <h2 id={`agenda-${today}`} className={listCss.GroupTitle}>
+            {t('Tasks.today')}
+          </h2>
+          <p className={css.Nothing}>{t('Calendar.nothing_today')}</p>
+        </section>
+      )}
+      {listed.map((each) => (
+        <section key={each.day} aria-labelledby={`agenda-${each.day}`}>
+          <h2 id={`agenda-${each.day}`} className={listCss.GroupTitle}>
+            {dayLabel(t, i18n.language, each.day, now)}
+          </h2>
+          <DayItems
+            events={each.events}
+            tasks={each.tasks}
+            now={now}
+            showService={connected.length > 1}
+            onKeep={keep}
+          />
+        </section>
+      ))}
+      {view === 'list' &&
+        listed.length === 0 &&
+        !unconnected &&
+        !failed &&
+        !(loading && !answer) &&
+        tasksLoading === 0 && (
+          <EmptyState
+            compact
+            icon={Icons.Calendar}
+            title={t('Day.agenda.none_title')}
+            text={t('Day.agenda.none_text')}
+          />
+        )}
       {view === 'list' && loading && !answer && <SkeletonRows count={2} avatar="person" />}
-      {view === 'list' && answer && calendars.length > 0 && connected.length === 0 && (
+      {view === 'list' && unconnected && (
         <EmptyState
           compact
           icon={Icons.Calendar}

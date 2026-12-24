@@ -77,7 +77,7 @@ function RoomOption({ room, direct, selected, onSelect }: RoomOptionProps) {
   );
 }
 
-/** Notes, first in the list. Their room is created when something is sent there. */
+/** The conversation with oneself, first in the list. Its room is created when something is sent there. */
 function NotesOption({ selected, onSelect }: Pick<RoomOptionProps, 'selected' | 'onSelect'>) {
   const { t } = useTranslation();
   return (
@@ -91,8 +91,8 @@ function NotesOption({ selected, onSelect }: Pick<RoomOptionProps, 'selected' | 
       <Avatar size="300" radii="Pill">
         <NotesFace />
       </Avatar>
-      <span className={css.OptionName}>{t('Notes.title')}</span>
-      <span className={css.OptionNote}>{t('Notes.only_you')}</span>
+      <span className={css.OptionName}>{t('SelfChat.title')}</span>
+      <span className={css.OptionNote}>{t('SelfChat.only_you')}</span>
       <span className={classNames(css.OptionMark, selected && css.OptionMarkOn)} aria-hidden>
         {selected && <Icon size="50" src={Icons.Check} />}
       </span>
@@ -101,8 +101,8 @@ function NotesOption({ selected, onSelect }: Pick<RoomOptionProps, 'selected' | 
 }
 
 /**
- * The rooms and people a message can go to, most recent first, found by name. Notes are not
- * among them: the lists show them first.
+ * The rooms and people a message can go to, most recent first, found by name. The
+ * conversation with oneself is not among them: the lists show it first.
  */
 export const useRoomChoices = (query: string): Room[] => {
   const mx = useMatrixClient();

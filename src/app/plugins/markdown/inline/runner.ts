@@ -23,6 +23,26 @@ export const runInlineRule = (
 };
 
 /**
+ * Finds the rule that matches first in the text. At the same place, the earlier rule wins.
+ *
+ * @param text - The text to search.
+ * @param rules - The markdown rules, in order.
+ * @returns The rule and its match or `undefined` if no rule matches.
+ */
+export const firstMatch = (
+  text: string,
+  rules: InlineMDRule[]
+): [rule: InlineMDRule, match: MatchResult] | undefined => {
+  let first: [InlineMDRule, MatchResult] | undefined;
+  rules.forEach((rule) => {
+    const match = rule.match(text);
+    if (typeof match?.index !== 'number') return;
+    if (!first || match.index < (first[1].index ?? 0)) first = [rule, match];
+  });
+  return first;
+};
+
+/**
  * Runs multiple rules at the same time to better handle nested rules.
  * Rules will be run in the order they appear.
  *
@@ -36,27 +56,8 @@ export const runInlineRules = (
   rules: InlineMDRule[],
   parse: InlineMDParser
 ): string | undefined => {
-  const matchResults = rules.map((rule) => rule.match(text));
-
-  let targetRule: InlineMDRule | undefined;
-  let targetResult: MatchResult | undefined;
-
-  for (let i = 0; i < matchResults.length; i += 1) {
-    const currentResult = matchResults[i];
-    if (currentResult && typeof currentResult.index === 'number') {
-      if (
-        !targetResult ||
-        (typeof targetResult?.index === 'number' && currentResult.index < targetResult.index)
-      ) {
-        targetResult = currentResult;
-        targetRule = rules[i];
-      }
-    }
-  }
-
-  if (targetRule && targetResult) {
-    const content = targetRule.html(parse, targetResult);
-    return replaceMatch(text, targetResult, content, (txt) => [parse(txt)]).join('');
-  }
-  return undefined;
+  const found = firstMatch(text, rules);
+  if (!found) return undefined;
+  const [rule, match] = found;
+  return replaceMatch(text, match, rule.html(parse, match), (txt) => [parse(txt)]).join('');
 };

@@ -1,4 +1,4 @@
-import { MatrixClient, MatrixError, Method } from 'matrix-js-sdk';
+import { ClientEvent, MatrixClient, MatrixError, MatrixEvent, Method } from 'matrix-js-sdk';
 
 /*
  * Small lists in private account data, which follow the person to every device. Account data
@@ -130,6 +130,78 @@ export const holdsListChange = <T extends EventRef>(
   return parseList(list, content).some((item) => isSame(item, target)) === 'set' in change;
 };
 
+type Waiting = {
+  list: AccountList<EventRef>;
+  change: ListChange<EventRef>;
+  /** When the server took it. */
+  writtenAt?: number;
+};
+type WaitingChanges = { items: Waiting[]; version: number; listeners: Set<() => void> };
+
+/** After this long, a list without the change is another device's word and not an older one. */
+const SYNC_MS = 60_000;
+
+/** Whether a synced list is no older than the change. */
+const isSettled = ({ list, change, writtenAt }: Waiting, content: unknown, now: number) => {
+  if (writtenAt === undefined) return false;
+  if (now - writtenAt > SYNC_MS) return true;
+  if ('remove' in change) return holdsListChange(list, content, change);
+  const wanted = JSON.stringify(list.parse(change.set));
+  return parseList(list, content).some((item) => JSON.stringify(item) === wanted);
+};
+
+const LISTS = new Set([TASK_SLOTS.type, APPOINTMENTS.type, NOTE_PAGES.type]);
+
+const announce = (waiting: WaitingChanges) => {
+  // eslint-disable-next-line no-param-reassign
+  waiting.version += 1;
+  waiting.listeners.forEach((listener) => listener());
+};
+
+// What this device changed and sync hasn't brought back, so that it shows at once.
+const waitingChanges = new WeakMap<MatrixClient, WaitingChanges>();
+const waitingOf = (mx: MatrixClient): WaitingChanges => {
+  const known = waitingChanges.get(mx);
+  if (known) return known;
+  const waiting: WaitingChanges = { items: [], version: 0, listeners: new Set() };
+  waitingChanges.set(mx, waiting);
+  mx.on(ClientEvent.AccountData, (event: MatrixEvent) => {
+    const now = Date.now();
+    waiting.items = waiting.items.filter(
+      (each) => each.list.type !== event.getType() || !isSettled(each, event.getContent(), now)
+    );
+    if (LISTS.has(event.getType())) announce(waiting);
+  });
+  return waiting;
+};
+const setWaiting = (mx: MatrixClient, items: Waiting[]) => {
+  const waiting = waitingOf(mx);
+  waiting.items = items;
+  announce(waiting);
+};
+
+/** Tells of changes made here and of the ones sync brings. */
+export const watchListChanges = (mx: MatrixClient, listener: () => void): (() => void) => {
+  const { listeners } = waitingOf(mx);
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+};
+/** Another number after each change, also one from before anybody watched. */
+export const listChangesVersion = (mx: MatrixClient): number => waitingOf(mx).version;
+
+/** The list as this device knows it, with its own changes that are still on their way. */
+export const currentList = <T extends EventRef>(mx: MatrixClient, list: AccountList<T>): T[] => {
+  const synced = parseList(list, mx.getAccountData(list.type as any)?.getContent());
+  return waitingOf(mx)
+    .items.filter((each) => each.list.type === list.type)
+    .reduce((items, { change }) => {
+      const target = 'set' in change ? change.set : change.remove;
+      const others = items.filter((item) => !isSame(item, target));
+      const item = 'set' in change && list.parse(change.set);
+      return item ? [...others, item] : others;
+    }, synced);
+};
+
 /** The list as the server has it now, which another device may just have changed. */
 const readFromServer = async (mx: MatrixClient, type: string): Promise<unknown> => {
   const user = encodeURIComponent(mx.getSafeUserId());
@@ -145,14 +217,30 @@ const readFromServer = async (mx: MatrixClient, type: string): Promise<unknown> 
 let lastWrite: Promise<unknown> = Promise.resolve();
 
 /**
- * Sets or removes one entry. Account data has no conditional write, so each device checks that
- * its change is there afterwards, and makes it again on top of what it finds.
+ * Sets or removes one entry, and shows it before the server answers. Account data has no
+ * conditional write, so each device checks that its change is there afterwards, and makes it
+ * again on top of what it finds.
  */
 export const writeList = <T extends EventRef>(
   mx: MatrixClient,
   list: AccountList<T>,
   change: ListChange<T>
 ): Promise<void> => {
+  const mine: Waiting = { list: list as unknown as AccountList<EventRef>, change };
+  const target = 'set' in change ? change.set : change.remove;
+  setWaiting(mx, [
+    // The last word about an entry takes the place of the ones before it.
+    ...waitingOf(mx).items.filter(
+      ({ list: { type }, change: other }) =>
+        type !== list.type || !isSame('set' in other ? other.set : other.remove, target)
+    ),
+    mine,
+  ]);
+  const forget = () =>
+    setWaiting(
+      mx,
+      waitingOf(mx).items.filter((each) => each !== mine)
+    );
   const write = lastWrite.then(async () => {
     let content = await readFromServer(mx, list.type);
     for (let attempt = 0; attempt < ATTEMPTS; attempt += 1) {
@@ -160,12 +248,20 @@ export const writeList = <T extends EventRef>(
       // One after another on purpose: each attempt starts from what the last one left.
       // eslint-disable-next-line no-await-in-loop
       await mx.setAccountDataRaw(list.type as any, next as any);
+      // The server took it; not being able to check is no reason to call it lost.
       // eslint-disable-next-line no-await-in-loop
-      content = await readFromServer(mx, list.type);
-      if (holdsListChange(list, content, change)) return;
+      content = await readFromServer(mx, list.type).catch(() => next);
+      if (holdsListChange(list, content, change)) {
+        mine.writtenAt = Date.now();
+        // Sync may have been faster than this answer. A list without an entry that was just
+        // removed says nothing: it may be from before the entry was there.
+        const synced = mx.getAccountData(list.type as any)?.getContent();
+        if ('set' in change && isSettled(mine, synced, mine.writtenAt)) forget();
+        return;
+      }
     }
     throw new Error('Another device keeps changing the list');
   });
-  lastWrite = write.catch(() => undefined);
+  lastWrite = write.catch(forget);
   return write;
 };

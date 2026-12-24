@@ -20,6 +20,19 @@ export const fromEditor = (value: Descendant[]): NoteBlock[] =>
   }));
 
 export const asBlock = (node: Node): NoteBlock => node as unknown as NoteBlock;
+export const asNode = (block: NoteBlock): Node => block as unknown as Node;
+
+/** Puts other text in the page, with the cursor where it was as far as that place still exists. */
+export const replaceText = (editor: Editor, value: Descendant[]) => {
+  const changed = editor;
+  const { selection } = changed;
+  changed.children = value;
+  if (!selection) return;
+  const { path, offset } = selection.focus;
+  const end = Node.has(editor, path) ? Editor.end(editor, path) : Editor.end(editor, []);
+  const point = Path.equals(end.path, path) ? { path, offset: Math.min(offset, end.offset) } : end;
+  changed.selection = { anchor: point, focus: point };
+};
 
 const setBlock = (editor: Editor, type: NoteBlockType, at?: Path) => {
   const options = at ? { at } : undefined;

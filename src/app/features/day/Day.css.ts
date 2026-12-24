@@ -1,6 +1,7 @@
 import { keyframes, style } from '@vanilla-extract/css';
 import { DefaultReset, FocusOutline, color, config, toRem } from 'folds';
 import { MOTION_OK, duration, easing, FadeIn, Pressable } from '../../styles/Motion.css';
+import { phoneRaised } from '../../styles/phoneTokens.css';
 import { washHue } from '../../styles/Wash.css';
 
 const muted = `color-mix(in srgb, ${color.Surface.OnContainer} 72%, ${color.Surface.Container})`;
@@ -81,6 +82,17 @@ export const ButtonSmall = style({
   padding: `0 ${toRem(11)}`,
   fontSize: toRem(13),
 });
+/** In a sheet, where the phone's sizes are not around it. */
+export const ButtonTouch = style({
+  '@media': {
+    '(pointer: coarse)': {
+      minHeight: toRem(48),
+      padding: `0 ${toRem(16)}`,
+      borderRadius: toRem(24),
+      fontSize: toRem(15),
+    },
+  },
+});
 
 export const IconButton = style([
   DefaultReset,
@@ -119,6 +131,8 @@ export const Part = style({
   fontWeight: config.fontWeight.W600,
   selectors: { [phone]: { minHeight: toRem(48), fontSize: toRem(14) } },
 });
+/** What goes beside the name moves under it before either breaks. */
+export const PartWraps = style({ flexWrap: 'wrap', rowGap: 0 });
 export const PartName = style({ flexGrow: 1, minWidth: 0, margin: 0, font: 'inherit' });
 export const PartLate = style({ color: color.Critical.Main });
 
@@ -567,12 +581,14 @@ export const Whole = style({
   fontSize: toRem(13),
   lineHeight: toRem(18),
   overflowWrap: 'anywhere',
+  selectors: { [phone]: { minHeight: toRem(48), backgroundColor: phoneRaised } },
 });
 export const Later = style({ marginTop: toRem(22) });
 export const LaterText = style({ margin: 0, color: muted, fontVariantNumeric: nums });
 
 /* A task */
 
+const appear = keyframes({ from: { opacity: 0 } });
 const leave = keyframes({ to: { opacity: 0.55 } });
 export const Task = style({
   display: 'flex',
@@ -592,6 +608,12 @@ export const Task = style({
 });
 export const TaskLeaving = style({
   '@media': { [MOTION_OK]: { animation: `${leave} ${duration.Slow} ${easing.Standard} forwards` } },
+});
+/** Said only when sending takes a while. */
+export const Sending = style({
+  '@media': {
+    [MOTION_OK]: { animation: `${appear} ${duration.Base} ${easing.Standard} 1s backwards` },
+  },
 });
 export const TaskText = style([
   DefaultReset,
@@ -630,6 +652,13 @@ export const TaskFacts = style({
   },
 });
 export const TaskLate = style({ color: color.Critical.Main });
+export const Unsent = style({
+  display: 'flex',
+  flexWrap: 'wrap',
+  alignItems: 'center',
+  columnGap: toRem(12),
+  fontSize: toRem(14),
+});
 
 /* Tasks */
 
@@ -671,7 +700,8 @@ export const QuickTall = style({
 export const QuickInput = style({
   flexGrow: 1,
   minWidth: 0,
-  height: toRem(44),
+  minHeight: toRem(44),
+  alignSelf: 'stretch',
   padding: 0,
   border: 'none',
   outline: 'none',
@@ -683,6 +713,10 @@ export const QuickInput = style({
     '&::placeholder': { color: muted, opacity: 1 },
     [phone]: { fontSize: toRem(16) },
   },
+});
+/** Leaves the whole line to the field while there is nothing to add. */
+export const QuickButton = style({
+  '@media': { '(pointer: coarse)': { selectors: { '&:disabled': { display: 'none' } } } },
 });
 export const Hint = style({
   display: 'flex',
@@ -704,6 +738,63 @@ export const HintPart = style([
     backgroundColor: color.Primary.Container,
     color: color.Primary.OnContainer,
     fontWeight: config.fontWeight.W600,
+  },
+]);
+/** The room chosen for a new task; a press takes it away. */
+export const RoomChip = style([
+  DefaultReset,
+  FocusOutline,
+  {
+    position: 'relative',
+    display: 'inline-flex',
+    alignItems: 'center',
+    gap: toRem(6),
+    maxWidth: '100%',
+    minHeight: toRem(32),
+    padding: `0 ${toRem(8)} 0 ${toRem(12)}`,
+    borderRadius: toRem(16),
+    backgroundColor: color.Primary.Container,
+    color: color.Primary.OnContainer,
+    fontWeight: config.fontWeight.W600,
+    cursor: 'pointer',
+    // A finger's 48 dp around it.
+    '::after': { content: '""', position: 'absolute', inset: toRem(-8) },
+  },
+]);
+
+/** The rooms for a `#` in the quick add line. */
+export const RoomList = style({
+  maxHeight: `min(${toRem(240)}, calc((100dvh - var(--rimpo-inset-ime, 0px)) * 0.35))`,
+  marginBottom: toRem(8),
+  overflowY: 'auto',
+  overscrollBehavior: 'contain',
+  color: color.Surface.OnContainer,
+});
+export const RoomListOver = style({
+  position: 'fixed',
+  zIndex: config.zIndex.Max,
+  margin: 0,
+  border: line,
+  borderRadius: toRem(14),
+  backgroundColor: color.Surface.Container,
+  boxShadow: `0 ${toRem(8)} ${toRem(28)} ${color.Other.Shadow}`,
+});
+export const RoomOption = style([
+  DefaultReset,
+  {
+    display: 'flex',
+    alignItems: 'center',
+    gap: toRem(12),
+    minHeight: toRem(48),
+    padding: `${toRem(4)} ${toRem(12)}`,
+    cursor: 'pointer',
+    selectors: {
+      '&:hover': { backgroundColor: color.Surface.ContainerHover },
+      '&[aria-selected="true"]': {
+        backgroundColor: color.Primary.Container,
+        color: color.Primary.OnContainer,
+      },
+    },
   },
 ]);
 
@@ -777,7 +868,7 @@ export const WeekDay = style([
       '&[data-busy="true"]::after': {
         content: '""',
         position: 'absolute',
-        bottom: toRem(1),
+        bottom: toRem(-2),
         width: toRem(4),
         height: toRem(4),
         borderRadius: '50%',
@@ -864,6 +955,15 @@ export const SelectButton = style({
   textAlign: 'start',
   cursor: 'pointer',
 });
+/** Keeps a form's button in view while its fields scroll, as over the keyboard. */
+export const FormEnd = style({
+  position: 'sticky',
+  bottom: 0,
+  zIndex: 1,
+  margin: `0 ${toRem(-16)} ${toRem(-16)}`,
+  padding: `${toRem(8)} ${toRem(16)}`,
+  backgroundColor: color.Surface.Container,
+});
 /** A form's only button. */
 export const ButtonWide = style({
   width: '100%',
@@ -897,7 +997,7 @@ export const Choice = style([
     },
   },
 ]);
-export const ChoiceCritical = style({ color: color.Critical.Main });
+export const ChoiceCritical = style({ color: color.Critical.Main, borderTop: line });
 export const ChoiceText = style({ display: 'flex', flexDirection: 'column', minWidth: 0 });
 export const ChoiceName = style({
   fontSize: toRem(15),
@@ -913,28 +1013,43 @@ export const Choices = style({
 
 /* Said after something was done */
 
-const toastIn = keyframes({ from: { opacity: 0, transform: `translate(-50%, ${toRem(12)})` } });
-export const Toast = style({
+const toastIn = keyframes({ from: { opacity: 0, transform: `translateY(${toRem(12)})` } });
+/** Over the end of the page. */
+export const ToastPlace = style({
   position: 'absolute',
-  left: '50%',
+  left: toRem(16),
+  right: toRem(16),
   bottom: toRem(24),
   zIndex: 5,
   display: 'flex',
+  justifyContent: 'center',
+  pointerEvents: 'none',
+  selectors: { [phone]: { bottom: 'var(--day-toast, 1.5rem)' } },
+});
+/** At the end of what is seen of a sheet. */
+export const ToastInSheet = style({
+  position: 'sticky',
+  bottom: toRem(8),
+  zIndex: 2,
+  display: 'flex',
+  justifyContent: 'center',
+  padding: `0 ${toRem(16)}`,
+  pointerEvents: 'none',
+});
+export const Toast = style({
+  pointerEvents: 'auto',
+  display: 'flex',
   alignItems: 'center',
   gap: toRem(10),
-  width: 'max-content',
-  maxWidth: `calc(100% - ${toRem(32)})`,
   minHeight: toRem(44),
   padding: `${toRem(4)} ${toRem(6)} ${toRem(4)} ${toRem(16)}`,
   borderRadius: toRem(11),
-  transform: 'translateX(-50%)',
   backgroundColor: '#203642',
   color: '#F4F8F6',
   fontSize: toRem(14),
   lineHeight: toRem(20),
   boxShadow: `0 ${toRem(8)} ${toRem(28)} ${color.Other.Shadow}`,
   '@media': { [MOTION_OK]: { animation: `${toastIn} ${duration.Base} ${easing.Enter}` } },
-  selectors: { [phone]: { bottom: 'var(--day-toast, 1.5rem)' } },
 });
 export const ToastText = style({
   padding: `${toRem(6)} ${toRem(10)} ${toRem(6)} 0`,
@@ -994,6 +1109,8 @@ export const SavedActions = style({
   marginInlineStart: toRem(-11),
   selectors: { [phone]: { marginInlineStart: toRem(-16) } },
 });
+/** Left with what is above, also in two lines. */
+export const SavedAction = style({ selectors: { '&&': { textAlign: 'start' } } });
 export const NoteMini = style([
   DefaultReset,
   FocusOutline,

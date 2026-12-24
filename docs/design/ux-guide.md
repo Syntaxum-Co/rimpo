@@ -124,6 +124,17 @@ Why: Android (48 dp). Apple's 44 pt is smaller, so 48 covers both.
 
 Why: Android and Apple (accessibility).
 
+## Writing
+
+Every field for messages (new, in a thread, edited, scheduled, a template) uses the editor in `src/app/components/editor`.
+
+- With "Markdown" on in the settings, `**bold**`, `_italic_`, code, links, lists, quotes and the rest take their style while they are typed. The symbols stay in the text, dimmed. Nothing is replaced under the person's fingers, and the text that is copied, saved or undone is what they typed.
+- Only what will be sent with a format looks formatted. The editor and the sent message read the same rules, in `src/app/plugins/markdown`; `markdownRanges.test.ts` compares both on thousands of random texts. A new rule goes in both `parser.ts` and `scan.ts`.
+- Symbols that are ordinary writing stay ordinary: `snake_case_words`, `2 * 3 * 4`, `_____`, addresses.
+- No style changes the size of the text, so a line keeps its height and the field doesn't jump.
+- A new line in a list starts with the next item's symbol. A new line in an empty item ends the list.
+- While a keyboard composes a word, its line keeps the pieces it had, and the new styles come when the word is done. Changing the page's text under an Android keyboard makes it lose or repeat letters.
+
 ## Motion
 
 The rules in [Motion and softness](rimpo-design-guide.md#motion-and-softness) apply. Motion answers something the person did and shows where things went. With reduced motion on, everything works the same without it.

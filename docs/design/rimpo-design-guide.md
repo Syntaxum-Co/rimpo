@@ -42,6 +42,7 @@ Typography: Inter, and JetBrains Mono for code. Body 14–15 px, section headers
 One word for one thing, on every platform and in every language. The full glossary, with the Portuguese words, is in [Matrix for teams and people](matrix-for-teams-and-people.md).
 
 - Places: Rooms, Direct, Activity, My day, Agents, Explore, Search, Settings.
+- Notes are the pages in My day. The conversation with oneself, first in Direct, is Messages to myself, with a different icon.
 - Actions: Sign in, Sign out, Forgot password?, New message, Create room, Create space, Leave room, Leave space, Mark as read.
 - Things: a person or a room has an **address** (not a Matrix ID or user ID), a sign-in is a **device** (not a session), and the homeserver is the **server** (not a workspace). The people who run it are the server's administrators.
 - Sentence case everywhere. An address is never used as a title when there is a name.

@@ -32,6 +32,7 @@ import {
   CustomEditor,
   EmoticonAutocomplete,
   RoomMentionAutocomplete,
+  SelectionToolbar,
   Toolbar,
   UserMentionAutocomplete,
   createEmoticonElement,
@@ -266,6 +267,7 @@ export const MessageEditor = as<'div', MessageEditorProps>(
           placeholder={t('Room.editor.placeholder')}
           onKeyDown={handleKeyDown}
           onKeyUp={handleKeyUp}
+          top={mobileOrTablet() && !toolbar && <SelectionToolbar />}
           bottom={
             <>
               <Box

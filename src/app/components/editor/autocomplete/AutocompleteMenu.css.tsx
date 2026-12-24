@@ -1,5 +1,5 @@
 import { style } from '@vanilla-extract/css';
-import { DefaultReset, config } from 'folds';
+import { DefaultReset, config, toRem } from 'folds';
 
 export const AutocompleteMenuBase = style([
   DefaultReset,
@@ -33,3 +33,8 @@ export const AutocompleteMenuHeader = style([
   DefaultReset,
   { padding: `0 ${config.space.S300}`, flexShrink: 0 },
 ]);
+
+/** A room or a person, tall enough for a finger. */
+export const AutocompleteOption = style({
+  '@media': { '(pointer: coarse)': { height: 'auto', minHeight: toRem(48) } },
+});

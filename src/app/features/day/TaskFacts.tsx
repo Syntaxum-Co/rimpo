@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
+import React from 'react';
 import classNames from 'classnames';
 import { Avatar, Icon } from 'folds';
+import { useAtomValue } from 'jotai';
 import { useTranslation } from 'react-i18next';
 import type { Room } from 'matrix-js-sdk';
 import { Icons } from '../../icons';
@@ -9,6 +10,7 @@ import { useMatrixClient } from '../../hooks/useMatrixClient';
 import { useRoomNavigate } from '../../hooks/useRoomNavigate';
 import { useSetting } from '../../state/hooks/settings';
 import { settingsAtom } from '../../state/settings';
+import { notesRoomIdAtom } from '../../state/notesRoom';
 import { useMessageRow } from '../room/useMessageRow';
 import { formatTime } from '../calendar/eventWords';
 import { calendarDay } from '../tasks/taskDates';
@@ -18,9 +20,10 @@ import { ownerName } from '../tasks/taskWords';
 import { MyTask, useMyTasks } from '../tasks/useMyTasks';
 import { useSendTaskChange } from '../tasks/useTask';
 import { TASK_SLOTS } from './accountList';
-import { useDayLayers, useDayToast } from './layerState';
+import { useDayLayers } from './layerState';
 import { changedWords, dueWords } from './dayWords';
 import { useAccountList } from './useAccountList';
+import { useTellChange } from './useTellChange';
 import { usePlaceName } from './TaskRow';
 import * as css from './Day.css';
 
@@ -73,19 +76,19 @@ export function TaskFacts({ task, onDone, onLeave }: TaskFactsProps) {
   const { t, i18n } = useTranslation();
   const mx = useMatrixClient();
   const { push } = useDayLayers();
-  const toast = useDayToast();
+  const tell = useTellChange();
   const place = usePlaceName();
   const send = useSendTaskChange();
   const { keep } = useMyTasks();
   const { navigateRoom, navigateThread } = useRoomNavigate();
   const [hour24Clock] = useSetting(settingsAtom, 'hour24Clock');
-  const [busy, setBusy] = useState(false);
   const { room, eventId, threadId, state } = task;
   const ref = { room_id: room.roomId, event_id: eventId };
   const now = Date.now();
   const slot = useAccountList(TASK_SLOTS).find((each) => each.event_id === eventId);
   const owner = { userId: state.owner, name: ownerName(room, state.owner) };
   const time = (ts: number) => formatTime(ts, i18n.language, hour24Clock);
+  const alone = room.roomId === useAtomValue(notesRoomIdAtom);
   const canChange = room.maySendMessage() && state.editors.has(mx.getSafeUserId());
 
   const open = () => {
@@ -98,22 +101,13 @@ export function TaskFacts({ task, onDone, onLeave }: TaskFactsProps) {
     if (threadId) navigateThread(room.roomId, threadId);
     else navigateRoom(room.roomId, state.source ?? eventId);
   };
-  const finish = async () => {
-    if (busy) return;
-    setBusy(true);
+  const finish = () => {
     const done = !state.done;
     if (done) keep(ref);
-    try {
-      await send(room, eventId, state.title, { done });
-      toast(done ? t('Day.done') : t('Day.reopened'), () => {
-        send(room, eventId, state.title, { done: !done }).catch(() => toast(t('Tasks.failed')));
-      });
-      onDone?.();
-    } catch {
-      toast(t('Tasks.failed'));
-    } finally {
-      setBusy(false);
-    }
+    onDone?.();
+    tell(send(room, eventId, state.title, { done }), done ? t('Day.done') : t('Day.reopened'), () =>
+      send(room, eventId, state.title, { done: !done })
+    );
   };
 
   return (
@@ -123,12 +117,14 @@ export function TaskFacts({ task, onDone, onLeave }: TaskFactsProps) {
       </h2>
       {canChange && (
         <>
-          <ChoiceRow
-            leading={<PersonFace room={room} person={owner} />}
-            label={t('Tasks.owner')}
-            value={state.owner === mx.getSafeUserId() ? t('Tasks.you') : owner.name}
-            onClick={() => push({ kind: 'owner', task: ref })}
-          />
+          {!alone && (
+            <ChoiceRow
+              leading={<PersonFace room={room} person={owner} />}
+              label={t('Tasks.owner')}
+              value={state.owner === mx.getSafeUserId() ? t('Tasks.you') : owner.name}
+              onClick={() => push({ kind: 'owner', task: ref })}
+            />
+          )}
           <ChoiceRow
             leading={<RowIcon src={Icons.Calendar} />}
             label={t('Tasks.due_date')}
@@ -155,15 +151,19 @@ export function TaskFacts({ task, onDone, onLeave }: TaskFactsProps) {
       <div className={css.PanelActions}>
         <button
           type="button"
-          className={classNames(css.Button, css.ButtonMain)}
-          disabled={busy || !room.maySendMessage()}
+          className={classNames(css.Button, css.ButtonMain, css.ButtonTouch)}
+          disabled={!room.maySendMessage()}
           onClick={finish}
         >
           <Icon size="200" src={Icons.Check} />
           {state.done ? t('Day.task.reopen') : t('Day.task.finish')}
         </button>
-        <button type="button" className={classNames(css.Button, css.ButtonPlain)} onClick={open}>
-          {t('Day.open_place', { place: place(room) })}
+        <button
+          type="button"
+          className={classNames(css.Button, css.ButtonPlain, css.ButtonTouch)}
+          onClick={open}
+        >
+          {alone ? t('Day.open_in_conversation') : t('Day.open_place', { place: place(room) })}
         </button>
       </div>
     </>

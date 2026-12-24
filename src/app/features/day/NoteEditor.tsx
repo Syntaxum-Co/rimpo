@@ -13,6 +13,7 @@ import {
   withReact,
 } from 'slate-react';
 import { Icon, IconSrc } from 'folds';
+import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { Icons } from '../../icons';
 import { ScreenSize, useScreenSizeContext } from '../../hooks/useScreenSize';
@@ -21,23 +22,31 @@ import { settingsAtom } from '../../state/settings';
 import { formatTime } from '../calendar/eventWords';
 import { cleanTitle } from '../tasks/taskContent';
 import { useDayLayers } from './layerState';
-import { MAX_NOTE_TITLE, NoteBlockType } from './noteDoc';
+import { isEmptyDoc, MAX_NOTE_TITLE, NoteBlockType } from './noteDoc';
 import {
   asBlock,
   currentBlock,
   fromEditor,
   hasMark,
   NoteMark,
+  replaceText,
   setDone,
   toEditor,
   toggleBlock,
   toggleMark,
   withNotes,
 } from './noteMarks';
-import type { NoteSession, NoteSnapshot } from './noteSession';
+import type { NoteSession, NoteSnapshot, NoteStatus } from './noteSession';
 import { useNoteSnapshot } from './useNotePages';
 import * as dayCss from './Day.css';
 import * as css from './Notes.css';
+
+/** The line with the cursor. The page may resize before the editor has heard of a tap. */
+const currentLine = (): Element | null | undefined => {
+  const node = window.getSelection()?.anchorNode;
+  const element = node instanceof Element ? node : node?.parentElement;
+  return element?.closest('[data-slate-node="element"]');
+};
 
 function Block({ attributes, children, element }: RenderElementProps) {
   const { t } = useTranslation();
@@ -152,25 +161,34 @@ function Tools() {
   );
 }
 
+const STATE_KEYS: Record<NoteStatus, string> = {
+  new: 'Day.notes.only_you',
+  saved: 'Day.notes.only_you',
+  waiting: 'Day.notes.saving',
+  saving: 'Day.notes.saving',
+  failed: 'Day.notes.failed',
+  too_long: 'Day.notes.too_long',
+  full: 'Day.notes.full',
+};
+
+/** Whether the text is only here for now. */
+export const isStuck = (status: NoteStatus): boolean =>
+  status === 'failed' || status === 'too_long' || status === 'full';
+
+export const noteStateText = (t: TFunction, status: NoteStatus): string => t(STATE_KEYS[status]);
+
 function SaveState({ note }: { note: NoteSnapshot }) {
   const { t, i18n } = useTranslation();
   const [hour24Clock] = useSetting(settingsAtom, 'hour24Clock');
-  const failed = ['failed', 'too_long', 'full'].includes(note.status);
-  const texts: Record<NoteSnapshot['status'], string> = {
-    new: t('Day.notes.only_you'),
-    saved: note.savedAt
-      ? t('Day.notes.saved_at', { time: formatTime(note.savedAt, i18n.language, hour24Clock) })
-      : t('Day.notes.only_you'),
-    waiting: t('Day.notes.saving'),
-    saving: t('Day.notes.saving'),
-    failed: t('Day.notes.failed'),
-    too_long: t('Day.notes.too_long'),
-    full: t('Day.notes.full'),
-  };
+  const failed = isStuck(note.status);
+  const text =
+    note.savedAt &&
+    note.status === 'saved' &&
+    t('Day.notes.saved_at', { time: formatTime(note.savedAt, i18n.language, hour24Clock) });
   return (
     <p className={classNames(css.State, failed && css.StateFailed)} data-note-state={note.status}>
       <Icon size="100" src={failed ? Icons.Warning : Icons.Lock} />
-      <span role={failed ? 'alert' : undefined}>{texts[note.status]}</span>
+      <span role={failed ? 'alert' : undefined}>{text || noteStateText(t, note.status)}</span>
     </p>
   );
 }
@@ -207,8 +225,7 @@ export function NoteEditor({ session, onBack, onDelete }: NoteEditorProps) {
     setTitle(doc.title);
     const value = toEditor(doc.blocks);
     text.current = value;
-    editor.selection = null;
-    editor.children = value;
+    replaceText(editor, value);
     editor.history = { undos: [], redos: [] };
     editor.onChange();
   }, [session, revision, editor]);
@@ -226,6 +243,25 @@ export function NoteEditor({ session, onBack, onDelete }: NoteEditorProps) {
     if (!session.get().ref && !session.get().doc.title) titleField.current?.focus();
   }, [session]);
 
+  // The keyboard covers part of the page on Android: the line being written stays in view.
+  const paper = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const page = paper.current;
+    if (!page) return undefined;
+    const observer = new ResizeObserver(() => {
+      const { activeElement } = document;
+      if (!page.contains(activeElement)) return;
+      const line = activeElement === titleField.current ? activeElement : currentLine();
+      line?.scrollIntoView({ block: 'nearest' });
+    });
+    observer.observe(page);
+    return () => observer.disconnect();
+  }, []);
+
+  const goToText = () => {
+    ReactEditor.focus(editor);
+    Transforms.select(editor, Editor.start(editor, []));
+  };
   const write = (nextTitle: string, value: Descendant[]) =>
     session.write({ title: nextTitle, blocks: fromEditor(value) });
   const renderElement = useCallback((props: RenderElementProps) => <Block {...props} />, []);
@@ -254,7 +290,7 @@ export function NoteEditor({ session, onBack, onDelete }: NoteEditorProps) {
           </button>
         )}
         <SaveState note={note} />
-        {note.ref && (
+        {(note.ref || !isEmptyDoc(note.doc)) && (
           <button
             type="button"
             className={dayCss.IconButton}
@@ -275,7 +311,7 @@ export function NoteEditor({ session, onBack, onDelete }: NoteEditorProps) {
           write(title, value);
         }}
       >
-        <div className={css.Paper}>
+        <div ref={paper} className={css.Paper}>
           <div className={css.Width}>
             {note.copied && (
               <p role="status" className={dayCss.Hint}>
@@ -291,7 +327,15 @@ export function NoteEditor({ session, onBack, onDelete }: NoteEditorProps) {
               placeholder={t('Day.notes.title')}
               aria-label={t('Day.notes.title')}
               dir="auto"
+              // The text gives up the cursor, whatever it was in the middle of.
+              onFocus={() => ReactEditor.blur(editor)}
               onChange={(evt) => {
+                // Android keyboards say which key was pressed only by what it writes.
+                const { inputType } = evt.nativeEvent as InputEvent;
+                if (inputType === 'insertLineBreak' || inputType === 'insertParagraph') {
+                  goToText();
+                  return;
+                }
                 const next = evt.currentTarget.value.replace(/\s*\n\s*/g, ' ');
                 setTitle(next);
                 write(next, text.current);
@@ -299,8 +343,7 @@ export function NoteEditor({ session, onBack, onDelete }: NoteEditorProps) {
               onKeyDown={(evt) => {
                 if (evt.key !== 'Enter' || evt.nativeEvent.isComposing) return;
                 evt.preventDefault();
-                ReactEditor.focus(editor);
-                Transforms.select(editor, Editor.start(editor, []));
+                goToText();
               }}
             />
             <Editable
@@ -308,7 +351,11 @@ export function NoteEditor({ session, onBack, onDelete }: NoteEditorProps) {
               renderElement={renderElement}
               renderLeaf={renderLeaf}
               onKeyDown={onKeyDown}
-              onBlur={() => session.save()}
+              // Slate takes any answer, a promise too, as the blur being dealt with here, and goes
+              // on taking the cursor back.
+              onBlur={() => {
+                session.save();
+              }}
               placeholder={t('Day.notes.placeholder')}
               aria-label={t('Day.notes.text')}
               role="textbox"

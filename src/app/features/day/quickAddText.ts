@@ -80,6 +80,49 @@ type Options = { today: CalendarDate; language: string; words: Words; rooms: Qui
 const unaccented = (text: string) =>
   text.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase();
 
+/** A room's name being typed after `#`, as `@` does for people in a message. */
+export type RoomToken = { at: number; query: string };
+
+export const roomTokenAt = (text: string, caret: number): RoomToken | undefined => {
+  const match = /(?:^|\s)[#＃]((?:[^\s#＃][^#＃]{0,60})?)$/.exec(text.slice(0, caret));
+  return match ? { at: caret - match[1].length - 1, query: match[1] } : undefined;
+};
+
+/** The text without the token, and where typing goes on. */
+export const cutRoomToken = (
+  text: string,
+  { at }: RoomToken,
+  caret: number
+): { text: string; caret: number } => ({
+  text: text.slice(0, at) + text.slice(caret).trimStart(),
+  caret: at,
+});
+
+/** Rooms for what was typed: those whose name starts so, then a word of it, then the rest. */
+export const matchRooms = (rooms: QuickRoom[], query: string): QuickRoom[] => {
+  const typed = unaccented(query.trim());
+  const rank = (room: QuickRoom): number => {
+    const name = unaccented(room.name);
+    if (name === typed) return 0;
+    if (name.startsWith(typed)) return 1;
+    if (name.split(/[^\p{L}\p{N}]+/u).some((word) => word.startsWith(typed))) return 2;
+    return name.includes(typed) ? 3 : 4;
+  };
+  return rooms
+    .map((room) => ({ room, place: rank(room) }))
+    .filter(({ place }) => place < 4)
+    .sort((a, b) => a.place - b.place)
+    .map(({ room }) => room);
+};
+
+/** The name was typed whole and only one room has it, so there is nothing left to choose. */
+export const isWholeName = ([first, second]: QuickRoom[], query: string): boolean => {
+  const typed = unaccented(query.trim());
+  return (
+    !!first && unaccented(first.name) === typed && (!second || unaccented(second.name) !== typed)
+  );
+};
+
 /** `#lan` for "Lançamento", where only one room's name starts so. */
 const takeShortName = (text: string, rooms: QuickRoom[]): { text: string; room?: QuickRoom } => {
   const match = /(^|\s)#([\p{L}\p{N}_-]{3,})(?=\s|$)/u.exec(text);
@@ -162,7 +205,13 @@ export const parseQuickAdd = (input: string, options: Options): QuickTask => {
     return done(rest.join(' '), atEnd);
   }
   const lead = last > 1 && small.includes(plain(list[0])) ? 1 : 0;
-  const atStart = last > lead ? dayOf(list[lead]) : undefined;
+  // "Segunda via da conta" is a second copy, and "Segunda ligar para Ana" is a Monday.
+  const ordinal =
+    lead === 0 &&
+    base(language) === 'pt' &&
+    /^(segunda|terca|quarta|quinta|sexta)$/.test(plain(list[0] ?? '')) &&
+    !/[aeio]r$/.test(plain(list[1] ?? ''));
+  const atStart = last > lead && !ordinal ? dayOf(list[lead]) : undefined;
   if (atStart) return done(list.slice(lead + 1).join(' '), atStart);
   return done(list.join(' '));
 };

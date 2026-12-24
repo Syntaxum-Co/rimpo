@@ -59,7 +59,7 @@ Changes show in the conversation as a line of text, in rimpo as in other apps, s
 
 **Who may change a task.** Whoever created it, and everyone it was ever given to by someone who could. Changes from anyone else are ignored, by every client in the same way. The homeserver decides who may post in the room at all. Someone who left later keeps the changes they made; otherwise a departure would rewrite what was done. A moderator can delete a task or a change like any message.
 
-**How changes settle.** `done`, `owner` and `due` each take the value of the last valid change that names them, so two people who change different things at once both get their way. "Last" is by `origin_server_ts`, then by event ID. Every client has both, whatever the order of arrival. Those times come from the sender's homeserver: one with a wrong clock can make its users' changes win or lose against later ones. Only people who may change the task gain anything from that.
+**How changes settle.** `done`, `owner` and `due` each take the value of the last valid change that names them, so two people who change different things at once both get their way. "Last" is by `origin_server_ts`, then by event ID. Every client has both, whatever the order of arrival. This device's own changes that sync has not brought back come after those, in the order they were made. The server times come from the sender's homeserver: one with a wrong clock can make its users' changes win or lose against later ones. Only people who may change the task gain anything from that.
 
 **Encrypted rooms.** Title, owner, date and changes are encrypted. The relation (`m.relates_to`) isn't, in Matrix: the server sees that a message references another, not what it says.
 
@@ -72,6 +72,8 @@ The server can't search encrypted rooms, so each device reads what it receives a
 ```json
 { "version": 1, "items": [{ "room_id": "!room", "event_id": "$task" }] }
 ```
+
+What a device finds, or the person makes on it, is shown there at once, before the account has it. The client also follows the echo of its own messages: the SDK doesn't announce them again when they come back over sync.
 
 Account data isn't encrypted, so it has IDs only. The server can tell from it which messages are the person's open tasks, not what they say. It holds at most 300, and an app never writes over a newer version. The list is only a way to find tasks: what is shown is read from the room each time.
 

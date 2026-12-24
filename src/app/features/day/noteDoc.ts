@@ -2,13 +2,13 @@ import type { IContent } from 'matrix-js-sdk';
 import parse from 'html-dom-parser';
 import { ChildNode, isTag, isText } from 'domhandler';
 import { sanitizeText } from '../../utils/sanitize';
+import { NOTE_KEY } from './dayMessages';
 
 /*
- * A page is an ordinary text message in the Notes room, so any Matrix app can read it and change
+ * A page is an ordinary text message in the person's own room, so any Matrix app can read it and change
  * it. Its text is the message's own: `NOTE_KEY` only says that the message is a page. The
  * contract is docs/my-day.md.
  */
-export const NOTE_KEY = 'com.rimpo.note';
 const VERSION = 1;
 const HTML_FORMAT = 'org.matrix.custom.html';
 export const MAX_NOTE_TITLE = 200;

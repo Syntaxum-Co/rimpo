@@ -1,5 +1,7 @@
 import { findAndReplace } from '../../utils/findAndReplace';
+import { parseBlockMD } from './block/parser';
 import { ESC_BLOCK_SEQ, UN_ESC_BLOCK_SEQ } from './block/rules';
+import { parseInlineMD } from './inline/parser';
 import { EscapeRule, CAP_INLINE_SEQ } from './inline/rules';
 import { runInlineRule } from './inline/runner';
 import { replaceMatch } from './internal';
@@ -27,7 +29,7 @@ export const unescapeMarkdownInlineSequences = (text: string): string =>
  * @returns The plain-text with markdown escape sequences added (e.g., `"some \*italic\*"`)
  */
 export const escapeMarkdownInlineSequences = (text: string): string => {
-  const regex = new RegExp(`(${CAP_INLINE_SEQ})`, 'g');
+  const regex = new RegExp(`(${CAP_INLINE_SEQ})`, 'gu');
   const parts = findAndReplace(
     text,
     regex,
@@ -81,3 +83,11 @@ export const escapeMarkdownBlockSequences = (
   const [, g1] = match;
   return replaceMatch(text, match, `\\${g1}`, (t) => [processPart(t)]).join('');
 };
+
+/**
+ * Tells whether a line of plain-text would change if it were sent as markdown.
+ *
+ * @param line - The plain-text line (e.g., `"snake_case"` doesn't, `"*stars*"` does).
+ */
+export const isMarkdownLine = (line: string): boolean =>
+  UN_ESC_BLOCK_SEQ.test(line) || parseBlockMD(line, parseInlineMD) !== line;

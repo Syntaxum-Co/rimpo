@@ -209,8 +209,7 @@ export function RoomInfo() {
   const room = useRoom();
   const direct = useIsDirectRoom();
   const notes = useIsNotes(room.roomId);
-  const roomName = useRoomName(room);
-  const name = notes ? t('Notes.title') : roomName;
+  const name = useRoomName(room);
   const topic = useRoomTopic(room);
   const back = usePhoneBack();
   const members = useRoomMembers(mx, room.roomId);

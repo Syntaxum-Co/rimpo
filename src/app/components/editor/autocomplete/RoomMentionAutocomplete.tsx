@@ -1,25 +1,25 @@
-import React, { KeyboardEvent as ReactKeyboardEvent, useCallback, useEffect } from 'react';
+import React, { KeyboardEvent as ReactKeyboardEvent, useCallback, useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Editor } from 'slate';
 import { Avatar, Icon, MenuItem, Text } from 'folds';
-import { JoinRule, MatrixClient } from 'matrix-js-sdk';
+import { MatrixClient } from 'matrix-js-sdk';
 import { useAtomValue } from 'jotai';
 import { Icons } from '../../../icons';
 
 import { createMentionElement, moveCursor, replaceWithElement } from '../utils';
-import { getDirectRoomAvatarUrl } from '../../../utils/room';
 import { useMatrixClient } from '../../../hooks/useMatrixClient';
 import { AutocompleteQuery } from './autocompleteQuery';
 import { AutocompleteMenu } from './AutocompleteMenu';
+import { useChooseFirst } from './useChooseFirst';
+import * as css from './AutocompleteMenu.css';
 import { getMxIdServer, isRoomAlias } from '../../../utils/matrix';
 import { UseAsyncSearchOptions, useAsyncSearch } from '../../../hooks/useAsyncSearch';
 import { onTabPress } from '../../../utils/keyboard';
 import { useKeyDown } from '../../../hooks/useKeyDown';
 import { notesRoomIdAtom } from '../../../state/notesRoom';
-import { mDirectAtom } from '../../../state/mDirectList';
 import { allRoomsAtom } from '../../../state/room-list/roomList';
 import { factoryRoomIdByActivity } from '../../../utils/sort';
-import { RoomAvatar, RoomIcon } from '../../room-avatar';
+import { RoomRowAvatar } from '../../../pages/client/phone/chrome/RoomRowAvatar';
 import { getViaServers } from '../../../plugins/via-servers';
 
 type MentionAutoCompleteHandler = (roomAliasOrId: string, name: string) => void;
@@ -81,13 +81,14 @@ export function RoomMentionAutocomplete({
 }: RoomMentionAutocompleteProps) {
   const { t } = useTranslation();
   const mx = useMatrixClient();
-  const mDirects = useAtomValue(mDirectAtom);
 
   const notesRoomId = useAtomValue(notesRoomIdAtom);
-  // Nobody else could open a link to one's notes.
-  const allRooms = useAtomValue(allRoomsAtom)
-    .filter((id) => id !== notesRoomId)
-    .sort(factoryRoomIdByActivity(mx));
+  const roomIds = useAtomValue(allRoomsAtom);
+  const allRooms = useMemo(
+    // Nobody else could open a link to one's notes.
+    () => roomIds.filter((id) => id !== notesRoomId).sort(factoryRoomIdByActivity(mx)),
+    [mx, roomIds, notesRoomId]
+  );
 
   const [result, search, resetSearch] = useAsyncSearch(
     allRooms,
@@ -126,6 +127,14 @@ export function RoomMentionAutocomplete({
     requestClose();
   };
 
+  const chooseFirst = () => {
+    const rId = autoCompleteRoomIds[0];
+    const r = mx.getRoom(rId);
+    handleAutocomplete(r?.getCanonicalAlias() ?? rId, r?.name ?? rId);
+  };
+  // Nothing typed yet, or nothing found, says nothing about which one is meant.
+  const found = !!query.text && !!result && result.items.length > 0;
+  useChooseFirst(found ? chooseFirst : undefined);
   useKeyDown(window, (evt: KeyboardEvent) => {
     onTabPress(evt, () => {
       if (autoCompleteRoomIds.length === 0) {
@@ -133,10 +142,7 @@ export function RoomMentionAutocomplete({
         handleAutocomplete(alias, alias);
         return;
       }
-      const rId = autoCompleteRoomIds[0];
-      const r = mx.getRoom(rId);
-      const name = r?.name ?? rId;
-      handleAutocomplete(r?.getCanonicalAlias() ?? rId, name);
+      chooseFirst();
     });
   });
 
@@ -148,10 +154,9 @@ export function RoomMentionAutocomplete({
       {autoCompleteRoomIds.length === 0 ? (
         <UnknownRoomMentionItem query={query} handleAutocomplete={handleAutocomplete} />
       ) : (
-        autoCompleteRoomIds.map((rId) => {
+        autoCompleteRoomIds.map((rId, index) => {
           const room = mx.getRoom(rId);
           if (!room) return null;
-          const dm = mDirects.has(room.roomId);
 
           const handleSelect = () => handleAutocomplete(room.getCanonicalAlias() ?? rId, room.name);
 
@@ -160,6 +165,8 @@ export function RoomMentionAutocomplete({
               key={rId}
               as="button"
               radii="300"
+              className={css.AutocompleteOption}
+              aria-pressed={found && index === 0}
               onKeyDown={(evt: ReactKeyboardEvent<HTMLButtonElement>) =>
                 onTabPress(evt, handleSelect)
               }
@@ -169,27 +176,7 @@ export function RoomMentionAutocomplete({
                   {room.getCanonicalAlias() ?? ''}
                 </Text>
               }
-              before={
-                <Avatar size="200">
-                  {dm ? (
-                    <RoomAvatar
-                      roomId={room.roomId}
-                      src={getDirectRoomAvatarUrl(mx, room)}
-                      alt={room.name}
-                      renderFallback={() => (
-                        <RoomIcon
-                          size="50"
-                          joinRule={room.getJoinRule() ?? JoinRule.Restricted}
-                          roomType={room.getType()}
-                          filled
-                        />
-                      )}
-                    />
-                  ) : (
-                    <RoomIcon size="100" joinRule={room.getJoinRule()} roomType={room.getType()} />
-                  )}
-                </Avatar>
-              }
+              before={<RoomRowAvatar roomId={room.roomId} size={32} />}
             >
               <Text style={{ flexGrow: 1 }} size="B400" truncate>
                 {room.name}

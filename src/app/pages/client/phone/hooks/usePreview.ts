@@ -12,6 +12,7 @@ import {
 import { useMatrixClient } from '../../../../hooks/useMatrixClient';
 import { isPollStartType, POLL_START_TYPES } from '../../../../features/polls/pollContent';
 import { messagePreviewText } from '../../../../utils/previewText';
+import { isDayMessage } from '../../../../features/day/dayMessages';
 import { voiceLength } from '../../../../features/voice-message/voiceContent';
 import { PreviewInput, PreviewLabels, previewParts } from '../data/preview';
 
@@ -44,6 +45,16 @@ export const isPreviewEvent = (event: PreviewEvent): boolean =>
   !event.isRedacted() &&
   !event.isRelation(RelationType.Replace);
 
+/**
+ * The same for the conversation with oneself: what My day shows from that room is not said there,
+ * so neither is what can't be read, which may be a page.
+ */
+export const isOwnPreviewEvent = (event: PreviewEvent & Pick<MatrixEvent, 'getOriginalContent'>) =>
+  isPreviewEvent(event) &&
+  event.getType() !== EventType.RoomMessageEncrypted &&
+  !event.isDecryptionFailure() &&
+  !isDayMessage(event);
+
 /** Adapts an SDK event to the input `previewText` takes. */
 export const previewInputFor = (
   event: PreviewEvent,
@@ -65,10 +76,13 @@ export const previewInputFor = (
 };
 
 /** The newest previewable event of a room's live timeline. */
-export const lastPreviewEvent = (room: Room): MatrixEvent | undefined => {
+export const lastPreviewEvent = (
+  room: Room,
+  previewable: (event: MatrixEvent) => boolean = isPreviewEvent
+): MatrixEvent | undefined => {
   const events = room.getLiveTimeline().getEvents();
   for (let i = events.length - 1; i >= 0; i -= 1) {
-    if (isPreviewEvent(events[i])) return events[i];
+    if (previewable(events[i])) return events[i];
   }
   return undefined;
 };
@@ -83,9 +97,9 @@ export const roomPreview = (
   room: Room,
   ownUserId: string,
   isDirect: boolean,
-  labels?: PreviewLabels
+  labels?: PreviewLabels,
+  event = lastPreviewEvent(room)
 ): RoomPreview => {
-  const event = lastPreviewEvent(room);
   if (!event) {
     const active = room.getLastActiveTimestamp();
     return { text: '', timestamp: active > 0 ? active : undefined };
